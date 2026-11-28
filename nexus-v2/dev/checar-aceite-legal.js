@@ -1,9 +1,9 @@
 /* Confere o aceite dos Termos e da Privacidade (PR 28 do servidor):
-   - cadastro com a caixa DESMARCADA, links para ler, versões «beta-1» no envio
+   - cadastro com a caixa DESMARCADA, links para ler, versões «beta-2» no envio
      e os erros legal_acceptance_required e legal_version_outdated;
    - tela de reaceitação quando o login ou o /me trazem needs_acceptance;
    - termos.html e privacidade.html: abrem sem login e sem internet, com a
-     faixa «Rascunho beta-1», só os dois marcadores e nenhuma nota interna;
+     faixa «Rascunho beta-2», só os dois marcadores e nenhuma nota interna;
    - em todas as chamadas com login: 401 session_ended limpa a sessão e volta
      ao login; 503 auth_unavailable mostra o aviso e não apaga nada.
    Também prova os casos negados (no navegador simulado e no mock).
@@ -51,7 +51,7 @@ vm.runInNewContext(textos, { window: janelaTextos, document: { querySelectorAll:
 var L = janelaTextos.NexusLegal;
 if (!L) falhas.push("legal-textos.js não define window.NexusLegal");
 else {
-  if (L.VERSAO_TERMOS !== "beta-1" || L.VERSAO_PRIVACIDADE !== "beta-1") falhas.push("as versões no site não são beta-1 (precisam ser iguais às do servidor)");
+  if (L.VERSAO_TERMOS !== "beta-2" || L.VERSAO_PRIVACIDADE !== "beta-2") falhas.push("as versões no site não são beta-2 (precisam ser iguais às do servidor)");
   Object.keys(APROVADOS).forEach(function (chave) {
     if (L.TEXTOS[chave] !== APROVADOS[chave]) falhas.push("legal-textos.js: o texto aprovado «" + chave + "» mudou");
   });
@@ -158,7 +158,7 @@ if (RESPONSAVEL && ler("privacidade.html").indexOf("<p>" + RESPONSAVEL + " (pess
 ["termos.html", "privacidade.html"].forEach(function (nome) {
   var html = ler(nome);
   if (!/<html lang="pt-BR">/.test(html)) falhas.push(nome + ": falta lang pt-BR");
-  if (!/<p class="faixa-rascunho">Rascunho beta-1<\/p>/.test(html)) falhas.push(nome + ": falta a faixa «Rascunho beta-1»");
+  if (!/<p class="faixa-rascunho">Rascunho beta-2<\/p>/.test(html)) falhas.push(nome + ": falta a faixa «Rascunho beta-2»");
   if ((html.match(/<h1[\s>]/g) || []).length !== 1) falhas.push(nome + ": precisa de um h1 só");
   if (/api\.js|login\.js|nexus_v2_token/.test(html)) falhas.push(nome + ": a página não pode depender de login");
   if (/<form|type="checkbox"|<button/.test(html)) falhas.push(nome + ": a página de leitura não tem botão de aceitar");
@@ -173,7 +173,7 @@ if (RESPONSAVEL && ler("privacidade.html").indexOf("<p>" + RESPONSAVEL + " (pess
   PROIBIDAS.forEach(function (p) {
     if (texto.indexOf(p) !== -1) falhas.push(nome + ": sobrou texto interno «" + p + "»");
   });
-  var depoisDaFaixa = texto.slice(texto.indexOf("rascunho beta-1") + 15);
+  var depoisDaFaixa = texto.slice(texto.indexOf("rascunho beta-2") + 15);
   if (depoisDaFaixa.indexOf("rascunho") !== -1) falhas.push(nome + ": sobrou nota de rascunho no texto");
   (html.replace(/<script[\s\S]*?<\/script>/g, "").match(/\[[^\]]*\]/g) || []).forEach(function (c) {
     if (MARCADORES.indexOf(c) === -1) falhas.push(nome + ": sobrou colchete " + c);
@@ -189,6 +189,20 @@ if (RESPONSAVEL && ler("privacidade.html").indexOf("<p>" + RESPONSAVEL + " (pess
   if (sw.indexOf('"./' + nome + '"') === -1) falhas.push("sw.js não guarda " + nome + " (precisa abrir sem internet)");
 });
 if (ler("termos.html").indexOf("privacidade.html") === -1 || ler("privacidade.html").indexOf("termos.html") === -1) falhas.push("falta o link cruzado entre Termos e Privacidade");
+/* Memória de 30 dias aprovada em 28/11: notas entram no assistente da missão
+   Solo, resumo expira no fim da missão ou em 30 dias, crise nunca vira memória. */
+var privacidadeMemoria = ler("privacidade.html");
+[
+  "OpenAI (assistente “Nexus”)",
+  "As notas dos check-ins entram só como contexto do assistente dessa missão.",
+  "quatro respostas por dia",
+  "As notas dos check-ins são usadas como contexto do assistente da missão Solo",
+  "<strong>no máximo 30 dias</strong>",
+  "não entra no resumo da missão"
+].forEach(function (trecho) {
+  if (privacidadeMemoria.indexOf(trecho) === -1) falhas.push("privacidade.html: falta o texto aprovado em 28/11: " + trecho);
+});
+if (privacidadeMemoria.indexOf("A IA (OpenAI) não recebe suas notas.") !== -1) falhas.push("privacidade.html: sobrou a frase antiga sobre a IA não receber notas");
 /* Contatos de ajuda nos Termos: os mesmos números aprovados da tela de crise. */
 var crise = ler("crise.html");
 ["188", "192", "112"].forEach(function (n) {
@@ -417,25 +431,25 @@ async function casosDoMock() {
   var sem = await pedir("POST", "/api/users/register", base);
   igual("cadastro sem aceite", sem.status, 400);
   igual("cadastro sem aceite (código)", sem.dados.code, "legal_acceptance_required");
-  var velha = await pedir("POST", "/api/users/register", Object.assign({}, base, { terms_version: "beta-0", privacy_version: "beta-1" }));
+  var velha = await pedir("POST", "/api/users/register", Object.assign({}, base, { terms_version: "beta-0", privacy_version: "beta-2" }));
   igual("cadastro com versão antiga", velha.status, 400);
   igual("cadastro com versão antiga (código)", velha.dados.code, "legal_version_outdated");
-  var ok = await pedir("POST", "/api/users/register", Object.assign({}, base, { terms_version: "beta-1", privacy_version: "beta-1" }));
+  var ok = await pedir("POST", "/api/users/register", Object.assign({}, base, { terms_version: "beta-2", privacy_version: "beta-2" }));
   igual("cadastro com aceite (nada foi criado antes)", ok.status, 201);
   igual("cadastro com aceite: sem pendência", ok.dados.user && ok.dados.user.legal && ok.dados.user.legal.needs_acceptance, false);
 
   var r = await pedir("POST", "/api/users/login", { email: "reaceitar@exemplo.com", password: "123456" });
   igual("login sem aceite: pendência", r.dados.user.legal.needs_acceptance, true);
-  igual("reaceitar sem login", (await pedir("POST", "/api/users/me/legal-acceptance", { terms_version: "beta-1", privacy_version: "beta-1" })).status, 401);
+  igual("reaceitar sem login", (await pedir("POST", "/api/users/me/legal-acceptance", { terms_version: "beta-2", privacy_version: "beta-2" })).status, 401);
   igual("reaceitar sem a caixa", (await pedir("POST", "/api/users/me/legal-acceptance", {}, r.dados.token)).dados.code, "legal_acceptance_required");
   igual("reaceitar versão antiga", (await pedir("POST", "/api/users/me/legal-acceptance", { terms_version: "beta-0", privacy_version: "beta-0" }, r.dados.token)).dados.code, "legal_version_outdated");
   var outro = await pedir("POST", "/api/users/login", { email: "aceite-antigo@exemplo.com", password: "123456" });
   igual("outra conta com aceite antigo", outro.dados.user.legal.needs_acceptance, true);
-  igual("reaceitar", (await pedir("POST", "/api/users/me/legal-acceptance", { terms_version: "beta-1", privacy_version: "beta-1" }, r.dados.token)).status, 200);
+  igual("reaceitar", (await pedir("POST", "/api/users/me/legal-acceptance", { terms_version: "beta-2", privacy_version: "beta-2" }, r.dados.token)).status, 200);
   igual("depois de reaceitar, o /me não pede", (await pedir("GET", "/api/users/me", null, r.dados.token)).dados.user.legal.needs_acceptance, false);
   igual("o aceite de uma conta não vale para outra", (await pedir("GET", "/api/users/me", null, outro.dados.token)).dados.user.legal.needs_acceptance, true);
   var falha = await pedir("POST", "/api/users/login", { email: "aceite-falha@exemplo.com", password: "123456" });
-  igual("reaceitar com falha do servidor", (await pedir("POST", "/api/users/me/legal-acceptance", { terms_version: "beta-1", privacy_version: "beta-1" }, falha.dados.token)).status, 500);
+  igual("reaceitar com falha do servidor", (await pedir("POST", "/api/users/me/legal-acceptance", { terms_version: "beta-2", privacy_version: "beta-2" }, falha.dados.token)).status, 500);
 
   var enc = await pedir("POST", "/api/users/login", { email: "sessao-encerrada@exemplo.com", password: "123456" });
   var encMe = await pedir("GET", "/api/missions", null, enc.dados.token);
