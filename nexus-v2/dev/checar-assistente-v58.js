@@ -29,7 +29,7 @@ var portaCss = ler("minhas-missoes.css");
 var mock = ler("dev/mock-api.js");
 
 /* Cache e arquivos novos. */
-quer(sw.indexOf('CACHE = "nexus-v2-v59"') !== -1, "o cache não está em nexus-v2-v59");
+quer(sw.indexOf('CACHE = "nexus-v2-v60"') !== -1, "o cache não está em nexus-v2-v60");
 ["./assistente.css", "./assistente.js", "./minhas-missoes.html", "./minhas-missoes.css", "./minhas-missoes.js"].forEach(function (arquivo) {
   quer(sw.indexOf('"' + arquivo + '"') !== -1, "o cache não guarda " + arquivo);
   quer(fs.existsSync(path.join(raiz, arquivo.replace(/^\.\//, ""))), "falta o arquivo " + arquivo);
@@ -42,6 +42,12 @@ quer(sw.indexOf('CACHE = "nexus-v2-v59"') !== -1, "o cache não está em nexus-v
 quer(portaHtml.indexOf("<h1 class=\"titulo\" id=\"titulo\" tabindex=\"-1\">Minhas missões</h1>") !== -1, "a porta não tem o título com foco");
 quer(html.indexOf('id="assistente-ajuda" href="crise.html"') !== -1, "«Ver ajuda» não abre a tela de ajuda");
 quer(html.indexOf('id="assistente" aria-labelledby="assistente-titulo" hidden') !== -1, "a conversa começa escondida");
+
+/* Nome e logo aprovados: conversa chamada Nexus e urso de luz na marca. */
+quer(html.indexOf('id="assistente-titulo">Nexus</h2>') !== -1, "o título da conversa não é Nexus");
+["icons/logo-16.svg", "icons/logo-32.svg"].forEach(function (arquivo) {
+  quer(ler(arquivo).indexOf('aria-label="Urso do Nexus, firme"') !== -1, "a logo " + arquivo + " não é o urso de luz");
+});
 
 /* Interruptor ligado no beta e atalho só em desenvolvimento. */
 quer(/var NEXUS_ASSISTENTE_ATIVO = true;/.test(abas), "o interruptor da conversa precisa estar ligado no beta");
