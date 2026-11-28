@@ -103,6 +103,18 @@
   min-height: var(--target);
 }
 
+.tema-botoes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+}
+
+.tema-botoes .btn {
+  flex: 1 1 calc(50% - var(--space-3));
+  min-width: var(--target);
+  min-height: var(--target);
+}
+
 /* «Meus dados»: linha de 56 px com seta, abre a tela própria. */
 .linha-lista {
   display: flex;

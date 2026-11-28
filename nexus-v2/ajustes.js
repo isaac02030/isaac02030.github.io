@@ -39,6 +39,37 @@ function buscaTema() {
   return "";
 }
 
+var CHAVE_TEMA = "nexus_v2_tema";
+
+function temaAtual() {
+  return document.documentElement.getAttribute("data-theme") === "light" ? "claro" : "escuro";
+}
+
+function atualizarBotoesTema() {
+  var atual = temaAtual();
+  [["btn-tema-escuro", "escuro"], ["btn-tema-claro", "claro"]].forEach(function (par) {
+    var botao = document.getElementById(par[0]);
+    if (botao) botao.setAttribute("aria-pressed", String(atual === par[1]));
+  });
+}
+
+function escolherTema(valor) {
+  try {
+    localStorage.setItem(CHAVE_TEMA, valor);
+  } catch (erro) {
+    /* Sem armazenamento, a escolha vale só nesta visita. */
+  }
+  var destino = location.pathname;
+  try {
+    var alvo = new URL(location.href);
+    alvo.searchParams.delete("tema");
+    destino = alvo.pathname + alvo.search;
+  } catch (erro) {
+    destino = location.pathname;
+  }
+  location.replace(destino);
+}
+
 function normalizarHora(valor) {
   if (typeof valor !== "string") return "";
   var achado = valor.match(/^([01]\d|2[0-3]):([0-5]\d)/);
@@ -287,7 +318,7 @@ function sairDaConta() {
 
 function atualizarBarra() {
   var tema = document.documentElement.getAttribute("data-theme");
-  var escuro = tema === "dark" || (tema !== "light" && window.matchMedia("(prefers-color-scheme: dark)").matches);
+  var escuro = tema !== "light";
   var meta = document.getElementById("cor-da-barra");
   if (meta) meta.setAttribute("content", escuro ? "#000000" : "#0B5F52");
 }
@@ -319,9 +350,11 @@ function iniciar() {
   document.getElementById("btn-pedir-saida").addEventListener("click", pedirSaida);
   document.getElementById("btn-cancelar").addEventListener("click", cancelarSaida);
   document.getElementById("btn-sair").addEventListener("click", sairDaConta);
+  document.getElementById("btn-tema-escuro").addEventListener("click", function () { escolherTema("escuro"); });
+  document.getElementById("btn-tema-claro").addEventListener("click", function () { escolherTema("claro"); });
 
   atualizarBarra();
-  window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change", atualizarBarra);
+  atualizarBotoesTema();
   window.addEventListener("pageshow", irParaEntrarSeSemSessao);
 
   if (window.NexusDados) NexusDados.aplicar(document);

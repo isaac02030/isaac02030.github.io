@@ -868,7 +868,7 @@ async function pintarMensagemNova(missao, meu) {
 
 function atualizarBarra() {
   var tema = document.documentElement.getAttribute("data-theme");
-  var escuro = tema === "dark" || (tema !== "light" && window.matchMedia("(prefers-color-scheme: dark)").matches);
+  var escuro = tema !== "light";
   var meta = document.getElementById("cor-da-barra");
   if (meta) meta.setAttribute("content", escuro ? "#000000" : "#0B5F52");
 }
@@ -883,7 +883,6 @@ function iniciar() {
   });
   NexusAbas.focar(document.getElementById("titulo-hoje"));
   atualizarBarra();
-  window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change", atualizarBarra);
   if ("serviceWorker" in navigator) {
     navigator.serviceWorker.register("sw.js").catch(function () {});
   }

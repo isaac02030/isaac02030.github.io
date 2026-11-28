@@ -15,12 +15,14 @@
       pedido = new URLSearchParams(location.search).get("tema") || "";
     } catch (erro) {}
     if (pedido === "escuro" || pedido === "claro") return pedido;
-    var guardado = "";
+    var guardado = "escuro";
     try {
-      guardado = localStorage.getItem("nexus_v2_tema") || "";
-    } catch (erroGuardado) {}
-    if (guardado === "escuro" || guardado === "claro") return guardado;
-    return window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches ? "escuro" : "claro";
+      guardado = localStorage.getItem("nexus_v2_tema") || "escuro";
+    } catch (erroGuardado) {
+      guardado = "escuro";
+    }
+    if (guardado === "claro") return "claro";
+    return "escuro";
   }
 
   function pintarUrso() {
