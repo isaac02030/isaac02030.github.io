@@ -29,7 +29,7 @@ if (!/event\.preventDefault\(\)/.test(gesto)) falhas.push("o menu de contexto do
 if (!/folha && folha\.open/.test(gesto)) falhas.push("a folha pode abrir duas vezes");
 if (!/apoioDoComentario\(estado, comentario\)/.test(js)) falhas.push("«Apoiar» saiu do comentário");
 
-if (sw.indexOf('CACHE = "nexus-v2-v60"') === -1) falhas.push("o cache não está em nexus-v2-v60");
+if (sw.indexOf('CACHE = "nexus-v2-v61"') === -1) falhas.push("o cache não está em nexus-v2-v61");
 
 if (falhas.length) {
   console.error("FALHOU (" + falhas.length + "):\n- " + falhas.join("\n- "));

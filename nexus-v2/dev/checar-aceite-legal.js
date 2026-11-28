@@ -189,6 +189,20 @@ if (RESPONSAVEL && ler("privacidade.html").indexOf("<p>" + RESPONSAVEL + " (pess
   if (sw.indexOf('"./' + nome + '"') === -1) falhas.push("sw.js não guarda " + nome + " (precisa abrir sem internet)");
 });
 if (ler("termos.html").indexOf("privacidade.html") === -1 || ler("privacidade.html").indexOf("termos.html") === -1) falhas.push("falta o link cruzado entre Termos e Privacidade");
+/* Memória de 30 dias aprovada em 28/11: notas entram no assistente da missão
+   Solo, resumo expira no fim da missão ou em 30 dias, crise nunca vira memória. */
+var privacidadeMemoria = ler("privacidade.html");
+[
+  "OpenAI (assistente “Nexus”)",
+  "As notas dos check-ins entram só como contexto do assistente dessa missão.",
+  "quatro respostas por dia",
+  "As notas dos check-ins são usadas como contexto do assistente da missão Solo",
+  "<strong>no máximo 30 dias</strong>",
+  "não entra no resumo da missão"
+].forEach(function (trecho) {
+  if (privacidadeMemoria.indexOf(trecho) === -1) falhas.push("privacidade.html: falta o texto aprovado em 28/11: " + trecho);
+});
+if (privacidadeMemoria.indexOf("A IA (OpenAI) não recebe suas notas.") !== -1) falhas.push("privacidade.html: sobrou a frase antiga sobre a IA não receber notas");
 /* Contatos de ajuda nos Termos: os mesmos números aprovados da tela de crise. */
 var crise = ler("crise.html");
 ["188", "192", "112"].forEach(function (n) {
