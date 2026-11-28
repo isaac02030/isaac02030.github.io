@@ -3,7 +3,7 @@
      e os erros legal_acceptance_required e legal_version_outdated;
    - tela de reaceitação quando o login ou o /me trazem needs_acceptance;
    - termos.html e privacidade.html: abrem sem login e sem internet, com a
-     faixa «Rascunho beta-2», só os dois marcadores e nenhuma nota interna;
+     sem faixa de rascunho, só os dois marcadores e nenhuma nota interna;
    - em todas as chamadas com login: 401 session_ended limpa a sessão e volta
      ao login; 503 auth_unavailable mostra o aviso e não apaga nada.
    Também prova os casos negados (no navegador simulado e no mock).
@@ -158,7 +158,7 @@ if (RESPONSAVEL && ler("privacidade.html").indexOf("<p>" + RESPONSAVEL + " (pess
 ["termos.html", "privacidade.html"].forEach(function (nome) {
   var html = ler(nome);
   if (!/<html lang="pt-BR">/.test(html)) falhas.push(nome + ": falta lang pt-BR");
-  if (!/<p class="faixa-rascunho">Rascunho beta-2<\/p>/.test(html)) falhas.push(nome + ": falta a faixa «Rascunho beta-2»");
+  if (/faixa-rascunho/i.test(html)) falhas.push(nome + ": a faixa de rascunho já não deve aparecer");
   if ((html.match(/<h1[\s>]/g) || []).length !== 1) falhas.push(nome + ": precisa de um h1 só");
   if (/api\.js|login\.js|nexus_v2_token/.test(html)) falhas.push(nome + ": a página não pode depender de login");
   if (/<form|type="checkbox"|<button/.test(html)) falhas.push(nome + ": a página de leitura não tem botão de aceitar");
@@ -173,8 +173,7 @@ if (RESPONSAVEL && ler("privacidade.html").indexOf("<p>" + RESPONSAVEL + " (pess
   PROIBIDAS.forEach(function (p) {
     if (texto.indexOf(p) !== -1) falhas.push(nome + ": sobrou texto interno «" + p + "»");
   });
-  var depoisDaFaixa = texto.slice(texto.indexOf("rascunho beta-2") + 15);
-  if (depoisDaFaixa.indexOf("rascunho") !== -1) falhas.push(nome + ": sobrou nota de rascunho no texto");
+  if (texto.indexOf("rascunho") !== -1) falhas.push(nome + ": sobrou nota de rascunho no texto");
   (html.replace(/<script[\s\S]*?<\/script>/g, "").match(/\[[^\]]*\]/g) || []).forEach(function (c) {
     if (MARCADORES.indexOf(c) === -1) falhas.push(nome + ": sobrou colchete " + c);
   });
