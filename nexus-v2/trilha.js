@@ -95,7 +95,9 @@
     var hoje = Number(dados.hoje) || 1;
     var fim = hoje > duracao;
     var ate = Math.max(Math.min(hoje, duracao), 2);
-    caixa.className = "trilha30" + (fim ? " trilha-fim" : "");
+    /* O Hoje pede a trilha compacta antes de pintar: não apague essa classe. */
+    var compacta = caixa.classList && caixa.classList.contains("compacta") ? " compacta" : "";
+    caixa.className = "trilha30" + compacta + (fim ? " trilha-fim" : "");
     caixa.setAttribute("role", "img");
     caixa.setAttribute("aria-label", resumo(dados));
     caixa.removeAttribute("aria-hidden");

@@ -382,6 +382,8 @@ function modeloDe(missao, progresso, sequencia) {
     diasSemana: lerDiasDaSemana(missao, sequencia),
     semanaDia1: NexusDias.diaDaSemana(missao.started_at),
     id: missao.id,
+    /* O Grande Irmão fala só no Solo; o Hoje já sabia o modo, só não passava. */
+    modo: String(missao.mode || "solo"),
     category: typeof missao.category === "string" ? missao.category : "",
     proof_mode: typeof missao.proof_mode === "string" ? missao.proof_mode : "",
     dia: dia,
@@ -455,6 +457,8 @@ function pintarRegua(modelo, idRegua, idDia) {
   var caixa = document.getElementById(idRegua);
   var linha = document.getElementById(idDia);
   if (!caixa || !linha) return;
+  /* Só no Hoje a trilha fica compacta para abrir espaço à conversa. */
+  if (idRegua === "regua" && caixa.classList) caixa.classList.add("compacta");
   var duracao = modelo.duracao;
   var hoje = modelo.dia;
   linha.textContent = modelo.diaLivre === true
@@ -734,6 +738,7 @@ function pintarDia(modelo, semRede) {
 
   esconderAlertaRegistro();
   pintarAcao(modelo, semRede);
+  if (window.NexusAssistente) window.NexusAssistente.preparar(modelo, semRede);
   mostrarVista("dia");
   mostrarFaixaRede(!!semRede);
   NexusAbas.focar(document.getElementById("titulo-hoje"));
@@ -770,8 +775,20 @@ function falhou(resultado) {
   mostrarFalha("falha", TEXTO_ERRO);
 }
 
+/* Só aparece com mais de uma missão: uma porta, não uma lista longa no Hoje. */
+function pintarLinkMissoes(lista) {
+  var link = document.getElementById("link-minhas-missoes");
+  if (!link) return;
+  var ativas = Array.isArray(lista)
+    ? lista.filter(function (m) { return m && (m.status === "active" || m.status === "waiting"); })
+    : [];
+  link.hidden = ativas.length < 2;
+  if (!link.hidden) link.href = "minhas-missoes.html" + NexusAbas.busca(["tema", "cenario", "rede"]);
+}
+
 async function carregar() {
   var meu = ++ciclo;
+  pintarLinkMissoes(null);
   mostrarVista("carregando");
   if (semRedeAgora()) {
     abrirOffline();
@@ -785,6 +802,7 @@ async function carregar() {
     return;
   }
 
+  pintarLinkMissoes(lista.dados);
   var resumo = escolherMissao(lista.dados);
   if (!resumo) {
     if (primeiraConcluida(lista.dados) && !consumirAdiamentoDoFim()) {

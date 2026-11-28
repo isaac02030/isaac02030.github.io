@@ -42,6 +42,7 @@
   <link rel="stylesheet" href="abas.css">
   <link rel="stylesheet" href="hoje.css">
   <link rel="stylesheet" href="trilha.css">
+  <link rel="stylesheet" href="assistente.css">
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icons/favicon-32.png" type="image/png" sizes="32x32">
   <link rel="icon" href="icons/favicon-16.png" type="image/png" sizes="16x16">
@@ -100,6 +101,23 @@
       <p class="linha-espera" id="linha-espera" hidden>Você já pode cumprir o dia em Solo. O par entra quando aceitar o convite.</p>
       <p class="linha-dificeis" id="linha-dificeis" hidden></p>
       <p class="nota-hoje" id="nota-hoje" hidden></p>
+      <!-- Conversa do Grande Irmão no Solo. Só abre com o interruptor ligado.
+           Sem texto gravado: o servidor não guarda a conversa e este aparelho
+           guarda só um contador diário, sem pergunta nem resposta. -->
+      <section class="assistente" id="assistente" aria-labelledby="assistente-titulo" hidden>
+        <h2 class="assistente-titulo" id="assistente-titulo">Grande Irmão</h2>
+        <p class="assistente-resposta" id="assistente-resposta" aria-live="polite"></p>
+        <p class="assistente-limite" id="assistente-limite" hidden>Você tem 4 respostas hoje.</p>
+        <form class="assistente-form" id="assistente-form" hidden>
+          <label class="sr-only" for="assistente-pergunta">Escreva uma mensagem</label>
+          <input class="assistente-campo" id="assistente-pergunta" name="pergunta" type="text" maxlength="500" autocomplete="off" required>
+          <button class="btn btn-primario assistente-enviar" id="assistente-enviar" type="submit">Enviar</button>
+        </form>
+        <p class="assistente-aviso" id="assistente-aviso" role="status" hidden></p>
+        <a class="btn btn-texto assistente-ajuda" id="assistente-ajuda" href="crise.html" hidden>Ver ajuda</a>
+      </section>
+      <!-- Porta para as outras missões: linhas curtas, o detalhe continua igual. -->
+      <a class="btn btn-texto link-minhas-missoes" id="link-minhas-missoes" href="minhas-missoes.html" hidden>Minhas missões</a>
       <!-- A comunidade agora é a 3.ª aba; não há mais atalho aqui. -->
       <!-- O botão principal fica colado acima da barra de abas, no alcance do polegar. -->
       <div class="acao-fixa" id="acoes"></div>
@@ -124,6 +142,15 @@
   <script src="chat-textos.js"></script>
   <script src="comunidade-textos.js"></script>
   <script src="titulo-novo.js"></script>
+  <script>
+    (function () {
+      var host = location.hostname;
+      if (host === "localhost" || host === "127.0.0.1" || host === "[::1]" || host === "::1") {
+        document.write('<script src="dev/ia-exemplo.js"><\/script>');
+      }
+    })();
+  </script>
+  <script src="assistente.js"></script>
   <script src="hoje.js"></script>
 </body>
 </html>
