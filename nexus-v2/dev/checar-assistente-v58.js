@@ -29,7 +29,7 @@ var portaCss = ler("minhas-missoes.css");
 var mock = ler("dev/mock-api.js");
 
 /* Cache e arquivos novos. */
-quer(sw.indexOf('CACHE = "nexus-v2-v58"') !== -1, "o cache não está em nexus-v2-v58");
+quer(sw.indexOf('CACHE = "nexus-v2-v59"') !== -1, "o cache não está em nexus-v2-v59");
 ["./assistente.css", "./assistente.js", "./minhas-missoes.html", "./minhas-missoes.css", "./minhas-missoes.js"].forEach(function (arquivo) {
   quer(sw.indexOf('"' + arquivo + '"') !== -1, "o cache não guarda " + arquivo);
   quer(fs.existsSync(path.join(raiz, arquivo.replace(/^\.\//, ""))), "falta o arquivo " + arquivo);
@@ -43,8 +43,8 @@ quer(portaHtml.indexOf("<h1 class=\"titulo\" id=\"titulo\" tabindex=\"-1\">Minha
 quer(html.indexOf('id="assistente-ajuda" href="crise.html"') !== -1, "«Ver ajuda» não abre a tela de ajuda");
 quer(html.indexOf('id="assistente" aria-labelledby="assistente-titulo" hidden') !== -1, "a conversa começa escondida");
 
-/* Interruptor fechado e apenas desenvolvimento. */
-quer(/var NEXUS_ASSISTENTE_ATIVO = false;/.test(abas), "o interruptor da conversa precisa começar false");
+/* Interruptor ligado no beta e atalho só em desenvolvimento. */
+quer(/var NEXUS_ASSISTENTE_ATIVO = true;/.test(abas), "o interruptor da conversa precisa estar ligado no beta");
 quer(abas.indexOf("assistenteAtivo: assistenteAtivo") !== -1, "o Hoje não pode saber se a conversa está ligada");
 quer(/if \(!emDesenvolvimento\(\)\) return false;/.test(abas), "o atalho de desenvolvimento não pode valer fora de localhost");
 quer(js.indexOf("NexusAbas.assistenteAtivo()") !== -1, "a conversa não respeita o interruptor");
@@ -101,4 +101,4 @@ if (falhas.length) {
   console.error("FALHOU:\n- " + falhas.join("\n- "));
   process.exit(1);
 }
-console.log("ok: Grande Irmão v58, conversa travada, crise, limite e Minhas missões");
+console.log("ok: Grande Irmão v58, conversa ligada no beta, crise, limite e Minhas missões");
