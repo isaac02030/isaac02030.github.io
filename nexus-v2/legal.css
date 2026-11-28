@@ -35,6 +35,12 @@
   overflow-wrap: break-word;
 }
 
+/* O e-mail de contato é uma palavra só: a 200% ela precisa quebrar dentro do
+   link, sem deixar 83 px de rolagem lateral nas páginas legais. */
+.documento a {
+  overflow-wrap: anywhere;
+}
+
 .documento:focus {
   outline: none;
 }
