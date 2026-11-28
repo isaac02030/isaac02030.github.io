@@ -45,16 +45,6 @@
   outline: none;
 }
 
-.faixa-rascunho {
-  margin: 0 0 var(--space-4);
-  padding: var(--space-2) var(--space-3);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-sm);
-  background: var(--surface-2);
-  color: var(--text);
-  font: var(--text-label);
-}
-
 .documento h1 {
   margin: 0;
   font: var(--text-display);
@@ -216,11 +206,6 @@
   }
 
   .documento a {
-    color: #000000;
-  }
-
-  .faixa-rascunho {
-    background: #FFFFFF;
     color: #000000;
   }
 }
