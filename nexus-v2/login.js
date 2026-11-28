@@ -170,6 +170,14 @@ function mensagemDaApi(modo, resultado) {
       texto: "E-mail ou senha não conferem. Tente de novo."
     };
   }
+  /* O servidor manda 429 depois de 5 senhas erradas em 15 minutos. */
+  if (modo === "entrar" && resultado.status === 429) {
+    return {
+      onde: "topo",
+      tipo: "neutro",
+      texto: "Muitas tentativas seguidas. Espere 15 minutos e tente de novo."
+    };
+  }
   if (erro === "Email ou username já está em uso.") {
     return {
       onde: "topo",
