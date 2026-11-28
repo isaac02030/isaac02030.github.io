@@ -215,10 +215,10 @@ function abrirTelaIaDepoisDoCheckin() {
   }
 }
 
-/* Conversa do Grande Irmão no Hoje (reunião de 28/11). Continua atrás de
-   interruptor: false até a revisão do beta. Em desenvolvimento, ?cenario=assistente
-   abre a conversa com respostas de exemplo, sem chamar a API de verdade. */
-var NEXUS_ASSISTENTE_ATIVO = false;
+/* Conversa do Nexus (Grande Irmão) no Hoje. Ligada no beta por decisão do Isaac
+   em 28/11, com 4 trocas por dia no servidor. Em desenvolvimento,
+   ?cenario=assistente continua abrindo respostas de exemplo, sem API de verdade. */
+var NEXUS_ASSISTENTE_ATIVO = true;
 
 function assistenteAtivo() {
   if (NEXUS_ASSISTENTE_ATIVO === true) return true;
