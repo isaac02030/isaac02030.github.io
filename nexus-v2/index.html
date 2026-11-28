@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Entrar — Nexus</title>
+  <meta id="cor-da-barra" name="theme-color" content="#0B5F52">
+  <meta name="color-scheme" content="light dark">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Nexus">
+  <script>
+    /* Aplica claro ou escuro antes da primeira pintura.
+       ?tema=claro, ?tema=escuro ou ?tema=sistema.
+       A tela de ajustes, mais tarde, pode gravar nexus_v2_tema. */
+    (function () {
+      var tema = "";
+      try {
+        var pedido = new URLSearchParams(location.search).get("tema");
+        if (pedido === "claro" || pedido === "escuro" || pedido === "sistema") tema = pedido;
+        else tema = localStorage.getItem("nexus_v2_tema") || "";
+      } catch (erro) {
+        tema = "";
+      }
+      if (tema === "escuro") document.documentElement.setAttribute("data-theme", "dark");
+      else if (tema === "claro") document.documentElement.setAttribute("data-theme", "light");
+      var escuro = tema === "escuro" || (tema !== "claro" && window.matchMedia("(prefers-color-scheme: dark)").matches);
+      var meta = document.getElementById("cor-da-barra");
+      if (meta) meta.setAttribute("content", escuro ? "#000000" : "#0B5F52");
+    })();
+  </script>
+  <link rel="preload" href="fonts/Figtree-Variable.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="tokens.css">
+  <link rel="stylesheet" href="base.css">
+  <link rel="stylesheet" href="login.css">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icons/favicon-32.png" type="image/png" sizes="32x32">
+  <link rel="icon" href="icons/favicon-16.png" type="image/png" sizes="16x16">
+  <link rel="icon" href="icons/logo-32.svg" type="image/svg+xml" sizes="32x32">
+  <link rel="icon" href="icons/logo-16.svg" type="image/svg+xml" sizes="16x16">
+  <link rel="icon" href="icons/icon-192.png" type="image/png" sizes="192x192">
+  <link rel="apple-touch-icon" href="icons/icon-192.png">
+</head>
+<body>
+  <a class="saltar" href="#conteudo">Pular para o formulário</a>
+  <main class="pagina" id="conteudo">
+    <div class="cartao">
+      <noscript>
+        <p class="alerta alerta-rede">O Nexus precisa de JavaScript para entrar ou criar conta.</p>
+      </noscript>
+
+      <section id="vista-entrar">
+        <header class="cabecalho">
+          <h1 class="marca marca-logo" id="titulo-entrar" tabindex="-1"><span class="so-leitor">Nexus</span><svg class="logo so-claro" viewBox="-6 -6 532 132" aria-hidden="true" focusable="false"><path d="M78 38 V82 L42 38 V82 Q38 92 29.2 96.8 A48 48 0 1 1 96.8 29.2" fill="none" stroke="#0B5F52" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/><text x="140" y="84" font-family="Figtree,system-ui,sans-serif" font-weight="800" font-size="76" letter-spacing="-1.5" fill="#1C1916">Nexus</text></svg><svg class="logo so-escuro" viewBox="-6 -6 532 132" aria-hidden="true" focusable="false"><defs><linearGradient id="fita-entrar" gradientUnits="userSpaceOnUse" x1="10" y1="10" x2="110" y2="110"><stop offset="0" stop-color="#2DF2D0"/><stop offset="1" stop-color="#3DD8FF"/></linearGradient></defs><path class="logo-fita" d="M78 38 V82 L42 38 V82 Q38 92 29.2 96.8 A48 48 0 1 1 96.8 29.2" fill="none" stroke="url(#fita-entrar)" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/><text x="140" y="84" font-family="Figtree,system-ui,sans-serif" font-weight="800" font-size="76" letter-spacing="-1.5" fill="#F2F6F4">Nexus</text></svg></h1>
+          <p class="apoio">Um caderno para cumprir o que você combinou.</p>
+        </header>
+
+        <form class="formulario" id="form-entrar" method="post" action="#entrar" novalidate>
+          <div id="alerta-entrar" class="alerta" role="alert" hidden></div>
+
+          <div class="campo">
+            <label for="entrar-email">E-mail</label>
+            <input id="entrar-email" name="email" type="email" autocomplete="username" inputmode="email" autocapitalize="none" spellcheck="false" aria-required="true" aria-describedby="entrar-email-erro">
+            <p id="entrar-email-erro" class="erro-campo" hidden></p>
+          </div>
+
+          <div class="campo campo-senha">
+            <label for="entrar-senha">Senha</label>
+            <input id="entrar-senha" name="password" type="password" autocomplete="current-password" autocapitalize="none" spellcheck="false" aria-required="true" aria-describedby="entrar-senha-erro" data-senha="sim">
+            <button type="button" class="btn btn-texto" id="entrar-olho" aria-pressed="false" aria-controls="entrar-senha">Mostrar senha</button>
+            <p id="entrar-senha-erro" class="erro-campo" hidden></p>
+          </div>
+
+          <!-- Escondido de propósito: ainda não existe rota para redefinir a senha. -->
+          <p class="esqueci" hidden>
+            <a href="#esqueci-a-senha">Esqueci a senha</a>
+          </p>
+
+          <button type="submit" class="btn btn-primario btn-luz" id="btn-entrar" data-texto="Entrar" data-carregando="Entrando…" aria-busy="false">
+            <span class="btn-rotulo">Entrar</span>
+            <span class="spinner" hidden aria-hidden="true"></span>
+          </button>
+        </form>
+
+        <p class="troca">
+          Ainda não tem conta?
+          <a href="#criar-conta">Criar conta</a>
+        </p>
+      </section>
+
+      <section id="vista-cadastro" hidden>
+        <header class="cabecalho">
+          <p class="marca marca-logo"><span class="so-leitor">Nexus</span><svg class="logo so-claro" viewBox="-6 -6 532 132" aria-hidden="true" focusable="false"><path d="M78 38 V82 L42 38 V82 Q38 92 29.2 96.8 A48 48 0 1 1 96.8 29.2" fill="none" stroke="#0B5F52" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/><text x="140" y="84" font-family="Figtree,system-ui,sans-serif" font-weight="800" font-size="76" letter-spacing="-1.5" fill="#1C1916">Nexus</text></svg><svg class="logo so-escuro" viewBox="-6 -6 532 132" aria-hidden="true" focusable="false"><defs><linearGradient id="fita-cadastro" gradientUnits="userSpaceOnUse" x1="10" y1="10" x2="110" y2="110"><stop offset="0" stop-color="#2DF2D0"/><stop offset="1" stop-color="#3DD8FF"/></linearGradient></defs><path class="logo-fita" d="M78 38 V82 L42 38 V82 Q38 92 29.2 96.8 A48 48 0 1 1 96.8 29.2" fill="none" stroke="url(#fita-cadastro)" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/><text x="140" y="84" font-family="Figtree,system-ui,sans-serif" font-weight="800" font-size="76" letter-spacing="-1.5" fill="#F2F6F4">Nexus</text></svg></p>
+          <h1 class="titulo" id="titulo-cadastro" tabindex="-1">Criar conta</h1>
+          <p class="apoio">Leva um minuto. Depois, escreva o seu combinado.</p>
+        </header>
+
+        <form class="formulario" id="form-cadastro" method="post" action="#criar-conta" novalidate>
+          <div id="alerta-cadastro" class="alerta" role="alert" hidden></div>
+
+          <div class="campo">
+            <label for="cadastro-nome">Como você quer ser chamado</label>
+            <input id="cadastro-nome" name="username" type="text" autocomplete="nickname" maxlength="50" autocapitalize="words" aria-required="true" aria-describedby="cadastro-nome-dica cadastro-nome-erro">
+            <p id="cadastro-nome-dica" class="dica">É o nome que aparece no app. Não pode ser igual ao de outra pessoa.</p>
+            <p id="cadastro-nome-erro" class="erro-campo" hidden></p>
+          </div>
+
+          <div class="campo">
+            <label for="cadastro-email">E-mail</label>
+            <input id="cadastro-email" name="email" type="email" autocomplete="email" inputmode="email" autocapitalize="none" spellcheck="false" aria-required="true" aria-describedby="cadastro-email-erro">
+            <p id="cadastro-email-erro" class="erro-campo" hidden></p>
+          </div>
+
+          <div class="campo campo-senha">
+            <label for="cadastro-senha">Senha</label>
+            <input id="cadastro-senha" name="password" type="password" autocomplete="new-password" autocapitalize="none" spellcheck="false" aria-required="true" aria-describedby="cadastro-senha-dica cadastro-senha-erro" data-senha="sim">
+            <button type="button" class="btn btn-texto" id="cadastro-olho" aria-pressed="false" aria-controls="cadastro-senha">Mostrar senha</button>
+            <p id="cadastro-senha-dica" class="dica">Pelo menos 6 caracteres.</p>
+            <p id="cadastro-senha-erro" class="erro-campo" hidden></p>
+          </div>
+
+          <div class="campo campo-senha">
+            <label for="cadastro-confirma">Confirmar senha</label>
+            <input id="cadastro-confirma" name="confirm" type="password" autocomplete="new-password" autocapitalize="none" spellcheck="false" aria-required="true" aria-describedby="cadastro-confirma-erro" data-senha="sim">
+            <button type="button" class="btn btn-texto" id="cadastro-confirma-olho" aria-pressed="false" aria-controls="cadastro-confirma">Mostrar senha</button>
+            <p id="cadastro-confirma-erro" class="erro-campo" hidden></p>
+          </div>
+
+          <!-- Três campos de texto (não type=date, que muda de aparelho para aparelho).
+               Vai como birth_date AAAA-MM-DD. O servidor confere os 18 anos e não grava a data. -->
+          <fieldset class="campo-data" id="cadastro-data">
+            <legend data-texto-comunidade="dataLegenda"></legend>
+            <div class="data-partes">
+              <div class="data-parte">
+                <label for="cadastro-dia" data-texto-comunidade="dataDia"></label>
+                <input id="cadastro-dia" name="bday-day" type="text" inputmode="numeric" autocomplete="bday-day" maxlength="2" pattern="[0-9]*" aria-required="true" aria-describedby="cadastro-data-ajuda cadastro-data-erro" data-proximo="cadastro-mes">
+              </div>
+              <div class="data-parte">
+                <label for="cadastro-mes" data-texto-comunidade="dataMes"></label>
+                <input id="cadastro-mes" name="bday-month" type="text" inputmode="numeric" autocomplete="bday-month" maxlength="2" pattern="[0-9]*" aria-required="true" aria-describedby="cadastro-data-ajuda cadastro-data-erro" data-proximo="cadastro-ano">
+              </div>
+              <div class="data-parte">
+                <label for="cadastro-ano" data-texto-comunidade="dataAno"></label>
+                <input id="cadastro-ano" name="bday-year" type="text" inputmode="numeric" autocomplete="bday-year" maxlength="4" pattern="[0-9]*" aria-required="true" aria-describedby="cadastro-data-ajuda cadastro-data-erro">
+              </div>
+            </div>
+            <p id="cadastro-data-ajuda" class="dica" data-texto-comunidade="dataAjuda"></p>
+            <p id="cadastro-data-erro" class="erro-campo" role="alert" hidden></p>
+          </fieldset>
+
+          <!-- Aceite obrigatório (PR 28 do servidor). Caixa DESMARCADA; os links ficam fora
+               do rótulo, para o toque no link não marcar a caixa. Vai como terms_version e
+               privacy_version (legal-textos.js). -->
+          <fieldset class="campo-aceite" id="cadastro-aceite">
+            <legend data-texto-legal="aceiteLegenda"></legend>
+            <div class="caixa-aceite">
+              <input id="cadastro-aceite-caixa" name="aceite" type="checkbox" aria-required="true" aria-describedby="cadastro-aceite-apoio cadastro-aceite-erro">
+              <label for="cadastro-aceite-caixa" data-texto-legal="aceiteCaixa"></label>
+            </div>
+            <p class="links-legais">
+              <a href="termos.html" data-legal-link="cadastro" data-texto-legal="lerTermos"></a>
+              <a href="privacidade.html" data-legal-link="cadastro" data-texto-legal="lerPrivacidade"></a>
+            </p>
+            <p id="cadastro-aceite-apoio" class="dica" data-texto-legal="aceiteApoio"></p>
+            <p id="cadastro-aceite-erro" class="erro-campo" role="alert" hidden></p>
+          </fieldset>
+
+          <button type="submit" class="btn btn-primario btn-luz" id="btn-criar" data-texto="Criar conta" data-carregando="Criando conta…" aria-busy="false">
+            <span class="btn-rotulo">Criar conta</span>
+            <span class="spinner" hidden aria-hidden="true"></span>
+          </button>
+        </form>
+
+        <p class="troca">
+          Já tem conta?
+          <a href="#entrar">Entrar</a>
+        </p>
+      </section>
+
+      <!-- Reaceitação (PR 28): quem entrou e ainda não aceitou a versão atual.
+           Uma ideia só: ler, marcar e continuar, ou sair da conta. -->
+      <section id="vista-reaceite" hidden>
+        <header class="cabecalho">
+          <p class="marca marca-logo"><span class="so-leitor">Nexus</span><svg class="logo so-claro" viewBox="-6 -6 532 132" aria-hidden="true" focusable="false"><path d="M78 38 V82 L42 38 V82 Q38 92 29.2 96.8 A48 48 0 1 1 96.8 29.2" fill="none" stroke="#0B5F52" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/><text x="140" y="84" font-family="Figtree,system-ui,sans-serif" font-weight="800" font-size="76" letter-spacing="-1.5" fill="#1C1916">Nexus</text></svg><svg class="logo so-escuro" viewBox="-6 -6 532 132" aria-hidden="true" focusable="false"><path d="M78 38 V82 L42 38 V82 Q38 92 29.2 96.8 A48 48 0 1 1 96.8 29.2" fill="none" stroke="#2DF2D0" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/><text x="140" y="84" font-family="Figtree,system-ui,sans-serif" font-weight="800" font-size="76" letter-spacing="-1.5" fill="#F2F6F4">Nexus</text></svg></p>
+          <h1 class="titulo" id="titulo-reaceite" tabindex="-1" data-texto-legal="reaceiteTitulo"></h1>
+          <p class="apoio" data-texto-legal="reaceiteTexto"></p>
+        </header>
+
+        <form class="formulario" id="form-reaceite" method="post" action="#aceitar-termos" novalidate>
+          <div id="alerta-reaceite" class="alerta" role="alert" hidden></div>
+          <p class="links-legais">
+            <a href="termos.html" data-legal-link="reaceite" data-texto-legal="lerTermos"></a>
+            <a href="privacidade.html" data-legal-link="reaceite" data-texto-legal="lerPrivacidade"></a>
+          </p>
+          <div class="campo-aceite">
+            <div class="caixa-aceite">
+              <input id="reaceite-caixa" name="aceite" type="checkbox" aria-required="true" aria-describedby="reaceite-erro">
+              <label for="reaceite-caixa" data-texto-legal="aceiteCaixa"></label>
+            </div>
+            <p id="reaceite-erro" class="erro-campo" role="alert" hidden></p>
+          </div>
+          <div class="botoes-reaceite">
+            <button type="submit" class="btn btn-secundario" id="btn-reaceite" data-texto="Continuar" data-carregando="Enviando…" aria-busy="false">
+              <span class="btn-rotulo" data-texto-legal="continuar"></span>
+              <span class="spinner" hidden aria-hidden="true"></span>
+            </button>
+            <button type="button" class="btn btn-secundario" id="btn-reaceite-sair" data-texto-legal="sairDaConta"></button>
+          </div>
+        </form>
+      </section>
+
+      <!-- 403 do cadastro (menor de 18): tela calma, sem contador de anos e sem «tentar outra data». -->
+      <section id="vista-menor" hidden>
+        <header class="cabecalho">
+          <p class="marca marca-logo"><span class="so-leitor">Nexus</span><svg class="logo so-claro" viewBox="-6 -6 532 132" aria-hidden="true" focusable="false"><path d="M78 38 V82 L42 38 V82 Q38 92 29.2 96.8 A48 48 0 1 1 96.8 29.2" fill="none" stroke="#0B5F52" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/><text x="140" y="84" font-family="Figtree,system-ui,sans-serif" font-weight="800" font-size="76" letter-spacing="-1.5" fill="#1C1916">Nexus</text></svg><svg class="logo so-escuro" viewBox="-6 -6 532 132" aria-hidden="true" focusable="false"><path d="M78 38 V82 L42 38 V82 Q38 92 29.2 96.8 A48 48 0 1 1 96.8 29.2" fill="none" stroke="#2DF2D0" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/><text x="140" y="84" font-family="Figtree,system-ui,sans-serif" font-weight="800" font-size="76" letter-spacing="-1.5" fill="#F2F6F4">Nexus</text></svg></p>
+          <h1 class="titulo" id="titulo-menor" tabindex="-1" data-texto-comunidade="menorTitulo"></h1>
+        </header>
+        <p class="apoio texto-menor" data-texto-comunidade="menorTexto"></p>
+        <a class="btn btn-primario" id="btn-menor-voltar" href="#entrar" data-texto-comunidade="menorVoltar"></a>
+      </section>
+    </div>
+  </main>
+  <script src="comunidade-textos.js"></script>
+  <script src="legal-textos.js"></script>
+  <script src="api.js"></script>
+  <script src="convite.js"></script>
+  <script src="login.js"></script>
+</body>
+</html>

@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Ajustes — Nexus</title>
+  <meta id="cor-da-barra" name="theme-color" content="#0B5F52">
+  <meta name="color-scheme" content="light dark">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Nexus">
+  <script>
+    (function () {
+      try {
+        if (!localStorage.getItem("nexus_v2_token")) {
+          location.replace("./" + location.search);
+          return;
+        }
+      } catch (erro) {
+        location.replace("./");
+        return;
+      }
+      var tema = "";
+      try {
+        var pedido = new URLSearchParams(location.search).get("tema");
+        if (pedido === "claro" || pedido === "escuro" || pedido === "sistema") tema = pedido;
+        else tema = localStorage.getItem("nexus_v2_tema") || "";
+      } catch (erroTema) {
+        tema = "";
+      }
+      if (tema === "escuro") document.documentElement.setAttribute("data-theme", "dark");
+      else if (tema === "claro") document.documentElement.setAttribute("data-theme", "light");
+      var escuro = tema === "escuro" || (tema !== "claro" && window.matchMedia("(prefers-color-scheme: dark)").matches);
+      var meta = document.getElementById("cor-da-barra");
+      if (meta) meta.setAttribute("content", escuro ? "#000000" : "#0B5F52");
+    })();
+  </script>
+  <link rel="preload" href="fonts/Figtree-Variable.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="tokens.css">
+  <link rel="stylesheet" href="base.css">
+  <link rel="stylesheet" href="abas.css">
+  <link rel="stylesheet" href="ajustes.css">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icons/favicon-32.png" type="image/png" sizes="32x32">
+  <link rel="icon" href="icons/favicon-16.png" type="image/png" sizes="16x16">
+  <link rel="icon" href="icons/logo-32.svg" type="image/svg+xml" sizes="32x32">
+  <link rel="icon" href="icons/logo-16.svg" type="image/svg+xml" sizes="16x16">
+  <link rel="icon" href="icons/icon-192.png" type="image/png" sizes="192x192">
+  <link rel="apple-touch-icon" href="icons/icon-192.png">
+</head>
+<body>
+  <a class="saltar" href="#conteudo">Pular para o conteúdo</a>
+  <main class="pagina pagina-com-abas" id="conteudo">
+    <div class="cartao cartao-topo ajustes">
+      <header class="cabecalho">
+        <!-- Link permanente, no topo. O texto está no HTML: não depende de IA nem de rede. -->
+        <a class="btn btn-texto link-ajuda" id="link-ajuda" href="crise.html">Precisa de ajuda agora?</a>
+        <noscript>
+          <p class="alerta alerta-rede">O Nexus precisa de JavaScript para mudar os ajustes.</p>
+        </noscript>
+        <h1 class="titulo" id="titulo" tabindex="-1">Ajustes</h1>
+      </header>
+
+      <!-- // TODO: interruptor do Grande Irmão e a tela "O que o Grande Irmão sabe de você". -->
+
+      <section class="bloco" aria-labelledby="titulo-lembrete">
+        <form class="formulario" id="form-lembrete" method="post" action="#lembrete" novalidate>
+          <div class="campo">
+            <h2 class="bloco-titulo" id="titulo-lembrete">
+              <label for="horario">Horário do lembrete</label>
+            </h2>
+            <input id="horario" name="reminder_time" type="time" lang="pt-BR" step="60" value="20:00" autocomplete="off" aria-describedby="lembrete-explicacao erro-horario">
+            <p id="lembrete-explicacao" class="dica">O lembrete principal toca neste horário, e os outros dois do dia só tocam se você ainda não fez o check-in.</p>
+            <p id="erro-horario" class="aviso-campo" role="alert" hidden></p>
+          </div>
+          <div id="aviso-lembrete" class="alerta" role="status" hidden></div>
+          <button type="submit" class="btn btn-primario" id="btn-salvar" data-texto="Salvar" data-carregando="Salvando…" aria-busy="false">
+            <span class="btn-rotulo">Salvar</span>
+            <span class="spinner" hidden aria-hidden="true"></span>
+          </button>
+        </form>
+      </section>
+
+      <section class="bloco" id="bloco-iphone" aria-labelledby="titulo-iphone" hidden>
+        <h2 class="bloco-titulo" id="titulo-iphone">No iPhone</h2>
+        <div class="nota" id="nota-iphone">
+          <svg class="icone" aria-hidden="true" viewBox="0 0 24 24">
+            <path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 11v5M12 8h.01"/>
+          </svg>
+          <div class="nota-texto">
+            <p data-texto-dados="iphoneIntro"></p>
+            <ol class="passos-iphone">
+              <li data-texto-dados="iphonePasso1"></li>
+              <li data-texto-dados="iphonePasso2"></li>
+              <li data-texto-dados="iphonePasso3"></li>
+            </ol>
+          </div>
+        </div>
+      </section>
+
+      <!-- Meus dados: uma linha da lista que abre a tela própria (spec da Clara, seção 3). -->
+      <section class="bloco" aria-label="Privacidade">
+        <a class="linha-lista" id="link-meus-dados" href="meus-dados.html">
+          <span data-texto-dados="linhaMeusDados"></span>
+          <svg class="icone" aria-hidden="true" viewBox="0 0 24 24">
+            <path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M9 6l6 6-6 6"/>
+          </svg>
+        </a>
+        <a class="linha-lista" id="link-pessoas-bloqueadas" href="pessoas-bloqueadas.html">
+          <span>Pessoas bloqueadas</span>
+          <svg class="icone" aria-hidden="true" viewBox="0 0 24 24">
+            <path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M9 6l6 6-6 6"/>
+          </svg>
+        </a>
+        <!-- «Meu mérito» agora fica no fim da lista da aba Comunidade. -->
+      </section>
+
+      <section class="bloco" aria-labelledby="titulo-sair">
+        <h2 class="bloco-titulo" id="titulo-sair">Conta</h2>
+        <button type="button" class="btn btn-secundario btn-bloco" id="btn-pedir-saida" aria-expanded="false" aria-controls="confirma-sair">Sair da conta</button>
+        <div id="confirma-sair" class="confirma" role="alertdialog" aria-labelledby="pergunta-sair" aria-describedby="explica-sair" aria-live="assertive" hidden>
+          <p class="pergunta" id="pergunta-sair">Sair da conta?</p>
+          <p class="explica-sair" id="explica-sair">Ao sair, a sessão e os rascunhos deste aparelho são apagados. Sua missão continua salva na sua conta.</p>
+          <div class="confirma-botoes">
+            <button type="button" class="btn btn-primario" id="btn-cancelar">Cancelar</button>
+            <button type="button" class="btn btn-secundario" id="btn-sair">Sair</button>
+          </div>
+        </div>
+      </section>
+    </div>
+  </main>
+  <nav class="abas" id="abas" aria-label="Seções"></nav>
+  <script src="dados-textos.js"></script>
+  <script src="api.js"></script>
+  <script src="abas.js"></script>
+  <script src="ajustes.js"></script>
+</body>
+</html>

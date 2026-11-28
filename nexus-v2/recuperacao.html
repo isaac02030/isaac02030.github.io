@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Recuperação — Nexus</title>
+  <meta id="cor-da-barra" name="theme-color" content="#0B5F52">
+  <meta name="color-scheme" content="light dark">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Nexus">
+  <script>
+    (function () {
+      try {
+        if (!localStorage.getItem("nexus_v2_token")) {
+          location.replace("./" + location.search);
+          return;
+        }
+      } catch (erro) {
+        location.replace("./");
+        return;
+      }
+      location.replace("hoje.html" + location.search);
+    })();
+  </script>
+  <link rel="preload" href="fonts/Figtree-Variable.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="tokens.css">
+  <link rel="stylesheet" href="base.css">
+  <link rel="stylesheet" href="abas.css">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icons/favicon-32.png" type="image/png" sizes="32x32">
+  <link rel="icon" href="icons/favicon-16.png" type="image/png" sizes="16x16">
+  <link rel="icon" href="icons/logo-32.svg" type="image/svg+xml" sizes="32x32">
+  <link rel="icon" href="icons/logo-16.svg" type="image/svg+xml" sizes="16x16">
+  <link rel="icon" href="icons/icon-192.png" type="image/png" sizes="192x192">
+  <link rel="apple-touch-icon" href="icons/icon-192.png">
+</head>
+<body>
+  <a class="saltar" href="#conteudo">Pular para o conteúdo</a>
+  <main class="pagina pagina-com-abas" id="conteudo">
+    <section class="cartao">
+      <header class="cabecalho">
+        <p class="marca marca-logo"><span class="so-leitor">Nexus</span><svg class="logo so-claro" viewBox="-6 -6 532 132" aria-hidden="true" focusable="false"><path d="M78 38 V82 L42 38 V82 Q38 92 29.2 96.8 A48 48 0 1 1 96.8 29.2" fill="none" stroke="#0B5F52" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/><text x="140" y="84" font-family="Figtree,system-ui,sans-serif" font-weight="800" font-size="76" letter-spacing="-1.5" fill="#1C1916">Nexus</text></svg><svg class="logo so-escuro" viewBox="-6 -6 532 132" aria-hidden="true" focusable="false"><defs><linearGradient id="fita-recuperacao" gradientUnits="userSpaceOnUse" x1="10" y1="10" x2="110" y2="110"><stop offset="0" stop-color="#2DF2D0"/><stop offset="1" stop-color="#3DD8FF"/></linearGradient></defs><path class="logo-fita" d="M78 38 V82 L42 38 V82 Q38 92 29.2 96.8 A48 48 0 1 1 96.8 29.2" fill="none" stroke="url(#fita-recuperacao)" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/><text x="140" y="84" font-family="Figtree,system-ui,sans-serif" font-weight="800" font-size="76" letter-spacing="-1.5" fill="#F2F6F4">Nexus</text></svg></p>
+        <h1 class="titulo" id="titulo" tabindex="-1">Recuperação</h1>
+        <p class="apoio">O dia está no Hoje.</p>
+        <a class="btn btn-primario" id="ir-hoje" href="hoje.html">Ir para Hoje</a>
+      </header>
+    </section>
+  </main>
+  <nav class="abas" id="abas" aria-label="Seções"></nav>
+  <script src="abas.js"></script>
+  <script>
+    var ir = document.getElementById("ir-hoje");
+    if (ir) ir.href = "hoje.html" + location.search;
+    NexusAbas.iniciar("hoje");
+  </script>
+</body>
+</html>

@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Sua missão — Nexus</title>
+  <meta id="cor-da-barra" name="theme-color" content="#0B5F52">
+  <meta name="color-scheme" content="light dark">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Nexus">
+  <script>
+    (function () {
+      try {
+        if (!localStorage.getItem("nexus_v2_token")) {
+          location.replace("./" + location.search);
+          return;
+        }
+      } catch (erro) {
+        location.replace("./");
+        return;
+      }
+      var tema = "";
+      try {
+        var pedido = new URLSearchParams(location.search).get("tema");
+        if (pedido === "claro" || pedido === "escuro" || pedido === "sistema") tema = pedido;
+        else tema = localStorage.getItem("nexus_v2_tema") || "";
+      } catch (erroTema) {
+        tema = "";
+      }
+      if (tema === "escuro") document.documentElement.setAttribute("data-theme", "dark");
+      else if (tema === "claro") document.documentElement.setAttribute("data-theme", "light");
+      var escuro = tema === "escuro" || (tema !== "claro" && window.matchMedia("(prefers-color-scheme: dark)").matches);
+      var meta = document.getElementById("cor-da-barra");
+      if (meta) meta.setAttribute("content", escuro ? "#000000" : "#0B5F52");
+    })();
+  </script>
+  <link rel="preload" href="fonts/Figtree-Variable.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="tokens.css">
+  <link rel="stylesheet" href="base.css">
+  <link rel="stylesheet" href="abas.css">
+  <link rel="stylesheet" href="trilha.css">
+  <link rel="stylesheet" href="missao.css">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icons/favicon-32.png" type="image/png" sizes="32x32">
+  <link rel="icon" href="icons/favicon-16.png" type="image/png" sizes="16x16">
+  <link rel="icon" href="icons/logo-32.svg" type="image/svg+xml" sizes="32x32">
+  <link rel="icon" href="icons/logo-16.svg" type="image/svg+xml" sizes="16x16">
+  <link rel="icon" href="icons/icon-192.png" type="image/png" sizes="192x192">
+  <link rel="apple-touch-icon" href="icons/icon-192.png">
+</head>
+<body>
+  <a class="saltar" href="#conteudo">Pular para o conteúdo</a>
+  <main class="pagina pagina-com-abas" id="conteudo">
+    <div class="cartao cartao-topo missao">
+      <noscript>
+        <p class="alerta alerta-rede">O Nexus precisa de JavaScript para abrir a missão.</p>
+      </noscript>
+
+      <p class="sobretitulo" id="sobretitulo" tabindex="-1">Sua missão</p>
+      <!-- Depois de bloquear no chat: «Pessoa bloqueada.» (só depois do servidor). -->
+      <div id="aviso-missao" class="alerta" role="status" hidden></div>
+
+      <section class="vista" id="vista-carregando" aria-live="polite">
+        <p class="carregando">
+          <span class="spinner" aria-hidden="true"></span>
+          <span>Abrindo a missão…</span>
+        </p>
+      </section>
+
+      <section class="vista" id="vista-erro" hidden>
+        <div id="alerta-erro" class="alerta" role="alert"></div>
+        <button type="button" class="btn btn-primario" id="btn-tentar">Tentar de novo</button>
+      </section>
+
+      <section class="vista" id="vista-vazia" hidden>
+        <p class="apoio">Você ainda não tem missão. Comece a primeira.</p>
+        <a class="btn btn-primario" id="btn-comecar" href="onboarding.html">Começar uma missão</a>
+      </section>
+
+      <section class="vista" id="vista-encerrada" hidden>
+        <p class="resultado" id="texto-encerrada"></p>
+      </section>
+
+      <section class="vista" id="vista-missao" hidden>
+        <div class="cabeca">
+          <h1 class="titulo" id="titulo" tabindex="-1"></h1>
+          <p class="modo" id="modo"></p>
+        </div>
+        <p class="dia-numero" id="dia-numero" hidden></p>
+        <div id="bloco-rastro">
+          <ol class="trilha30" id="trilha-missao" hidden></ol>
+          <p class="contagem-rastro" id="contagem-rastro" hidden></p>
+          <ul class="legenda-trilha" id="legenda-rastro" aria-hidden="true" hidden></ul>
+          <details class="dia-a-dia" id="dia-a-dia" hidden>
+            <summary>Ver dia a dia<svg class="seta" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M9 6l6 6-6 6"/></svg></summary>
+            <ul class="lista-dias" id="lista-dias"></ul>
+          </details>
+          <div id="aviso-rastro" class="alerta alerta-neutro" hidden></div>
+          <button type="button" class="btn btn-secundario" id="btn-dias" hidden>Tentar de novo</button>
+        </div>
+        <p class="minimo" id="minimo" hidden></p>
+        <p class="porque" id="porque" hidden></p>
+        <p class="dias-linha" id="dias-linha" hidden></p>
+        <p class="frase-solo" id="frase-solo" hidden>Você já está em Solo. O dia de hoje conta mesmo assim.</p>
+
+        <!-- Placar só no Rival, em pontos (PR 37 do servidor). No Duo não há placar. -->
+        <section class="placar" id="placar" aria-label="Placar" hidden>
+          <ul class="placar-lista" id="placar-lista"></ul>
+          <p class="placar-regra" id="placar-regra" data-texto-convite="regraPontos"></p>
+        </section>
+        <div id="aviso-placar" class="alerta alerta-rede" role="status" hidden></div>
+
+        <!-- Chat do Duo/Rival: a conversa mora aqui (spec da Clara). Só com par ativo. -->
+        <div class="bloco-conversa" id="bloco-conversa" hidden>
+          <a class="btn btn-secundario" id="btn-conversa" href="conversa.html" data-texto-chat="abrirConversa"></a>
+          <p class="novas-conversa" id="novas-conversa" hidden></p>
+        </div>
+
+        <div class="convites" id="convites">
+          <button type="button" class="btn btn-secundario" id="btn-duo">Convidar para Duo</button>
+          <button type="button" class="btn btn-secundario" id="btn-rival">Convidar para Rival</button>
+          <p class="aviso-vivo" id="aviso-convite" aria-live="polite" aria-atomic="true"></p>
+        </div>
+
+        <!-- Convite por link: o token aparece uma vez, para copiar ou compartilhar; não fica gravado. -->
+        <div class="bloco-link" id="bloco-link" hidden>
+          <label class="rotulo-link" for="campo-link">Link do convite</label>
+          <textarea id="campo-link" readonly rows="2" spellcheck="false" autocomplete="off" aria-describedby="apoio-link validade-link"></textarea>
+          <button type="button" class="btn btn-secundario" id="btn-copiar">Copiar link</button>
+          <button type="button" class="btn btn-secundario" id="btn-compartilhar" data-texto-convite="compartilhar" hidden></button>
+          <p class="apoio" id="apoio-link">Quem abrir o link entra nesta missão com você. Não há pareamento automático.</p>
+          <p class="apoio" id="validade-link" hidden></p>
+          <button type="button" class="btn btn-texto" id="btn-cancelar-convite" data-texto-convite="cancelar" hidden></button>
+          <p class="aviso-vivo" id="aviso-copia" role="status" aria-live="polite" aria-atomic="true"></p>
+        </div>
+
+        <div class="fim" id="fim">
+          <button type="button" class="btn btn-texto abandonar" id="btn-abandonar">Abandonar missão</button>
+          <div class="confirma" id="confirma" role="region" aria-labelledby="texto-abandono" hidden>
+            <p class="texto-abandono" id="texto-abandono" tabindex="-1"></p>
+            <h2 class="pergunta" id="pergunta-abandono" tabindex="-1" aria-live="polite" hidden>Abandonar mesmo?</h2>
+            <button type="button" class="btn btn-secundario" id="btn-continuar">Continuar</button>
+            <button type="button" class="btn btn-neutro" id="btn-confirmar" hidden>
+              <span class="spinner" aria-hidden="true" hidden></span>
+              <span class="btn-rotulo">Sim, abandonar</span>
+            </button>
+            <button type="button" class="btn btn-secundario" id="btn-cancelar">Cancelar</button>
+            <p class="aviso-vivo" id="aviso-abandono" aria-live="polite" aria-atomic="true"></p>
+          </div>
+        </div>
+      </section>
+    </div>
+    <!-- A comunidade agora é a 3.ª aba; não há mais linha aqui. -->
+  </main>
+  <nav class="abas" id="abas" aria-label="Seções"></nav>
+  <script src="api.js"></script>
+  <script src="abas.js"></script>
+  <script src="dias-da-missao.js"></script>
+  <script src="trilha.js"></script>
+  <script src="registro-dias.js"></script>
+  <script src="chat-textos.js"></script>
+  <script src="convite.js"></script>
+  <script>
+    (function () {
+      var host = location.hostname;
+      if (host === "localhost" || host === "127.0.0.1" || host === "[::1]" || host === "::1") {
+        document.write('<script src="dev/convite-exemplo.js"><\/script>');
+      }
+    })();
+  </script>
+  <script src="missao.js"></script>
+</body>
+</html>

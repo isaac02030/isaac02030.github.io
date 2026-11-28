@@ -1,0 +1,278 @@
+/* Direção A, "Caderno quente". Não há pedido ao Google Fonts.
+   A cor do papel claro fica numa linha só: --papel. O --bg claro usa esse valor.
+   #EEF1EC: papel frio, aprovado pelo dono do projeto em 20/11/2026 (antes #F4EFE6).
+
+   Uma fonte variável (pesos 400 a 700), subconjunto latino.
+   Origem: pacote @fontsource-variable/figtree 5.3.0, que copia o Google Fonts.
+   Licença SIL OFL 1.1, no arquivo fonts/OFL.txt. O caminho é relativo a este CSS,
+   o mesmo que /nexus-v2/fonts/ no site publicado. */
+@font-face {
+  font-family: "Figtree";
+  src: url("fonts/Figtree-Variable.woff2") format("woff2");
+  font-weight: 400 700;
+  font-style: normal;
+  font-display: swap;
+}
+
+/* Itálico do mesmo pacote, só para a linha «Porque:» da tela Missão. Não tem preload. */
+@font-face {
+  font-family: "Figtree";
+  src: url("fonts/Figtree-Variable-Italic.woff2") format("woff2");
+  font-weight: 400 700;
+  font-style: italic;
+  font-display: swap;
+}
+
+:root {
+  --font: "Figtree", system-ui, sans-serif;
+  --text-display: 700 2rem/1.25 var(--font);
+  --text-title: 700 1.375rem/1.3 var(--font);
+  --text-body: 400 1.0625rem/1.45 var(--font);
+  --text-label: 600 1rem/1.3 var(--font);
+  --text-small: 500 0.875rem/1.4 var(--font);
+  --tracking-display: -0.02em;
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 24px;
+  --space-6: 32px;
+  --space-7: 48px;
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 16px;
+  --radius-xl: 24px;
+  --radius-pill: 999px;
+  --shadow-0: none;
+  --shadow-1: 0 1px 2px rgba(28, 25, 22, 0.06), 0 8px 24px rgba(28, 25, 22, 0.08);
+  --ease: cubic-bezier(0.32, 0.94, 0.6, 1);
+  --dur-fast: 150ms;
+  --dur: 200ms;
+  --dur-slow: 300ms;
+  --target: 44px;
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+  --papel: #EEF1EC;
+  --bg: var(--papel);
+  --surface: #FFFFFF;
+  --surface-2: #E3E8E1;
+  --borda-cartao: #C5CDC6;
+  --text: #1C1916;
+  --text-muted: #5C574F;
+  --accent: #0B5F52;
+  --accent-text: #FFFFFF;
+  --accent-standout: #0B5F52;
+  --success: #0E5C3A;
+  --success-fill: #1B7A54;
+  --success-text: #FFFFFF;
+  --danger: #9B1C1C;
+  --border: #7A756C;
+  --theme-color: #0B5F52;
+  --shadow: var(--shadow-1);
+  /* No claro, os pontos de luz são planos (o caderno quente não muda). */
+  --card-border: var(--border);
+  --border-soft: var(--border);
+  --neon-aqua: var(--accent);
+  --neon-cyan: var(--accent);
+  --grad: var(--accent);
+  --glow-1: none;
+  --glow-2: none;
+  --glow-btn: none;
+  --glow-aba: none;
+  --glow-urso: none;
+  --pauta: color-mix(in srgb, var(--border) 22%, transparent);
+  --aba-luz: transparent;
+  --sel-fundo: var(--accent);
+  --sel-texto: var(--accent-text);
+  --sel-borda: 1px;
+  --trilha-a: var(--accent);
+  --trilha-b: var(--accent);
+  --fio-futuro: #CBD3C9;
+  --fio-dim: 0.35;
+  --ponta-cor: var(--accent);
+  --ponto-dificil: var(--bg);
+  --glow-fio: none;
+  --glow-hoje: none;
+  --glow-ponta: 0 0 0 3px var(--bg);
+  --glow-fim: none;
+  color-scheme: light;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    /* Modo escuro neon (decisões de 23/11; spec da Clara, visual/spec-modo-escuro-neon.md).
+       Contraste medido em dev/checar-neon.js (AA). */
+    --bg: #000000;
+    --surface: #0B0E10;
+    --surface-2: #141A1D;
+    --borda-cartao: #1E2A2C;
+    --card-border: #1E2A2C;
+    --border-soft: #1E2A2C;
+    --text: #F2F6F4;
+    --text-muted: #A9B6B5;
+    --accent: #2DF2D0;
+    --accent-text: #021013;
+    --accent-standout: #2DF2D0;
+    --success: #2DF2D0;
+    --success-fill: #2DF2D0;
+    --success-text: #021013;
+    --danger: #FF8A80;
+    --border: #6F8A8C;
+    --theme-color: #000000;
+    --shadow: var(--shadow-0);
+    /* Os 4 pontos de luz (orçamento por tela): botão principal, trilha e
+       «hoje», aba ativa e urso. Só eles usam --grad e --glow-*. */
+    --neon-aqua: #2DF2D0;
+    --neon-cyan: #3DD8FF;
+    --grad: linear-gradient(100deg, #2DF2D0 0%, #3DD8FF 100%);
+    --glow-1: 0 0 14px rgba(45, 242, 208, 0.28);
+    --glow-2: 0 0 0 1px rgba(45, 242, 208, 0.6), 0 0 18px rgba(45, 242, 208, 0.32), 0 0 44px rgba(61, 216, 255, 0.16);
+    --glow-btn: 0 0 26px rgba(45, 242, 208, 0.34), inset 0 1px 0 rgba(255, 255, 255, 0.5);
+    --glow-aba: 0 0 12px 1px rgba(45, 242, 208, 0.6);
+    --glow-urso: drop-shadow(0 0 4px rgba(45, 242, 208, 0.45)) drop-shadow(0 0 10px rgba(61, 216, 255, 0.18));
+    /* O caderno (linhas de pauta) sai no preto: a identidade do escuro é a trilha. */
+    --pauta: transparent;
+    --aba-luz: var(--grad);
+    /* Seleção (dias da missão): fundo escuro, borda aqua e a marca; o aqua
+       cheio fica só no botão principal (revisão da Clara, PR 27). */
+    --sel-fundo: var(--surface);
+    --sel-texto: var(--text);
+    --sel-borda: 2px;
+    /* Trilha de luz (spec da Clara): aqua → ciano, halo curto no fio. */
+    --trilha-a: #2DF2D0;
+    --trilha-b: #3DD8FF;
+    --fio-futuro: var(--border-soft);
+    --fio-dim: 0.38;
+    --ponta-cor: #3DD8FF;
+    --ponto-dificil: #021013;
+    --glow-fio: 0 0 8px rgba(45, 242, 208, 0.55);
+    --glow-hoje: var(--glow-2);
+    --glow-ponta: 0 0 14px 3px rgba(61, 216, 255, 0.65);
+    --glow-fim: 0 0 0 1px rgba(45, 242, 208, 0.6), 0 0 22px rgba(45, 242, 208, 0.45), 0 0 48px rgba(61, 216, 255, 0.22);
+  }
+}
+
+[data-theme="dark"] {
+  color-scheme: dark;
+  /* Modo escuro neon (decisões de 23/11; spec da Clara, visual/spec-modo-escuro-neon.md).
+     Contraste medido em dev/checar-neon.js (AA). */
+  --bg: #000000;
+  --surface: #0B0E10;
+  --surface-2: #141A1D;
+  --borda-cartao: #1E2A2C;
+  --card-border: #1E2A2C;
+  --border-soft: #1E2A2C;
+  --text: #F2F6F4;
+  --text-muted: #A9B6B5;
+  --accent: #2DF2D0;
+  --accent-text: #021013;
+  --accent-standout: #2DF2D0;
+  --success: #2DF2D0;
+  --success-fill: #2DF2D0;
+  --success-text: #021013;
+  --danger: #FF8A80;
+  --border: #6F8A8C;
+  --theme-color: #000000;
+  --shadow: var(--shadow-0);
+  /* Os 4 pontos de luz (orçamento por tela): botão principal, trilha e
+     «hoje», aba ativa e urso. Só eles usam --grad e --glow-*. */
+  --neon-aqua: #2DF2D0;
+  --neon-cyan: #3DD8FF;
+  --grad: linear-gradient(100deg, #2DF2D0 0%, #3DD8FF 100%);
+  --glow-1: 0 0 14px rgba(45, 242, 208, 0.28);
+  --glow-2: 0 0 0 1px rgba(45, 242, 208, 0.6), 0 0 18px rgba(45, 242, 208, 0.32), 0 0 44px rgba(61, 216, 255, 0.16);
+  --glow-btn: 0 0 26px rgba(45, 242, 208, 0.34), inset 0 1px 0 rgba(255, 255, 255, 0.5);
+  --glow-aba: 0 0 12px 1px rgba(45, 242, 208, 0.6);
+  --glow-urso: drop-shadow(0 0 4px rgba(45, 242, 208, 0.45)) drop-shadow(0 0 10px rgba(61, 216, 255, 0.18));
+  /* O caderno (linhas de pauta) sai no preto: a identidade do escuro é a trilha. */
+  --pauta: transparent;
+  --aba-luz: var(--grad);
+  --sel-fundo: var(--surface);
+  --sel-texto: var(--text);
+  --sel-borda: 2px;
+  /* Trilha de luz (spec da Clara): aqua → ciano, halo curto no fio. */
+  --trilha-a: #2DF2D0;
+  --trilha-b: #3DD8FF;
+  --fio-futuro: var(--border-soft);
+  --fio-dim: 0.38;
+  --ponta-cor: #3DD8FF;
+  --ponto-dificil: #021013;
+  --glow-fio: 0 0 8px rgba(45, 242, 208, 0.55);
+  --glow-hoje: var(--glow-2);
+  --glow-ponta: 0 0 14px 3px rgba(61, 216, 255, 0.65);
+  --glow-fim: 0 0 0 1px rgba(45, 242, 208, 0.6), 0 0 22px rgba(45, 242, 208, 0.45), 0 0 48px rgba(61, 216, 255, 0.22);
+}
+
+[data-theme="light"] {
+  color-scheme: light;
+  --card-border: var(--border);
+  --border-soft: var(--border);
+  --neon-aqua: var(--accent);
+  --neon-cyan: var(--accent);
+  --grad: var(--accent);
+  --glow-1: none;
+  --glow-2: none;
+  --glow-btn: none;
+  --glow-aba: none;
+  --glow-urso: none;
+  --pauta: color-mix(in srgb, var(--border) 22%, transparent);
+  --aba-luz: transparent;
+  --sel-fundo: var(--accent);
+  --sel-texto: var(--accent-text);
+  --sel-borda: 1px;
+  --trilha-a: var(--accent);
+  --trilha-b: var(--accent);
+  --fio-futuro: #CBD3C9;
+  --fio-dim: 0.35;
+  --ponta-cor: var(--accent);
+  --ponto-dificil: var(--bg);
+  --glow-fio: none;
+  --glow-hoje: none;
+  --glow-ponta: 0 0 0 3px var(--bg);
+  --glow-fim: none;
+  --bg: var(--papel);
+  --surface: #FFFFFF;
+  --surface-2: #E3E8E1;
+  --borda-cartao: #C5CDC6;
+  --text: #1C1916;
+  --text-muted: #5C574F;
+  --accent: #0B5F52;
+  --accent-text: #FFFFFF;
+  --accent-standout: #0B5F52;
+  --success: #0E5C3A;
+  --success-fill: #1B7A54;
+  --success-text: #FFFFFF;
+  --danger: #9B1C1C;
+  --border: #7A756C;
+  --theme-color: #0B5F52;
+  --shadow: var(--shadow-1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --dur-fast: 0ms;
+    --dur: 0ms;
+    --dur-slow: 0ms;
+  }
+}
+
+/* Mais contraste ou cores do sistema: sem halo e sem degradê (spec, seção 2). */
+@media (prefers-contrast: more), (forced-colors: active) {
+  :root,
+  [data-theme="dark"],
+  [data-theme="light"] {
+    --grad: var(--accent);
+    --glow-1: none;
+    --glow-2: none;
+    --glow-btn: none;
+    --glow-aba: none;
+    --glow-urso: none;
+    --glow-fio: none;
+    --glow-hoje: none;
+    --glow-ponta: none;
+    --glow-fim: none;
+    --trilha-a: var(--text);
+    --trilha-b: var(--text);
+  }
+}

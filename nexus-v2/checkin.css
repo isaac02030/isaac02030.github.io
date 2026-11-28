@@ -1,0 +1,165 @@
+/* Registro do dia. Tela empilhada: sem barra de abas, cartão no topo.
+   A passagem do sucesso usa --dur e --ease. Sem confete. */
+
+.checkin {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: var(--space-3);
+  padding: var(--space-4);
+}
+
+.checkin > .titulo::after {
+  content: "";
+  display: block;
+  width: 2rem;
+  height: 3px;
+  margin-top: var(--space-2);
+  border-radius: var(--radius-pill);
+  background: var(--accent);
+}
+
+.btn-voltar {
+  align-self: flex-start;
+  padding-inline: 0;
+}
+
+/* Ajuda no rodapé do dia difícil. Discreta, no HTML, sem rede. */
+.rodape-ajuda {
+  display: flex;
+  margin: 0;
+  padding-top: var(--space-2);
+  border-top: 1px solid color-mix(in srgb, var(--border) 35%, transparent);
+}
+
+.rodape-ajuda .link-ajuda {
+  align-self: flex-start;
+  justify-content: flex-start;
+  min-height: var(--target);
+  margin: 0;
+  padding: 0;
+  color: var(--text-muted);
+  font: var(--text-small);
+  font-weight: 500;
+  text-align: left;
+}
+
+.vista {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: var(--space-3);
+}
+
+.carregando {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  margin: 0;
+  color: var(--text-muted);
+}
+
+.bloco-pergunta {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-2);
+}
+
+.rotulo-minimo,
+.minimo-hoje,
+.pergunta {
+  margin: 0;
+}
+
+.minimo-hoje {
+  font-weight: 700;
+}
+
+/* A pergunta principal pesa mais que o rótulo do campo (revisão da Clara). */
+.pergunta {
+  font: var(--text-label);
+  font-size: 1.1875rem;
+}
+
+.escreveu {
+  margin: 0;
+  color: var(--text-muted);
+  font: var(--text-small);
+}
+
+.bloco-limite {
+  margin: 0;
+  color: var(--text);
+  font: var(--text-body);
+}
+
+textarea {
+  width: 100%;
+  min-height: 6.5rem;
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--surface-2);
+  color: var(--text);
+  font: var(--text-body);
+  caret-color: var(--text);
+  resize: vertical;
+}
+
+textarea[aria-invalid="true"] {
+  border-color: var(--danger);
+}
+
+.link-dificil {
+  align-self: center;
+}
+
+.sucesso {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+  margin: 0;
+  color: var(--success);
+  font: var(--text-label);
+  opacity: 0;
+  transform: translateY(4px);
+  transition: opacity var(--dur) var(--ease), transform var(--dur) var(--ease);
+}
+
+.sucesso.visivel {
+  opacity: 1;
+  transform: none;
+}
+
+.sucesso .icone {
+  width: 24px;
+  height: 24px;
+  flex: 0 0 auto;
+  margin-top: 1px;
+}
+
+/* Campo com erro e com foco: um anel só, na cor do erro, colado à borda
+   (sem o anel de foco verde por fora da borda vermelha). */
+textarea[aria-invalid="true"]:focus-visible {
+  outline: 2px solid var(--danger);
+  outline-offset: -1px;
+}
+
+/* Pergunta da nota: duas respostas iguais (largura total, 48 px, contorno,
+   nenhuma cheia), empilhadas com 12 px. */
+.respostas {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.respostas .btn {
+  width: 100%;
+  min-height: 48px;
+}
+
+.link-como {
+  align-self: flex-start;
+  padding-inline: 0;
+}

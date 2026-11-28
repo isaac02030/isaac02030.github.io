@@ -1,0 +1,517 @@
+/* Peças usadas por todas as telas do v2: página, foco, botão, campo e aviso. */
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  background: var(--bg);
+  color: var(--text);
+  min-height: 100%;
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  min-height: 100dvh;
+  font: var(--text-body);
+  color: var(--text);
+  background-color: var(--bg);
+  background-image: repeating-linear-gradient(
+    to bottom,
+    transparent 0,
+    transparent 31px,
+    var(--pauta) 32px
+  );
+}
+
+[hidden] {
+  display: none !important;
+}
+
+.saltar {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.saltar:focus {
+  position: absolute;
+  left: var(--space-4);
+  top: calc(var(--safe-top) + var(--space-2));
+  z-index: 2;
+  width: auto;
+  height: auto;
+  margin: 0;
+  padding: var(--space-2) var(--space-4);
+  overflow: visible;
+  clip: auto;
+  white-space: normal;
+  background: var(--surface);
+  color: var(--text);
+  border-radius: var(--radius-sm);
+}
+
+button,
+input {
+  font: inherit;
+}
+
+button {
+  margin: 0;
+  color: inherit;
+  background: none;
+}
+
+:focus:not(:focus-visible) {
+  outline: none;
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* O título recebe foco para o leitor de tela, sem anel.
+   Botões, links e campos seguem com :focus-visible. */
+[tabindex="-1"]:focus {
+  outline: none;
+}
+
+.marca {
+  margin: 0;
+  font: var(--text-display);
+  letter-spacing: var(--tracking-display);
+  color: var(--text);
+}
+
+.marca::after {
+  content: "";
+  display: block;
+  width: 2rem;
+  height: 3px;
+  margin-top: var(--space-3);
+  border-radius: var(--radius-pill);
+  background: var(--accent);
+}
+
+.titulo {
+  margin: 0;
+  font: var(--text-title);
+  color: var(--text);
+}
+
+.apoio,
+.dica {
+  margin: 0;
+  color: var(--text-muted);
+}
+
+.apoio {
+  font: var(--text-body);
+}
+
+.dica,
+.erro-campo {
+  font: var(--text-small);
+}
+
+.erro-campo {
+  margin: 0;
+  color: var(--danger);
+}
+
+/* Contador da frase («120 de 280»): discreto, à direita, logo abaixo do campo. */
+.contador {
+  margin: calc(var(--space-1) * -1) 0 0;
+  font: var(--text-small);
+  font-variant-numeric: tabular-nums;
+  color: var(--text-muted);
+  text-align: end;
+}
+
+.contador.no-limite {
+  color: var(--text);
+}
+
+/* Só para leitor de tela (fora do fluxo, não abre espaço). */
+.so-leitor {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.campo {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: var(--space-2);
+}
+
+.campo label {
+  font: var(--text-label);
+  color: var(--text);
+}
+
+input {
+  width: 100%;
+  min-height: var(--target);
+  padding: var(--space-3) var(--space-4);
+  /* Borda contra o fundo do campo e contra o cartão: acima de 3:1 nos dois modos.
+     Claro #7A756C: 4,6:1 no branco, 3,6:1 no bege do campo, 4,0:1 no papel.
+     Escuro #9A948A: 5,5:1 no cartão, 5,0:1 no preenchimento, 6,1:1 no fundo. */
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--surface-2);
+  color: var(--text);
+  font: var(--text-body);
+  caret-color: var(--text);
+}
+
+input[aria-invalid="true"] {
+  border-color: var(--danger);
+}
+
+input:-webkit-autofill {
+  -webkit-text-fill-color: var(--text);
+  caret-color: var(--text);
+  box-shadow: 0 0 0 1000px var(--surface-2) inset;
+  transition: background-color var(--dur-slow) var(--ease);
+}
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: var(--target);
+  min-height: var(--target);
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid transparent;
+  border-radius: var(--radius-md);
+  font: var(--text-label);
+  text-align: center;
+  text-decoration: none;
+  cursor: pointer;
+  transition: background-color var(--dur) var(--ease), border-color var(--dur) var(--ease), color var(--dur) var(--ease);
+}
+
+.btn-primario {
+  width: 100%;
+  gap: var(--space-2);
+  background: var(--accent);
+  color: var(--accent-text);
+  text-decoration: none;
+}
+
+.btn-primario:hover {
+  background: color-mix(in srgb, var(--accent) 88%, var(--text));
+}
+
+.btn-texto {
+  border: 0;
+  background: transparent;
+  color: var(--accent-standout);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  min-width: var(--target);
+  min-height: var(--target);
+  padding: 0 var(--space-2);
+}
+
+.spinner {
+  box-sizing: border-box;
+  width: 16px;
+  height: 16px;
+  flex: 0 0 auto;
+  border: 2px solid color-mix(in srgb, currentColor 35%, transparent);
+  border-top-color: currentColor;
+  border-radius: 50%;
+  animation: girar 700ms linear infinite;
+}
+
+@keyframes girar {
+  to { transform: rotate(360deg); }
+}
+
+.btn-secundario {
+  background: var(--surface);
+  color: var(--text);
+  border-color: var(--border);
+  text-decoration: none;
+}
+
+.btn:disabled {
+  opacity: 1;
+  cursor: wait;
+}
+
+.pagina {
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-height: 100vh;
+  min-height: 100dvh;
+  padding-top: calc(var(--space-4) + env(safe-area-inset-top, 0px));
+  padding-right: max(var(--space-4), env(safe-area-inset-right, 0px));
+  padding-bottom: calc(var(--space-4) + env(safe-area-inset-bottom, 0px));
+  padding-left: max(var(--space-4), env(safe-area-inset-left, 0px));
+}
+
+.cartao {
+  width: min(100%, 28rem);
+  margin-top: auto;
+  margin-bottom: auto;
+  flex-shrink: 0;
+  padding: var(--space-5);
+  border: 1px solid var(--card-border);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  box-shadow: var(--shadow);
+  overflow-wrap: break-word;
+}
+
+/* O cartão do Hoje e das telas que abrem a partir dele fica no topo, sem centralizar na vertical. */
+.cartao.cartao-topo {
+  margin-top: 0;
+  margin-bottom: 0;
+}
+
+.cabecalho {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-3);
+  margin-bottom: var(--space-5);
+}
+
+.formulario {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.alerta {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-3);
+  margin: 0;
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  color: var(--text);
+  font: var(--text-body);
+}
+
+.alerta p {
+  margin: 0;
+}
+
+.alerta .icone {
+  width: 24px;
+  height: 24px;
+  flex: 0 0 auto;
+  margin-top: 2px;
+}
+
+.alerta-falha {
+  color: var(--danger);
+  border-color: var(--danger);
+}
+
+.alerta-ok {
+  color: var(--success);
+  border-color: var(--success);
+}
+
+.alerta-rede {
+  color: var(--text);
+  border-color: var(--border);
+}
+
+/* Quem pediu menos movimento vê o estado final na hora, sem deslize nem giro. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+
+  .spinner {
+    animation: none;
+    border-color: currentColor;
+  }
+}
+
+/* Aviso calmo, sem vermelho (falha do servidor, 503). Também em login.css.
+   O api.js passa o erro da tela para este estilo no 503 auth_unavailable. */
+.alerta-neutro {
+  color: var(--text);
+  border-color: var(--border);
+}
+
+/* Aviso de sessão (503 auth_unavailable), posto pelo api.js no topo da tela. */
+.aviso-sessao {
+  width: min(100%, 28rem);
+  margin: 0 auto var(--space-4);
+}
+
+/* Caixa de marcar desenhada com os tokens (aceite dos termos e confirmação dos
+   lembretes). A nativa no escuro fica com borda fraca. O input real (invisível)
+   cobre a caixa com 44 px; o rótulo inteiro também marca. Começa desmarcada. */
+.caixa-aceite {
+  position: relative;
+  display: flex;
+  flex-direction: row;
+  align-items: flex-start;
+}
+
+.caixa-aceite input {
+  position: absolute;
+  top: 0;
+  left: -10px;
+  width: var(--target);
+  height: var(--target);
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.caixa-aceite label {
+  position: relative;
+  display: block;
+  min-height: var(--target);
+  padding: 10px 0 10px calc(24px + var(--space-3));
+  font: var(--text-body);
+  color: var(--text);
+  cursor: pointer;
+}
+
+/* A caixa. Contorno medido (22/11, revisão da Clara), mínimo 3:1:
+   claro #7A756C: 4,58:1 no cartão branco e 3,68:1 no preenchimento #E3E8E1;
+   escuro (neon, 23/11) #6F8A8C: 5,25:1 no cartão #0B0E10 e 4,76:1 no preenchimento #141A1D.
+   Marcada: acento 7,57:1 (claro) e 6,71:1 (escuro) no cartão. */
+.caixa-aceite label::before {
+  content: "";
+  position: absolute;
+  top: 10px;
+  left: 0;
+  width: 24px;
+  height: 24px;
+  box-sizing: border-box;
+  border: 2px solid var(--border);
+  border-radius: 6px;
+  background: var(--surface-2);
+}
+
+/* O visto: um «L» de bordas, na cor do texto sobre o acento. */
+.caixa-aceite label::after {
+  content: "";
+  position: absolute;
+  top: 14px;
+  left: 8px;
+  width: 8px;
+  height: 13px;
+  border-right: 3px solid var(--accent-text);
+  border-bottom: 3px solid var(--accent-text);
+  transform: rotate(45deg);
+  opacity: 0;
+}
+
+.caixa-aceite input:checked + label::before {
+  background: var(--accent);
+  border-color: var(--accent);
+}
+
+.caixa-aceite input:checked + label::after {
+  opacity: 1;
+}
+
+.caixa-aceite input[aria-invalid="true"] + label::before {
+  border-color: var(--danger);
+}
+
+.caixa-aceite input:focus-visible + label::before {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* ---------- Modo escuro neon (spec da Clara, 23/11) ----------
+   Ponto de luz 1: o botão principal, UM por tela (classe .btn-luz). No claro,
+   --grad é o acento plano e --glow-btn é none: o botão fica como sempre foi.
+   Regra (revisão da Clara, PR 27): Dia difícil e Missão têm o principal
+   PLANO (sem .btn-luz); Hoje, Check-in, Entrar, Cadastro, Contrato e Dia 30
+   têm o principal com degradê.
+   Telas sóbrias (crise, erro, denúncia, equipe, exclusão, consentimentos,
+   termos) nunca usam .btn-luz (dev/checar-neon.js). */
+.btn-luz {
+  background: var(--grad);
+  color: var(--accent-text);
+  border-color: transparent;
+  box-shadow: var(--glow-btn);
+}
+
+.btn-luz:hover {
+  background: var(--grad);
+}
+
+/* Logo v2 (fita em N): a versão neon no escuro, a clara no claro. */
+.so-escuro {
+  display: none;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .so-escuro {
+    display: revert;
+  }
+
+  :root:not([data-theme="light"]) .so-claro {
+    display: none;
+  }
+}
+
+[data-theme="dark"] .so-escuro {
+  display: revert;
+}
+
+[data-theme="dark"] .so-claro {
+  display: none;
+}
+
+.marca.marca-logo {
+  line-height: 0;
+}
+
+.marca.marca-logo::after {
+  display: none;
+}
+
+.logo {
+  height: 40px;
+  width: auto;
+  overflow: visible;
+}
+
+.logo-fita {
+  filter: var(--glow-urso);
+}

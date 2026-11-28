@@ -1,0 +1,411 @@
+/* Tela Hoje (guia visual v2.1 da Clara).
+   Uma ideia: o que eu faço hoje e já fiz?
+   De cima para baixo: título, «Dia X de 30» e régua, cartão da missão,
+   estado, linha do par e o botão colado acima das abas. */
+
+/* ---------- Página ---------- */
+
+/* No Hoje, o papel fica liso. As linhas de caderno do fundo (base.css) passavam
+   por trás do texto sem alinhar com nada. A pauta fica só onde tem função:
+   embaixo do mínimo e da nota. */
+body:has(.tela-hoje) {
+  background-image: none;
+}
+
+.tela-hoje {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: var(--space-4);
+  width: min(100%, 30rem);
+  min-height: 100vh;
+  min-height: 100dvh;
+  margin: 0 auto;
+  padding-top: calc(var(--space-5) + var(--safe-top));
+  padding-right: max(var(--space-5), env(safe-area-inset-right, 0px));
+  padding-left: max(var(--space-5), env(safe-area-inset-left, 0px));
+  /* Espaço para a barra de abas e para o botão fixo acima dela.
+     O botão cresce com o texto: 12 + 1,3rem + 12 + bordas, nunca menos de 48px.
+     Com a trilha de 3 linhas, o fim rolado ganha mais um respiro (revisão da
+     Clara do PR 28): a 200%, o último texto fica bem acima do botão. */
+  --altura-botao: max(48px, calc(26px + 1.3rem));
+  padding-bottom: calc(var(--altura-abas) + var(--safe-bottom) + var(--altura-botao) + var(--space-5) + var(--space-4) + var(--space-4));
+  overflow-wrap: break-word;
+}
+
+/* Com a faixa de sem internet, o conteúdo desce a altura dela. */
+.tela-hoje.com-faixa {
+  padding-top: calc(var(--space-5) + var(--safe-top) + 3rem);
+}
+
+.hoje-titulo {
+  margin: 0;
+  font: var(--text-display);
+  letter-spacing: var(--tracking-display);
+  color: var(--text);
+}
+
+.tela-hoje .vista {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: var(--space-4);
+}
+
+.carregando-texto,
+.vazio-texto {
+  margin: 0;
+  font: var(--text-body);
+}
+
+.carregando-texto {
+  color: var(--text-muted);
+}
+
+.vazio-texto {
+  color: var(--text);
+}
+
+.btn-grande {
+  width: 100%;
+  min-height: 48px;
+}
+
+/* ---------- Faixa de sem internet (topo) ---------- */
+
+.faixa-rede {
+  position: fixed;
+  z-index: 6;
+  top: 0;
+  left: 0;
+  right: 0;
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: calc(var(--target) + var(--safe-top));
+  margin: 0;
+  padding: calc(var(--space-2) + var(--safe-top)) var(--space-5) var(--space-2);
+  background: var(--surface-2);
+  border-bottom: 1px solid var(--border);
+  color: var(--text);
+  font: var(--text-small);
+}
+
+.faixa-rede .icone {
+  width: 20px;
+  height: 20px;
+  flex: 0 0 auto;
+}
+
+.faixa-rede p {
+  margin: 0;
+}
+
+/* ---------- Dia X de 30 e a régua de 30 marcas ---------- */
+
+.dia-numero {
+  margin: 0;
+  font: var(--text-label);
+  color: var(--text);
+}
+
+/* A régua virou a trilha de luz (trilha.css): 3 linhas de 10, fio entre os
+   dias, ponta acesa em hoje. É uma das 4 luzes do Hoje. */
+
+.linha-proximo {
+  margin: 0;
+  font: var(--text-body);
+  color: var(--text);
+}
+
+/* ---------- Cartão da missão ---------- */
+
+.cartao-missao {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  margin: 0;
+  padding: var(--space-4) var(--space-4) var(--space-5);
+  /* Revisão da Clara: borda clara e sem sombra no claro; no escuro, a borda de sempre. */
+  border: 1px solid var(--borda-cartao, var(--border));
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  box-shadow: none;
+}
+
+.titulo-missao {
+  margin: 0;
+  font: var(--text-title);
+  /* Título em 600: o mínimo do dia é o ponto mais pesado (revisão da Clara). */
+  font-weight: 600;
+  color: var(--text);
+}
+
+.rotulo-minimo {
+  margin: 0 0 var(--space-1);
+  font: var(--text-small);
+  color: var(--text-muted);
+}
+
+/* A frase mais importante: o mínimo escrito sobre a pauta do caderno.
+   Cada linha do texto tem a sua linha de 1px embaixo, mesmo quando quebra. */
+.minimo {
+  margin: 0;
+  font: var(--text-title);
+  line-height: 2.25rem;
+  color: var(--text);
+  background-image: linear-gradient(to bottom, transparent calc(2.25rem - 1px), var(--border) calc(2.25rem - 1px));
+  background-size: 100% 2.25rem;
+}
+
+/* ---------- Estado do dia ---------- */
+
+.estado {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+  margin: 0;
+  font: var(--text-body);
+  color: var(--text);
+}
+
+.estado:empty {
+  display: none;
+}
+
+.estado .icone {
+  width: 24px;
+  height: 24px;
+  flex: 0 0 auto;
+  margin-top: 0;
+  pointer-events: none;
+}
+
+.estado-pendente .icone {
+  color: var(--text-muted);
+}
+
+.estado-feito {
+  color: var(--success);
+}
+
+/* Dia difícil: sem vermelho, sem tom de falha. Texto na cor normal, ícone no acento. */
+.estado-dificil .icone {
+  color: var(--accent);
+}
+
+.link-escrever {
+  align-self: stretch;
+  max-width: 100%;
+  min-height: 48px;
+  height: auto;
+  padding-top: var(--space-3);
+  padding-bottom: var(--space-3);
+  white-space: normal;
+  overflow-wrap: anywhere;
+  text-align: start;
+  justify-content: flex-start;
+}
+
+.linha-par {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+  margin: 0;
+  color: var(--text);
+  font: var(--text-body);
+}
+
+.linha-par .icone {
+  width: 24px;
+  height: 24px;
+  flex: 0 0 auto;
+  color: var(--text-muted);
+}
+
+.linha-mensagem {
+  display: inline-flex;
+  align-items: center;
+  align-self: flex-start;
+  min-height: var(--target);
+  color: var(--accent-standout);
+  font: var(--text-body);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.linha-espera {
+  margin: 0;
+  color: var(--text);
+}
+
+.linha-dificeis {
+  margin: 0;
+  color: var(--text-muted);
+  font: var(--text-small);
+}
+
+/* A nota é o que a pessoa escreveu: vai na mesma pauta do mínimo, sem caixa. */
+.nota-hoje {
+  margin: 0;
+  font: var(--text-body);
+  line-height: 2rem;
+  color: var(--text);
+  background-image: linear-gradient(to bottom, transparent calc(2rem - 1px), var(--border) calc(2rem - 1px));
+  background-size: 100% 2rem;
+}
+
+/* ---------- Botão colado acima das abas ---------- */
+
+.acao-fixa {
+  position: fixed;
+  z-index: 4;
+  left: 0;
+  right: 0;
+  bottom: calc(var(--altura-abas) + var(--safe-bottom));
+  display: flex;
+  justify-content: center;
+  padding: var(--space-3) max(var(--space-5), env(safe-area-inset-right, 0px)) var(--space-3) max(var(--space-5), env(safe-area-inset-left, 0px));
+  background: var(--bg);
+}
+
+.acao-fixa:empty {
+  display: none;
+}
+
+.acao-fixa .btn {
+  width: min(100%, 30rem - 2 * var(--space-5));
+  min-height: 48px;
+}
+
+/* ---------- Recuperação (Tela 6, dentro do Hoje) ---------- */
+
+.fato-falta,
+.calor {
+  margin: 0;
+  color: var(--text);
+  font: var(--text-body);
+}
+
+.calor-intro,
+.calor-minimo {
+  display: block;
+}
+
+.calor-minimo {
+  margin-top: var(--space-2);
+}
+
+.calor strong {
+  font-weight: 700;
+}
+
+.recuperacao-acoes {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: var(--space-1);
+}
+
+.recuperacao-acoes .btn-primario {
+  min-height: 48px;
+}
+
+.recuperacao-acoes .link-dificil,
+.recuperacao-acoes .link-missao {
+  align-self: center;
+}
+
+/* ---------- Grade antiga, usada pela tela do Dia 30 ----------
+   O Dia 30 carrega este arquivo e usa .marcas, .marca-dia e .marca-miolo.
+   Fica igual até a Clara pedir a régua nova lá também. */
+
+.vista {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: var(--space-3);
+}
+
+.carregando {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  margin: 0;
+  color: var(--text-muted);
+}
+
+.marcas {
+  display: grid;
+  grid-template-columns: repeat(10, 1fr);
+  gap: 8px 0;
+  width: 100%;
+  margin: 0;
+}
+
+.marca-dia {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  margin: 0 auto;
+  border-radius: 999px;
+}
+
+.marca-dia.hoje {
+  box-shadow: 0 0 0 1.5px var(--accent);
+}
+
+.marca-miolo {
+  box-sizing: border-box;
+  width: 12px;
+  height: 12px;
+  border: 1.5px solid transparent;
+  border-radius: 3px;
+  background: transparent;
+}
+
+.marca-miolo.feito {
+  border-color: var(--accent);
+  background: var(--accent);
+}
+
+.marca-miolo.falta {
+  border-color: var(--text-muted);
+  background: linear-gradient(var(--text-muted), var(--text-muted)) center / 6px 2px no-repeat;
+}
+
+.marca-miolo.futuro {
+  border-color: color-mix(in srgb, var(--border) 28%, transparent);
+}
+
+.marca-miolo.dificil {
+  width: 10px;
+  height: 10px;
+  border-radius: 1px;
+  border-color: var(--accent);
+  background: transparent;
+  transform: rotate(45deg);
+}
+
+.marca-miolo.dificil.feito {
+  background: linear-gradient(to bottom, var(--accent) 50%, transparent 50%);
+}
+
+/* Ponto de luz 4: o urso de luz, só no Hoje e só no escuro (rascunho da
+   Clara, usado como está). Decorativo: aria-hidden. Nunca nas telas sóbrias. */
+.urso-hoje {
+  position: absolute;
+  top: calc(var(--space-3) + var(--safe-top));
+  right: max(var(--space-5), env(safe-area-inset-right, 0px));
+  width: 76px;
+  height: auto;
+  pointer-events: none;
+  filter: var(--glow-urso);
+}
+
+/* O urso fica no topo, ao lado do título «Hoje» (spec: 76 px, uma vez). */
+.tela-hoje {
+  position: relative;
+}

@@ -1,0 +1,121 @@
+/* Conversa do Grande Irmão no Hoje (spec de 28/11).
+   Uma coluna, sem cartão empilhado, sem halo e sem cor de jogo. A única luz
+   continua sendo a trilha compacta. Nada aqui é decorativo. */
+
+.assistente {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: var(--space-3);
+  margin: 0;
+  padding: var(--space-4) 0;
+  border-top: 1px solid var(--border);
+  color: var(--text);
+}
+
+.assistente-titulo {
+  margin: 0;
+  font: var(--text-title);
+  font-weight: 600;
+  color: var(--text);
+}
+
+.assistente-resposta {
+  margin: 0;
+  font: var(--text-body);
+  color: var(--text);
+  white-space: pre-wrap;
+  overflow-wrap: break-word;
+}
+
+.assistente-limite,
+.assistente-aviso {
+  margin: 0;
+  font: var(--text-small);
+  color: var(--text-muted);
+  overflow-wrap: break-word;
+}
+
+.assistente-form {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: var(--space-2);
+}
+
+.assistente-campo {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: var(--target);
+  padding: var(--space-3);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md, 8px);
+  background: var(--bg);
+  color: var(--text);
+  font: var(--text-body);
+}
+
+.assistente-enviar {
+  width: 100%;
+  min-height: var(--target);
+}
+
+.assistente-ajuda,
+.link-minhas-missoes {
+  align-self: flex-start;
+  min-height: var(--target);
+}
+
+/* Crise: sem urso, sem luz e sem animação. A borda é a mesma, sóbria. */
+.assistente.crise {
+  border-top-color: var(--text-muted);
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* Hoje: a trilha compacta abre espaço para a conversa. Na Missão a trilha
+   continua grande: a classe só entra na régua do Hoje. Forma e estado não
+   mudam, só o tamanho do quadrado e o vão do fio.
+   Abaixo de 361 px (zoom 200%) valem as 5 colunas que já existem em trilha.css:
+   a compacta não pode vencer a regra antiga e estourar os 195 px. */
+@media (min-width: 361px) {
+  .tela-hoje .trilha30.compacta {
+    grid-template-columns: repeat(9, minmax(24px, 31px)) 18px;
+    row-gap: 8px;
+  }
+
+  .tela-hoje .trilha30.compacta i {
+    width: 18px;
+    height: 18px;
+    border-radius: 5px;
+  }
+
+  .tela-hoje .trilha30.compacta .c::after {
+    left: 18px;
+  }
+
+  .tela-hoje .trilha30.compacta .s-d i::after {
+    inset: 5px;
+  }
+
+  .tela-hoje .trilha30.compacta .ponta-esq::before,
+  .tela-hoje .trilha30.compacta .ponta-dir::before {
+    width: 8px;
+    height: 8px;
+    margin-top: -4px;
+  }
+
+  .tela-hoje .trilha30.compacta .e-hoje i {
+    outline-offset: 1px;
+  }
+}

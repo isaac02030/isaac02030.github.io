@@ -1,0 +1,66 @@
+/* Porta «Minhas missões». Linhas curtas, sem cartões e sem progresso repetido.
+   O detalhe da missão continua com os quadradinhos grandes. */
+
+.minhas-missoes {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: var(--space-4);
+  padding-top: calc(var(--space-5) + var(--safe-top));
+  padding-bottom: calc(var(--space-5) + var(--safe-bottom));
+  overflow-wrap: break-word;
+}
+
+.minhas-missoes .titulo {
+  color: var(--text);
+}
+
+.lista-missoes {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.linha-missao {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 2px;
+  min-height: 56px;
+  padding: var(--space-2) 0;
+  border: 0;
+  border-bottom: 1px solid var(--border);
+  background: none;
+  color: var(--text);
+  font: var(--text-body);
+  text-align: start;
+  text-decoration: none;
+}
+
+.linha-missao:last-child {
+  border-bottom: 0;
+}
+
+.linha-missao .nome {
+  font-weight: 600;
+}
+
+.linha-missao .detalhe {
+  color: var(--text-muted);
+  font: var(--text-small);
+}
+
+.erro-lista {
+  margin: 0;
+  font: var(--text-small);
+  color: var(--text-muted);
+  overflow-wrap: break-word;
+}
+
+.minhas-missoes .btn {
+  min-height: var(--target);
+}

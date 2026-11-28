@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Você não está sozinho nisso — Nexus</title>
+  <meta id="cor-da-barra" name="theme-color" content="#0B5F52">
+  <meta name="color-scheme" content="light dark">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Nexus">
+  <script>
+    /* A ajuda abre para qualquer pessoa, com ou sem login (ou com a sessão
+       vencida): a tela só mostra números públicos e não guarda nada.
+       Aqui só se escolhe o tema. */
+    (function () {
+      var tema = "";
+      try {
+        var pedido = new URLSearchParams(location.search).get("tema");
+        if (pedido === "claro" || pedido === "escuro" || pedido === "sistema") tema = pedido;
+        else tema = localStorage.getItem("nexus_v2_tema") || "";
+      } catch (erroTema) {
+        tema = "";
+      }
+      if (tema === "escuro") document.documentElement.setAttribute("data-theme", "dark");
+      else if (tema === "claro") document.documentElement.setAttribute("data-theme", "light");
+      var escuro = tema === "escuro" || (tema !== "claro" && window.matchMedia("(prefers-color-scheme: dark)").matches);
+      var meta = document.getElementById("cor-da-barra");
+      if (meta) meta.setAttribute("content", escuro ? "#000000" : "#0B5F52");
+    })();
+  </script>
+  <link rel="preload" href="fonts/Figtree-Variable.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="tokens.css">
+  <link rel="stylesheet" href="base.css">
+  <link rel="stylesheet" href="crise.css">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icons/favicon-32.png" type="image/png" sizes="32x32">
+  <link rel="icon" href="icons/favicon-16.png" type="image/png" sizes="16x16">
+  <link rel="icon" href="icons/logo-32.svg" type="image/svg+xml" sizes="32x32">
+  <link rel="icon" href="icons/logo-16.svg" type="image/svg+xml" sizes="16x16">
+  <link rel="icon" href="icons/icon-192.png" type="image/png" sizes="192x192">
+  <link rel="apple-touch-icon" href="icons/icon-192.png">
+</head>
+<body>
+  <a class="saltar" href="#conteudo">Pular para o conteúdo</a>
+  <!-- Visual novo (papel liso, como o Hoje e o dia difícil): sem cartão, sem sombra,
+       sem linhas de fundo, sem animação. Texto, números e links continuam iguais. -->
+  <main class="tela-crise" id="conteudo">
+    <div class="crise">
+      <h1 class="crise-titulo" id="titulo" tabindex="-1">Você não está sozinho nisso</h1>
+      <!-- Só depois de uma denúncia com crise no comentário (?de=denuncia): a frase
+           aprovada vem de comunidade-textos.js. Vazio no resto, sem mudar a tela. -->
+      <p class="linha-missao" id="linha-denuncia" hidden></p>
+      <p class="linha-missao">Esta tela não guarda nada sobre você.</p>
+      <p class="aviso-saude">O Nexus não é um serviço de saúde. Se estiver em risco de vida agora, ligue para a emergência.</p>
+
+      <!-- Confira os números antes de cada lançamento.
+           Conferidos em 19/11/2026 pela lista do projeto. Conferir de novo antes de cada lançamento.
+           Esta frase não aparece para quem usa o app.
+           Páginas oficiais:
+           112, 1411 e SNS 24: https://www.sns24.gov.pt/
+           SAMU 192: https://www.gov.br/saude/pt-br/composicao/saes/samu-192
+           CVV 188: https://cvv.org.br/ligue-188/
+           CVV chat: https://cvv.org.br/chat/
+           SOS Voz Amiga: https://www.sosvozamiga.org/contactos
+           Não incluir um quarto número do SOS Voz Amiga.
+           Texto visível como na lista. O tel: só muda o que o telefone disca:
+           112 e 1411 são códigos curtos, sem +351.
+           808 24 24 24, 213 544 545, 912 802 669 e 963 524 660 levam +351.
+           192 e 188 são códigos curtos do Brasil e ficam sem +55.
+           A emergência (112 e 192) fica no topo de cada país.
+           Sem JS, Portugal vem primeiro. Com JS, pt-BR coloca o Brasil primeiro. -->
+      <svg class="sprite" aria-hidden="true">
+        <symbol id="icone-telefone" viewBox="0 0 24 24">
+          <path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.13.96.36 1.9.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.91.34 1.85.57 2.81.7A2 2 0 0 1 22 16.92z"/>
+        </symbol>
+      </svg>
+      <div class="paises" id="paises">
+        <section class="pais-bloco" id="bloco-portugal" aria-labelledby="pais-portugal">
+          <h2 class="pais" id="pais-portugal">Portugal</h2>
+          <ul class="contatos">
+            <li class="contato">
+              <div class="contato-texto">
+                <p class="contato-nome">Emergência (risco de vida)</p>
+              </div>
+              <div class="contato-acoes">
+                <a class="btn-ligar" href="tel:112" aria-label="Ligar para Emergência, 112"><svg class="icone-ligar" aria-hidden="true"><use href="#icone-telefone"></use></svg><span>112</span></a>
+              </div>
+            </li>
+            <li class="contato">
+              <div class="contato-texto">
+                <p class="contato-nome">Linha Nacional de Prevenção do Suicídio</p>
+              </div>
+              <div class="contato-acoes">
+                <a class="btn-ligar" href="tel:1411" aria-label="Ligar para a Linha Nacional de Prevenção do Suicídio, 1411"><svg class="icone-ligar" aria-hidden="true"><use href="#icone-telefone"></use></svg><span>1411</span></a>
+              </div>
+            </li>
+            <li class="contato contato-empilhado">
+              <div class="contato-texto">
+                <p class="contato-nome">SNS 24, aconselhamento psicológico</p>
+                <p class="contato-nota">opção 4, 24h, psicólogos clínicos</p>
+              </div>
+              <div class="contato-acoes">
+                <a class="btn-ligar" href="tel:+351808242424" aria-label="Ligar para o SNS 24, 808 24 24 24"><svg class="icone-ligar" aria-hidden="true"><use href="#icone-telefone"></use></svg><span>808 24 24 24</span></a>
+              </div>
+            </li>
+            <li class="contato contato-empilhado">
+              <div class="contato-texto">
+                <p class="contato-nome">SOS Voz Amiga</p>
+                <p class="contato-nota">todos os dias das 15h30 às 00h30</p>
+              </div>
+              <div class="contato-acoes">
+                <a class="btn-ligar" href="tel:+351213544545" aria-label="Ligar para o SOS Voz Amiga, 213 544 545"><svg class="icone-ligar" aria-hidden="true"><use href="#icone-telefone"></use></svg><span>213 544 545</span></a>
+                <a class="btn-ligar" href="tel:+351912802669" aria-label="Ligar para o SOS Voz Amiga, 912 802 669"><svg class="icone-ligar" aria-hidden="true"><use href="#icone-telefone"></use></svg><span>912 802 669</span></a>
+                <a class="btn-ligar" href="tel:+351963524660" aria-label="Ligar para o SOS Voz Amiga, 963 524 660"><svg class="icone-ligar" aria-hidden="true"><use href="#icone-telefone"></use></svg><span>963 524 660</span></a>
+              </div>
+            </li>
+          </ul>
+        </section>
+
+        <section class="pais-bloco" id="bloco-brasil" aria-labelledby="pais-brasil">
+          <h2 class="pais" id="pais-brasil">Brasil</h2>
+          <ul class="contatos">
+            <li class="contato">
+              <div class="contato-texto">
+                <p class="contato-nome">Emergência SAMU</p>
+              </div>
+              <div class="contato-acoes">
+                <a class="btn-ligar" href="tel:192" aria-label="Ligar para o SAMU, 192"><svg class="icone-ligar" aria-hidden="true"><use href="#icone-telefone"></use></svg><span>192</span></a>
+              </div>
+            </li>
+            <li class="contato">
+              <div class="contato-texto">
+                <p class="contato-nome">CVV</p>
+                <p class="contato-nota">ligação gratuita, 24h</p>
+              </div>
+              <div class="contato-acoes">
+                <a class="btn-ligar" href="tel:188" aria-label="Ligar para o CVV, 188"><svg class="icone-ligar" aria-hidden="true"><use href="#icone-telefone"></use></svg><span>188</span></a>
+              </div>
+            </li>
+            <li class="contato">
+              <div class="contato-texto">
+                <p class="contato-nome">CVV chat</p>
+                <p class="contato-nota">seg a sex, das 8h à <span class="sem-quebra">meia-noite</span>; sáb, das 13h à <span class="sem-quebra">meia-noite</span>; dom, das 15h à <span class="sem-quebra">meia-noite</span></p>
+              </div>
+              <div class="contato-acoes">
+                <a class="btn-ligar btn-chat" href="https://cvv.org.br/chat/" target="_blank" rel="noopener">Abrir o chat do CVV</a>
+              </div>
+            </li>
+          </ul>
+        </section>
+      </div>
+
+      <a class="btn btn-primario btn-voltar-missao" id="voltar-missao" href="missao.html">Voltar à missão</a>
+    </div>
+  </main>
+  <script src="abas.js"></script>
+  <script src="comunidade-textos.js"></script>
+  <script src="chat-textos.js"></script>
+  <script>
+    (function () {
+      var linha = document.getElementById("linha-denuncia");
+      var de = "";
+      try {
+        de = new URLSearchParams(location.search).get("de") || "";
+      } catch (erro) {
+        de = "";
+      }
+      if (linha && de === "denuncia" && window.NexusComunidade) {
+        linha.textContent = window.NexusComunidade.TEXTOS.denunciaCrise;
+        linha.hidden = false;
+      }
+      /* Chat (spec do chat, seção 2): a mensagem não foi enviada. Só esta
+         linha acima dos números; os números e o resto da tela não mudam. */
+      if (linha && de === "chat" && window.NexusChat) {
+        linha.textContent = window.NexusChat.TEXTOS.criseLinha;
+        linha.hidden = false;
+      }
+    })();
+    (function () {
+      var idioma = "";
+      try {
+        idioma = String(navigator.language || "").toLowerCase();
+      } catch (erro) {
+        idioma = "";
+      }
+      if (idioma.indexOf("pt-br") === 0) {
+        var paises = document.getElementById("paises");
+        var brasil = document.getElementById("bloco-brasil");
+        if (paises && brasil) paises.insertBefore(brasil, paises.firstChild);
+      }
+    })();
+    var voltar = document.getElementById("voltar-missao");
+    var logado = false;
+    try {
+      logado = !!localStorage.getItem("nexus_v2_token");
+    } catch (erroLogin) {
+      logado = false;
+    }
+    /* A missão pede login: quem não está logado volta para a entrada. */
+    if (voltar) voltar.href = (logado ? "missao.html" : "./") + NexusAbas.busca(["tema", "cenario", "rede"]);
+    /* Vindo do chat: «Voltar à conversa» (o campo de lá volta vazio). */
+    (function () {
+      var params;
+      try {
+        params = new URLSearchParams(location.search);
+      } catch (erro) {
+        return;
+      }
+      var doChat = params.get("de") === "chat" || params.get("volta") === "conversa";
+      var missao = params.get("missao") || "";
+      if (!voltar || !logado || !doChat || !/^[1-9]\d{0,9}$/.test(missao) || !window.NexusChat) return;
+      var extra = NexusAbas.busca(["tema", "cenario", "rede"]);
+      voltar.href = "conversa.html" + (extra ? extra + "&" : "?") + "missao=" + missao;
+      voltar.textContent = window.NexusChat.TEXTOS.voltarConversa;
+    })();
+    NexusAbas.focar(document.getElementById("titulo"));
+    NexusAbas.concluirRolagem();
+    if ("serviceWorker" in navigator) {
+      navigator.serviceWorker.register("sw.js").catch(function () {});
+    }
+  </script>
+</body>
+</html>

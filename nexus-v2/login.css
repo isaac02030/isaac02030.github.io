@@ -1,0 +1,212 @@
+/* Tela 00: entrar e criar conta.
+   A página, o cartão e o formulário ficam em base.css. */
+
+/* A 200% a logo de 40 px passava da largura da tela e era cortada. */
+@media (max-width: 230px) {
+  .marca.marca-logo .logo {
+    height: 32px;
+  }
+}
+
+/* Senha: rótulo e «Mostrar senha» na mesma linha quando cabem. Com texto grande
+   (200%), «Mostrar senha» desce para uma linha própria em vez de espremer o
+   rótulo letra por letra (WCAG 1.4.4 e 1.4.10). */
+.campo-senha {
+  display: flex;
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: center;
+  column-gap: var(--space-2);
+  row-gap: var(--space-2);
+}
+
+.campo-senha label {
+  order: 0;
+  flex: 1 0 auto;
+  max-width: 100%;
+}
+
+.campo-senha .btn {
+  order: 1;
+  padding-inline: var(--space-3);
+}
+
+.campo-senha input,
+.campo-senha .dica,
+.campo-senha .erro-campo {
+  flex: 0 0 100%;
+}
+
+.campo-senha input {
+  order: 2;
+}
+
+.campo-senha .dica {
+  order: 3;
+}
+
+.campo-senha .erro-campo {
+  order: 4;
+}
+
+.esqueci {
+  margin: 0;
+}
+
+.esqueci a {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--target);
+  color: var(--accent-standout);
+  font: var(--text-label);
+  text-underline-offset: 3px;
+}
+
+.troca {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  margin: var(--space-4) 0 0;
+  color: var(--text-muted);
+  font: var(--text-body);
+  text-align: center;
+}
+
+.troca a {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--target);
+  padding-inline: var(--space-2);
+  color: var(--accent-standout);
+  font: var(--text-label);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+/* Data de nascimento: três campos lado a lado (dia, mês, ano), com rótulo visível.
+   O ano é mais largo (4 dígitos). */
+.campo-data {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.campo-data legend {
+  padding: 0;
+  margin-bottom: var(--space-2);
+  font: var(--text-label);
+  color: var(--text);
+}
+
+.data-partes {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1.5fr);
+  gap: var(--space-3);
+}
+
+.data-parte {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+.data-parte label {
+  font: var(--text-small);
+  color: var(--text-muted);
+}
+
+.data-parte input {
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+
+/* Tela do menor de 18: título, uma frase e um botão. Sem ícone, sem cor de alarme. */
+#vista-menor {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+}
+
+#vista-menor[hidden] {
+  display: none;
+}
+
+#vista-menor .cabecalho {
+  margin-bottom: 0;
+}
+
+.texto-menor {
+  color: var(--text);
+}
+
+/* Aviso calmo (503 e afins): borda e texto comuns, com ícone. Não é erro de quem digitou. */
+.alerta-neutro {
+  color: var(--text);
+  border-color: var(--border);
+}
+
+/* Aceite dos termos (cadastro e reaceitação). Caixa desenhada com os tokens:
+   a nativa no escuro fica com borda fraca. O input real (invisível) cobre a
+   caixa com 44 px; o rótulo inteiro também marca. Começa desmarcada. */
+.campo-aceite {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.campo-aceite legend {
+  padding: 0;
+  margin-bottom: var(--space-2);
+  font: var(--text-label);
+  color: var(--text);
+}
+
+/* A caixa de marcar (.caixa-aceite) fica em base.css: o começo da missão usa a mesma. */
+
+/* Links para ler: cada um numa linha de 44 px, fora do rótulo. */
+/* 12 px entre os dois links, também com texto a 200% (revisão da Clara). */
+.links-legais {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-3);
+  margin: 0;
+}
+
+.links-legais a {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--target);
+  color: var(--accent-standout);
+  font: var(--text-label);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+/* Reaceitação: «Continuar» e «Sair da conta» com o mesmo estilo e tamanho. */
+#vista-reaceite .cabecalho {
+  margin-bottom: var(--space-4);
+}
+
+.botoes-reaceite {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.botoes-reaceite .btn {
+  width: 100%;
+  min-height: 48px;
+  gap: var(--space-2);
+}

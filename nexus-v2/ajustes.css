@@ -1,0 +1,140 @@
+/* Tela Ajustes. Sem a cor de alarme: o sair e o erro usam texto, borda e destaque. */
+
+.ajustes.cartao {
+  padding: var(--space-4);
+}
+
+.ajustes .cabecalho {
+  margin-bottom: var(--space-4);
+}
+
+.ajustes .bloco {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: var(--space-3);
+}
+
+.ajustes .bloco + .bloco {
+  margin-top: var(--space-4);
+}
+
+.bloco-titulo {
+  margin: 0;
+  font: var(--text-label);
+  color: var(--text);
+}
+
+.bloco-titulo label {
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+}
+
+.aviso-campo {
+  margin: 0;
+  color: var(--text);
+  font: var(--text-small);
+}
+
+.ajustes input[aria-invalid="true"] {
+  border-color: var(--border);
+}
+
+.nota {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-3);
+  margin: 0;
+  padding: var(--space-3) var(--space-4);
+  border: 0;
+  border-left: 4px solid var(--accent);
+  border-radius: 0;
+  background: var(--surface-2);
+  color: var(--text);
+}
+
+.nota .icone {
+  width: 24px;
+  height: 24px;
+  flex: 0 0 auto;
+  margin-top: 2px;
+  color: var(--accent-standout);
+}
+
+.nota p {
+  margin: 0;
+}
+
+.btn-bloco {
+  width: 100%;
+}
+
+.confirma {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: var(--space-3);
+}
+
+.pergunta {
+  margin: 0;
+  font: var(--text-body);
+  font-weight: 700;
+  color: var(--text);
+}
+
+.explica-sair {
+  margin: 0;
+  font: var(--text-body);
+  color: var(--text);
+}
+
+.confirma-botoes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+}
+
+.confirma-botoes .btn {
+  flex: 1 1 calc(50% - var(--space-3));
+  width: auto;
+  min-width: var(--target);
+  min-height: var(--target);
+}
+
+/* «Meus dados»: linha de 56 px com seta, abre a tela própria. */
+.linha-lista {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  min-height: 56px;
+  padding: var(--space-2) 0;
+  border-top: 1px solid color-mix(in srgb, var(--border) 45%, transparent);
+  border-bottom: 1px solid color-mix(in srgb, var(--border) 45%, transparent);
+  color: var(--text);
+  font: var(--text-label);
+  text-decoration: none;
+}
+
+.linha-lista .icone {
+  width: 24px;
+  height: 24px;
+  flex: 0 0 auto;
+  color: var(--text-muted);
+}
+
+.linha-lista + .linha-lista {
+  border-top: 0;
+}
+
+/* Instrução do iPhone: um passo por linha (revisão da Clara). */
+.passos-iphone {
+  margin: var(--space-2) 0 0;
+  padding-left: 1.25em;
+}
+
+.passos-iphone li + li {
+  margin-top: var(--space-1);
+}
