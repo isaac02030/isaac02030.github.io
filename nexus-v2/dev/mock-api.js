@@ -156,6 +156,9 @@
    - offline       frase fixa, sem erro técnico
    - ia-exemplo    só em localhost/127.0.0.1; o texto fica em dev/ia-exemplo.js
    Não existe GET /api/vertice/message nem POST /api/assistant/mission.
+    A conversa do Grande Irmao no Hoje usa ?cenario=assistente, assistente-crise ou
+    assistente-limite: a pagina responde com exemplo, sem pedir rede.
+    ?cenario=missoes-varias devolve duas missoes para a porta "Minhas missoes".
 
    Idade no cadastro (PR 18 do servidor):
    - sem birth_date → 400 «Falta a data de nascimento...»
@@ -545,6 +548,7 @@ var CENARIOS = {
   "semana-livre": { dia: 10, diasRelativos: [0, 2, 4], feitos: [], dificeis: [], restantes: 3 },
   /* Ana é um nome de exemplo. Não é uma pessoa real. Os dias também são fictícios. */
   solo: { dia: 4, feitos: [1, 3], dificeis: [1, 2], restantes: 2 },
+  "missoes-varias": { dia: 4, feitos: [1, 3], dificeis: [1], restantes: 2 },
   "duo-esperando": { dia: 4, feitos: [1, 3], dificeis: [1, 2], restantes: 2, aguardando: "duo" },
   "duo-com-par": {
     dia: 4,
@@ -1982,7 +1986,9 @@ function negar(acesso) {
 function responderHoje(req, res, email) {
   var caminho = req.url.split("?")[0];
   var cenario = cenarioDe(req, email);
-  var pacote = cenario ? montarCenario(cenario, usuarios[email]) : null;
+  /* «missoes-varias» usa duas missões reais do mock: o detalhe, a sequência e
+     o progresso da segunda precisam responder como os de qualquer missão. */
+  var pacote = cenario && cenario !== "missoes-varias" ? montarCenario(cenario, usuarios[email]) : null;
 
   if (caminho === "/api/missions") {
     if (pacote && pacote.erro) {
@@ -3138,6 +3144,20 @@ usuarios["com-missao@exemplo.com"].missoes.push(novaMissao(usuarios["com-missao@
    área e o assunto do PR 40). Fica aqui para não depender do formulário. */
 usuarios["com-missao@exemplo.com"].missoes[0].area = "mente";
 usuarios["com-missao@exemplo.com"].missoes[0].subject = "leitura";
+/* Segunda missão ativa só para a porta «Minhas missões» (?cenario=missoes-varias).
+   É uma missão de verdade no mock: o detalhe abre pelo id tocado. */
+var missoesVarias = novaMissao(usuarios["com-missao@exemplo.com"], {
+  id: 2,
+  title: "Missao de teste",
+  category: "rotina",
+  daily_minimum: "Arrumar a mesa",
+  why_it_matters: "Ter calma antes de dormir",
+  proof_mode: "self_report",
+  mode: "rival",
+  status: "active"
+});
+missoesVarias.started_at = new Date(Date.now() - 5 * MS_DIA).toISOString();
+usuarios["com-missao@exemplo.com"].missoes.push(missoesVarias);
 
 var servidor = http.createServer(function (req, res) {
   if (req.method === "OPTIONS") {

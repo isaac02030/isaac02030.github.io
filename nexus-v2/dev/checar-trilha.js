@@ -33,7 +33,10 @@ function elemento(tag) {
     appendChild: function (f) { this.filhos.push(f); },
     replaceChildren: function () { this.filhos = Array.prototype.slice.call(arguments); }
   };
-  el.classList = { add: function (c) { if (el.classes.indexOf(c) === -1) el.classes.push(c); } };
+  el.classList = {
+    add: function (c) { if (el.classes.indexOf(c) === -1) el.classes.push(c); },
+    contains: function (c) { return el.classes.indexOf(c) !== -1; }
+  };
   return el;
 }
 var janela = {};
@@ -85,6 +88,12 @@ var dia1 = pintado({ duracao: 30, hoje: 1, feitos: [], dificeis: [] });
 if (tem(itemDo(dia1, 1), "ponta-esq")) falhas.push("no dia 1 não há fio antes de hoje (sem ponta à esquerda)");
 var dia11 = pintado({ duracao: 30, hoje: 11, feitos: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10], dificeis: [] });
 if (tem(itemDo(dia11, 11), "ponta-esq")) falhas.push("no começo de uma linha não há fio antes de hoje");
+
+/* O Hoje pede a trilha compacta; pintar não pode apagar essa classe. */
+var olCompacta = elemento("ol");
+olCompacta.classList.add("compacta");
+T.pintar(olCompacta, MEIO);
+if (!tem(olCompacta, "compacta")) falhas.push("pintar a trilha apagou a classe compacta do Hoje");
 
 /* Leitor de tela: um resumo só, nada de 30 itens. */
 var resumo = "Trilha dos 30 dias. Dia 14 é hoje. Feitos: 9. Difícil: 1. Dias livres: 2. Sem registro: 1. Hoje ainda não foi registrado.";

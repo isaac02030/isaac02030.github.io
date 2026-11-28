@@ -549,6 +549,14 @@ var NexusApi = {
   listarMissoes: function () {
     return nexusPedir(caminhoComCenario("/api/missions"), null, { metodo: "GET", auth: true });
   },
+  /* POST /api/assistant/mission: uma pergunta ao Grande Irmão na missão atual.
+     A resposta não é guardada nem vira histórico neste aparelho. */
+  perguntarAssistente: function (missaoId, pergunta) {
+    return nexusPedir("/api/assistant/mission", {
+      mission_id: missaoId,
+      question: pergunta
+    }, { metodo: "POST", auth: true });
+  },
   /* GET /api/missions/:id devolve a missão.
      user_name é quem criou. partner_name é o par, ou null.
      O placar não vem neste pedido. */

@@ -215,6 +215,21 @@ function abrirTelaIaDepoisDoCheckin() {
   }
 }
 
+/* Conversa do Grande Irmão no Hoje (reunião de 28/11). Continua atrás de
+   interruptor: false até a revisão do beta. Em desenvolvimento, ?cenario=assistente
+   abre a conversa com respostas de exemplo, sem chamar a API de verdade. */
+var NEXUS_ASSISTENTE_ATIVO = false;
+
+function assistenteAtivo() {
+  if (NEXUS_ASSISTENTE_ATIVO === true) return true;
+  if (!emDesenvolvimento()) return false;
+  try {
+    return /^assistente/.test(new URLSearchParams(location.search).get("cenario") || "");
+  } catch (erro) {
+    return false;
+  }
+}
+
 var NexusAbas = {
   montar: montarAbas,
   iniciar: iniciarAba,
@@ -222,5 +237,6 @@ var NexusAbas = {
   concluirRolagem: concluirRolagem,
   focar: focarSemRolar,
   emDev: emDesenvolvimento,
-  abrirTelaIa: abrirTelaIaDepoisDoCheckin
+  abrirTelaIa: abrirTelaIaDepoisDoCheckin,
+  assistenteAtivo: assistenteAtivo
 };
