@@ -316,6 +316,52 @@ function sairDaConta() {
   location.replace("./" + buscaTema());
 }
 
+/* A chave é baixada com a sessão e escrita num arquivo de texto. O valor
+   nunca aparece na tela, no diário nem em endereço de navegador. */
+async function baixarChave() {
+  var botao = document.getElementById("btn-baixar-chave");
+  var aviso = document.getElementById("aviso-chave");
+  if (!botao || botao.disabled) return;
+  var rotulo = botao.querySelector(".btn-rotulo");
+  var spinner = botao.querySelector(".spinner");
+  aviso.hidden = true;
+  aviso.textContent = "";
+  if (navigator.onLine === false) {
+    aviso.textContent = "Sem internet. Assim que a conexão voltar, tente de novo.";
+    aviso.hidden = false;
+    return;
+  }
+  botao.disabled = true;
+  botao.setAttribute("aria-busy", "true");
+  rotulo.textContent = botao.getAttribute("data-carregando");
+  if (spinner) spinner.hidden = false;
+  try {
+    var resultado = await NexusApi.chaveRecuperacao();
+    var chave = resultado.ok && resultado.dados && typeof resultado.dados.key === "string" ? resultado.dados.key : "";
+    if (!chave) {
+      aviso.textContent = "Não foi possível criar a chave agora. Tente de novo em instantes.";
+      aviso.hidden = false;
+      return;
+    }
+    var texto = "Chave de recuperação do Nexus\nGuarde este arquivo em lugar só seu.\n\n" + chave + "\n";
+    var endereco = URL.createObjectURL(new Blob([texto], { type: "text/plain;charset=utf-8" }));
+    var link = document.createElement("a");
+    link.href = endereco;
+    link.download = "nexus-chave-de-recuperacao.txt";
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    setTimeout(function () { URL.revokeObjectURL(endereco); }, 1000);
+    aviso.textContent = "Chave baixada. Guarde o arquivo em lugar só seu.";
+    aviso.hidden = false;
+  } finally {
+    botao.disabled = false;
+    botao.setAttribute("aria-busy", "false");
+    rotulo.textContent = botao.getAttribute("data-texto");
+    if (spinner) spinner.hidden = true;
+  }
+}
+
 function atualizarBarra() {
   var tema = document.documentElement.getAttribute("data-theme");
   var escuro = tema !== "light";
@@ -347,6 +393,7 @@ function iniciar() {
   document.getElementById("horario").addEventListener("input", function () {
     if (document.getElementById("horario").getAttribute("aria-invalid") === "true") definirErro("");
   });
+  document.getElementById("btn-baixar-chave").addEventListener("click", baixarChave);
   document.getElementById("btn-pedir-saida").addEventListener("click", pedirSaida);
   document.getElementById("btn-cancelar").addEventListener("click", cancelarSaida);
   document.getElementById("btn-sair").addEventListener("click", sairDaConta);

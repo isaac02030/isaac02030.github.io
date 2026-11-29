@@ -16,6 +16,10 @@
    - nome "repetido" ou e-mail repetido@exemplo.com → 400 já em uso
    - e-mail falha@exemplo.com → 500
    - o resto cria a conta, sem missão
+   Chave de recuperação (preparada, sem publicar):
+   - POST /api/users/recovery-key, com token: devolve uma chave de teste
+   - POST /api/users/recover { email, key, password }: troca a senha local
+     quando a chave casa com o e-mail; chave errada → 400
    Missão (POST /api/missions), com o token do login:
    - sem título ou sem categoria → 400
    - título exatamente "falha" → 500
@@ -1372,6 +1376,32 @@ function progressoGuardado(email, id) {
     };
   }
   return { progress: progress };
+}
+
+/* Chave de teste: só neste computador. O servidor de verdade usa JWT. */
+function chaveDeTeste(email) {
+  return "teste-local." + Buffer.from(String(email), "utf8").toString("base64url") + ".chave";
+}
+
+function chaveRecuperacaoMock(acesso) {
+  return { status: 200, dados: { key: chaveDeTeste(acesso.email), days: 90 } };
+}
+
+function recuperarMock(corpo) {
+  var email = typeof corpo.email === "string" ? corpo.email.trim().toLowerCase() : "";
+  var chave = typeof corpo.key === "string" ? corpo.key.trim() : "";
+  var senha = typeof corpo.password === "string" ? corpo.password : "";
+  if (!email || !chave || !senha) {
+    return { status: 400, dados: { error: "Preencha o e-mail, a chave e a nova senha." } };
+  }
+  if (senha.length < 6) {
+    return { status: 400, dados: { error: "Password deve ter pelo menos 6 caracteres." } };
+  }
+  if (chave !== chaveDeTeste(email) || !usuarios[email]) {
+    return { status: 400, dados: { error: "Chave inválida ou vencida. Confira o arquivo salvo.", code: "invalid_recovery_key" } };
+  }
+  usuarios[email].senha = senha;
+  return { status: 200, dados: { ok: true } };
 }
 
 async function login(corpo) {
@@ -3257,6 +3287,12 @@ var servidor = http.createServer(function (req, res) {
   lerCorpo(req).then(function (corpo) {
     if (url === "/api/users/login" && req.method === "POST") return login(corpo);
     if (url === "/api/users/register" && req.method === "POST") return cadastro(corpo);
+    if (url === "/api/users/recover" && req.method === "POST") return recuperarMock(corpo);
+    if (url === "/api/users/recovery-key" && req.method === "POST") {
+      var acessoChave = autorizar(req);
+      if (acessoChave.status !== 200) return negar(acessoChave);
+      return chaveRecuperacaoMock(acessoChave);
+    }
 
     var acesso = autorizar(req);
     if (url === "/api/users/me/legal-acceptance" && req.method === "POST") {
