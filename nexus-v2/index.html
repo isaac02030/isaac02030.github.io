@@ -11,21 +11,20 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="apple-mobile-web-app-title" content="Nexus">
   <script>
-    /* Aplica claro ou escuro antes da primeira pintura.
-       ?tema=claro, ?tema=escuro ou ?tema=sistema.
-       A tela de ajustes, mais tarde, pode gravar nexus_v2_tema. */
+    /* Escuro é o padrão antes da primeira pintura, sem olhar o aparelho.
+       ?tema=claro ou ?tema=escuro; em Ajustes a pessoa escolhe e fica salvo. */
     (function () {
       var tema = "";
       try {
         var pedido = new URLSearchParams(location.search).get("tema");
         if (pedido === "claro" || pedido === "escuro" || pedido === "sistema") tema = pedido;
-        else tema = localStorage.getItem("nexus_v2_tema") || "";
+        else tema = localStorage.getItem("nexus_v2_tema") || "escuro";
       } catch (erro) {
-        tema = "";
+        tema = "escuro";
       }
-      if (tema === "escuro") document.documentElement.setAttribute("data-theme", "dark");
-      else if (tema === "claro") document.documentElement.setAttribute("data-theme", "light");
-      var escuro = tema === "escuro" || (tema !== "claro" && window.matchMedia("(prefers-color-scheme: dark)").matches);
+      if (tema === "claro") document.documentElement.setAttribute("data-theme", "light");
+      else document.documentElement.setAttribute("data-theme", "dark");
+      var escuro = tema !== "claro";
       var meta = document.getElementById("cor-da-barra");
       if (meta) meta.setAttribute("content", escuro ? "#000000" : "#0B5F52");
     })();

@@ -45,7 +45,7 @@ if (avaliar(null) !== PRODUCAO) falhas.push("sem host local a API não aponta pa
 if (api.indexOf('return base + caminho') === -1 || api.indexOf('replace(/\\/+$/, "")') === -1) {
   falhas.push("a montagem da URL não retira a barra no fim");
 }
-if (sw.indexOf('CACHE = "nexus-v2-v65"') === -1) falhas.push("o cache não está em nexus-v2-v65");
+if (sw.indexOf('CACHE = "nexus-v2-v66"') === -1) falhas.push("o cache não está em nexus-v2-v66");
 if (leia.indexOf(PRODUCAO) === -1 || leia.indexOf("127.0.0.1") === -1) falhas.push("o LEIA-ME não explica os dois endereços");
 if (mock.indexOf("servidor de produção") === -1) falhas.push("o mock não avisa sobre o servidor de produção");
 
@@ -53,4 +53,4 @@ if (falhas.length) {
   console.error("FALHOU (" + falhas.length + "):\n- " + falhas.join("\n- "));
   process.exit(1);
 }
-console.log("ok: localhost usa o mock, qualquer outro host fala com o servidor de produção e cache v65");
+console.log("ok: localhost usa o mock, qualquer outro host fala com o servidor de produção e cache v66");

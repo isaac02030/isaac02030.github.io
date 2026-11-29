@@ -25,13 +25,13 @@
       try {
         var pedido = new URLSearchParams(location.search).get("tema");
         if (pedido === "claro" || pedido === "escuro" || pedido === "sistema") tema = pedido;
-        else tema = localStorage.getItem("nexus_v2_tema") || "";
+        else tema = localStorage.getItem("nexus_v2_tema") || "escuro";
       } catch (erroTema) {
         tema = "";
       }
-      if (tema === "escuro") document.documentElement.setAttribute("data-theme", "dark");
-      else if (tema === "claro") document.documentElement.setAttribute("data-theme", "light");
-      var escuro = tema === "escuro" || (tema !== "claro" && window.matchMedia("(prefers-color-scheme: dark)").matches);
+      if (tema === "claro") document.documentElement.setAttribute("data-theme", "light");
+      else document.documentElement.setAttribute("data-theme", "dark");
+      var escuro = tema !== "claro";
       var meta = document.getElementById("cor-da-barra");
       if (meta) meta.setAttribute("content", escuro ? "#000000" : "#0B5F52");
     })();
@@ -114,6 +114,15 @@
           </svg>
         </a>
         <!-- «Meu mérito» agora fica no fim da lista da aba Comunidade. -->
+      </section>
+
+      <section class="bloco" aria-labelledby="titulo-tema">
+        <h2 class="bloco-titulo" id="titulo-tema">Aparência</h2>
+        <div class="tema-botoes" role="group" aria-label="Aparência">
+          <button type="button" class="btn btn-secundario" id="btn-tema-escuro" aria-pressed="true">Escuro</button>
+          <button type="button" class="btn btn-secundario" id="btn-tema-claro" aria-pressed="false">Claro</button>
+        </div>
+        <p class="dica">O Nexus abre no escuro. Se preferir, escolha Claro aqui.</p>
       </section>
 
       <section class="bloco" aria-labelledby="titulo-sair">
