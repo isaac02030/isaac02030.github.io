@@ -470,6 +470,19 @@ var NexusApi = {
       password: senha
     });
   },
+  /* Recuperação por chave (preparada, sem publicar). A chave vem de Ajustes
+     com a sessão; o arquivo não é guardado aqui nem vai para o servidor de
+     e-mail. Depois da troca, a chave antiga deixa de servir. */
+  chaveRecuperacao: function () {
+    return nexusPedir("/api/users/recovery-key", null, { metodo: "POST", auth: true });
+  },
+  redefinirSenha: function (email, chave, senha) {
+    return nexusPedir("/api/users/recover", {
+      email: email,
+      key: chave,
+      password: senha
+    });
+  },
   /* Aceite obrigatório (PR 28): terms_version e privacy_version são as que a
      tela mostrou (legal-textos.js). Sem elas, ou com versão antiga, 400 com
      code legal_acceptance_required ou legal_version_outdated. */

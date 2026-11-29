@@ -71,8 +71,8 @@
             <p id="entrar-senha-erro" class="erro-campo" hidden></p>
           </div>
 
-          <!-- Escondido de propósito: ainda não existe rota para redefinir a senha. -->
-          <p class="esqueci" hidden>
+          <!-- Recuperação pela chave baixada em Ajustes (preparada, sem publicar). -->
+          <p class="esqueci">
             <a href="#esqueci-a-senha">Esqueci a senha</a>
           </p>
 
@@ -85,6 +85,58 @@
         <p class="troca">
           Ainda não tem conta?
           <a href="#criar-conta">Criar conta</a>
+        </p>
+      </section>
+
+      <!-- Recuperação de senha pela chave guardada em Ajustes. Uma vista, uma luz. -->
+      <section id="vista-esqueci" hidden>
+        <header class="cabecalho">
+          <p class="marca marca-logo"><span class="so-leitor">Nexus</span><svg class="logo so-claro" viewBox="-6 -6 532 132" aria-hidden="true" focusable="false"><path d="M78 38 V82 L42 38 V82 Q38 92 29.2 96.8 A48 48 0 1 1 96.8 29.2" fill="none" stroke="#0B5F52" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/><text x="140" y="84" font-family="Figtree,system-ui,sans-serif" font-weight="800" font-size="76" letter-spacing="-1.5" fill="#1C1916">Nexus</text></svg><svg class="logo so-escuro" viewBox="-6 -6 532 132" aria-hidden="true" focusable="false"><defs><linearGradient id="fita-esqueci" gradientUnits="userSpaceOnUse" x1="10" y1="10" x2="110" y2="110"><stop offset="0" stop-color="#2DF2D0"/><stop offset="1" stop-color="#3DD8FF"/></linearGradient></defs><path class="logo-fita" d="M78 38 V82 L42 38 V82 Q38 92 29.2 96.8 A48 48 0 1 1 96.8 29.2" fill="none" stroke="url(#fita-esqueci)" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/><text x="140" y="84" font-family="Figtree,system-ui,sans-serif" font-weight="800" font-size="76" letter-spacing="-1.5" fill="#F2F6F4">Nexus</text></svg></p>
+          <h1 class="titulo" id="titulo-esqueci" tabindex="-1">Nova senha</h1>
+          <p class="apoio">Use a chave que você baixou em Ajustes.</p>
+        </header>
+
+        <form class="formulario" id="form-esqueci" method="post" action="#esqueci-a-senha" novalidate>
+          <div id="alerta-esqueci" class="alerta" role="alert" hidden></div>
+
+          <div class="campo">
+            <label for="esqueci-email">E-mail</label>
+            <input id="esqueci-email" name="email" type="email" autocomplete="username" inputmode="email" autocapitalize="none" spellcheck="false" aria-required="true" aria-describedby="esqueci-email-erro">
+            <p id="esqueci-email-erro" class="erro-campo" hidden></p>
+          </div>
+
+          <div class="campo">
+            <label for="esqueci-chave">Chave de recuperação</label>
+            <p class="dica" id="esqueci-chave-dica">Abra o arquivo baixado e copie a chave, ou escolha o arquivo aqui.</p>
+            <input id="esqueci-chave" name="key" type="text" autocomplete="off" autocapitalize="none" spellcheck="false" aria-required="true" aria-describedby="esqueci-chave-dica esqueci-chave-erro">
+            <p id="esqueci-chave-erro" class="erro-campo" hidden></p>
+            <input class="campo-arquivo" id="esqueci-arquivo" type="file" accept=".txt,text/plain" aria-label="Escolher o arquivo da chave">
+          </div>
+
+          <div class="campo campo-senha">
+            <label for="esqueci-senha">Nova senha</label>
+            <input id="esqueci-senha" name="password" type="password" autocomplete="new-password" autocapitalize="none" spellcheck="false" aria-required="true" aria-describedby="esqueci-senha-erro" data-senha="sim">
+            <button type="button" class="btn btn-texto" id="esqueci-olho" aria-pressed="false" aria-controls="esqueci-senha">Mostrar senha</button>
+            <p id="esqueci-senha-erro" class="erro-campo" hidden></p>
+          </div>
+
+          <div class="campo campo-senha">
+            <label for="esqueci-confirma">Confirmar nova senha</label>
+            <input id="esqueci-confirma" name="confirm" type="password" autocomplete="new-password" autocapitalize="none" spellcheck="false" aria-required="true" aria-describedby="esqueci-confirma-erro" data-senha="sim">
+            <button type="button" class="btn btn-texto" id="esqueci-confirma-olho" aria-pressed="false" aria-controls="esqueci-confirma">Mostrar senha</button>
+            <p id="esqueci-confirma-erro" class="erro-campo" hidden></p>
+          </div>
+
+          <button type="submit" class="btn btn-primario" id="btn-esqueci" data-texto="Salvar nova senha" data-carregando="Salvando…" aria-busy="false">
+            <span class="btn-rotulo">Salvar nova senha</span>
+            <span class="spinner" hidden aria-hidden="true"></span>
+          </button>
+          <a class="btn btn-secundario" id="esqueci-voltar" href="#entrar" hidden>Entrar com a nova senha</a>
+        </form>
+
+        <p class="troca">
+          Lembrou da senha?
+          <a href="#entrar">Voltar para entrar</a>
         </p>
       </section>
 

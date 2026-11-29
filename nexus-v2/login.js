@@ -222,22 +222,27 @@ function mensagemDaApi(modo, resultado) {
 
 function mostrarVista(qual, moverFoco) {
   var entrar = document.getElementById("vista-entrar");
+  var esqueci = document.getElementById("vista-esqueci");
   var cadastro = document.getElementById("vista-cadastro");
   var menor = document.getElementById("vista-menor");
   var reaceite = document.getElementById("vista-reaceite");
+  var eEsqueci = qual === "esqueci";
   var eCadastro = qual === "cadastro";
   var eMenor = qual === "menor";
   var eReaceite = qual === "reaceite";
-  entrar.hidden = eCadastro || eMenor || eReaceite;
+  entrar.hidden = eEsqueci || eCadastro || eMenor || eReaceite;
+  esqueci.hidden = !eEsqueci;
   cadastro.hidden = !eCadastro;
   menor.hidden = !eMenor;
   reaceite.hidden = !eReaceite;
   if (eMenor) document.title = TEXTOS_IDADE().TEXTOS.menorTitulo + " — Nexus";
   else if (eReaceite) document.title = TEXTOS_LEGAIS().TEXTOS.reaceiteTitulo + " — Nexus";
+  else if (eEsqueci) document.title = "Nova senha — Nexus";
   else document.title = eCadastro ? "Criar conta — Nexus" : "Entrar — Nexus";
   if (moverFoco) {
     var titulo = "titulo-entrar";
-    if (eMenor) titulo = "titulo-menor";
+    if (eEsqueci) titulo = "titulo-esqueci";
+    else if (eMenor) titulo = "titulo-menor";
     else if (eCadastro) titulo = "titulo-cadastro";
     else if (eReaceite) titulo = "titulo-reaceite";
     document.getElementById(titulo).focus();
@@ -266,6 +271,7 @@ function temSessao() {
 
 /* Qual vista o endereço pede. #aceitar-termos só vale com sessão aberta. */
 function vistaDoEndereco() {
+  if (location.hash === "#esqueci-a-senha") return "esqueci";
   if (location.hash === "#criar-conta") return "cadastro";
   if (location.hash === "#aceitar-termos" && temSessao()) return "reaceite";
   return "entrar";
@@ -404,11 +410,15 @@ function limparCadastro(form) {
 
 function aoTrocarDeVista() {
   limparErros(document.getElementById("form-entrar"));
+  limparErros(document.getElementById("form-esqueci"));
   limparErros(document.getElementById("form-cadastro"));
   limparErros(document.getElementById("form-reaceite"));
   limparSenhas(document.getElementById("form-entrar"));
+  limparSenhas(document.getElementById("form-esqueci"));
   limparSenhas(document.getElementById("form-cadastro"));
   definirErroDaData("");
+  var voltar = document.getElementById("esqueci-voltar");
+  if (voltar) voltar.hidden = true;
   mostrarVista(vistaDoEndereco(), true);
 }
 
@@ -640,6 +650,120 @@ async function enviarCadastro(form) {
   }
 }
 
+/* A chave vem do arquivo baixado em Ajustes. Só lemos texto, nunca HTML. */
+function lerArquivoDeChave(evento) {
+  var arquivo = evento.target.files && evento.target.files[0];
+  var campo = document.getElementById("esqueci-chave");
+  var aviso = document.getElementById("esqueci-chave-erro");
+  if (!arquivo) return;
+  if (arquivo.size > 4096) {
+    definirErro(campo, aviso, "Esse arquivo é grande demais para ser uma chave.");
+    return;
+  }
+  var leitor = new FileReader();
+  leitor.onload = function () {
+    var linhas = String(leitor.result || "").split(/\r?\n/);
+    var encontradas = linhas.map(function (linha) { return linha.trim(); }).filter(function (texto) {
+      return /^[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+$/.test(texto);
+    });
+    if (encontradas.length === 1) {
+      campo.value = encontradas[0];
+      definirErro(campo, aviso, "");
+    } else if (encontradas.length > 1) {
+      definirErro(campo, aviso, "Esse arquivo tem mais de uma chave. Deixe só uma.");
+    } else {
+      definirErro(campo, aviso, "Não achei a chave nesse arquivo.");
+    }
+  };
+  leitor.onerror = function () {
+    definirErro(campo, aviso, "Não foi possível ler esse arquivo.");
+  };
+  leitor.readAsText(arquivo);
+}
+
+function avisoDaChave(resultado) {
+  if (resultado.semRede) return { tipo: "rede", texto: TEXTO_SEM_REDE };
+  var erro = resultado.erro || "";
+  var codigo = resultado.dados && typeof resultado.dados.code === "string" ? resultado.dados.code : "";
+  if (codigo === "invalid_recovery_key") {
+    return { tipo: "falha", texto: "A chave não conferiu. Confira o arquivo e tente de novo." };
+  }
+  if (codigo === "same_password") {
+    return { campo: "senha", texto: "Escolha uma senha diferente da atual." };
+  }
+  if (resultado.status === 429) {
+    return { tipo: "neutro", texto: "Muitas tentativas com a chave errada. Espere 15 minutos e tente de novo." };
+  }
+  if (erro === "Password deve ter pelo menos 6 caracteres.") {
+    return { campo: "senha", texto: "A senha precisa ter pelo menos 6 caracteres." };
+  }
+  return { tipo: "neutro", texto: "Não foi possível trocar a senha agora. Tente de novo em instantes." };
+}
+
+async function enviarEsqueci(form) {
+  if (form.dataset.ocupado === "sim") return;
+  var email = document.getElementById("esqueci-email");
+  var chave = document.getElementById("esqueci-chave");
+  var senha = document.getElementById("esqueci-senha");
+  var confirma = document.getElementById("esqueci-confirma");
+  var alerta = document.getElementById("alerta-esqueci");
+  var botao = document.getElementById("btn-esqueci");
+  var voltar = document.getElementById("esqueci-voltar");
+
+  limparErros(form);
+  alerta.setAttribute("role", "alert");
+  var textoEmail = problemaDoEmail(email.value);
+  var textoChave = chave.value.trim() ? "" : "Cole a chave ou escolha o arquivo.";
+  var textoSenha = senha.value.length >= 6 ? "" : "A senha precisa ter pelo menos 6 caracteres.";
+  var textoConfirma = confirma.value === senha.value ? "" : "As senhas não conferem.";
+  definirErro(email, document.getElementById("esqueci-email-erro"), textoEmail);
+  definirErro(chave, document.getElementById("esqueci-chave-erro"), textoChave);
+  definirErro(senha, document.getElementById("esqueci-senha-erro"), textoSenha);
+  definirErro(confirma, document.getElementById("esqueci-confirma-erro"), textoConfirma);
+  if (textoEmail || textoChave || textoSenha || textoConfirma) {
+    focarPrimeiro([
+      { campo: email, texto: textoEmail },
+      { campo: chave, texto: textoChave },
+      { campo: senha, texto: textoSenha },
+      { campo: confirma, texto: textoConfirma }
+    ]);
+    return;
+  }
+  if (navigator.onLine === false) {
+    mostrarAviso(alerta, "rede", TEXTO_SEM_REDE);
+    return;
+  }
+
+  form.dataset.ocupado = "sim";
+  definirCarregando(botao, true);
+  try {
+    var resultado = await NexusApi.redefinirSenha(email.value.trim(), chave.value.trim(), senha.value);
+    if (!resultado.ok) {
+      var aviso = avisoDaChave(resultado);
+      if (aviso.campo === "senha") {
+        definirErro(senha, document.getElementById("esqueci-senha-erro"), aviso.texto);
+        senha.focus();
+      } else {
+        mostrarAviso(alerta, aviso.tipo, aviso.texto);
+      }
+      return;
+    }
+    limparSenhas(form);
+    chave.value = "";
+    var arquivo = document.getElementById("esqueci-arquivo");
+    if (arquivo) arquivo.value = "";
+    alerta.setAttribute("role", "status");
+    mostrarAviso(alerta, "ok", "Senha trocada. Entre com a nova senha.");
+    if (voltar) {
+      voltar.hidden = false;
+      voltar.focus();
+    }
+  } finally {
+    form.dataset.ocupado = "";
+    definirCarregando(botao, false);
+  }
+}
+
 function atualizarBarra() {
   var tema = document.documentElement.getAttribute("data-theme");
   var escuro = tema !== "light";
@@ -651,11 +775,16 @@ function iniciar() {
   TEXTOS_IDADE().aplicar(document);
   TEXTOS_LEGAIS().aplicar(document);
   var formEntrar = document.getElementById("form-entrar");
+  var formEsqueci = document.getElementById("form-esqueci");
   var formCadastro = document.getElementById("form-cadastro");
 
   formEntrar.addEventListener("submit", function (evento) {
     evento.preventDefault();
     enviarEntrar(formEntrar);
+  });
+  formEsqueci.addEventListener("submit", function (evento) {
+    evento.preventDefault();
+    enviarEsqueci(formEsqueci);
   });
   formCadastro.addEventListener("submit", function (evento) {
     evento.preventDefault();
@@ -663,11 +792,18 @@ function iniciar() {
   });
 
   ligarOlho(document.getElementById("entrar-olho"), document.getElementById("entrar-senha"));
+  ligarOlho(document.getElementById("esqueci-olho"), document.getElementById("esqueci-senha"));
+  ligarOlho(document.getElementById("esqueci-confirma-olho"), document.getElementById("esqueci-confirma"));
   ligarOlho(document.getElementById("cadastro-olho"), document.getElementById("cadastro-senha"));
   ligarOlho(document.getElementById("cadastro-confirma-olho"), document.getElementById("cadastro-confirma"));
 
   limparAoDigitar(document.getElementById("entrar-email"), document.getElementById("entrar-email-erro"));
   limparAoDigitar(document.getElementById("entrar-senha"), document.getElementById("entrar-senha-erro"));
+  limparAoDigitar(document.getElementById("esqueci-email"), document.getElementById("esqueci-email-erro"));
+  limparAoDigitar(document.getElementById("esqueci-chave"), document.getElementById("esqueci-chave-erro"));
+  limparAoDigitar(document.getElementById("esqueci-senha"), document.getElementById("esqueci-senha-erro"));
+  limparAoDigitar(document.getElementById("esqueci-confirma"), document.getElementById("esqueci-confirma-erro"));
+  document.getElementById("esqueci-arquivo").addEventListener("change", lerArquivoDeChave);
   limparAoDigitar(document.getElementById("cadastro-nome"), document.getElementById("cadastro-nome-erro"));
   limparAoDigitar(document.getElementById("cadastro-email"), document.getElementById("cadastro-email-erro"));
   limparAoDigitar(document.getElementById("cadastro-senha"), document.getElementById("cadastro-senha-erro"));

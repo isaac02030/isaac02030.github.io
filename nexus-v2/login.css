@@ -62,6 +62,14 @@
   text-underline-offset: 3px;
 }
 
+/* Arquivo da chave: o alvo continua com 44 px e o texto segue o tema. */
+.campo-arquivo {
+  width: 100%;
+  min-height: var(--target);
+  font: var(--text-small);
+  color: var(--text);
+}
+
 .troca {
   display: flex;
   flex-wrap: wrap;
