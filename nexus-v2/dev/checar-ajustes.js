@@ -135,6 +135,9 @@ if (html.indexOf('id="erro-idade"') === -1 || html.slice(html.indexOf('id="erro-
 if (js.indexOf("estado.focus()") === -1 || js.indexOf('estado.textContent = "Idade confirmada."') === -1) {
   falhas.push("depois de confirmar, o foco não vai para o aviso de sucesso");
 }
+if (mock.indexOf('caminho === "/api/users/profile" && metodo === "PUT"') === -1 || mock.indexOf('url === "/api/users/profile"') === -1) {
+  falhas.push("o mock não entrega a confirmação de idade ao navegador");
+}
 
 if (falhas.length) {
   console.error(falhas.join("\n"));

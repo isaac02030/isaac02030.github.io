@@ -3300,7 +3300,7 @@ var servidor = http.createServer(function (req, res) {
     });
     return;
   }
-  if (url === "/api/users/me" || url.indexOf("/api/communities") === 0) {
+  if (url === "/api/users/me" || url === "/api/users/profile" || url.indexOf("/api/communities") === 0) {
     var leitura = (req.method === "POST" || req.method === "PUT") ? lerCorpo(req) : Promise.resolve({});
     leitura.then(function (corpo) {
       return responderComunidade(req, url, corpo);
