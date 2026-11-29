@@ -78,9 +78,19 @@ quer(ajustesJs.indexOf("textContent") !== -1 && !/innerHTML|outerHTML/.test(ajus
 quer(/\.campo-arquivo \{[\s\S]*?min-height: var\(--target\)/.test(css), "o campo do arquivo não tem 44 px");
 quer(/\.esqueci a \{[\s\S]*?min-height: var\(--target\)/.test(css), "o link não tem 44 px");
 
+/* Aviso de sucesso é educado; o arquivo aceita só uma chave; o aviso de
+   Ajustes não fica cortado pela barra em zoom 200%. */
+quer(login.indexOf('setAttribute("role", "status")') !== -1, "o aviso de senha trocada não é status");
+quer(login.indexOf("encontradas.length > 1") !== -1, "o arquivo com duas chaves não é recusado");
+quer(ajustesJs.indexOf('"aviso-chave"') !== -1, "o aviso da chave não entra em evitarCorte");
+quer(/aviso\.hidden = false;\s*evitarCorte\(\);/.test(ajustesJs), "o aviso da chave não chama evitarCorte");
+
 /* Mock local para conferir a tela em localhost, como nos outros fluxos. */
 quer(mock.indexOf('url === "/api/users/recovery-key"') !== -1, "o mock não atende a chave");
 quer(mock.indexOf('url === "/api/users/recover"') !== -1, "o mock não atende a troca");
+quer(mock.indexOf("chavesRecuperacaoUsadas") !== -1, "a chave do mock não é de uso único");
+quer(mock.indexOf("too_many_attempts") !== -1 && mock.indexOf("retryAfter") !== -1,
+  "o mock não trava depois de 5 chaves erradas com Retry-After");
 
 if (falhas.length) {
   console.error("checar-recuperacao-senha: " + falhas.length + " falha(s)");

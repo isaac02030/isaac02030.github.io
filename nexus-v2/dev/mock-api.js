@@ -316,6 +316,10 @@ var MS_DIA = 24 * 60 * 60 * 1000;
 var emailsUsados = { "repetido@exemplo.com": true };
 var nomesUsados = { repetido: true };
 var usuarios = {};
+/* Recuperação local: chave de uso único e 5 erros por e-mail travam 15 min. */
+var chavesRecuperacaoUsadas = {};
+var tentativasRecuperacao = {};
+var proximaChaveRecuperacao = 0;
 var proximaMissao = 2;
 var proximoUsuario = 1;
 
@@ -1378,9 +1382,17 @@ function progressoGuardado(email, id) {
   return { progress: progress };
 }
 
-/* Chave de teste: só neste computador. O servidor de verdade usa JWT. */
+/* Chave de teste: só neste computador. Muda a cada pedido, como no servidor. */
 function chaveDeTeste(email) {
-  return "teste-local." + Buffer.from(String(email), "utf8").toString("base64url") + ".chave";
+  proximaChaveRecuperacao += 1;
+  return "teste-local." + Buffer.from(String(email), "utf8").toString("base64url") + "." + proximaChaveRecuperacao.toString(36);
+}
+
+function chaveValidaPara(chave, email) {
+  var partes = String(chave).split(".");
+  return partes.length === 3 && partes[0] === "teste-local" &&
+    partes[1] === Buffer.from(String(email), "utf8").toString("base64url") &&
+    /^[a-z0-9]+$/.test(partes[2]);
 }
 
 function chaveRecuperacaoMock(acesso) {
@@ -1391,16 +1403,35 @@ function recuperarMock(corpo) {
   var email = typeof corpo.email === "string" ? corpo.email.trim().toLowerCase() : "";
   var chave = typeof corpo.key === "string" ? corpo.key.trim() : "";
   var senha = typeof corpo.password === "string" ? corpo.password : "";
+  var agora = Date.now();
+  var tentativa = tentativasRecuperacao[email];
+  if (tentativa && tentativa.ate > agora) {
+    var faltam = Math.ceil((tentativa.ate - agora) / 1000);
+    return { status: 429, dados: { error: "Muitas tentativas com a chave errada. Tente de novo em 15 minutos.", code: "too_many_attempts", retryAfter: faltam } };
+  }
   if (!email || !chave || !senha) {
     return { status: 400, dados: { error: "Preencha o e-mail, a chave e a nova senha." } };
   }
   if (senha.length < 6) {
     return { status: 400, dados: { error: "Password deve ter pelo menos 6 caracteres." } };
   }
-  if (chave !== chaveDeTeste(email) || !usuarios[email]) {
+  if (senha.length > 200) {
+    return { status: 400, dados: { error: "Password deve ter no máximo 200 caracteres." } };
+  }
+  if (!chaveValidaPara(chave, email) || !usuarios[email] || chavesRecuperacaoUsadas[chave]) {
+    tentativa = tentativa || { erros: 0, ate: 0 };
+    tentativa.erros += 1;
+    if (tentativa.erros >= 5) {
+      tentativa.ate = agora + 15 * 60 * 1000;
+      tentativasRecuperacao[email] = tentativa;
+      return { status: 429, dados: { error: "Muitas tentativas com a chave errada. Tente de novo em 15 minutos.", code: "too_many_attempts", retryAfter: 900 } };
+    }
+    tentativasRecuperacao[email] = tentativa;
     return { status: 400, dados: { error: "Chave inválida ou vencida. Confira o arquivo salvo.", code: "invalid_recovery_key" } };
   }
+  delete tentativasRecuperacao[email];
   usuarios[email].senha = senha;
+  chavesRecuperacaoUsadas[chave] = true;
   return { status: 200, dados: { ok: true } };
 }
 

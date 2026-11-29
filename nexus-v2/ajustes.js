@@ -262,7 +262,7 @@ function evitarCorte() {
   if (!barra) return;
   var limite = barra.getBoundingClientRect().top - 8;
   var corte = 0;
-  ["titulo-sair", "btn-pedir-saida", "btn-sair", "btn-cancelar", "aviso-lembrete"].forEach(function (id) {
+  ["titulo-sair", "btn-pedir-saida", "btn-sair", "btn-cancelar", "aviso-lembrete", "aviso-chave"].forEach(function (id) {
     var el = document.getElementById(id);
     if (!el || !el.offsetParent) return;
     var caixa = el.getBoundingClientRect();
@@ -329,6 +329,7 @@ async function baixarChave() {
   if (navigator.onLine === false) {
     aviso.textContent = "Sem internet. Assim que a conexão voltar, tente de novo.";
     aviso.hidden = false;
+    evitarCorte();
     return;
   }
   botao.disabled = true;
@@ -341,6 +342,7 @@ async function baixarChave() {
     if (!chave) {
       aviso.textContent = "Não foi possível criar a chave agora. Tente de novo em instantes.";
       aviso.hidden = false;
+      evitarCorte();
       return;
     }
     var texto = "Chave de recuperação do Nexus\nGuarde este arquivo em lugar só seu.\n\n" + chave + "\n";
@@ -354,6 +356,7 @@ async function baixarChave() {
     setTimeout(function () { URL.revokeObjectURL(endereco); }, 1000);
     aviso.textContent = "Chave baixada. Guarde o arquivo em lugar só seu.";
     aviso.hidden = false;
+    evitarCorte();
   } finally {
     botao.disabled = false;
     botao.setAttribute("aria-busy", "false");

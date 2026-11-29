@@ -663,14 +663,14 @@ function lerArquivoDeChave(evento) {
   var leitor = new FileReader();
   leitor.onload = function () {
     var linhas = String(leitor.result || "").split(/\r?\n/);
-    var encontrada = "";
-    linhas.forEach(function (linha) {
-      var texto = linha.trim();
-      if (/^[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+$/.test(texto)) encontrada = texto;
+    var encontradas = linhas.map(function (linha) { return linha.trim(); }).filter(function (texto) {
+      return /^[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+$/.test(texto);
     });
-    if (encontrada) {
-      campo.value = encontrada;
+    if (encontradas.length === 1) {
+      campo.value = encontradas[0];
       definirErro(campo, aviso, "");
+    } else if (encontradas.length > 1) {
+      definirErro(campo, aviso, "Esse arquivo tem mais de uma chave. Deixe só uma.");
     } else {
       definirErro(campo, aviso, "Não achei a chave nesse arquivo.");
     }
@@ -711,6 +711,7 @@ async function enviarEsqueci(form) {
   var voltar = document.getElementById("esqueci-voltar");
 
   limparErros(form);
+  alerta.setAttribute("role", "alert");
   var textoEmail = problemaDoEmail(email.value);
   var textoChave = chave.value.trim() ? "" : "Cole a chave ou escolha o arquivo.";
   var textoSenha = senha.value.length >= 6 ? "" : "A senha precisa ter pelo menos 6 caracteres.";
@@ -751,6 +752,7 @@ async function enviarEsqueci(form) {
     chave.value = "";
     var arquivo = document.getElementById("esqueci-arquivo");
     if (arquivo) arquivo.value = "";
+    alerta.setAttribute("role", "status");
     mostrarAviso(alerta, "ok", "Senha trocada. Entre com a nova senha.");
     if (voltar) {
       voltar.hidden = false;
