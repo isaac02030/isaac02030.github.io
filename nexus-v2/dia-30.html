@@ -82,13 +82,16 @@
         <p class="ritmo" id="ritmo"></p>
         <div id="aviso-continuar" class="alerta" role="alert" hidden></div>
         <div class="acoes">
-          <button type="button" class="btn btn-primario btn-luz" id="btn-continuar">Continuar mais 36 dias</button>
-          <!-- TODO: quando existir a rota de encerrar, voltar o rótulo para «Encerrar esta missão» e pedir confirmação de uma frase, como em Sair da conta. -->
+          <!-- «Continuar mais 36 dias» fica escondido até o servidor ter a rota.
+               TODO: quando a rota existir, voltar o botão. Quando existir a rota
+               de encerrar, acrescentar «Encerrar esta missão» com confirmação
+               de uma frase, como em Sair da conta. -->
           <button type="button" class="btn btn-secundario" id="btn-agora">Agora não</button>
         </div>
       </section>
     </div>
   </main>
+  <nav class="abas" id="abas" aria-label="Seções"></nav>
   <script src="api.js"></script>
   <script src="abas.js"></script>
   <script src="dias-da-missao.js"></script>

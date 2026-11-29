@@ -38,6 +38,10 @@ if (dia.indexOf('sessionStorage.setItem(CHAVE_ADIAR_FIM, "1")') === -1) {
   falhas.push("Agora não não volta para o Hoje");
 }
 if (htmlDia.indexOf(">Agora não<") === -1) falhas.push("falta o botão Agora não");
+if (htmlDia.indexOf('id="btn-continuar"') !== -1) falhas.push("o botão dos 36 dias ainda aparece");
+if (htmlDia.indexOf('<nav class="abas" id="abas"') === -1 || dia.indexOf("NexusAbas.montar") === -1) {
+  falhas.push("a barra de abas não aparece na tela do fim");
+}
 if (htmlDia.indexOf(">Encerrar esta missão<") !== -1) falhas.push("o botão ainda diz que encerra a missão");
 if (htmlDia.indexOf("TODO") === -1 || htmlDia.indexOf("Encerrar esta missão") === -1 || htmlDia.indexOf("Sair da conta") === -1) {
   falhas.push("falta o TODO para quando existir a rota de encerrar");

@@ -167,11 +167,11 @@ var hojeJs = ler("hoje.js");
 if ((hojeJs.match(/btn-luz/g) || []).length !== 1) falhas.push("hoje.js: o botão de luz é só o «Registrar o dia» do Hoje");
 
 /* Regra do botão principal (revisão da Clara, PR 27): plano em Dia difícil e
-   Missão; com degradê em Hoje, Check-in, Entrar, Cadastro, Contrato e Dia 30. */
+   Missão; com degradê em Hoje, Check-in, Entrar, Cadastro e Contrato. */
 ["dia-dificil.html", "missao.html", "dia-dificil.js", "missao.js"].forEach(function (nome) {
   if (/btn-luz/.test(semComentarios(ler(nome)))) falhas.push(nome + ": o principal é plano aqui");
 });
-[["checkin.html", 1], ["index.html", 2], ["onboarding.html", 4], ["dia-30.html", 1]].forEach(function (par) {
+[["checkin.html", 1], ["index.html", 2], ["onboarding.html", 4], ["dia-30.html", 0]].forEach(function (par) {
   if ((semComentarios(ler(par[0])).match(/btn-luz/g) || []).length !== par[1]) falhas.push(par[0] + ": o principal tem degradê (um por vista)");
 });
 /* Seleção sem aqua cheio no escuro; no claro, como sempre. */

@@ -516,8 +516,9 @@ function atualizarBarra() {
 function iniciar() {
   window.NEXUS_CENARIO = cenarioDaPagina();
   document.getElementById("btn-tentar").addEventListener("click", carregar);
-  document.getElementById("btn-continuar").addEventListener("click", continuar);
+  /* Sem botão de continuar: a rota /extend ainda não existe no servidor. */
   document.getElementById("btn-agora").addEventListener("click", agoraNao);
+  NexusAbas.montar("");
   atualizarBarra();
   if ("serviceWorker" in navigator) {
     navigator.serviceWorker.register("sw.js").catch(function () {});
