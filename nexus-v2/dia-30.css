@@ -99,7 +99,8 @@
 /* Urso contente a 140 px, só no escuro (ponto de luz 4). */
 .urso-dia30 {
   align-self: center;
-  width: 140px;
+  width: min(140px, 40%);
+  max-width: 100%;
   height: auto;
   filter: var(--glow-urso);
 }

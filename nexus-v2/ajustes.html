@@ -141,14 +141,14 @@
         <p class="dica">A comunidade é só para maiores de 18 anos. Contas antigas podem confirmar aqui. A data serve só para conferir a idade e não é guardada.</p>
         <form id="form-idade" class="campo">
           <label for="nascimento">Quando você nasceu</label>
-          <input id="nascimento" name="nascimento" type="date" lang="pt-BR" required autocomplete="bday" aria-describedby="erro-idade">
-          <p class="erro-campo" id="erro-idade" hidden></p>
+          <input id="nascimento" name="nascimento" type="date" lang="pt-BR" required autocomplete="off" aria-describedby="erro-idade">
+          <p class="erro-campo" id="erro-idade" role="alert" hidden></p>
           <button type="submit" class="btn btn-secundario btn-bloco" id="btn-confirmar-idade" data-texto="Confirmar idade" data-carregando="Confirmando…" aria-busy="false">
             <span class="btn-rotulo">Confirmar idade</span>
             <span class="spinner" hidden aria-hidden="true"></span>
           </button>
         </form>
-        <p class="dica" id="estado-idade" role="status" hidden></p>
+        <p class="dica" id="estado-idade" role="status" tabindex="-1" hidden></p>
       </section>
 
       <section class="bloco" aria-labelledby="titulo-sair">

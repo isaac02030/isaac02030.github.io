@@ -323,12 +323,15 @@ function pintarGrade(modelo) {
   var dados = dadosDaTrilha(modelo);
   NexusTrilha.pintar(caixa, dados);
   var n = NexusTrilha.contagem(dados);
-  /* «26 feitos · 2 difíceis · 2 livres · 1 sem registro»: só o que existe. */
+  /* «26 feitos, 2 difíceis, 2 livres e 1 sem registro»: só o que existe. */
   var partes = [plural(n.feitos, "feito", "feitos")];
   if (n.dificeis) partes.push(plural(n.dificeis, "difícil", "difíceis"));
   if (n.livres) partes.push(plural(n.livres, "livre", "livres"));
   if (n.faltas) partes.push(n.faltas + " sem registro");
-  document.getElementById("contagem").textContent = partes.join(" · ");
+  var textoContagem = partes.length > 1
+    ? partes.slice(0, -1).join(", ") + " e " + partes[partes.length - 1]
+    : partes[0];
+  document.getElementById("contagem").textContent = textoContagem;
   /* Legenda: só os estados que aparecem na trilha. */
   var itens = [["lf", "Feito", n.feitos], ["ld", "Dia difícil", n.dificeis], ["ll", "Dia livre", n.livres], ["lx", "Sem registro", n.faltas]];
   var legenda = document.getElementById("legenda");
@@ -355,15 +358,20 @@ function pintarFim(modelo) {
   /* Dia livre não é falta: a frase segue a contagem real da trilha. */
   document.getElementById("ritmo").textContent = n ? textoDoRitmo(n.faltas) : (modelo.registrados >= modelo.duracao ? TEXTO_CUMPRIU : TEXTO_FALHAS);
   esconderAviso(document.getElementById("aviso-continuar"));
+  /* O botão só volta quando a rota /extend existir. Enquanto isso ele
+     não está no HTML, e a tela não pode depender dele para abrir. */
   var botao = document.getElementById("btn-continuar");
-  botao.disabled = false;
-  botao.textContent = TEXTO_CONTINUAR;
+  if (botao) {
+    botao.disabled = false;
+    botao.textContent = TEXTO_CONTINUAR;
+  }
   mostrarVista("fim");
   NexusAbas.focar(document.getElementById("titulo"));
 }
 
 function definirCarregando(ativo) {
   var botao = document.getElementById("btn-continuar");
+  if (!botao) return;
   var form = document.getElementById("vista-fim");
   if (ativo) {
     form.dataset.ocupado = "sim";
@@ -391,7 +399,8 @@ function agoraNao() {
 async function continuar() {
   var vista = document.getElementById("vista-fim");
   var aviso = document.getElementById("aviso-continuar");
-  if (!modeloAtual || vista.dataset.ocupado === "sim" || document.getElementById("btn-continuar").disabled) return;
+  var botao = document.getElementById("btn-continuar");
+  if (!modeloAtual || vista.dataset.ocupado === "sim" || (botao && botao.disabled) || !botao) return;
   if (semRedeAgora()) {
     mostrarAviso(aviso, "rede", TEXTO_SEM_REDE);
     NexusAbas.focar(aviso);

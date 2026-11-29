@@ -316,10 +316,7 @@ function sairDaConta() {
   location.replace("./" + buscaTema());
 }
 
-/* A chave é baixada com a sessão e escrita num arquivo de texto. O valor
-   nunca aparece na tela, no diário nem em endereço de navegador. */
-async /* Conta antiga: confirmar 18+ sem criar conta nova e sem guardar a data. */
-
+/* Conta antiga: confirmar 18+ sem criar conta nova e sem guardar a data. */
 function erroIdade(texto) {
   var campo = document.getElementById("nascimento");
   var aviso = document.getElementById("erro-idade");
@@ -375,12 +372,22 @@ async function confirmarIdade(evento) {
       return;
     }
     var bloco = document.getElementById("bloco-idade");
-    if (bloco) bloco.hidden = true;
+    var formulario = document.getElementById("form-idade");
+    var estado = document.getElementById("estado-idade");
+    if (formulario) formulario.hidden = true;
+    if (estado) {
+      estado.hidden = false;
+      estado.textContent = "Idade confirmada.";
+      estado.focus();
+    }
+    if (bloco && estado && !formulario) bloco.hidden = true;
   } finally {
     definirCarregando(botao, false);
   }
 }
 
+/* A chave é baixada com a sessão e escrita num arquivo de texto. O valor
+   nunca aparece na tela, no diário nem em endereço de navegador. */
 async function baixarChave() {
   var botao = document.getElementById("btn-baixar-chave");
   var aviso = document.getElementById("aviso-chave");
