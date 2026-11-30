@@ -43,11 +43,11 @@
    Aviso:
    - GET /api/notifications/vapid-key → chave pública
    - POST /api/notifications/subscribe → grava a inscrição na memória
-   Lembrete (PUT /api/users/me/reminder):
-   - esta rota ainda não existe no servidor de verdade
-   - só responde se a origem for localhost, 127.0.0.1 ou [::1]
+   Lembrete (GET e PUT /api/users/me/reminder):
+   - as duas rotas já existem no servidor de verdade
+   - o mock só responde se a origem for localhost, 127.0.0.1 ou [::1]
    - fora disso, devolve 404 e não guarda nada
-   - aqui ela guarda { reminder_time, timezone } na memória
+   - GET devolve o horário guardado; PUT guarda { reminder_time, timezone }
    - ?cenario=lembrete-erro → 500, não guarda
    - ?cenario=lembrete-lento → espera 8 segundos e guarda
    Estender (POST /api/missions/:id/extend com { days: 36 }):
@@ -3314,6 +3314,23 @@ var servidor = http.createServer(function (req, res) {
   }
   if (req.method === "GET" && url === "/api/notifications/vapid-key") {
     enviar(res, 200, { publicKey: CHAVE_PUBLICA });
+    return;
+  }
+  if (req.method === "GET" && url === "/api/users/me/reminder") {
+    if (!pedidoDeDesenvolvimento(req)) {
+      enviar(res, 404, { error: "Não encontrado." });
+      return;
+    }
+    var acessoLembrete = autorizar(req);
+    if (acessoLembrete.status !== 200) {
+      enviar(res, acessoLembrete.status, acessoLembrete.dados);
+      return;
+    }
+    var salvoLembrete = usuarios[acessoLembrete.email].lembrete || null;
+    enviar(res, 200, {
+      reminder_time: salvoLembrete && salvoLembrete.reminder_time ? salvoLembrete.reminder_time : null,
+      timezone: salvoLembrete && salvoLembrete.timezone ? salvoLembrete.timezone : null
+    });
     return;
   }
   if (req.method === "GET" && (url === "/api/missions" || url.indexOf("/api/missions/") === 0 || url.indexOf("/api/checkins/") === 0)) {

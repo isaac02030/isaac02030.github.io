@@ -8,6 +8,13 @@
   }
 }
 
+/* Enquanto o cartão é conferido, a entrada não pisca. A classe sai quando
+   login.js termina, ou pelo tempo limite do index.html se algo falhar. */
+html.retomando-sessao #conteudo,
+html.retomando-sessao .saltar {
+  visibility: hidden;
+}
+
 /* Senha: rótulo e «Mostrar senha» na mesma linha quando cabem. Com texto grande
    (200%), «Mostrar senha» desce para uma linha própria em vez de espremer o
    rótulo letra por letra (WCAG 1.4.4 e 1.4.10). */

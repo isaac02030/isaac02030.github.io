@@ -32,6 +32,12 @@ if (abas.indexOf('host === "localhost"') === -1 || abas.indexOf('host === "127.0
 if (mockSrc.indexOf("if (!pedidoDeDesenvolvimento(req))") === -1) {
   falhas.push("o mock não recusa o lembrete fora do desenvolvimento");
 }
+if (mockSrc.indexOf('req.method === "GET" && url === "/api/users/me/reminder"') === -1) {
+  falhas.push("o mock não devolve o horário salvo ao abrir Ajustes");
+}
+if (ajustes.indexOf("NexusApi.lerReminderTime") === -1) {
+  falhas.push("Ajustes não lê o horário salvo no servidor");
+}
 ["localhost", "127.0.0.1", "[::1]"].forEach(function (host) {
   if (mockSrc.indexOf('host === "' + host + '"') === -1) {
     falhas.push("o mock não cita " + host);
@@ -136,10 +142,19 @@ async function provar() {
       "https://exemplo.com",
       "http://localhost.exemplo.com"
     ];
+    var lido = await pedir("GET", "/api/users/me/reminder", null, Object.assign({}, auth, { Origin: locais[0] }));
+    if (lido.status !== 200 || !lido.json || lido.json.reminder_time !== "21:30") {
+      falhas.push("o mock não devolveu o horário salvo ao abrir Ajustes (" + lido.status + ")");
+    }
+
     for (var j = 0; j < deFora.length; j++) {
       var ruim = await salvar(deFora[j]);
       if (ruim.status === 200 || (ruim.json && ruim.json.reminder_time)) {
         falhas.push("o mock respondeu o lembrete fora do desenvolvimento: " + (deFora[j] || "(sem origem)"));
+      }
+      var ruimLeitura = await pedir("GET", "/api/users/me/reminder", null, Object.assign({}, auth, { Origin: deFora[j] }));
+      if (ruimLeitura.status === 200 || (ruimLeitura.json && ruimLeitura.json.reminder_time)) {
+        falhas.push("o mock devolveu o horário fora do desenvolvimento: " + (deFora[j] || "(sem origem)"));
       }
     }
   } finally {
