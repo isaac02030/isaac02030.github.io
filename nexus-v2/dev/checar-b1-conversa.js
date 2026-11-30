@@ -3,7 +3,7 @@
       fica no aparelho.
    2. Campo com dica curta e uma linha dizendo para que serve; o aviso de IA
       aprovado continua.
-   3. O contador muda com o servidor: «remaining» se vier; senão só a resposta
+   3. O contador muda com o servidor: «uses_left» se vier; senão só a resposta
       da IA conta; resposta reserva (source: "fallback") não diminui.
    4. Crise: a pergunta some da tela, o campo fica vazio e a ajuda aparece.
    5. Uma luz só no Hoje: «Enviar» é secundário; a luz é o «Registrar o dia».
@@ -108,8 +108,15 @@ async function casos(fonte) {
   if (a.els["assistente-limite"].textContent !== "Você tem 4 respostas hoje.") erros.push("reserva: o contador não diminui");
   if (a.els["assistente-resposta"].textContent !== "texto reserva" || a.els["assistente-feita"].textContent !== PERGUNTA) erros.push("reserva: pergunta e resposta aparecem");
 
-  a = await perguntar(fonte, { ok: true, dados: { answer: "ok", source: "openai", remaining: 1 } });
-  if (a.els["assistente-limite"].textContent !== "Você tem 1 resposta hoje.") erros.push("o número do servidor (remaining) manda no contador");
+  a = await perguntar(fonte, { ok: true, dados: { answer: "ok", source: "openai", uses_left: 1 } });
+  if (a.els["assistente-limite"].textContent !== "Você tem 1 resposta hoje.") erros.push("o número do servidor (uses_left) manda no contador");
+  /* Reserva com uses_left: o servidor manda (não cai no contador local). */
+  a = await perguntar(fonte, { ok: true, dados: { answer: "Agora não consigo responder perguntas. O que vale para hoje: texto", source: "fallback", fallback_reason: "openai_unavailable", uses_left: 2 } }, { usoInicial: 1 });
+  if (a.els["assistente-limite"].textContent !== "Você tem 2 respostas hoje.") erros.push("reserva com uses_left: vale o número do servidor");
+  if (a.els["assistente-feita"].textContent !== PERGUNTA || a.els["assistente-resposta"].textContent.indexOf("Agora não consigo") !== 0) erros.push("reserva: a pergunta aparece acima da resposta reserva, normal");
+  /* uses_left 0 fecha o campo. */
+  a = await perguntar(fonte, { ok: true, dados: { answer: "ok", source: "openai", uses_left: 0 } });
+  if (!a.els["assistente-form"].hidden) erros.push("uses_left 0 fecha o campo");
 
   a = await perguntar(fonte, { ok: true, dados: { answer: "ok", source: "openai" } }, { usoInicial: 3 });
   if (!a.els["assistente-form"].hidden || a.els["assistente-aviso"].textContent !== "As 4 respostas de hoje acabaram. Amanhã tem mais.") erros.push("na 4.ª resposta, o campo some e o aviso diz que acabou");
@@ -144,6 +151,7 @@ async function casos(fonte) {
     falhas = falhas.concat(await casos(js));
     var mutantes = [
       ["reserva conta como resposta", js.replace('dados.source === "fallback" || ', "")],
+      ["ignora o uses_left do servidor", js.replace("    if (restam !== null) return LIMITE - restam;\n", "")],
       ["crise deixa a pergunta na tela", js.replace('    /* A pergunta que disparou a crise não fica na tela. */\n    mostrarPergunta("");\n', "")],
       ["a pergunta não aparece", js.replace("    mostrarPergunta(texto);\n", "")],
       ["botão livre durante o envio", js.replace("      botao.disabled = ligar;\n", "")]

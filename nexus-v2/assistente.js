@@ -3,7 +3,7 @@
    - A pergunta enviada aparece acima da resposta, só na tela (textContent).
    - Nada do que é escrito fica neste aparelho: só um contador com o dia, sem
      pergunta, sem resposta e sem nome.
-   - O contador muda com o que o servidor devolve: «remaining», se vier; senão,
+   - O contador muda com o que o servidor devolve: «uses_left», se vier; senão,
      uma troca a menos só quando a resposta é da IA. Resposta reserva
      (source: "fallback") não conta. Limite do servidor (daily_limit) zera.
    - Crise: nada da pergunta fica na tela, o campo fica vazio e a ajuda abre. */
@@ -49,9 +49,10 @@
     } catch (erro) {}
   }
 
-  /* Quantas trocas restam pelo que o servidor disse (se disse). */
+  /* Quantas trocas restam pelo que o servidor disse: «uses_left» (PR 62 do
+     servidor). Só sem o campo (servidor antigo) vale o contador local. */
   function restantesDoServidor(dados) {
-    var valor = dados && (typeof dados.remaining === "number" ? dados.remaining : dados.remaining_today);
+    var valor = dados && dados.uses_left;
     if (typeof valor !== "number" || !isFinite(valor)) return null;
     return Math.max(0, Math.min(LIMITE, Math.floor(valor)));
   }
@@ -118,7 +119,7 @@
     if (nome === "assistente-crise") return { crisis: true, answer: "", source: "crisis" };
     if (nome === "assistente-limite") return { answer: "", source: "fallback", fallback_reason: "daily_limit" };
     if (nome === "assistente-reserva") return { answer: exemplo, source: "fallback", fallback_reason: "openai_unavailable" };
-    if (nome === "assistente-restam") return { answer: exemplo, source: "openai", remaining: 1 };
+    if (nome === "assistente-restam") return { answer: exemplo, source: "openai", uses_left: 1 };
     return { answer: exemplo, source: "openai" };
   }
 
