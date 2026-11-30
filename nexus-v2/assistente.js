@@ -1,12 +1,26 @@
-/* Conversa do Grande Irmão no Hoje (reunião de 28/11).
+/* Conversa do Grande Irmão no Hoje (reunião de 28/11; bug B1 de 30/11).
    Só no Solo, atrás de interruptor, no máximo 4 trocas por dia.
-   Nada do que é escrito fica neste aparelho: só um contador com o dia, sem
-   pergunta, sem resposta e sem nome. A rede continua fechada até a revisão. */
+   - A pergunta enviada aparece acima da resposta, só na tela (textContent).
+   - Nada do que é escrito fica neste aparelho: só um contador com o dia, sem
+     pergunta, sem resposta e sem nome.
+   - O contador muda com o que o servidor devolve: «uses_left», se vier; senão,
+     uma troca a menos só quando a resposta é da IA. Resposta reserva
+     (source: "fallback") não conta. Limite do servidor (daily_limit) zera.
+   - Crise: nada da pergunta fica na tela, o campo fica vazio e a ajuda abre. */
 
 (function () {
   var LIMITE = 4;
   var CHAVE_USO = "nexus_v2_assistente_uso";
   var TEXTO_LIMITE = "Você tem 4 respostas hoje.";
+  /* Textos novos do B1 (esperam o sim do dono do projeto). */
+  var TEXTOS = {
+    restam: "Você tem {n} respostas hoje.",
+    restaUma: "Você tem 1 resposta hoje.",
+    acabou: "As 4 respostas de hoje acabaram. Amanhã tem mais.",
+    respondendo: "Respondendo…",
+    semResposta: "Não foi possível responder agora. Tente de novo.",
+    semRede: "Sem internet. A pergunta não foi enviada."
+  };
   /* Texto que já existe no servidor (decisão de 22/11), não frase nova. */
   var TEXTO_CRISE = "Sua pergunta não foi enviada ao assistente. Se você está passando por um momento difícil, veja os contatos de ajuda abaixo.";
   var missaoId = null;
@@ -23,7 +37,7 @@
       if (!bruto) return 0;
       var dados = JSON.parse(bruto);
       if (!dados || dados.dia !== diaDeHoje() || typeof dados.n !== "number") return 0;
-      return dados.n;
+      return Math.max(0, Math.min(LIMITE, dados.n));
     } catch (erro) {
       return 0;
     }
@@ -33,6 +47,31 @@
     try {
       localStorage.setItem(CHAVE_USO, JSON.stringify({ dia: diaDeHoje(), n: n }));
     } catch (erro) {}
+  }
+
+  /* Quantas trocas restam pelo que o servidor disse: «uses_left» (PR 62 do
+     servidor). Só sem o campo (servidor antigo) vale o contador local. */
+  function restantesDoServidor(dados) {
+    var valor = dados && dados.uses_left;
+    if (typeof valor !== "number" || !isFinite(valor)) return null;
+    return Math.max(0, Math.min(LIMITE, Math.floor(valor)));
+  }
+
+  /* Uso depois da resposta: o servidor manda; sem número, só a IA conta. */
+  function usoDepois(dados, usoAntes) {
+    var restam = restantesDoServidor(dados);
+    if (restam !== null) return LIMITE - restam;
+    if (dados && dados.fallback_reason === "daily_limit") return LIMITE;
+    if (!dados || dados.source === "fallback" || dados.source === "crisis" || dados.crisis === true) return usoAntes;
+    return Math.min(LIMITE, usoAntes + 1);
+  }
+
+  function textoDoLimite(uso) {
+    var restam = LIMITE - uso;
+    if (restam <= 0) return TEXTOS.acabou;
+    if (restam === 1) return TEXTOS.restaUma;
+    if (restam === LIMITE) return TEXTO_LIMITE;
+    return TEXTOS.restam.replace("{n}", String(restam));
   }
 
   function elemento(id) {
@@ -47,7 +86,16 @@
     }
   }
 
+  function mostrarPergunta(texto) {
+    var troca = elemento("assistente-troca");
+    var feita = elemento("assistente-feita");
+    if (feita) feita.textContent = texto || "";
+    if (troca) troca.hidden = !texto;
+  }
+
   function mostrarCrise(resposta, ajuda, aviso) {
+    /* A pergunta que disparou a crise não fica na tela. */
+    mostrarPergunta("");
     resposta.textContent = TEXTO_CRISE;
     aviso.hidden = true;
     aviso.textContent = "";
@@ -59,31 +107,48 @@
     if (urso) urso.hidden = true;
     var form = elemento("assistente-form");
     if (form) form.hidden = true;
+    var limite = elemento("assistente-limite");
+    if (limite) limite.hidden = true;
+    ajuda.focus();
   }
 
-  function respostaDeExemplo(texto) {
+  /* Só em localhost (?cenario=assistente...): respostas de exemplo, sem rede. */
+  function respostaDeExemplo() {
     var nome = cenario();
-    if (nome === "assistente-crise") return { crisis: true, answer: "" };
-    if (nome === "assistente-limite") return { answer: "", fallback_reason: "daily_limit" };
-    return {
-      answer: window.NexusDevIa && typeof NexusDevIa.exemplo === "function"
-        ? NexusDevIa.exemplo().text
-        : ""
-    };
+    var exemplo = window.NexusDevIa && typeof NexusDevIa.exemplo === "function" ? NexusDevIa.exemplo().text : "";
+    if (nome === "assistente-crise") return { crisis: true, answer: "", source: "crisis" };
+    if (nome === "assistente-limite") return { answer: "", source: "fallback", fallback_reason: "daily_limit" };
+    if (nome === "assistente-reserva") return { answer: exemplo, source: "fallback", fallback_reason: "openai_unavailable" };
+    if (nome === "assistente-restam") return { answer: exemplo, source: "openai", uses_left: 1 };
+    return { answer: exemplo, source: "openai" };
   }
 
   function permitirEnvio(alcancado) {
     var form = elemento("assistente-form");
     var fixo = elemento("assistente-limite");
-    var limite = alcancado === true || usoDeHoje() >= LIMITE;
+    var uso = alcancado === true ? LIMITE : usoDeHoje();
+    var limite = uso >= LIMITE;
     if (form) form.hidden = limite;
-    /* A frase aprovada aparece uma vez: no alto antes, no aviso depois. */
+    /* No limite, a frase vai para o aviso (role=status) e o campo some. */
     var aviso = elemento("assistente-aviso");
     if (aviso) {
       aviso.hidden = !limite;
-      aviso.textContent = limite ? TEXTO_LIMITE : "";
+      aviso.textContent = limite ? TEXTOS.acabou : "";
     }
-    if (fixo) fixo.hidden = limite;
+    if (fixo) {
+      fixo.hidden = limite;
+      fixo.textContent = textoDoLimite(uso);
+    }
+  }
+
+  function definirEnviando(ligar) {
+    var botao = elemento("assistente-enviar");
+    var campo = elemento("assistente-pergunta");
+    if (botao) {
+      botao.disabled = ligar;
+      botao.setAttribute("aria-busy", ligar ? "true" : "false");
+    }
+    if (campo) campo.readOnly = ligar;
   }
 
   async function enviar(evento) {
@@ -95,19 +160,36 @@
     var resposta = elemento("assistente-resposta");
     var ajuda = elemento("assistente-ajuda");
     var aviso = elemento("assistente-aviso");
+    var emExemplo = NexusAbas.emDev() && /^assistente/.test(cenario());
+    if (!emExemplo && navigator.onLine === false) {
+      aviso.hidden = false;
+      aviso.textContent = TEXTOS.semRede;
+      return;
+    }
     ocupado = true;
+    definirEnviando(true);
     if (campo) campo.value = "";
     if (ajuda) ajuda.hidden = true;
+    if (aviso) {
+      aviso.hidden = true;
+      aviso.textContent = "";
+    }
     var secao = elemento("assistente");
     if (secao) secao.classList.remove("crise");
+    var usoAntes = usoDeHoje();
+    mostrarPergunta(texto);
+    if (resposta) resposta.textContent = TEXTOS.respondendo;
 
     try {
       var dados;
-      if (NexusAbas.emDev() && /^assistente/.test(cenario())) {
-        dados = respostaDeExemplo(texto);
+      if (emExemplo) {
+        dados = respostaDeExemplo();
       } else {
         var pedido = await NexusApi.perguntarAssistente(missaoId, texto);
-        if (!pedido || !pedido.ok || !pedido.dados) return;
+        if (!pedido || !pedido.ok || !pedido.dados) {
+          if (resposta) resposta.textContent = pedido && pedido.semRede ? TEXTOS.semRede : TEXTOS.semResposta;
+          return;
+        }
         dados = pedido.dados;
       }
       if (dados.crisis === true) {
@@ -116,20 +198,25 @@
       }
       /* Sem chave, o texto fixo do servidor não é resposta da IA e não conta. */
       if (dados.fallback_reason === "missing_api_key") {
-        if (resposta) resposta.textContent = "";
+        if (resposta) resposta.textContent = TEXTOS.semResposta;
         return;
       }
       if (dados.fallback_reason === "daily_limit") {
         guardarUso(LIMITE);
+        mostrarPergunta("");
+        if (resposta) resposta.textContent = "";
         permitirEnvio(true);
         return;
       }
-      guardarUso(usoDeHoje() + 1);
-      if (resposta) resposta.textContent = typeof dados.answer === "string" ? dados.answer : "";
+      guardarUso(usoDepois(dados, usoAntes));
+      if (resposta) resposta.textContent = typeof dados.answer === "string" && dados.answer ? dados.answer : TEXTOS.semResposta;
+      permitirEnvio();
     } catch (erro) {
-      /* Erro técnico não aparece: a última frase continua na tela. */
+      /* Erro técnico não aparece: só a frase calma. */
+      if (resposta) resposta.textContent = TEXTOS.semResposta;
     } finally {
       ocupado = false;
+      definirEnviando(false);
     }
   }
 
@@ -144,14 +231,10 @@
     }
     missaoId = modelo.id;
     var resposta = elemento("assistente-resposta");
-    var limite = elemento("assistente-limite");
     var ajuda = elemento("assistente-ajuda");
     var aviso = elemento("assistente-aviso");
     if (resposta) resposta.textContent = "";
-    if (limite) {
-      limite.hidden = false;
-      limite.textContent = TEXTO_LIMITE;
-    }
+    mostrarPergunta("");
     if (ajuda) ajuda.hidden = true;
     if (aviso) {
       aviso.hidden = true;
@@ -172,6 +255,9 @@
 
   window.NexusAssistente = {
     preparar: preparar,
-    LIMITE: LIMITE
+    LIMITE: LIMITE,
+    TEXTOS: TEXTOS,
+    usoDepois: usoDepois,
+    textoDoLimite: textoDoLimite
   };
 })();

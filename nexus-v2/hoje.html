@@ -106,12 +106,21 @@
            guarda só um contador diário, sem pergunta nem resposta. -->
       <section class="assistente" id="assistente" aria-labelledby="assistente-titulo" hidden>
         <h2 class="assistente-titulo" id="assistente-titulo">Nexus</h2>
+        <!-- Para que serve (proposta B1, espera o sim) e o aviso de IA que já existe. -->
+        <p class="assistente-explica" id="assistente-explica">Pergunte o que travou na missão. A resposta parte do seu contrato.</p>
+        <p class="assistente-ia" id="assistente-ia">Isso é uma IA. Ela acompanha a missão, não substitui gente de verdade.</p>
+        <!-- A pergunta enviada aparece acima da resposta. Só na tela: nada é guardado. -->
+        <div class="assistente-troca" id="assistente-troca" hidden>
+          <p class="assistente-rotulo" id="assistente-rotulo-pergunta">Você perguntou</p>
+          <p class="assistente-feita" id="assistente-feita"></p>
+        </div>
         <p class="assistente-resposta" id="assistente-resposta" aria-live="polite"></p>
-        <p class="assistente-limite" id="assistente-limite" hidden>Você tem 4 respostas hoje.</p>
+        <p class="assistente-limite" id="assistente-limite" aria-live="polite" hidden>Você tem 4 respostas hoje.</p>
         <form class="assistente-form" id="assistente-form" hidden>
           <label class="sr-only" for="assistente-pergunta">Escreva uma mensagem</label>
-          <input class="assistente-campo" id="assistente-pergunta" name="pergunta" type="text" maxlength="500" autocomplete="off" required>
-          <button class="btn btn-primario assistente-enviar" id="assistente-enviar" type="submit">Enviar</button>
+          <input class="assistente-campo" id="assistente-pergunta" name="pergunta" type="text" maxlength="500" autocomplete="off" placeholder="Sua pergunta sobre a missão" aria-describedby="assistente-explica" required>
+          <!-- Secundário: a luz do Hoje é só o «Registrar o dia». -->
+          <button class="btn btn-secundario assistente-enviar" id="assistente-enviar" type="submit" aria-busy="false">Enviar</button>
         </form>
         <p class="assistente-aviso" id="assistente-aviso" role="status" hidden></p>
         <a class="btn btn-texto assistente-ajuda" id="assistente-ajuda" href="crise.html" hidden>Ver ajuda</a>

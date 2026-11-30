@@ -111,7 +111,7 @@ if (api.indexOf("function lerReminderTime") === -1) {
   falhas.push("api.js não lê GET /api/users/me/reminder");
 }
 
-if (sw.indexOf('CACHE = "nexus-v2-v67"') === -1) falhas.push("o cache não está em nexus-v2-v67");
+if (sw.indexOf('CACHE = "nexus-v2-v68"') === -1) falhas.push("o cache não está em nexus-v2-v68");
 if (sw.indexOf("./ajustes.css") === -1 || sw.indexOf("./ajustes.js") === -1) {
   falhas.push("o cache não inclui os arquivos novos de Ajustes");
 }
