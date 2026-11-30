@@ -318,6 +318,8 @@ async function enviarExclusao(evento) {
   var resultado = await NexusApi.excluirConta(senha.value);
   if (resultado.ok && resultado.dados && resultado.dados.deleted === true) {
     senha.value = "";
+    /* A conta saiu: cancela os avisos neste aparelho (o servidor já apagou os dele). */
+    await nexusCancelarAvisos(false);
     limparAparelho();
     location.replace("conta-excluida.html" + buscaTema());
     return;

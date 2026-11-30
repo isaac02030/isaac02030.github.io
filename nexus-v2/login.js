@@ -3,6 +3,8 @@
 
 var CHAVE_TOKEN = "nexus_v2_token";
 var CHAVE_USUARIO = "nexus_v2_user";
+/* A mesma chave de convite.js (convite aberto antes de entrar). */
+var CHAVE_CONVITE_PENDENTE = "nexus_v2_convite_pendente";
 var TEXTO_SEM_REDE = "Sem internet. Assim que a conexão voltar, tente de novo.";
 
 function problemaDoEmail(valor) {
@@ -121,6 +123,10 @@ function guardarSessao(dados) {
   var seguro = {};
   if (typeof usuario.username === "string") seguro.username = usuario.username;
   if (typeof usuario.email === "string") seguro.email = usuario.email;
+  /* Auditoria de 30/11 (item 7): antes do token novo, apaga tudo o que a
+     conta anterior deixou neste aparelho (cópias da missão, do porquê, da
+     nota...). Só o convite aberto nesta aba atravessa o login. */
+  nexusLimparSessao([CHAVE_CONVITE_PENDENTE]);
   try {
     localStorage.setItem(CHAVE_TOKEN, dados.token);
     localStorage.setItem(CHAVE_USUARIO, JSON.stringify(seguro));
@@ -590,8 +596,8 @@ async function enviarReaceite(form) {
 
 /* «Sair da conta» na reaceitação: limpa a sessão deste aparelho e volta a
    «Entrar». Nada da conta se perde. */
-function sairDaReaceite() {
-  nexusLimparSessao();
+async function sairDaReaceite() {
+  await nexusSairDaConta();
   try {
     history.replaceState(null, "", location.pathname + location.search);
   } catch (erro) {}
