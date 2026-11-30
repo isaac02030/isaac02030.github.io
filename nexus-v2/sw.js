@@ -131,6 +131,67 @@ self.addEventListener("activate", function (event) {
   self.clients.claim();
 });
 
+/* Aviso enviado pelo servidor. O payload traz título, texto e o destino;
+   nada disso vem de HTML, só de texto. */
+self.addEventListener("push", function (event) {
+  var dados = {};
+  var bruto = event.data ? event.data.text() : "";
+  try {
+    dados = JSON.parse(bruto);
+  } catch (erro) {
+    dados = { body: bruto };
+  }
+  var titulo = typeof dados.title === "string" && dados.title.trim() ? dados.title.trim() : "Nexus";
+  var texto = typeof dados.body === "string" ? dados.body : "";
+  event.waitUntil(self.registration.showNotification(titulo, {
+    body: texto,
+    icon: "./icons/icon-192.png",
+    tag: "nexus-aviso",
+    data: { url: urlDoAviso(dados.url) }
+  }));
+});
+
+/* Toque na notificação: foca o app se ele já estiver aberto, senão abre. */
+self.addEventListener("notificationclick", function (event) {
+  event.notification.close();
+  var destino = event.notification.data && event.notification.data.url ? event.notification.data.url : "./hoje.html";
+  event.waitUntil(self.clients.matchAll({ type: "window", includeUncontrolled: true }).then(function (janelas) {
+    for (var i = 0; i < janelas.length; i += 1) {
+      var janela = janelas[i];
+      var urlJanela;
+      try {
+        urlJanela = new URL(janela.url);
+      } catch (erro) {
+        continue;
+      }
+      if (urlJanela.origin === self.location.origin &&
+          urlJanela.pathname.indexOf(baseDoApp().pathname) === 0 &&
+          "focus" in janela) {
+        return janela.focus();
+      }
+    }
+    return self.clients.openWindow(destino);
+  }));
+});
+
+function baseDoApp() {
+  return new URL("./", self.registration.scope);
+}
+
+/* Só abre endereços desta pasta. O servidor ainda pode mandar o endereço
+   antigo do painel; nesse caso o toque leva ao Hoje. */
+function urlDoAviso(valor) {
+  var base = baseDoApp();
+  if (typeof valor !== "string" || !valor.trim()) return "./hoje.html";
+  try {
+    var alvo = new URL(valor, base);
+    if (alvo.origin !== base.origin || alvo.pathname.indexOf(base.pathname) !== 0) return "./hoje.html";
+    return alvo.pathname + alvo.search + alvo.hash;
+  } catch (erro) {
+    return "./hoje.html";
+  }
+}
+
 self.addEventListener("fetch", function (event) {
   var pedido = event.request;
   if (pedido.method !== "GET") return;

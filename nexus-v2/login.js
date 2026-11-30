@@ -468,6 +468,11 @@ async function enviarEntrar(form) {
       return;
     }
     limparSenhas(form);
+    /* Se o aparelho apagou a inscrição do aviso ao limpar os dados do site,
+       refaz agora que a sessão existe. Sem erro na tela e sem travar a entrada. */
+    try {
+      await nexusGarantirAvisos();
+    } catch (erroAviso) {}
     /* Falta o aceite da versão atual: a tela de aceite, antes de seguir. */
     if (precisaReaceitar(resultado.dados)) {
       abrirReaceite();

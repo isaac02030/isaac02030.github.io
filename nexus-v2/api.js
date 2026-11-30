@@ -233,6 +233,45 @@ async function nexusInscreverAvisos() {
   return !!resultado.ok;
 }
 
+/* O aparelho pode limpar os dados do site e, com eles, a inscrição do aviso.
+   Ao entrar com sessão, refaz em silêncio. Não pede permissão de novo e não
+   liga lembretes: isso continua sendo escolha da pessoa. */
+var nexusAvisosEmCurso = null;
+
+function nexusComLimite(promessa, ms) {
+  return Promise.race([
+    promessa,
+    new Promise(function (_, rejeitar) {
+      setTimeout(function () { rejeitar(new Error("tempo")); }, ms);
+    })
+  ]);
+}
+
+async function nexusGarantirAvisos() {
+  if (nexusAvisosEmCurso) return nexusAvisosEmCurso;
+  var trabalho = (async function () {
+    try {
+      if (nexusEstadoDoAviso() !== "permitido") return false;
+      var token = "";
+      try {
+        token = localStorage.getItem("nexus_v2_token") || "";
+      } catch (erroLocal) {
+        return false;
+      }
+      if (!token) return false;
+      return await nexusComLimite(nexusInscreverAvisos(), 4000);
+    } catch (erro) {
+      return false;
+    }
+  })();
+  nexusAvisosEmCurso = trabalho;
+  try {
+    return await trabalho;
+  } finally {
+    if (nexusAvisosEmCurso === trabalho) nexusAvisosEmCurso = null;
+  }
+}
+
 async function nexusLerJson(resposta) {
   try {
     return await resposta.json();
@@ -754,3 +793,7 @@ function nexusConferirAceite() {
 }
 
 nexusConferirAceite();
+
+/* A inscrição do aviso pode ter sumido quando o aparelho limpou os dados
+   do site. Refaz em silêncio em qualquer tela já com sessão. */
+nexusGarantirAvisos();
