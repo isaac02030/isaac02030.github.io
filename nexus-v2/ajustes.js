@@ -221,15 +221,8 @@ async function salvarHorario(evento) {
     evitarCorte();
     return;
   }
-  /* A rota ainda não existe no servidor de verdade.
-     Fora de localhost, 127.0.0.1 e [::1], não chamamos o mock
-     e não dizemos que o horário foi salvo. O valor guardado fica como está.
-     O número digitado continua no campo. */
-  if (!NexusAbas.emDev()) {
-    mostrarAviso(aviso, "falha", TEXTO_FALHA);
-    evitarCorte();
-    return;
-  }
+  /* O servidor já tem PUT /api/users/me/reminder. O horário só fica guardado
+     no aparelho depois que ele aceita; se falhar, o número continua no campo. */
   form.dataset.ocupado = "sim";
   definirCarregando(botao, true);
   try {

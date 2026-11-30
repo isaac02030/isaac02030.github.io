@@ -158,6 +158,25 @@ async function seguirDepoisDaSessao(alerta) {
   return true;
 }
 
+/* Abrir o app de novo não pode pedir a senha outra vez: se o cartão ainda
+   vale, volta ao ponto onde a pessoa estava. Quem escolheu Sair da conta
+   não tem cartão e fica na tela de entrar. Os atalhos de criar conta,
+   senha e aceite continuam onde estão. */
+async function retomarSessaoSeHouver() {
+  if (vistaDoEndereco() !== "entrar" || (location.hash || "")) return;
+  if (navigator.onLine === false || !temSessao()) return;
+  var resultado;
+  try {
+    resultado = await NexusApi.eu();
+  } catch (erro) {
+    return;
+  }
+  if (!resultado || !resultado.ok) return;
+  try {
+    await seguirDepoisDaSessao(document.getElementById("alerta-entrar"));
+  } catch (erro) {}
+}
+
 function mensagemDaApi(modo, resultado) {
   if (resultado.semRede) {
     return { onde: "topo", tipo: "rede", texto: TEXTO_SEM_REDE };
@@ -845,6 +864,7 @@ function iniciar() {
   var vistaInicial = vistaDoEndereco();
   mostrarVista(vistaInicial, vistaInicial === "reaceite");
   mostrarAvisoDeSessao();
+  retomarSessaoSeHouver();
   window.addEventListener("hashchange", aoTrocarDeVista);
 
   atualizarBarra();

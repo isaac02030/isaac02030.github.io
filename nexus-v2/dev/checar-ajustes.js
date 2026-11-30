@@ -76,8 +76,8 @@ var textoOff = "Não foi possível salvar agora. Tente de novo quando houver red
 if (js.indexOf(textoOff) === -1) falhas.push("falta o erro de salvar sem rede");
 if (js.indexOf("Horário salvo.") === -1) falhas.push("falta a confirmação de horário salvo");
 if (js.indexOf("NexusApi.saveReminderTime") === -1) falhas.push("a tela não usa saveReminderTime");
-if (js.indexOf("if (!NexusAbas.emDev())") === -1) {
-  falhas.push("fora do desenvolvimento a tela ainda pode dizer que salvou");
+if (js.indexOf("if (!NexusAbas.emDev())") !== -1) {
+  falhas.push("a tela ainda recusa salvar o horário fora do desenvolvimento");
 }
 if (js.indexOf('setAttribute("role", erro ? "alert" : "status")') === -1) {
   falhas.push("o erro de salvar não usa role alert");

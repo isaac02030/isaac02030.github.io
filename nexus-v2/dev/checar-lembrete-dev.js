@@ -18,8 +18,8 @@ var ajustes = ler("ajustes.js");
 var mockSrc = ler(path.join("dev", "mock-api.js"));
 var abas = ler("abas.js");
 
-if (ajustes.indexOf("if (!NexusAbas.emDev())") === -1) {
-  falhas.push("Ajustes não recusa salvar fora do desenvolvimento");
+if (ajustes.indexOf("if (!NexusAbas.emDev())") !== -1) {
+  falhas.push("Ajustes ainda recusa salvar fora do desenvolvimento");
 }
 var guarda = ajustes.lastIndexOf("guardarLembreteLocal(hora)");
 var aceite = ajustes.indexOf("if (!resultado.ok)");
