@@ -118,6 +118,27 @@ if (mock.indexOf("pedidoDeDesenvolvimento") === -1 || mock.indexOf('host === "lo
   falhas.push("o mock do lembrete não limita a origem ao desenvolvimento");
 }
 
+/* Conta antiga: a data serve só para conferir 18+. Nunca pode virar GET
+   da página, nem ficar no preenchimento automático do navegador. */
+if (/^async\s*(?:\/\*[\s\S]*?\*\/)?\s*$/m.test(js) || /^async\s*\/\*/m.test(js)) {
+  falhas.push("sobrou um async solto no JavaScript de Ajustes");
+}
+if (js.indexOf("evento.preventDefault()") === -1 || js.indexOf('addEventListener("submit", confirmarIdade)') === -1) {
+  falhas.push("a confirmação de idade ainda pode virar GET com a data na URL");
+}
+if (html.indexOf('id="nascimento"') === -1 || html.slice(html.indexOf('id="nascimento"'), html.indexOf('id="nascimento"') + 220).indexOf('autocomplete="off"') === -1 || html.indexOf('autocomplete="bday"') !== -1) {
+  falhas.push("o campo de nascimento não desligou o preenchimento automático");
+}
+if (html.indexOf('id="erro-idade"') === -1 || html.slice(html.indexOf('id="erro-idade"'), html.indexOf('id="erro-idade"') + 120).indexOf('role="alert"') === -1) {
+  falhas.push("o erro de idade não é anunciado");
+}
+if (js.indexOf("estado.focus()") === -1 || js.indexOf('estado.textContent = "Idade confirmada."') === -1) {
+  falhas.push("depois de confirmar, o foco não vai para o aviso de sucesso");
+}
+if (mock.indexOf('caminho === "/api/users/profile" && metodo === "PUT"') === -1 || mock.indexOf('url === "/api/users/profile"') === -1) {
+  falhas.push("o mock não entrega a confirmação de idade ao navegador");
+}
+
 if (falhas.length) {
   console.error(falhas.join("\n"));
   process.exit(1);

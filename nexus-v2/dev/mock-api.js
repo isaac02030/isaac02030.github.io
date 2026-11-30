@@ -2862,9 +2862,10 @@ function rankingMock(email, cenario) {
   return { status: 200, dados: { top: top, me: eu, rule: "Vale o número de missões. No empate, o tempo na comunidade." } };
 }
 
-/* Rotas da comunidade e /api/users/me. Devolve null se o caminho não é daqui. */
+/* Rotas da comunidade, /api/users/me e a confirmação de idade do perfil.
+   Devolve null se o caminho não é daqui. */
 async function responderComunidade(req, caminho, corpo) {
-  if (caminho !== "/api/users/me" && caminho.indexOf("/api/communities") !== 0) return null;
+  if (caminho !== "/api/users/me" && caminho !== "/api/users/profile" && caminho.indexOf("/api/communities") !== 0) return null;
   var acesso = autorizar(req);
   if (acesso.status !== 200) return negar(acesso);
   var email = acesso.email;
@@ -2874,6 +2875,21 @@ async function responderComunidade(req, caminho, corpo) {
   if (caminho === "/api/users/me" && metodo === "GET") {
     var usuario = usuarios[email];
     return { status: 200, dados: { user: { id: usuario.id, username: usuario.username, email: usuario.email, adult_confirmed: ehAdulto(email), legal: legalDe(usuario) } } };
+  }
+  /* Conta antiga confirma 18+ na rota de perfil. A data não é guardada. */
+  if (caminho === "/api/users/profile" && metodo === "PUT") {
+    var perfil = usuarios[email];
+    if (!perfil) return { status: 401, dados: { error: "Sessão encerrada. Entre de novo." } };
+    var conferido = conferirIdade(corpo && corpo.birth_date);
+    if (!conferido.ok) return conferido;
+    perfil.adulto = true;
+    return {
+      status: 200,
+      dados: {
+        user: { id: perfil.id, username: perfil.username, email: perfil.email, adult_confirmed: true, legal: legalDe(perfil) },
+        message: "Idade confirmada."
+      }
+    };
   }
   /* As rotas de admin ficam antes do portão 18+, como no servidor. */
   if (caminho.indexOf("/api/communities/admin/") === 0) return equipeMock(email, metodo, caminho, cenario);
@@ -3284,7 +3300,7 @@ var servidor = http.createServer(function (req, res) {
     });
     return;
   }
-  if (url === "/api/users/me" || url.indexOf("/api/communities") === 0) {
+  if (url === "/api/users/me" || url === "/api/users/profile" || url.indexOf("/api/communities") === 0) {
     var leitura = (req.method === "POST" || req.method === "PUT") ? lerCorpo(req) : Promise.resolve({});
     leitura.then(function (corpo) {
       return responderComunidade(req, url, corpo);

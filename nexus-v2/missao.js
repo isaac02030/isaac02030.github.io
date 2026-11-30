@@ -143,7 +143,11 @@ function diaDaMissao(missao) {
   if (!isFinite(duracao) || duracao < 1) return null;
   var dia = Math.floor((Date.now() - inicio.getTime()) / MS_DIA) + 1;
   if (dia < 1) return null;
-  return { dia: dia, duracao: Math.floor(duracao) };
+  var duracaoInteira = Math.floor(duracao);
+  /* Depois do fechamento o servidor segue contando os dias. A tela para
+     na duração: «Dia 30 de 30», nunca «Dia 242 de 30». */
+  if (dia > duracaoInteira) dia = duracaoInteira;
+  return { dia: dia, duracao: duracaoInteira };
 }
 
 function campoTexto(missao, chave) {

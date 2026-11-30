@@ -326,6 +326,20 @@ var NexusApi = {
   eu: function () {
     return nexusPedir("/api/users/me", null, { metodo: "GET", auth: true });
   },
+  /* Conta antiga confirma 18+ na rota de perfil que já existe. A data serve
+     só para conferir a idade: não é guardada nem aparece na resposta. */
+  confirmarIdade: function (nascimento) {
+    var usuario = {};
+    try {
+      usuario = JSON.parse(localStorage.getItem("nexus_v2_user") || "{}") || {};
+    } catch (erro) {
+      usuario = {};
+    }
+    return nexusPedir("/api/users/profile", {
+      username: typeof usuario.username === "string" ? usuario.username : "",
+      birth_date: nascimento
+    }, { metodo: "PUT", auth: true });
+  },
   /* Comunidade (PR 18 do servidor). Tudo exige login e 18+ confirmado.
      Sem a confirmação: 403 com code "adult_confirmation_required". */
   listarComunidades: function () {

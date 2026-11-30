@@ -316,6 +316,76 @@ function sairDaConta() {
   location.replace("./" + buscaTema());
 }
 
+/* Conta antiga: confirmar 18+ sem criar conta nova e sem guardar a data. */
+function erroIdade(texto) {
+  var campo = document.getElementById("nascimento");
+  var aviso = document.getElementById("erro-idade");
+  if (!campo || !aviso) return;
+  if (texto) {
+    aviso.hidden = false;
+    aviso.textContent = texto;
+    campo.setAttribute("aria-invalid", "true");
+    return;
+  }
+  aviso.hidden = true;
+  aviso.textContent = "";
+  campo.removeAttribute("aria-invalid");
+}
+
+async function verificarIdade() {
+  var bloco = document.getElementById("bloco-idade");
+  if (!bloco || !window.NexusApi || !NexusApi.eu) return;
+  try {
+    var resultado = await NexusApi.eu();
+    if (!resultado.ok) return;
+    var usuario = resultado.dados && resultado.dados.user;
+    if (usuario && usuario.adult_confirmed === true) bloco.hidden = true;
+  } catch (erro) {
+    /* Sem resposta, o campo continua à mão para tentar de novo. */
+  }
+}
+
+async function confirmarIdade(evento) {
+  evento.preventDefault();
+  var botao = document.getElementById("btn-confirmar-idade");
+  var campo = document.getElementById("nascimento");
+  if (!botao || botao.disabled || !campo) return;
+  erroIdade("");
+  var valor = campo.value;
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(valor)) {
+    erroIdade("Escolha sua data de nascimento.");
+    return;
+  }
+  if (navigator.onLine === false) {
+    erroIdade("Sem internet. Tente de novo quando a conexão voltar.");
+    return;
+  }
+  definirCarregando(botao, true);
+  try {
+    var resultado = await NexusApi.confirmarIdade(valor);
+    if (!resultado.ok) {
+      var mensagem = resultado.erro || "Não foi possível confirmar agora. Tente de novo.";
+      if (resultado.status === 403 && resultado.dados && resultado.dados.under_age) {
+        mensagem = "O Nexus é só para maiores de 18 anos.";
+      }
+      erroIdade(mensagem);
+      return;
+    }
+    var bloco = document.getElementById("bloco-idade");
+    var formulario = document.getElementById("form-idade");
+    var estado = document.getElementById("estado-idade");
+    if (formulario) formulario.hidden = true;
+    if (estado) {
+      estado.hidden = false;
+      estado.textContent = "Idade confirmada.";
+      estado.focus();
+    }
+    if (bloco && estado && !formulario) bloco.hidden = true;
+  } finally {
+    definirCarregando(botao, false);
+  }
+}
+
 /* A chave é baixada com a sessão e escrita num arquivo de texto. O valor
    nunca aparece na tela, no diário nem em endereço de navegador. */
 async function baixarChave() {
@@ -396,6 +466,11 @@ function iniciar() {
   document.getElementById("horario").addEventListener("input", function () {
     if (document.getElementById("horario").getAttribute("aria-invalid") === "true") definirErro("");
   });
+  document.getElementById("form-idade").addEventListener("submit", confirmarIdade);
+  document.getElementById("nascimento").addEventListener("input", function () {
+    if (document.getElementById("nascimento").getAttribute("aria-invalid") === "true") erroIdade("");
+  });
+  verificarIdade();
   document.getElementById("btn-baixar-chave").addEventListener("click", baixarChave);
   document.getElementById("btn-pedir-saida").addEventListener("click", pedirSaida);
   document.getElementById("btn-cancelar").addEventListener("click", cancelarSaida);

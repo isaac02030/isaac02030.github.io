@@ -38,6 +38,24 @@ if (dia.indexOf('sessionStorage.setItem(CHAVE_ADIAR_FIM, "1")') === -1) {
   falhas.push("Agora não não volta para o Hoje");
 }
 if (htmlDia.indexOf(">Agora não<") === -1) falhas.push("falta o botão Agora não");
+if (htmlDia.indexOf('id="btn-continuar"') !== -1) falhas.push("o botão dos 36 dias ainda aparece");
+var pintarFim = dia.slice(dia.indexOf("function pintarFim"), dia.indexOf("function definirCarregando"));
+if (pintarFim.indexOf("var botao = document.getElementById(\"btn-continuar\")") === -1 || pintarFim.indexOf("if (botao) {") === -1 || pintarFim.indexOf("mostrarVista(\"fim\")") === -1) {
+  falhas.push("a tela do fim ainda trava quando o botão dos 36 dias não existe");
+}
+if (dia.indexOf('if (!botao) return;') === -1) falhas.push("o carregamento do botão ausente ainda pode dar erro");
+if (dia.indexOf('partes.join(" · ")') !== -1) falhas.push("a contagem da trilha voltou a usar ponto médio");
+if (cssDia.indexOf("width: min(140px, 40%)") === -1) falhas.push("o urso não tem limite relativo a 200% de zoom");
+var missaoJs = ler("missao.js");
+if (missaoJs.indexOf("if (dia > duracaoInteira) dia = duracaoInteira;") === -1) {
+  falhas.push("a aba Missão ainda pode mostrar Dia 242 de 30");
+}
+if (htmlDia.indexOf('<nav class="abas" id="abas"') === -1 || dia.indexOf("NexusAbas.montar") === -1) {
+  falhas.push("a barra de abas não aparece na tela do fim");
+}
+if (htmlDia.indexOf('href="abas.css"') === -1 || htmlDia.indexOf('class="pagina pagina-com-abas"') === -1) {
+  falhas.push("a barra da tela do fim não tem CSS nem espaço reservado");
+}
 if (htmlDia.indexOf(">Encerrar esta missão<") !== -1) falhas.push("o botão ainda diz que encerra a missão");
 if (htmlDia.indexOf("TODO") === -1 || htmlDia.indexOf("Encerrar esta missão") === -1 || htmlDia.indexOf("Sair da conta") === -1) {
   falhas.push("falta o TODO para quando existir a rota de encerrar");

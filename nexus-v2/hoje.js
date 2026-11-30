@@ -366,9 +366,18 @@ function apelidoParaEscrever(missao) {
   return apelidoSeguro(NexusChat.nomeDoOutro(missao));
 }
 
+/* Quando o ciclo já fechou e a pessoa escolheu ficar no Hoje, a contagem
+   continua andando no servidor. Para a tela, o número para na duração:
+   «Dia 30 de 30», nunca «Dia 242 de 30». */
+function limitarContagem(valor, teto) {
+  if (typeof valor !== "number" || !isFinite(valor)) return valor;
+  return Math.max(0, Math.min(Math.floor(valor), teto));
+}
+
 function modeloDe(missao, progresso, sequencia) {
   var dia = numeroDoDia(missao.started_at);
   var duracao = duracaoDe(missao);
+  var encerrado = fimDoCiclo(missao.status, dia, duracao);
   var meus = NexusRegistro.checkinsMeus(missao, progresso);
   var hojeFeito = !!(sequencia && sequencia.today_done);
   var nomePar = typeof missao.partner_name === "string" ? missao.partner_name.trim() : "";
@@ -376,8 +385,8 @@ function modeloDe(missao, progresso, sequencia) {
   return {
     recuperacao: !!(sequencia && sequencia.recovery_needed === true),
     missedYesterday: !!(sequencia && sequencia.missed_yesterday === true),
-    missedDays: lerMissedDays(sequencia),
-    missedBefore: lerAntesDeHoje(sequencia),
+    missedDays: encerrado ? limitarContagem(lerMissedDays(sequencia), duracao) : lerMissedDays(sequencia),
+    missedBefore: encerrado ? limitarContagem(lerAntesDeHoje(sequencia), duracao) : lerAntesDeHoje(sequencia),
     diaLivre: !!(sequencia && sequencia.today_is_mission_day === false),
     diasSemana: lerDiasDaSemana(missao, sequencia),
     semanaDia1: NexusDias.diaDaSemana(missao.started_at),
@@ -387,6 +396,8 @@ function modeloDe(missao, progresso, sequencia) {
     category: typeof missao.category === "string" ? missao.category : "",
     proof_mode: typeof missao.proof_mode === "string" ? missao.proof_mode : "",
     dia: dia,
+    diaMostrado: encerrado ? duracao : dia,
+    cicloEncerrado: encerrado,
     duracao: duracao,
     titulo: typeof missao.title === "string" ? missao.title : "",
     minimo: typeof missao.daily_minimum === "string" ? missao.daily_minimum : "",
@@ -418,6 +429,8 @@ function guardarCache(modelo) {
       diasSemana: Array.isArray(modelo.diasSemana) ? modelo.diasSemana : null,
       semanaDia1: typeof modelo.semanaDia1 === "number" ? modelo.semanaDia1 : null,
       dia: modelo.dia,
+      diaMostrado: typeof modelo.diaMostrado === "number" ? modelo.diaMostrado : modelo.dia,
+      cicloEncerrado: modelo.cicloEncerrado === true,
       duracao: modelo.duracao,
       titulo: modelo.titulo,
       minimo: modelo.minimo,
@@ -460,7 +473,7 @@ function pintarRegua(modelo, idRegua, idDia) {
   /* Só no Hoje a trilha fica compacta para abrir espaço à conversa. */
   if (idRegua === "regua" && caixa.classList) caixa.classList.add("compacta");
   var duracao = modelo.duracao;
-  var hoje = modelo.dia;
+  var hoje = typeof modelo.diaMostrado === "number" ? modelo.diaMostrado : modelo.dia;
   linha.textContent = modelo.diaLivre === true
     ? NexusDias.preencher(NexusDias.TEXTOS.linhaDoDiaLivre, { dia: hoje, total: duracao })
     : "Dia " + hoje + " de " + duracao;
@@ -604,6 +617,11 @@ function pintarCalor(modelo) {
   var calor = document.getElementById("calor");
   var guardado = modelo && typeof modelo.minimo === "string" ? modelo.minimo : "";
   calor.replaceChildren();
+  /* Ciclo fechado não é falta que ainda dá para recuperar. */
+  if (modelo && modelo.cicloEncerrado === true) {
+    calor.textContent = "O ciclo chegou ao fim.";
+    return;
+  }
   if (!guardado.trim()) {
     calor.textContent = "Acontece. O ciclo não acabou.";
     return;
@@ -622,17 +640,19 @@ function pintarAcoesRecuperacao(modelo, semRede) {
   var acoes = document.getElementById("acoes-recuperacao");
   var extra = buscaDaTela();
   acoes.replaceChildren();
-  if (semRede && !modelo.hojeFeito) {
-    acoes.appendChild(botaoRegistrarSemRede("alerta-registro-recuperacao"));
-  } else {
-    var link = document.createElement("a");
-    link.className = "btn btn-primario";
-    link.id = "btn-registrar";
-    link.href = "checkin.html" + extra;
-    link.textContent = "Registrar o dia";
-    acoes.appendChild(link);
+  if (modelo.cicloEncerrado !== true) {
+    if (semRede && !modelo.hojeFeito) {
+      acoes.appendChild(botaoRegistrarSemRede("alerta-registro-recuperacao"));
+    } else {
+      var link = document.createElement("a");
+      link.className = "btn btn-primario";
+      link.id = "btn-registrar";
+      link.href = "checkin.html" + extra;
+      link.textContent = "Registrar o dia";
+      acoes.appendChild(link);
+    }
   }
-  if (podeDiaDificil(modelo)) {
+  if (modelo.cicloEncerrado !== true && podeDiaDificil(modelo)) {
     var dificil = document.createElement("a");
     dificil.className = "btn btn-texto link-dificil";
     dificil.id = "link-dificil";
@@ -650,6 +670,12 @@ function pintarAcoesRecuperacao(modelo, semRede) {
 
 function pintarRecuperacao(modelo, semRede) {
   marcarOrigemRecuperacao();
+  var titulo = document.getElementById("titulo-recuperacao");
+  if (titulo) {
+    titulo.textContent = modelo && modelo.cicloEncerrado === true
+      ? "O ciclo já terminou."
+      : "Hoje ainda dá para voltar";
+  }
   pintarRegua(modelo, "regua-recuperacao", "dia-numero-recuperacao");
   var fato = document.getElementById("fato-falta");
   var frase = textoDaFalta(modelo);
