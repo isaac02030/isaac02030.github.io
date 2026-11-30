@@ -158,23 +158,49 @@ async function seguirDepoisDaSessao(alerta) {
   return true;
 }
 
+/* A entrada fica invisível desde a primeira pintura quando há cartão e o
+   endereço é só a entrada (ou #entrar). Se a retomada parar, a tela volta. */
+function liberarTelaDeEntrar() {
+  try {
+    document.documentElement.classList.remove("retomando-sessao");
+  } catch (erro) {}
+}
+
 /* Abrir o app de novo não pode pedir a senha outra vez: se o cartão ainda
    vale, volta ao ponto onde a pessoa estava. Quem escolheu Sair da conta
    não tem cartão e fica na tela de entrar. Os atalhos de criar conta,
-   senha e aceite continuam onde estão. */
+   senha e aceite continuam onde estão; #entrar é só a entrada. */
 async function retomarSessaoSeHouver() {
-  if (vistaDoEndereco() !== "entrar" || (location.hash || "")) return;
-  if (navigator.onLine === false || !temSessao()) return;
+  var hash = location.hash || "";
+  if (vistaDoEndereco() !== "entrar" || (hash && hash !== "#entrar")) {
+    liberarTelaDeEntrar();
+    return;
+  }
+  if (navigator.onLine === false || !temSessao()) {
+    liberarTelaDeEntrar();
+    return;
+  }
   var resultado;
   try {
     resultado = await NexusApi.eu();
   } catch (erro) {
+    liberarTelaDeEntrar();
     return;
   }
-  if (!resultado || !resultado.ok) return;
+  if (!resultado || !resultado.ok) {
+    liberarTelaDeEntrar();
+    return;
+  }
+  if (precisaReaceitar(resultado.dados)) {
+    abrirReaceite();
+    liberarTelaDeEntrar();
+    return;
+  }
+  var seguiu = false;
   try {
-    await seguirDepoisDaSessao(document.getElementById("alerta-entrar"));
+    seguiu = await seguirDepoisDaSessao(document.getElementById("alerta-entrar"));
   } catch (erro) {}
+  if (!seguiu) liberarTelaDeEntrar();
 }
 
 function mensagemDaApi(modo, resultado) {

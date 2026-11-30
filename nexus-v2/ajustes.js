@@ -149,7 +149,7 @@ function definirCarregando(botao, ligado) {
   if (spinner) spinner.hidden = !ligado;
 }
 
-function aplicarHorarioGuardado() {
+async function aplicarHorarioGuardado() {
   var campo = document.getElementById("horario");
   var hora = "";
   try {
@@ -162,6 +162,19 @@ function aplicarHorarioGuardado() {
     hora = "";
   }
   campo.value = hora || HORA_PADRAO;
+  var inicial = campo.value;
+  if (semRedeAgora()) return;
+  var resultado;
+  try {
+    resultado = await NexusApi.lerReminderTime();
+  } catch (erro) {
+    return;
+  }
+  if (!resultado || !resultado.ok || !resultado.dados) return;
+  var servidor = normalizarHora(resultado.dados.reminder_time);
+  if (!servidor || campo.value !== inicial) return;
+  campo.value = servidor;
+  guardarLembreteLocal(servidor);
 }
 
 function guardarLembreteLocal(hora) {

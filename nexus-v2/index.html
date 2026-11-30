@@ -28,6 +28,23 @@
       var meta = document.getElementById("cor-da-barra");
       if (meta) meta.setAttribute("content", escuro ? "#000000" : "#0B5F52");
     })();
+    /* Com cartão válido, esconde a entrada antes da primeira pintura enquanto
+       login.js confere a sessão. Se algo falhar, o tempo limite mostra a tela. */
+    (function () {
+      var hash = location.hash || "";
+      var podeRetomar = hash === "" || hash === "#entrar";
+      var temCartao = false;
+      try {
+        temCartao = !!localStorage.getItem("nexus_v2_token");
+      } catch (erro) {
+        temCartao = false;
+      }
+      if (!podeRetomar || !temCartao || navigator.onLine === false) return;
+      document.documentElement.classList.add("retomando-sessao");
+      setTimeout(function () {
+        document.documentElement.classList.remove("retomando-sessao");
+      }, 5000);
+    })();
   </script>
   <link rel="preload" href="fonts/Figtree-Variable.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="tokens.css">

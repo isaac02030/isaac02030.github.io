@@ -342,6 +342,13 @@ async function nexusPedir(caminho, corpo, opcoes) {
    O começo da missão e Ajustes usam a mesma chamada.
    Em desenvolvimento, o mock responde só para origens locais.
    Se der falha, quem chama mostra o aviso; nada é gravado como salvo. */
+/* GET /api/users/me/reminder já existe no servidor de verdade. Ajustes lê
+   daqui o horário guardado na conta, para ele voltar depois de fechar o app.
+   Em desenvolvimento, o mock responde só para origens locais. */
+function lerReminderTime() {
+  return nexusPedir(caminhoComCenario("/api/users/me/reminder"), null, { metodo: "GET", auth: true });
+}
+
 function saveReminderTime(dados) {
   var hora = dados && typeof dados.reminder_time === "string" ? dados.reminder_time : "";
   var fuso = dados && typeof dados.timezone === "string" ? dados.timezone : "";
@@ -749,6 +756,7 @@ var NexusApi = {
     }, { metodo: "POST", auth: true });
   },
   saveReminderTime: saveReminderTime,
+  lerReminderTime: lerReminderTime,
   /* Rota planejada. O servidor de verdade ainda não tem POST /api/missions/:id/extend.
      O corpo é { days: 36 }. Não reutiliza continue-solo.
      O mock só aceita se a página estiver em localhost, 127.0.0.1 ou [::1].

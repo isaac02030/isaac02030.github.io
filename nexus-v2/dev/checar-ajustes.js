@@ -76,6 +76,9 @@ var textoOff = "Não foi possível salvar agora. Tente de novo quando houver red
 if (js.indexOf(textoOff) === -1) falhas.push("falta o erro de salvar sem rede");
 if (js.indexOf("Horário salvo.") === -1) falhas.push("falta a confirmação de horário salvo");
 if (js.indexOf("NexusApi.saveReminderTime") === -1) falhas.push("a tela não usa saveReminderTime");
+if (js.indexOf("NexusApi.lerReminderTime") === -1) falhas.push("Ajustes não busca o horário salvo na conta");
+if (!/async function aplicarHorarioGuardado\(/.test(js)) falhas.push("a leitura do horário precisa ser assíncrona");
+if (js.indexOf("aplicarHorarioGuardado();") === -1) falhas.push("Ajustes não aplica o horário ao abrir");
 if (js.indexOf("if (!NexusAbas.emDev())") !== -1) {
   falhas.push("a tela ainda recusa salvar o horário fora do desenvolvimento");
 }
@@ -103,6 +106,9 @@ if (api.indexOf('"/api/users/me/reminder"') === -1 && api.indexOf("\"/api/users/
 }
 if (api.indexOf("caminhoComCenario(\"/api/users/me/reminder\")") === -1) {
   falhas.push("o lembrete não repassa o cenário ao mock");
+}
+if (api.indexOf("function lerReminderTime") === -1) {
+  falhas.push("api.js não lê GET /api/users/me/reminder");
 }
 
 if (sw.indexOf('CACHE = "nexus-v2-v66"') === -1) falhas.push("o cache não está em nexus-v2-v66");
