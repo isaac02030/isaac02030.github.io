@@ -313,11 +313,19 @@ function limparSessao() {
   nexusLimparSessao();
 }
 
-function sairDaConta() {
+/* Auditoria de 30/11 (item 2): antes de limpar, cancela os avisos deste
+   aparelho (no servidor e no navegador), para a próxima conta não receber
+   os lembretes desta. Com limite de tempo: a saída nunca fica presa. */
+async function sairDaConta() {
   var sair = document.getElementById("btn-sair");
   var cancelar = document.getElementById("btn-cancelar");
-  if (sair) sair.disabled = true;
+  if (sair && sair.disabled) return;
+  if (sair) {
+    sair.disabled = true;
+    sair.setAttribute("aria-busy", "true");
+  }
   if (cancelar) cancelar.disabled = true;
+  await nexusCancelarAvisos(true);
   limparSessao();
   location.replace("./" + buscaTema());
 }

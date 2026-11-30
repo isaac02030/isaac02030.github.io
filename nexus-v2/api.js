@@ -49,7 +49,10 @@ var NEXUS_TEXTO_SESSAO_INDISPONIVEL = "Não foi possível conferir sua sessão a
 var NEXUS_CHAVE_AVISO_LOGIN = "nexus_v2_aviso_login";
 var NEXUS_CHAVE_ACEITE_OK = "nexus_v2_aceite_conferido";
 
+/* Opcional: uma lista de chaves da aba (sessionStorage) que atravessam a
+   limpeza. Só o login usa, para o convite aberto antes de entrar. */
 function nexusLimparSessao() {
+  var manter = Array.isArray(arguments[0]) ? arguments[0] : [];
   try {
     var i = localStorage.length;
     while (i > 0) {
@@ -63,7 +66,7 @@ function nexusLimparSessao() {
     while (j > 0) {
       j -= 1;
       var chaveSessao = sessionStorage.key(j);
-      if (chaveSessao && chaveSessao.indexOf("nexus_v2_") === 0) sessionStorage.removeItem(chaveSessao);
+      if (chaveSessao && chaveSessao.indexOf("nexus_v2_") === 0 && manter.indexOf(chaveSessao) === -1) sessionStorage.removeItem(chaveSessao);
     }
   } catch (erroSessao) {}
 }
@@ -77,7 +80,46 @@ function nexusBuscaTema() {
   return "";
 }
 
+/* Avisos (push) ao sair da conta (auditoria de 30/11, item 2): o mesmo
+   endereço de aviso do navegador servia a duas contas no mesmo aparelho.
+   Ao sair: avisa o servidor (DELETE /api/notifications/subscribe com o
+   endpoint; 404 ou 405 enquanto a rota não sobe não é erro) e cancela a
+   inscrição neste aparelho (unsubscribe). Nunca trava a saída: tudo tem
+   limite de tempo e qualquer falha segue em frente.
+   comServidor false: só no aparelho (sessão vencida: o token não vale mais). */
+var NEXUS_LIMITE_CANCELAR_AVISOS_MS = 3000;
+
+async function nexusCancelarAvisos(comServidor) {
+  try {
+    if (typeof navigator === "undefined" || !("serviceWorker" in navigator) || typeof navigator.serviceWorker.getRegistration !== "function") return false;
+    var registro = await nexusComLimite(navigator.serviceWorker.getRegistration(), NEXUS_LIMITE_CANCELAR_AVISOS_MS);
+    if (!registro || !registro.pushManager) return false;
+    var inscricao = await nexusComLimite(registro.pushManager.getSubscription(), NEXUS_LIMITE_CANCELAR_AVISOS_MS);
+    if (!inscricao) return false;
+    if (comServidor && typeof inscricao.endpoint === "string" && inscricao.endpoint) {
+      try {
+        await nexusComLimite(NexusApi.cancelarInscricao(inscricao.endpoint), NEXUS_LIMITE_CANCELAR_AVISOS_MS);
+      } catch (erroServidor) {
+        /* Sem resposta a tempo: o aparelho cancela do mesmo jeito. */
+      }
+    }
+    await nexusComLimite(inscricao.unsubscribe(), NEXUS_LIMITE_CANCELAR_AVISOS_MS);
+    return true;
+  } catch (erro) {
+    return false;
+  }
+}
+
+/* Saída pedida pela pessoa (Ajustes, reaceitação): cancela os avisos com o
+   servidor enquanto o token ainda vale, depois limpa a sessão do aparelho. */
+async function nexusSairDaConta() {
+  await nexusCancelarAvisos(true);
+  nexusLimparSessao();
+}
+
 function nexusSessaoEncerrada() {
+  /* O token já não vale: cancela os avisos só no aparelho, sem esperar. */
+  nexusCancelarAvisos(false);
   nexusLimparSessao();
   try {
     sessionStorage.setItem(NEXUS_CHAVE_AVISO_LOGIN, "sessao_encerrada");
@@ -324,7 +366,7 @@ async function nexusPedir(caminho, corpo, opcoes) {
   var dados = await nexusLerJson(resposta);
   var erro = dados && typeof dados.error === "string" ? dados.error : "";
   var codigo = dados && typeof dados.code === "string" ? dados.code : "";
-  if (extras.auth && resposta.status === 401 && codigo === "session_ended") {
+  if (extras.auth && !extras.semTratarSessao && resposta.status === 401 && codigo === "session_ended") {
     nexusSessaoEncerrada();
     return { ok: false, semRede: false, status: 401, erro: NEXUS_TEXTO_SESSAO_ENCERRADA, dados: dados, sessaoEncerrada: true };
   }
@@ -754,6 +796,12 @@ var NexusApi = {
     return nexusPedir("/api/notifications/subscribe", {
       subscription: subscription
     }, { metodo: "POST", auth: true });
+  },
+  /* Rota nova (auditoria de 30/11): DELETE /api/notifications/subscribe com
+     { endpoint }. Só a inscrição deste aparelho e desta conta. Usada ao sair;
+     404/405 (rota ainda não no ar) e 401 não mudam nada nem mostram aviso. */
+  cancelarInscricao: function (endpoint) {
+    return nexusPedir("/api/notifications/subscribe", { endpoint: endpoint }, { metodo: "DELETE", auth: true, semTratarSessao: true });
   },
   saveReminderTime: saveReminderTime,
   lerReminderTime: lerReminderTime,

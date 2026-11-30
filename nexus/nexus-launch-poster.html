@@ -1,246 +1,30 @@
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Nexus - Cartaz de Lançamento</title>
-<meta name="theme-color" content="#ff6a1a">
-<style>
-  :root{
-    --paper:#f3eadf;
-    --ink:#171513;
-    --muted:#5d5954;
-    --line:rgba(23,21,19,0.12);
-    --fire:#ff6220;
-    --fire-deep:#d84f14;
-    --dark:#131b28;
-  }
-  *{box-sizing:border-box;margin:0;padding:0}
-  body{
-    min-height:100vh;
-    padding:20px;
-    background:
-      radial-gradient(circle at top left, rgba(255,98,32,0.16), transparent 24%),
-      linear-gradient(180deg, #efe4d4 0%, #e5d8c8 100%);
-    color:var(--ink);
-    font-family:Georgia, "Times New Roman", serif;
-    display:flex;
-    align-items:center;
-    justify-content:center;
-  }
-  .poster{
-    width:min(100%, 960px);
-    background:var(--paper);
-    border:1px solid var(--line);
-    border-radius:28px;
-    box-shadow:0 24px 70px rgba(31,21,12,0.18);
-    overflow:hidden;
-    position:relative;
-  }
-  .poster::before,
-  .poster::after{
-    content:"";
-    position:absolute;
-    top:18px;
-    width:124px;
-    height:30px;
-    background:rgba(240,224,190,0.78);
-    border:1px solid rgba(23,21,19,0.09);
-  }
-  .poster::before{left:44px;transform:rotate(-3deg)}
-  .poster::after{right:48px;transform:rotate(4deg)}
-  .inner{
-    padding:56px 42px 40px;
-    display:grid;
-    grid-template-columns:1.12fr .88fr;
-    gap:28px;
-  }
-  .left,.right{display:grid;gap:22px}
-  .brand{
-    display:flex;
-    align-items:center;
-    gap:16px;
-  }
-  .brand img{
-    width:62px;
-    height:62px;
-    border-radius:18px;
-    background:var(--dark);
-    padding:6px;
-  }
-  .stamp{
-    display:inline-flex;
-    width:max-content;
-    padding:6px 10px;
-    border-radius:999px;
-    border:1px solid rgba(216,79,20,0.28);
-    color:var(--fire-deep);
-    font:700 .72rem/1.1 Arial, sans-serif;
-    letter-spacing:.16em;
-    text-transform:uppercase;
-    margin-bottom:6px;
-  }
-  .brand-name{
-    font:700 1.45rem/1 Arial, sans-serif;
-    letter-spacing:.16em;
-    text-transform:uppercase;
-  }
-  .headline{
-    font-size:clamp(3rem, 7vw, 5.2rem);
-    line-height:.93;
-    letter-spacing:-.07em;
-    max-width:8.8ch;
-  }
-  .headline .fire{color:var(--fire)}
-  .dek{
-    max-width:35ch;
-    font-size:1.13rem;
-    line-height:1.65;
-    color:#2f2c28;
-  }
-  .dek strong{color:var(--fire-deep)}
-  .proof-note{
-    padding:18px 18px 18px 20px;
-    border-left:4px solid var(--fire);
-    background:rgba(255,98,32,0.06);
-    border-radius:0 18px 18px 0;
-    font-size:1.14rem;
-    line-height:1.65;
-  }
-  .grid{
-    display:grid;
-    grid-template-columns:repeat(3,minmax(0,1fr));
-    gap:12px;
-  }
-  .cell,.card{
-    border:1px solid var(--line);
-    border-radius:18px;
-    padding:16px;
-    background:rgba(255,255,255,0.44);
-  }
-  .card{border-radius:22px;padding:22px}
-  .cell h3,.card h4{
-    font:700 .76rem/1 Arial, sans-serif;
-    text-transform:uppercase;
-    letter-spacing:.14em;
-    margin-bottom:10px;
-    color:var(--muted);
-  }
-  .cell p,.small,.list div{
-    font-size:1rem;
-    line-height:1.55;
-  }
-  .list{display:grid;gap:10px}
-  .list div{
-    padding:12px 14px;
-    border-radius:14px;
-    background:#fffaf2;
-    border:1px solid rgba(18,18,18,0.07);
-  }
-  .quote{
-    font-size:1.28rem;
-    line-height:1.6;
-  }
-  .quote strong{color:var(--fire-deep)}
-  .url{
-    font:700 1rem/1.4 Arial, sans-serif;
-    word-break:break-word;
-  }
-  .cta{
-    display:inline-flex;
-    width:max-content;
-    align-items:center;
-    justify-content:center;
-    text-decoration:none;
-    padding:14px 18px;
-    border-radius:999px;
-    background:var(--ink);
-    color:#fff;
-    font:700 .82rem/1 Arial, sans-serif;
-    text-transform:uppercase;
-    letter-spacing:.14em;
-  }
-  .beta{
-    color:var(--muted);
-    font:.9rem/1.5 Arial, sans-serif;
-  }
-  @media (max-width: 860px){
-    .inner{grid-template-columns:1fr;padding:46px 22px 26px}
-    .grid{grid-template-columns:1fr}
-    .headline{max-width:none}
-    .poster::before,.poster::after{display:none}
-  }
-</style>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <!-- O app antigo saiu do ar (decisão de 30/11). Esta página só leva ao Nexus novo. -->
+  <meta http-equiv="refresh" content="0; url=../nexus-v2/">
+  <link rel="canonical" href="../nexus-v2/">
+  <title>Nexus</title>
+  <script>
+    (function () {
+      /* Tira o service worker antigo deste endereço (ele guardava as páginas velhas). */
+      try {
+        if ("serviceWorker" in navigator && navigator.serviceWorker.getRegistrations) {
+          navigator.serviceWorker.getRegistrations().then(function (lista) {
+            lista.forEach(function (r) {
+              if (/\/nexus\/$/.test(r.scope)) r.unregister();
+            });
+          }).catch(function () {});
+        }
+      } catch (erro) {}
+      location.replace("../nexus-v2/");
+    })();
+  </script>
 </head>
 <body>
-  <section class="poster">
-    <div class="inner">
-      <div class="left">
-        <div class="brand">
-          <img src="nexus-logo.svg" alt="Logo Nexus">
-          <div>
-            <span class="stamp">Beta aberto</span>
-            <div class="brand-name">Nexus</div>
-          </div>
-        </div>
-
-        <h1 class="headline">
-          <span class="fire">30 dias.</span><br>
-          Ou vai, ou não vai.
-        </h1>
-
-        <p class="dek">
-          O Nexus foi feito pra quem está cansado de se empolgar no começo e largar no meio.
-          <strong>Você escolhe uma meta</strong>, assume um mínimo diário e volta todo dia pra encarar o que fez ou deixou de fazer.
-        </p>
-
-        <div class="proof-note">
-          Sem feed. Sem likes. Sem fingimento.
-          Aqui o dia foi feito ou não foi.
-        </div>
-
-        <div class="grid">
-          <div class="cell">
-            <h3>Solo</h3>
-            <p>Quando o problema não é falta de ideia. É falta de firmeza.</p>
-          </div>
-          <div class="cell">
-            <h3>Parceiro</h3>
-            <p>Pra duas pessoas se puxarem de verdade, sem teatrinho.</p>
-          </div>
-          <div class="cell">
-            <h3>Rival</h3>
-            <p>Pra quem rende mais quando sente que tem alguém do outro lado.</p>
-          </div>
-        </div>
-      </div>
-
-      <div class="right">
-        <div class="card">
-          <h4>O que tem lá dentro</h4>
-          <div class="list">
-            <div>Uma meta de 30 dias com mínimo diário, horário e plano se você falhar.</div>
-            <div>Brio, sequência e registro do dia sem autoengano.</div>
-            <div>Comunidades que só abrem pra quem mostra comprometimento.</div>
-            <div>Alertas feitos pra te puxar de volta antes da quebra virar padrão.</div>
-          </div>
-        </div>
-
-        <div class="card">
-          <h4>Frase central</h4>
-          <p class="quote">
-            O Nexus é o lugar onde a sua meta para de soar bonita e <strong>começa a te cobrar resposta</strong>.
-          </p>
-        </div>
-
-        <div class="card">
-          <h4>Entra no beta</h4>
-          <div class="url">isaac02030.github.io/nexus</div>
-          <a class="cta" href="https://isaac02030.github.io/nexus/">Testar agora</a>
-          <div class="beta">Ainda está em construção. Já está forte o bastante pra testar de verdade.</div>
-        </div>
-      </div>
-    </div>
-  </section>
+  <p>O Nexus mudou de endereço. <a href="../nexus-v2/">Abrir o Nexus</a>.</p>
 </body>
 </html>
