@@ -182,7 +182,8 @@
     }
     var campo = CAMPO_DO_CODIGO[resposta.code];
     if ((resultado.status === 400 || resultado.status === 409) && campo) {
-      erroDoCampo(campo, resultado.status === 409 ? T.nomeRepetido : (resultado.erro || T.criarErro));
+      /* Na tela, «40 letras» no lugar de «40 caracteres» (auditoria de 30/11, item 11). */
+      erroDoCampo(campo, resultado.status === 409 ? T.nomeRepetido : (resultado.erro ? resultado.erro.replace("40 caracteres", "40 letras") : T.criarErro));
       focarCampo(campo);
       return;
     }

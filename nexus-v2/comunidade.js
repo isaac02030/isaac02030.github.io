@@ -343,14 +343,17 @@ async function compartilharPost(post, botao) {
   var url = linkDoPost(post);
   botao.setAttribute("aria-busy", "true");
   try {
+    /* Com Web Share, a folha do aparelho. Se a pessoa fechar a folha, nada
+       aparece. Se o navegador tiver o botão mas recusar (computador, sem
+       permissão), copia o link e diz «Link copiado.», em vez de só avisar
+       erro (auditoria de 30/11, item 13). */
     if (navigator.share && typeof navigator.share === "function") {
       try {
         await navigator.share({ title: T.compartilharTitulo, url: url });
+        return;
       } catch (erro) {
         if (erro && erro.name === "AbortError") return;
-        throw erro;
       }
-      return;
     }
     if (navigator.clipboard && typeof navigator.clipboard.writeText === "function") {
       await navigator.clipboard.writeText(url);
@@ -1232,7 +1235,7 @@ async function enviarComentario(estado) {
     return;
   }
   if (window.NexusNota.passou(texto)) {
-    mostrarAviso(estado.alerta, "falha", window.NexusNota.MSG_SERVIDOR);
+    mostrarAviso(estado.alerta, "falha", window.NexusNota.MSG_TELA);
     estado.campo.focus();
     return;
   }
@@ -1279,7 +1282,8 @@ async function enviarComentario(estado) {
   /* 400, 403 e 429: a frase do servidor já diz o que fazer. */
   var frase = (resultado.status === 400 || resultado.status === 403 || resultado.status === 429) && resultado.erro ? resultado.erro :
     (resultado.status === 429 ? T.comentarioLimite : T.comentarioErro);
-  mostrarAviso(estado.alerta, "falha", frase);
+  /* Na tela, «280 letras» no lugar de «280 caracteres» (auditoria de 30/11, item 11). */
+  mostrarAviso(estado.alerta, "falha", frase.replace("280 caracteres", "280 letras"));
 }
 
 /* ---------- Publicar ---------- */
@@ -1310,7 +1314,7 @@ async function publicar() {
     return;
   }
   if (window.NexusNota.passou(texto)) {
-    mostrarAviso(alerta, "falha", window.NexusNota.MSG_SERVIDOR);
+    mostrarAviso(alerta, "falha", window.NexusNota.MSG_TELA);
     campo.focus();
     return;
   }
@@ -1357,7 +1361,7 @@ async function publicar() {
   }
   if (resultado.status === 503) return mostrarAviso(alerta, "falha", T.indisponivel);
   /* 400: a frase do servidor já diz o que fazer (vazio, longo demais). */
-  mostrarAviso(alerta, "falha", resultado.status === 400 && resultado.erro ? resultado.erro : T.postErro);
+  mostrarAviso(alerta, "falha", resultado.status === 400 && resultado.erro ? resultado.erro.replace("280 caracteres", "280 letras") : T.postErro);
 }
 
 /* ---------- Folha de denúncia ---------- */

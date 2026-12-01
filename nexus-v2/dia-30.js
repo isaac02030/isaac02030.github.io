@@ -527,6 +527,9 @@ function iniciar() {
   document.getElementById("btn-tentar").addEventListener("click", carregar);
   /* Sem botão de continuar: a rota /extend ainda não existe no servidor. */
   document.getElementById("btn-agora").addEventListener("click", agoraNao);
+  /* Os dois links levam só o tema: a próxima tela carrega o resto sozinha. */
+  document.getElementById("link-comunidades").href = "comunidades.html" + buscaDaTela(["tema"]);
+  document.getElementById("link-outra-missao").href = "onboarding.html" + buscaDaTela(["tema"]);
   NexusAbas.montar("");
   atualizarBarra();
   if ("serviceWorker" in navigator) {

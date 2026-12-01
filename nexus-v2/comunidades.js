@@ -52,13 +52,8 @@
     link.href = B.link("comunidade.html", { c: comunidade.slug });
     var nome = document.createElement("span");
     nome.className = "comunidade-nome";
-    if (typeof comunidade.icon === "string" && C.iconeValido(comunidade.icon)) {
-      var simbolo = document.createElement("span");
-      simbolo.className = "comunidade-icone";
-      simbolo.setAttribute("aria-hidden", "true");
-      simbolo.textContent = comunidade.icon;
-      nome.appendChild(simbolo);
-    }
+    /* O «icon» do servidor (emoji) não aparece: emoji não é ícone no Nexus
+       e no escuro ficava cinza, sem contraste (auditoria de 30/11, item 10). */
     var texto = document.createElement("span");
     texto.textContent = typeof comunidade.name === "string" && comunidade.name ? comunidade.name : comunidade.slug;
     nome.appendChild(texto);

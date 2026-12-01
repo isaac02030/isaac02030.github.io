@@ -29,14 +29,14 @@ var portaCss = ler("minhas-missoes.css");
 var mock = ler("dev/mock-api.js");
 
 /* Cache e arquivos novos. */
-quer(sw.indexOf('CACHE = "nexus-v2-v70"') !== -1, "o cache não está em nexus-v2-v70");
+quer(sw.indexOf('CACHE = "nexus-v2-v71"') !== -1, "o cache não está em nexus-v2-v71");
 ["./assistente.css", "./assistente.js", "./minhas-missoes.html", "./minhas-missoes.css", "./minhas-missoes.js"].forEach(function (arquivo) {
   quer(sw.indexOf('"' + arquivo + '"') !== -1, "o cache não guarda " + arquivo);
   quer(fs.existsSync(path.join(raiz, arquivo.replace(/^\.\//, ""))), "falta o arquivo " + arquivo);
 });
 
 /* Frases aprovadas em 28/11, uma vez cada uma no lugar certo. */
-["Você tem 4 respostas hoje.", "Minhas missões", "Ver ajuda"].forEach(function (frase) {
+["Restam 4 respostas hoje.", "Minhas missões", "Ver ajuda"].forEach(function (frase) {
   quer(html.indexOf(frase) !== -1, "falta a frase aprovada «" + frase + "» no Hoje");
 });
 quer(portaHtml.indexOf("<h1 class=\"titulo\" id=\"titulo\" tabindex=\"-1\">Minhas missões</h1>") !== -1, "a porta não tem o título com foco");

@@ -111,6 +111,48 @@
   }
 }
 
+/* A 200% (195 px de CSS) as abas com rótulo ficavam com 31 a 43 px de largura,
+   abaixo do alvo de 44 px (auditoria de 30/11, item 5). Abaixo de 300 px a
+   barra mostra só os ícones, em quatro colunas iguais de 48 px. O rótulo
+   continua no link para o leitor de tela (fora da vista, não apagado). A aba
+   ativa ganha um traço sob o ícone, além da cor: cor sozinha não basta. */
+@media (max-width: 300px) {
+  .aba {
+    position: relative;
+    flex: 1 1 0;
+    min-width: 44px;
+    padding-left: 0;
+    padding-right: 0;
+  }
+
+  .aba span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    padding: 0;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    clip-path: inset(50%);
+    white-space: nowrap;
+    border: 0;
+  }
+
+  /* Um sinal só na ativa: some a barra de luz de cima (escuro), fica o traço. */
+  .aba[aria-current="page"]::before {
+    display: none;
+  }
+
+  .aba[aria-current="page"]::after {
+    content: "";
+    width: 20px;
+    height: 3px;
+    margin-top: 4px;
+    border-radius: 2px;
+    background: currentColor;
+  }
+}
+
 /* Ajuda em Ajustes, no topo do cartão. Fica no HTML, sem rede e sem IA. */
 .link-ajuda {
   justify-content: flex-start;

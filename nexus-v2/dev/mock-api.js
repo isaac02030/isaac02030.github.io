@@ -2101,6 +2101,14 @@ function responderHoje(req, res, email) {
   /* «missoes-varias» usa duas missões reais do mock: o detalhe, a sequência e
      o progresso da segunda precisam responder como os de qualquer missão. */
   var pacote = cenario && cenario !== "missoes-varias" ? montarCenario(cenario, usuarios[email]) : null;
+  /* Missão nova criada pela tela numa conta de cenário (Dia 30 → «Começar
+     outra missão», auditoria de 30/11, item 8): as rotas dessa missão respondem
+     como as de qualquer missão do mock, e a lista vem da mais nova para a mais
+     velha, como no servidor (ORDER BY created_at DESC), com a do cenário por
+     último. Sem missão criada, nada muda. */
+  var idPedido = caminho.match(/^\/api\/(?:missions|checkins)\/(\d+)/);
+  if (pacote && pacote.mission && idPedido && idPedido[1] !== String(pacote.mission.id) && acharMissao(email, idPedido[1])) pacote = null;
+  var criadas = (usuarios[email].missoes || []).filter(function (m) { return !pacote || !pacote.mission || String(m.id) !== String(pacote.mission.id); });
 
   if (caminho === "/api/missions") {
     if (pacote && pacote.erro) {
@@ -2112,7 +2120,7 @@ function responderHoje(req, res, email) {
       return true;
     }
     if (pacote) {
-      enviar(res, 200, [paraLista(pacote.mission)]);
+      enviar(res, 200, criadas.slice().reverse().map(paraLista).concat([paraLista(pacote.mission)]));
       return true;
     }
     var lista = listarMissoes(email);

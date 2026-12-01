@@ -35,7 +35,7 @@ var TEXTO_TERMINOU = "A missão já terminou.";
 var TEXTO_FALHA = "Não foi possível registrar agora. Tente de novo.";
 var TEXTO_SEM_REDE = "Sem internet. Sua nota continua aqui. Tente de novo quando a conexão voltar.";
 /* Limite de 280 caracteres (nota-limite.js). O servidor confere de novo. */
-var TEXTO_LONGA = "A nota passou de 280 caracteres. Encurte um pouco e envie de novo.";
+var TEXTO_LONGA = "A nota passou de 280 letras. Encurte um pouco e envie de novo.";
 var atualizarContador = function () {};
 var TEXTO_SEM_REDE_SEM_NOTA = "Sem internet. Tente de novo quando a conexão voltar.";
 var TEXTO_JA = "ja-registrado";

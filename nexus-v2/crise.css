@@ -170,6 +170,9 @@ body:has(.tela-crise) {
    Só se nem isso couber, quebra num espaço em vez de estourar a tela. */
 .btn-ligar span {
   font-size: min(1.375rem, 9vw);
+  /* Em crise a pessoa precisa ler o número inteiro: nunca parte em duas
+     linhas (auditoria de 30/11, item 6). Só visual: o número não muda. */
+  white-space: nowrap;
 }
 
 /* O chat do CVV não é ligação: fonte do corpo, sem ícone, para o olho ir

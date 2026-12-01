@@ -319,6 +319,29 @@
   min-height: var(--target);
 }
 
+/* 200% (195 px de CSS): «Dias» e «Máximo de pessoas» lado a lado passavam
+   da borda e «Cancelar» saía pela direita. Em tela estreita, um campo por
+   linha e os botões empilhados (auditoria de 30/11, item 3). */
+@media (max-width: 300px) {
+  .formulario-maratona .dupla {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .formulario-maratona .dupla input {
+    min-width: 0;
+    width: 100%;
+  }
+
+  .formulario-maratona .botoes {
+    flex-direction: column;
+  }
+
+  .formulario-maratona .botoes .btn {
+    flex: 0 0 auto;
+    width: 100%;
+  }
+}
+
 /* 200% (195 px de CSS): quatro marcas na primeira linha e três na segunda.
    A ordem de leitura continua da esquerda para a direita e de cima para baixo. */
 @media (max-width: 360px) {

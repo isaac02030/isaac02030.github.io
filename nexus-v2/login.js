@@ -254,7 +254,7 @@ function mensagemDaApi(modo, resultado) {
     return {
       onde: "senha",
       tipo: "falha",
-      texto: "A senha precisa ter pelo menos 6 caracteres."
+      texto: "A senha precisa ter pelo menos 6 letras ou números."
     };
   }
   if (modo === "entrar") {
@@ -623,7 +623,7 @@ async function enviarCadastro(form) {
   var textoEmail = problemaDoEmail(email.value);
   var textoSenha = "";
   if (senha.value.length === 0) textoSenha = "Escreva sua senha.";
-  else if (senha.value.length < 6) textoSenha = "A senha precisa ter pelo menos 6 caracteres.";
+  else if (senha.value.length < 6) textoSenha = "A senha precisa ter pelo menos 6 letras ou números.";
   var textoConfirma = "";
   if (!textoSenha && senha.value !== confirma.value) textoConfirma = "As duas senhas não são iguais.";
   var partes = camposDaData();
@@ -751,7 +751,7 @@ function avisoDaChave(resultado) {
     return { tipo: "neutro", texto: "Muitas tentativas com a chave errada. Espere 15 minutos e tente de novo." };
   }
   if (erro === "Password deve ter pelo menos 6 caracteres.") {
-    return { campo: "senha", texto: "A senha precisa ter pelo menos 6 caracteres." };
+    return { campo: "senha", texto: "A senha precisa ter pelo menos 6 letras ou números." };
   }
   return { tipo: "neutro", texto: "Não foi possível trocar a senha agora. Tente de novo em instantes." };
 }
@@ -770,7 +770,7 @@ async function enviarEsqueci(form) {
   alerta.setAttribute("role", "alert");
   var textoEmail = problemaDoEmail(email.value);
   var textoChave = chave.value.trim() ? "" : "Cole a chave ou escolha o arquivo.";
-  var textoSenha = senha.value.length >= 6 ? "" : "A senha precisa ter pelo menos 6 caracteres.";
+  var textoSenha = senha.value.length >= 6 ? "" : "A senha precisa ter pelo menos 6 letras ou números.";
   var textoConfirma = confirma.value === senha.value ? "" : "As senhas não conferem.";
   definirErro(email, document.getElementById("esqueci-email-erro"), textoEmail);
   definirErro(chave, document.getElementById("esqueci-chave-erro"), textoChave);

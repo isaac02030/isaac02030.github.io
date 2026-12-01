@@ -29,7 +29,7 @@ var secao = html.slice(html.indexOf('<section class="assistente"'), html.indexOf
 if (!/<button class="btn btn-secundario assistente-enviar" id="assistente-enviar" type="submit" aria-busy="false">Enviar<\/button>/.test(secao)) falhas.push("«Enviar» é secundário (a luz do Hoje é o «Registrar o dia»)");
 if (/btn-primario|btn-luz/.test(semComentarios(secao))) falhas.push("a conversa não pode ter botão principal nem luz");
 if ((semComentarios(ler("hoje.js")).match(/btn-luz/g) || []).length !== 1) falhas.push("o Hoje continua com uma luz só («Registrar o dia»)");
-if (!/placeholder="Sua pergunta sobre a missão"/.test(secao)) falhas.push("falta a dica curta no campo");
+if (!/placeholder="Pergunte sobre a sua missão de hoje\."/.test(secao)) falhas.push("falta a dica curta no campo");
 if (secao.indexOf('id="assistente-explica">Pergunte o que travou na missão. A resposta parte do seu contrato.</p>') === -1) falhas.push("falta a linha de para que serve");
 if (!/aria-describedby="assistente-explica"/.test(secao)) falhas.push("o campo aponta a linha de para que serve");
 if (secao.indexOf("Isso é uma IA. Ela acompanha a missão, não substitui gente de verdade.") === -1) falhas.push("o aviso de IA aprovado continua na conversa");
@@ -37,7 +37,7 @@ var ordem = ["assistente-troca", "assistente-resposta", "assistente-form"].map(f
 if (ordem.some(function (i) { return i === -1; }) || !(ordem[0] < ordem[1] && ordem[1] < ordem[2])) falhas.push("a pergunta vem acima da resposta, e o campo depois");
 var js = ler("assistente.js");
 if (/innerHTML|outerHTML|insertAdjacentHTML/.test(semComentarios(js))) falhas.push("assistente.js: texto só por textContent");
-if (ler("sw.js").indexOf('CACHE = "nexus-v2-v70"') === -1) falhas.push("o cache não está em nexus-v2-v70");
+if (ler("sw.js").indexOf('CACHE = "nexus-v2-v71"') === -1) falhas.push("o cache não está em nexus-v2-v71");
 
 /* ---------- DOM falso ---------- */
 function montar(fonte, resposta, opcoes) {
@@ -100,19 +100,19 @@ async function casos(fonte) {
   if (a.durante.feita !== PERGUNTA || a.durante.troca !== false || a.durante.campo !== "") erros.push("ao enviar, a pergunta aparece e o campo esvazia");
   if (a.els["assistente-feita"].textContent !== PERGUNTA || a.els["assistente-troca"].hidden) erros.push("IA: a pergunta fica acima da resposta");
   if (a.els["assistente-resposta"].textContent !== "resposta da IA") erros.push("IA: a resposta aparece");
-  if (a.els["assistente-limite"].textContent !== "Você tem 3 respostas hoje.") erros.push("IA: o contador desce para 3 (veio «" + a.els["assistente-limite"].textContent + "»)");
+  if (a.els["assistente-limite"].textContent !== "Restam 3 respostas hoje.") erros.push("IA: o contador desce para 3 (veio «" + a.els["assistente-limite"].textContent + "»)");
   if (a.els["assistente-enviar"].disabled) erros.push("depois da resposta, «Enviar» volta");
   nadaGuardado(a, "IA", erros);
 
   a = await perguntar(fonte, { ok: true, dados: { answer: "texto reserva", source: "fallback", fallback_reason: "openai_unavailable" } });
-  if (a.els["assistente-limite"].textContent !== "Você tem 4 respostas hoje.") erros.push("reserva: o contador não diminui");
+  if (a.els["assistente-limite"].textContent !== "Restam 4 respostas hoje.") erros.push("reserva: o contador não diminui");
   if (a.els["assistente-resposta"].textContent !== "texto reserva" || a.els["assistente-feita"].textContent !== PERGUNTA) erros.push("reserva: pergunta e resposta aparecem");
 
   a = await perguntar(fonte, { ok: true, dados: { answer: "ok", source: "openai", uses_left: 1 } });
-  if (a.els["assistente-limite"].textContent !== "Você tem 1 resposta hoje.") erros.push("o número do servidor (uses_left) manda no contador");
+  if (a.els["assistente-limite"].textContent !== "Resta 1 resposta hoje.") erros.push("o número do servidor (uses_left) manda no contador");
   /* Reserva com uses_left: o servidor manda (não cai no contador local). */
   a = await perguntar(fonte, { ok: true, dados: { answer: "Agora não consigo responder perguntas. O que vale para hoje: texto", source: "fallback", fallback_reason: "openai_unavailable", uses_left: 2 } }, { usoInicial: 1 });
-  if (a.els["assistente-limite"].textContent !== "Você tem 2 respostas hoje.") erros.push("reserva com uses_left: vale o número do servidor");
+  if (a.els["assistente-limite"].textContent !== "Restam 2 respostas hoje.") erros.push("reserva com uses_left: vale o número do servidor");
   if (a.els["assistente-feita"].textContent !== PERGUNTA || a.els["assistente-resposta"].textContent.indexOf("Agora não consigo") !== 0) erros.push("reserva: a pergunta aparece acima da resposta reserva, normal");
   /* uses_left 0 fecha o campo. */
   a = await perguntar(fonte, { ok: true, dados: { answer: "ok", source: "openai", uses_left: 0 } });
@@ -129,12 +129,12 @@ async function casos(fonte) {
   if (a.els["assistente-pergunta"].value) erros.push("crise: o campo fica vazio");
   if (a.els["assistente-ajuda"].hidden || a.foco() !== "assistente-ajuda") erros.push("crise: a ajuda aparece e recebe o foco");
   if (!a.els["urso-hoje"].hidden || !a.els["assistente-form"].hidden) erros.push("crise: sem urso e sem campo");
-  if (a.els["assistente-limite"].textContent !== "Você tem 4 respostas hoje.") erros.push("crise: o contador não muda");
+  if (a.els["assistente-limite"].textContent !== "Restam 4 respostas hoje.") erros.push("crise: o contador não muda");
   nadaGuardado(a, "crise", erros);
 
   a = await perguntar(fonte, { ok: false, status: 500, dados: {} });
   if (a.els["assistente-resposta"].textContent !== "Não foi possível responder agora. Tente de novo.") erros.push("erro: frase calma, sem detalhe técnico");
-  if (a.els["assistente-limite"].textContent !== "Você tem 4 respostas hoje.") erros.push("erro: o contador não muda");
+  if (a.els["assistente-limite"].textContent !== "Restam 4 respostas hoje.") erros.push("erro: o contador não muda");
 
   a = await perguntar(fonte, { ok: true, dados: { answer: "texto fixo", source: "fallback", fallback_reason: "missing_api_key" } });
   if (a.els["assistente-resposta"].textContent !== "Não foi possível responder agora. Tente de novo.") erros.push("sem chave: o texto fixo não vira resposta da IA");

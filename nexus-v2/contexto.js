@@ -55,7 +55,8 @@
     /* 404 (rota que ainda não subiu) e 405/503: o mesmo aviso calmo. */
     if (resultado.status === 404 || resultado.status === 405 || resultado.status === 503) return { tipo: "indisponivel", texto: TEXTOS.indisponivel };
     /* 400: a frase do servidor já diz o que fazer (longo demais, não texto). */
-    if (resultado.status === 400 && resultado.erro) return { tipo: "erro", texto: resultado.erro };
+    /* Na tela, «280 letras» no lugar de «280 caracteres» (auditoria de 30/11, item 11). */
+    if (resultado.status === 400 && resultado.erro) return { tipo: "erro", texto: resultado.erro.replace("280 caracteres", "280 letras") };
     return { tipo: "erro", texto: TEXTOS.erro };
   }
 

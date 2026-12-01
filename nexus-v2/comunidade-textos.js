@@ -177,7 +177,8 @@
     criando: "Criando…",
     criada: "Você criou esta comunidade. Denúncias vão para a equipe do Nexus.", /* (srv) */
     abrirComunidade: "Abrir a comunidade",
-    nomeFalta: "Dê um nome à comunidade, com até 40 caracteres.", /* (srv) */
+    /* O servidor diz «40 caracteres»; a tela diz «letras» (aprovado em 01/12). */
+    nomeFalta: "Dê um nome à comunidade, com até 40 letras.",
     areaFalta: "Escolha uma área: Mente, Corpo ou Rotina.", /* (srv) */
     iconeInvalido: "O ícone precisa ser um emoji. Escolha outro e envie de novo.", /* (srv) */
     nomeRepetido: "Já existe uma comunidade com esse nome.", /* (srv) */
@@ -217,8 +218,6 @@
     variosMeses: "{n} meses",
     umAno: "1 ano",
     variosAnos: "{n} anos",
-    pontosEMoedas: "Pontos de esforço e moedas",
-    aindaNao: "Ainda não disponível",
 
     /* NOVOS (fila do beta, item 4; PR 50 do servidor). Comentários são uma
        lista chata, sem respostas aninhadas. As frases do servidor (limite,
