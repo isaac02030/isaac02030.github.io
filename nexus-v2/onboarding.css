@@ -434,3 +434,23 @@ body:has(.tela-comeco) {
 .passos-iphone li + li {
   margin-top: var(--space-1);
 }
+
+/* Contexto da missão (01/12): o mesmo visual dos campos de texto. */
+.campo textarea {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 4.5rem;
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--surface-2);
+  color: var(--text);
+  font: var(--text-body);
+  caret-color: var(--text);
+  resize: vertical;
+}
+
+.campo label .opcional {
+  font-weight: 400;
+  color: var(--text-muted);
+}

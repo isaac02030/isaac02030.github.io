@@ -19,7 +19,7 @@ if (sw.indexOf("showNotification(") === -1) falhas.push("o service worker não m
 if (sw.indexOf('addEventListener("notificationclick"') === -1) falhas.push("o toque na notificação não abre o app");
 if (sw.indexOf("urlDoAviso(dados.url)") === -1) falhas.push("o destino da notificação não é conferido");
 if (sw.indexOf("self.clients.openWindow(destino)") === -1) falhas.push("sem app aberto, a notificação não abre janela nova");
-if (sw.indexOf('CACHE = "nexus-v2-v68"') === -1) falhas.push("o cache não está em v66");
+if (sw.indexOf('CACHE = "nexus-v2-v69"') === -1) falhas.push("o cache não está em v66");
 
 var garantir = (api.match(/async function nexusGarantirAvisos\(\) \{[\s\S]*?\n\}/) || [""])[0];
 if (!garantir) falhas.push("api.js não tem a rotina que refaz a inscrição ao entrar");

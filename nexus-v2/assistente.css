@@ -164,3 +164,29 @@
     outline-offset: 1px;
   }
 }
+
+/* Pedido de contexto (01/12): a pergunta do Nexus e duas linhas. Sem luz. */
+.assistente-contexto {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: var(--space-2);
+}
+
+.assistente-contexto-pergunta {
+  margin: 0;
+  font: var(--text-body);
+  color: var(--text);
+  overflow-wrap: break-word;
+}
+
+.assistente-contexto-campo {
+  min-height: 4.5rem;
+  resize: vertical;
+}
+
+.assistente-de-novo {
+  align-self: flex-start;
+  min-height: var(--target);
+  padding-left: 0;
+}

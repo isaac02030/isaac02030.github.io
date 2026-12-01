@@ -53,7 +53,7 @@ js.forEach(function (nome) {
 
 /* ---------- Cache e manifesto ---------- */
 var sw = lerV2("sw.js");
-if (sw.indexOf('CACHE = "nexus-v2-v68"') === -1) falhas.push("o cache não está em nexus-v2-v68");
+if (sw.indexOf('CACHE = "nexus-v2-v69"') === -1) falhas.push("o cache não está em nexus-v2-v69");
 var manifesto = JSON.parse(lerV2("manifest.webmanifest"));
 if (manifesto.theme_color !== "#000000" || manifesto.background_color !== "#000000") falhas.push("o manifesto não está no preto");
 

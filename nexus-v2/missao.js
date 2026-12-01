@@ -1044,6 +1044,8 @@ async function carregar() {
 
   var base = modeloBase(missao);
   missaoAtual = missao;
+  /* Contexto da missão (decisão de 01/12): ver e editar (contexto.js). */
+  if (window.NexusContexto) window.NexusContexto.pintarNaMissao(missao);
   sequenciaAtual = sequenciaRes && sequenciaRes.ok ? sequenciaRes.dados : null;
   base.diaLivre = !!(sequenciaAtual && sequenciaAtual.today_is_mission_day === false);
   if (progressoRes.ok) aplicarDias(base, missao, progressoRes.dados, sequenciaAtual);

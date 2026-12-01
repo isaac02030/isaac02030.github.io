@@ -787,7 +787,16 @@ var NexusApi = {
     if (dados.area === "mente" || dados.area === "corpo" || dados.area === "rotina") corpo.area = dados.area;
     /* Assunto opcional. Só vai se sobrou texto depois do trim. Vazio fica de fora. */
     if (typeof dados.subject === "string" && dados.subject.trim()) corpo.subject = dados.subject.trim();
+    /* Contexto opcional (decisão de 01/12, migração 021): até 280. Vazio fica de fora. */
+    if (typeof dados.context === "string" && dados.context.trim()) corpo.context = dados.context.trim();
     return nexusPedir("/api/missions", corpo, { metodo: "POST", auth: true });
+  },
+  /* PATCH /api/missions/:id/context com { context } (vazio apaga). 200
+     { saved, context }; 200 com crisis: true (nada gravado); 400; 404 sem a
+     rota (servidor antigo) ou missão de outra pessoa; 503 antes da 021.
+     Não gasta as respostas do Grande Irmão. */
+  guardarContexto: function (missaoId, texto) {
+    return nexusPedir(caminhoComCenario("/api/missions/" + encodeURIComponent(missaoId) + "/context"), { context: texto }, { metodo: "PATCH", auth: true });
   },
   chaveVapid: function () {
     return nexusPedir("/api/notifications/vapid-key", null, { metodo: "GET" });
