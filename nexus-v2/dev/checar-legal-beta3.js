@@ -46,6 +46,9 @@ function conferirPaginas(termos, privacidade) {
     if (!/Grande Irmão/.test(par[1])) erros.push(par[0] + ": nomeia o Grande Irmão");
     if (par[1].indexOf("beta-3") === -1 || par[1].indexOf("01/12/2026") === -1) erros.push(par[0] + ": versão beta-3 e data na página");
     if (/\[(CONFERIR|DESCONHECIDO|DECIDIR|LACUNA)/i.test(par[1])) erros.push(par[0] + ": marcador interno no texto público");
+    /* Revisão do Argos (PR 69): nenhuma versão antiga no texto público (o
+       consentimento da nota, «nota-beta-2», é outro texto e fica de fora). */
+    if (/(^|[^-\w])beta-[0-2]\b/.test(par[1].replace(/nota-beta-2/g, ""))) erros.push(par[0] + ": sobrou uma versão antiga («beta-2») no texto público");
   });
   [
     "pedimos que o processamento fique nos EUA",
@@ -66,6 +69,9 @@ var termos = ler("termos.html");
 var privacidade = ler("privacidade.html");
 falhas = falhas.concat(conferirPaginas(termos, privacidade));
 if (!conferirPaginas(termos, privacidade.replace("Anthropic (assistente", "OpenAI (assistente")).length) falhas.push("caso negado não reprovou: OpenAI de volta");
+if (!conferirPaginas(termos.replace("Política de Privacidade (beta-3)", "Política de Privacidade (beta-2)"), privacidade).length) falhas.push("caso negado não reprovou: «beta-2» nos Termos");
+if (!conferirPaginas(termos, privacidade.replace("No beta não enviamos", "No beta-2 não enviamos")).length) falhas.push("caso negado não reprovou: «No beta-2» na Privacidade");
+if (conferirPaginas(termos.replace("</main>", "<p>nota-beta-2</p></main>"), privacidade).length) falhas.push("o consentimento nota-beta-2 não pode reprovar");
 if (!conferirPaginas(termos.replace("Grande Irmão", "Nexus"), privacidade.replace(/assistente “Grande Irmão”/g, "assistente “Nexus”")).length) falhas.push("caso negado não reprovou: assistente Nexus");
 
 /* A tela: nome único e aviso no campo do contexto. */
