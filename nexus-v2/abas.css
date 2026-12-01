@@ -74,6 +74,19 @@
 .aba span {
   hyphens: none;
   overflow-wrap: normal;
+  /* Texto grande do sistema (200%) com a tela na largura normal: os 4 rótulos
+     a 24 px não cabem em 97 px e se sobrepunham («MissãoComunidadeAjustes»,
+     revisão da Clara de 01/12; defeito que já existia na main desde a 4.ª aba).
+     O rótulo cresce até 14 px e para; o ícone e a aba continuam grandes. */
+  font-size: min(1em, 14px);
+}
+
+/* Com o texto grande, a aba usa quase toda a coluna para o rótulo. */
+@media (min-width: 321px) {
+  .aba {
+    padding-left: var(--space-1);
+    padding-right: var(--space-1);
+  }
 }
 
 .icone-aba {

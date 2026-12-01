@@ -13,20 +13,24 @@
   var TEXTOS = {
     /* Pergunta decidida pelo Isaac em 01/12 (rótulo do campo). */
     rotulo: "Conte em duas linhas o que é e onde você está",
-    /* NOVOS: esperam o sim do dono do projeto. */
-    titulo: "Contexto da missão",
-    vazio: "Sem contexto ainda. O Nexus responde melhor com ele.",
-    editar: "Editar contexto",
-    escrever: "Escrever o contexto",
-    guardar: "Guardar contexto",
+    /* Aprovados pelo Isaac em 01/12 («sim nas 3»; tabela da Clara): na tela,
+       «descrição» no lugar de «contexto» (o código continua «context»). */
+    titulo: "Descrição da missão",
+    vazio: "Sem descrição ainda. Com ela, o Grande Irmão responde melhor.",
+    editar: "Editar a descrição",
+    escrever: "Escrever a descrição",
+    guardar: "Guardar a descrição",
+    guardado: "Descrição guardada.",
+    apagada: "Descrição apagada.",
+    indisponivel: "Ainda não dá para guardar a descrição. Tente de novo mais tarde.",
+    semRede: "Sem internet. A descrição não foi guardada.",
+    perguntarDeNovo: "Perguntar de novo: “{pergunta}”",
+    /* Fim de missão (409 mission_ended do servidor); cópia igual à do servidor. */
+    fimDeMissao: "Esta missão já terminou, então a descrição não é guardada. Para o Grande Irmão te acompanhar, comece uma missão nova.",
+    /* Esperam o sim do dono do projeto (sem a palavra «contexto»). */
     guardando: "Guardando…",
     cancelar: "Cancelar",
-    perguntarDeNovo: "Perguntar de novo",
-    erro: "Não foi possível guardar agora. Tente de novo.",
-    semRede: "Sem internet. O contexto não foi guardado.",
-    /* Do servidor (PR 63): */
-    guardado: "Contexto guardado.",
-    indisponivel: "Ainda não dá para guardar o contexto. Tente de novo mais tarde."
+    erro: "Não foi possível guardar agora. Tente de novo."
   };
 
   function texto(valor) {
@@ -39,10 +43,13 @@
     var dados = resultado && resultado.dados ? resultado.dados : {};
     if (resultado && resultado.ok && dados.crisis === true) return { tipo: "crise" };
     if (resultado && resultado.ok && dados.saved === true) {
-      return { tipo: "ok", contexto: typeof dados.context === "string" ? dados.context : "", texto: TEXTOS.guardado };
+      var guardado = typeof dados.context === "string" ? dados.context : "";
+      return { tipo: "ok", contexto: guardado, texto: guardado ? TEXTOS.guardado : TEXTOS.apagada };
     }
     if (!resultado || resultado.semRede) return { tipo: "semRede", texto: TEXTOS.semRede };
     if (resultado.sessaoEncerrada) return { tipo: "sessao" };
+    /* Missão encerrada (409 mission_ended): a descrição não é guardada. */
+    if (resultado.status === 409 && dados.code === "mission_ended") return { tipo: "erro", texto: TEXTOS.fimDeMissao };
     /* 404 (rota que ainda não subiu) e 405/503: o mesmo aviso calmo. */
     if (resultado.status === 404 || resultado.status === 405 || resultado.status === 503) return { tipo: "indisponivel", texto: TEXTOS.indisponivel };
     /* 400: a frase do servidor já diz o que fazer (longo demais, não texto). */
@@ -175,6 +182,8 @@
       editar.hidden = false;
       editar.setAttribute("aria-expanded", "false");
     }
+    /* Esvaziar e guardar apaga: «Descrição apagada.», nunca «guardada» em
+       cima de «Sem descrição ainda» (revisão da Clara: contradição). */
     if (ok) {
       ok.textContent = r.texto;
       ok.hidden = false;

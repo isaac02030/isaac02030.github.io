@@ -19,7 +19,10 @@
     acabou: "As 4 respostas de hoje acabaram. Amanhã tem mais.",
     respondendo: "Respondendo…",
     semResposta: "Não foi possível responder agora. Tente de novo.",
-    semRede: "Sem internet. A pergunta não foi enviada."
+    semRede: "Sem internet. A pergunta não foi enviada.",
+    /* Missão terminada (409 mission_ended do servidor, PR 64): a frase vem do
+       servidor; esta é a cópia local (proposta, espera o sim do dono). */
+    missaoTerminada: "Esta missão já terminou, então o Grande Irmão não responde mais sobre ela. Para ele te acompanhar, comece uma missão nova."
   };
   /* Texto que já existe no servidor (decisão de 22/11), não frase nova. */
   var TEXTO_CRISE = "Sua pergunta não foi enviada ao assistente. Se você está passando por um momento difícil, veja os contatos de ajuda abaixo.";
@@ -127,6 +130,7 @@
     if (nome === "assistente-limite") return { answer: "", source: "fallback", fallback_reason: "daily_limit" };
     if (nome === "assistente-reserva") return { answer: exemplo, source: "fallback", fallback_reason: "openai_unavailable" };
     if (nome === "assistente-restam") return { answer: exemplo, source: "openai", uses_left: 1 };
+    if (nome === "assistente-terminada") return { _http409: true };
     if (/^assistente-contexto/.test(nome) && !contextoDeExemploGuardado) {
       var pergunta = "Antes, me conte em duas linhas: o que é “Ler uma página por dia” e onde você está?";
       return { answer: pergunta, context_question: pergunta, source: "needs_context", needs_context: true, uses_left: LIMITE - usoDeHoje() };
@@ -193,10 +197,24 @@
 
     try {
       var dados;
-      if (emExemplo) {
+      if (emExemplo && respostaDeExemplo()._http409 !== true) {
         dados = respostaDeExemplo();
+      } else if (emExemplo) {
+        /* Só em localhost: a mesma resposta 409 do servidor, para o print. */
+        if (resposta) resposta.textContent = TEXTOS.missaoTerminada;
+        permitirEnvio();
+        return;
       } else {
         var pedido = await NexusApi.perguntarAssistente(missaoId, texto);
+        /* Missão terminada: frase calma do servidor, sem gastar resposta e
+           sem fechar o campo. uses_left, se vier, manda no contador. */
+        if (pedido && pedido.status === 409 && pedido.dados && pedido.dados.code === "mission_ended") {
+          if (resposta) resposta.textContent = pedido.erro || TEXTOS.missaoTerminada;
+          var restam = restantesDoServidor(pedido.dados);
+          if (restam !== null) guardarUso(LIMITE - restam);
+          permitirEnvio();
+          return;
+        }
         if (!pedido || !pedido.ok || !pedido.dados) {
           if (resposta) resposta.textContent = pedido && pedido.semRede ? TEXTOS.semRede : TEXTOS.semResposta;
           return;
@@ -332,6 +350,8 @@
     var deNovo = elemento("assistente-de-novo");
     if (deNovo) {
       deNovo.hidden = !pendente;
+      /* Mostra qual pergunta volta (revisão da Clara, texto aprovado em 01/12). */
+      deNovo.textContent = NexusContexto.TEXTOS.perguntarDeNovo.replace("{pergunta}", pendente);
       if (pendente) deNovo.focus();
       else {
         var pergunta = elemento("assistente-pergunta");

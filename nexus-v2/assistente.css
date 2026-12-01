@@ -181,7 +181,8 @@
 }
 
 .assistente-contexto-campo {
-  min-height: 4.5rem;
+  field-sizing: content;
+  min-height: 4.5em;
   resize: vertical;
 }
 
@@ -189,4 +190,16 @@
   align-self: flex-start;
   min-height: var(--target);
   padding-left: 0;
+}
+
+/* Erro ao guardar a descrição: frase em cor de texto, sem caixa, sem fundo e
+   sem vermelho (não parece botão nem culpa da pessoa; revisão da Clara). */
+.contexto-erro {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: var(--text-body);
+  color: var(--text);
+  overflow-wrap: break-word;
 }

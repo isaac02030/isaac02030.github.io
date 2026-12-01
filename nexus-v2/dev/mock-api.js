@@ -1358,6 +1358,7 @@ function ajustarSequencia(streak, spec) {
    - PATCH /api/missions/:id/context { context }: vazio apaga; «crise-teste» no
      texto → 200 crisis: true e nada gravado; missão de outra pessoa → 404.
    Cenários (?cenario=): contexto-antigo → 404 (servidor sem a rota);
+   contexto-lento → espera; contexto-400 → 400 com a frase do servidor;
    contexto-indisponivel → 503 (antes da 021, também ao criar com contexto). */
 var CONTEXTO_MAX = 280;
 
@@ -1381,8 +1382,12 @@ async function criarMissaoComContexto(email, corpo, req) {
   return resultado;
 }
 
-function contextoMock(email, id, corpo, cenario) {
+async function contextoMock(email, id, corpo, cenario) {
   if (/contexto-antigo/.test(cenario || "")) return { status: 404, dados: { error: "Não encontrado." } };
+  /* contexto-lento: espera antes de responder (para ver «Guardando…»);
+     contexto-400: o 400 do servidor com a frase dele. */
+  if (/contexto-lento/.test(cenario || "")) await new Promise(function (r) { setTimeout(r, ESPERA_LENTA_MS); });
+  if (/contexto-400/.test(cenario || "")) return { status: 400, dados: { error: "O contexto passou de 280 caracteres. Encurte um pouco e envie de novo.", code: "context_too_long" } };
   var bruto = corpo ? corpo.context : undefined;
   if (typeof bruto === "string" && bruto.toLowerCase().indexOf("crise-teste") !== -1) {
     return { status: 200, dados: { saved: false, crisis: true, crisis_level: "alto", message: "O contexto não foi guardado. Se você está passando por um momento difícil, veja os contatos de ajuda abaixo." } };
