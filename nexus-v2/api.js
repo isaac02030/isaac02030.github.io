@@ -117,14 +117,31 @@ async function nexusSairDaConta() {
   nexusLimparSessao();
 }
 
+/* B4 (01/12): o token já não vale, então o servidor não pode apagar a
+   inscrição desta conta. O que corta os avisos dela neste aparelho é o
+   unsubscribe() local. Antes ele rodava sem esperar e a troca de página
+   (location.replace) podia cortá-lo no meio: a conta que saiu continuava
+   recebendo os lembretes. Agora a sessão é limpa na hora e a troca de página
+   só acontece depois do cancelamento (ou do limite de tempo, para nunca
+   prender a pessoa nesta tela). Várias respostas 401 juntas: uma saída só. */
+var NEXUS_LIMITE_SESSAO_ENCERRADA_MS = 3000;
+var nexusSaindoDaSessao = null;
+
 function nexusSessaoEncerrada() {
-  /* O token já não vale: cancela os avisos só no aparelho, sem esperar. */
-  nexusCancelarAvisos(false);
+  if (nexusSaindoDaSessao) return nexusSaindoDaSessao;
   nexusLimparSessao();
   try {
     sessionStorage.setItem(NEXUS_CHAVE_AVISO_LOGIN, "sessao_encerrada");
   } catch (erro) {}
-  location.replace("./index.html" + nexusBuscaTema());
+  nexusSaindoDaSessao = (async function () {
+    try {
+      await nexusComLimite(nexusCancelarAvisos(false), NEXUS_LIMITE_SESSAO_ENCERRADA_MS);
+    } catch (erroAvisos) {
+      /* Passou do limite: segue para a entrada do mesmo jeito. */
+    }
+    location.replace("./index.html" + nexusBuscaTema());
+  })();
+  return nexusSaindoDaSessao;
 }
 
 /* 503 auth_unavailable (revisão da Clara): um aviso só.

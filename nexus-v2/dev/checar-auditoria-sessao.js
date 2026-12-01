@@ -59,7 +59,7 @@ function conferirSwAntigo(sw) {
   if (!/skipWaiting\(\)/.test(limpo)) erros.push("nexus/sw.js: precisa assumir na hora (skipWaiting)");
   var filtro = /\/\^nexus-\(static\|pages\|api\)-\//.exec(limpo);
   if (!filtro) erros.push("nexus/sw.js: só apaga os caches antigos (nexus-static, nexus-pages, nexus-api)");
-  else if (/^nexus-(static|pages|api)-/.test("nexus-v2-v72")) erros.push("nexus/sw.js: o filtro pegaria o cache do app novo");
+  else if (/^nexus-(static|pages|api)-/.test("nexus-v2-v73")) erros.push("nexus/sw.js: o filtro pegaria o cache do app novo");
   if (/caches\.open|cache\.put|addAll/.test(limpo)) erros.push("nexus/sw.js: não guarda nada");
   return erros;
 }
@@ -104,16 +104,21 @@ function area(inicial) {
 }
 function aparelho(opcoes) {
   opcoes = opcoes || {};
-  var registro = { idas: [], unsub: 0 };
+  var registro = { idas: [], unsub: 0, unsubAoSair: [] };
+  /* O unsubscribe() de verdade é assíncrono (fala com o navegador). Aqui ele
+     termina depois de alguns ms, ou nunca (opcoes.unsubPreso). */
   var inscricao = opcoes.semInscricao ? null : {
     endpoint: "https://push.exemplo.test/aparelho-1",
-    unsubscribe: function () { registro.unsub++; return Promise.resolve(true); }
+    unsubscribe: function () {
+      if (opcoes.unsubPreso) return new Promise(function () {});
+      return new Promise(function (r) { setTimeout(function () { registro.unsub++; r(true); }, 5); });
+    }
   };
   var ctx = {
     console: console, setTimeout: setTimeout, clearTimeout: clearTimeout, Promise: Promise, URLSearchParams: URLSearchParams,
     localStorage: area(Object.assign({ nexus_v2_token: "antigo", nexus_v2_user: '{"username":"conta_a"}', nexus_v2_hoje: '{"titulo":"missão da conta A","porque":"segredo","nota":"nota"}', nexus_v2_tema: "escuro" }, opcoes.local || {})),
     sessionStorage: area(Object.assign({ nexus_v2_convite_pendente: "convite-da-aba", nexus_v2_aviso_hoje: "x" }, opcoes.sessao || {})),
-    location: { search: "?tema=escuro", pathname: "/nexus-v2/ajustes.html", hostname: "nexusnew.lol", replace: function (u) { registro.idas.push(u); } },
+    location: { search: "?tema=escuro", pathname: "/nexus-v2/ajustes.html", hostname: "nexusnew.lol", replace: function (u) { registro.idas.push(u); registro.unsubAoSair.push(registro.unsub); } },
     navigator: opcoes.semSw ? { onLine: true } : {
       onLine: true,
       serviceWorker: {
@@ -128,7 +133,8 @@ function aparelho(opcoes) {
   ctx.window = ctx;
   vm.createContext(ctx);
   vm.runInContext(ler("api.js"), ctx);
-  vm.runInContext("NEXUS_LIMITE_CANCELAR_AVISOS_MS = 60;", ctx);
+  vm.runInContext("NEXUS_LIMITE_CANCELAR_AVISOS_MS = 60; NEXUS_LIMITE_SESSAO_ENCERRADA_MS = 80;", ctx);
+  if (opcoes.fonteSessao) vm.runInContext(opcoes.fonteSessao, ctx);
   ctx.chamadas = [];
   if (opcoes.cancelar) {
     vm.runInContext("NexusApi.cancelarInscricao = function (e) { chamadas.push(e); return __cancelar(e); };", Object.assign(ctx, { __cancelar: opcoes.cancelar }));
@@ -240,11 +246,13 @@ async function casosDePedido() {
   /* 401 session_ended numa tela qualquer: limpa e volta à entrada. */
   var a = aparelho({ fetch: respostaFalsa(401, { error: "Sessão encerrada.", code: "session_ended" }) });
   var r = await vm.runInContext("NexusApi.listarMissoes()", a.ctx);
-  if (r.sessaoEncerrada !== true || a.registro.idas.join() !== "./index.html?tema=escuro") erros.push("401 session_ended: não voltou à entrada");
+  if (r.sessaoEncerrada !== true) erros.push("401 session_ended: a tela não soube que a sessão acabou");
   if (a.ctx.localStorage.getItem("nexus_v2_token") || a.ctx.localStorage.getItem("nexus_v2_hoje")) erros.push("401 session_ended: sobrou a sessão no aparelho");
   if (a.ctx.sessionStorage.getItem("nexus_v2_aviso_login") !== "sessao_encerrada") erros.push("401 session_ended: falta o aviso na entrada");
-  await espera(20);
+  await espera(40);
+  if (a.registro.idas.join() !== "./index.html?tema=escuro") erros.push("401 session_ended: não voltou à entrada (com o tema)");
   if (a.registro.unsub !== 1) erros.push("401 session_ended: os avisos deste aparelho não foram cancelados");
+  erros = erros.concat(await casosDaSaidaDaSessao());
   /* O 403 do token inválido não muda (as telas que tratam continuam tratando). */
   var b = aparelho({ fetch: respostaFalsa(403, { error: "Token inválido ou expirado." }) });
   r = await vm.runInContext("NexusApi.listarMissoes()", b.ctx);
@@ -261,8 +269,42 @@ async function casosDePedido() {
   return erros;
 }
 
+/* B4 (01/12): a troca de página só depois do unsubscribe() (senão ela o
+   corta e a conta que saiu continua recebendo lembretes), com limite de
+   tempo e uma saída só para vários 401 juntos. */
+async function casosDaSaidaDaSessao(fonteSessao) {
+  var erros = [];
+  var a = aparelho({ fonteSessao: fonteSessao, fetch: respostaFalsa(401, { error: "Sessão encerrada.", code: "session_ended" }) });
+  await vm.runInContext("NexusApi.listarMissoes()", a.ctx);
+  if (a.ctx.localStorage.getItem("nexus_v2_token")) erros.push("401 session_ended: o token tem de sair na hora, antes de esperar o aparelho");
+  await espera(40);
+  if (a.registro.idas.length !== 1) erros.push("401 session_ended: não voltou à entrada");
+  if (a.registro.unsubAoSair[0] !== 1) erros.push("401 session_ended: trocou de página antes de cancelar os avisos do aparelho");
+  /* Dois 401 ao mesmo tempo: uma saída só. */
+  var b = aparelho({ fonteSessao: fonteSessao, fetch: respostaFalsa(401, { error: "Sessão encerrada.", code: "session_ended" }) });
+  await vm.runInContext("Promise.all([NexusApi.listarMissoes(), NexusApi.listarMissoes()])", b.ctx);
+  await espera(40);
+  if (b.registro.idas.length !== 1) erros.push("401 session_ended duas vezes: mais de uma troca de página (" + b.registro.idas.length + ")");
+  /* Aparelho que não responde: a pessoa não fica presa, segue após o limite. */
+  var c = aparelho({ fonteSessao: fonteSessao, unsubPreso: true, fetch: respostaFalsa(401, { error: "Sessão encerrada.", code: "session_ended" }) });
+  await vm.runInContext("NexusApi.listarMissoes()", c.ctx);
+  await espera(20);
+  if (c.registro.idas.length !== 0) erros.push("401 session_ended: não esperou o cancelamento");
+  await espera(120);
+  if (c.registro.idas.length !== 1) erros.push("401 session_ended com aparelho preso: não seguiu para a entrada depois do limite");
+  /* Sem service worker (navegador sem suporte): segue na hora. */
+  var d = aparelho({ fonteSessao: fonteSessao, semSw: true, fetch: respostaFalsa(401, { error: "Sessão encerrada.", code: "session_ended" }) });
+  await vm.runInContext("NexusApi.listarMissoes()", d.ctx);
+  await espera(10);
+  if (d.registro.idas.length !== 1) erros.push("401 session_ended sem service worker: não voltou à entrada");
+  return erros;
+}
+
 (async function () {
   try {
+    /* Caso negado: a versão de antes (cancelar sem esperar) tem de reprovar. */
+    var antiga = "nexusSessaoEncerrada = function () { nexusCancelarAvisos(false); nexusLimparSessao(); try { sessionStorage.setItem(NEXUS_CHAVE_AVISO_LOGIN, \"sessao_encerrada\"); } catch (e) {} location.replace(\"./index.html\" + nexusBuscaTema()); };";
+    if (!(await casosDaSaidaDaSessao(antiga)).some(function (e) { return /antes de cancelar/.test(e); })) falhas.push("caso negado não reprovou: trocar de página sem esperar o cancelamento (B4)");
     falhas = falhas.concat(await casosDeSair(ajustes));
     var mutante = ajustes.replace("  await nexusCancelarAvisos(true);\n", "");
     if (mutante === ajustes) falhas.push("caso negado não mudou nada (ajuste a checagem): Sair sem cancelar");
@@ -272,10 +314,10 @@ async function casosDePedido() {
     falhas.push("não deu para rodar: " + e.message);
   }
   var sw = ler("sw.js");
-  if (sw.indexOf('CACHE = "nexus-v2-v72"') === -1) falhas.push("o cache não está em nexus-v2-v72");
+  if (sw.indexOf('CACHE = "nexus-v2-v73"') === -1) falhas.push("o cache não está em nexus-v2-v73");
   if (falhas.length) {
     console.error("FALHOU:\n- " + falhas.join("\n- "));
     process.exit(1);
   }
-  console.log("ok: app antigo só redireciona (e o sw antigo se desliga), Sair cancela os avisos (404/405/demora não travam), login limpa a sessão anterior e 401 session_ended em todas as telas, com casos negados");
+  console.log("ok: app antigo só redireciona (e o sw antigo se desliga), Sair cancela os avisos (404/405/demora não travam), login limpa a sessão anterior e 401 session_ended em todas as telas (só troca de página depois de cancelar os avisos), com casos negados");
 })();
