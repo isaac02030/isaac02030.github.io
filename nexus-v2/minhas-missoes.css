@@ -24,12 +24,13 @@
   list-style: none;
 }
 
+/* Texto à esquerda e a seta à direita, no meio da altura da linha. */
 .linha-missao {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  justify-content: center;
-  gap: 2px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-content: center;
+  column-gap: var(--space-3);
+  row-gap: 2px;
   min-height: 56px;
   padding: var(--space-2) 0;
   border: 0;
@@ -43,6 +44,19 @@
 
 .linha-missao:last-child {
   border-bottom: 0;
+}
+
+.linha-missao > span {
+  grid-column: 1;
+}
+
+.seta-missao {
+  grid-column: 2;
+  grid-row: 1 / span 3;
+  align-self: center;
+  width: 20px;
+  height: 20px;
+  color: var(--text-muted);
 }
 
 .linha-missao .nome {

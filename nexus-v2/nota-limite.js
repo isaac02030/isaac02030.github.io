@@ -7,9 +7,13 @@
    (lido ao focar) e só o aviso de limite é anunciado. */
 (function () {
   var LIMITE = 280;
+  /* MSG_SERVIDOR é a frase que o servidor manda (serve só para reconhecer o
+     erro). Na tela e no leitor de tela vai sempre «letras», nunca «caracteres»
+     (auditoria de 30/11, item 11; texto aprovado pelo Isaac em 01/12). */
   var MSG_SERVIDOR = "A frase passou de 280 caracteres. Encurte um pouco e envie de novo.";
-  var AVISO_LIMITE = "Chegou ao limite de 280 caracteres.";
-  var AVISO_PASSOU = "Passou do limite de 280 caracteres. Apague um pouco.";
+  var MSG_TELA = "A frase passou de 280 letras. Encurte um pouco e envie de novo.";
+  var AVISO_LIMITE = "Chegou ao limite de 280 letras.";
+  var AVISO_PASSOU = "Passou do limite de 280 letras. Apague um pouco.";
 
   function tamanho(texto) {
     return typeof texto === "string" ? texto.length : 0;
@@ -48,6 +52,7 @@
   window.NexusNota = {
     LIMITE: LIMITE,
     MSG_SERVIDOR: MSG_SERVIDOR,
+    MSG_TELA: MSG_TELA,
     passou: passou,
     ligar: ligar
   };

@@ -217,8 +217,6 @@
     variosMeses: "{n} meses",
     umAno: "1 ano",
     variosAnos: "{n} anos",
-    pontosEMoedas: "Pontos de esforço e moedas",
-    aindaNao: "Ainda não disponível",
 
     /* NOVOS (fila do beta, item 4; PR 50 do servidor). Comentários são uma
        lista chata, sem respostas aninhadas. As frases do servidor (limite,

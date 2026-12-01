@@ -135,6 +135,16 @@ html.retomando-sessao .saltar {
 .data-parte label {
   font: var(--text-small);
   color: var(--text-muted);
+  /* «Mês» partia em «Mê/s» a 200% (auditoria de 30/11, item 7). */
+  white-space: nowrap;
+}
+
+/* A 200% (195 px de CSS) os três campos lado a lado ficavam com 34 a 38 px,
+   abaixo do alvo de 44 px. Em tela estreita, cada campo numa linha. */
+@media (max-width: 300px) {
+  .data-partes {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 
 .data-parte input {

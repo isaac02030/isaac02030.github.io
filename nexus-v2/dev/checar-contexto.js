@@ -70,7 +70,7 @@ if (!/\.aba span \{[^}]*font-size: min\(1em, 14px\);/.test(ler("abas.css"))) fal
 /* O simulador aceita PATCH no CORS (sem isso o navegador nem manda o pedido). */
 if (!/"Access-Control-Allow-Methods": "[^"]*PATCH/.test(ler("dev/mock-api.js"))) falhas.push("mock: o CORS precisa aceitar PATCH");
 var sw = ler("sw.js");
-if (sw.indexOf('CACHE = "nexus-v2-v70"') === -1) falhas.push("o cache não está em nexus-v2-v70");
+if (sw.indexOf('CACHE = "nexus-v2-v71"') === -1) falhas.push("o cache não está em nexus-v2-v71");
 if (sw.indexOf('"./contexto.js"') === -1) falhas.push("sw.js sem contexto.js");
 ["hoje.html", "missao.html"].forEach(function (n) {
   var h = ler(n);
@@ -147,7 +147,7 @@ async function casosDoPedido() {
     var res = await vm.runInContext('NexusContexto.guardar(7, "x")', d.ctx);
     if (res.tipo !== c[1]) erros.push("guardar " + c[0].status + ": esperado " + c[1] + ", veio " + res.tipo);
     if (c[1] === "indisponivel" && res.texto !== "Ainda não dá para guardar a descrição. Tente de novo mais tarde.") erros.push("servidor antigo: aviso calmo");
-    if (c[0].status === 400 && res.texto !== c[0].corpo.error) erros.push("400: a frase do servidor");
+    if (c[0].status === 400 && res.texto !== "O contexto passou de 280 letras. Encurte um pouco e envie de novo.") erros.push("400: a frase do servidor, com «letras» no lugar de «caracteres»");
     if (d.idas.length) erros.push("guardar " + c[0].status + ": não troca de tela sozinho");
   }
   var off = contexto([], { status: 200, corpo: {} }, { offline: true });
@@ -185,7 +185,7 @@ async function casosDoHoje(fonteAss) {
   if (!a.els["assistente-form"].hidden || a.els["assistente-contexto"].hidden) erros.push("needs_context: o quadrinho fica no lugar do campo");
   if (a.els["assistente-contexto-pergunta"].textContent !== PEDIDO_CTX.context_question) erros.push("needs_context: a pergunta do Nexus aparece (textContent)");
   if (a.els["assistente-resposta"].textContent) erros.push("needs_context: a pergunta não vira resposta");
-  if (a.els["assistente-limite"].textContent !== "Você tem 4 respostas hoje.") erros.push("needs_context: não gasta resposta");
+  if (a.els["assistente-limite"].textContent !== "Restam 4 respostas hoje.") erros.push("needs_context: não gasta resposta");
   if (!a.els["assistente-contexto-campo"].focado) erros.push("needs_context: o foco vai ao campo");
   a.els["assistente-contexto-campo"].value = "É o app que estou criando.";
   await a.els["assistente-contexto"].ouvintes.submit({ preventDefault: function () {} });
@@ -198,7 +198,7 @@ async function casosDoHoje(fonteAss) {
   await a.ctx.NexusAssistente.perguntarDeNovo();
   if (a.perguntas.join("|") !== "o que eu pesquiso para estudar melhor?|o que eu pesquiso para estudar melhor?") erros.push("«Perguntar de novo» reenvia a mesma pergunta");
   if (a.els["assistente-resposta"].textContent !== "resposta" || !a.els["assistente-de-novo"].hidden) erros.push("depois de perguntar de novo, a resposta aparece");
-  if (a.els["assistente-limite"].textContent !== "Você tem 3 respostas hoje.") erros.push("só a resposta da IA gasta (4 → 3)");
+  if (a.els["assistente-limite"].textContent !== "Restam 3 respostas hoje.") erros.push("só a resposta da IA gasta (4 → 3)");
   Object.keys(a.guardado).forEach(function (k) {
     if (/estudar melhor|app que estou/.test(a.guardado[k])) erros.push("nada da conversa nem do contexto fica no aparelho");
   });
@@ -212,7 +212,7 @@ async function casosDoHoje(fonteAss) {
   t.els["assistente-pergunta"].value = "e agora?";
   await t.els["assistente-form"].ouvintes.submit({ preventDefault: function () {} });
   if (t.els["assistente-resposta"].textContent !== "Esta missão já terminou, então o Grande Irmão não responde mais sobre ela. Para ele te acompanhar, comece uma missão nova.") erros.push("missão terminada: a frase do servidor aparece");
-  if (t.els["assistente-limite"].textContent !== "Você tem 4 respostas hoje." || t.els["assistente-form"].hidden || t.els["assistente-enviar"].disabled) erros.push("missão terminada: não gasta resposta e o campo continua");
+  if (t.els["assistente-limite"].textContent !== "Restam 4 respostas hoje." || t.els["assistente-form"].hidden || t.els["assistente-enviar"].disabled) erros.push("missão terminada: não gasta resposta e o campo continua");
   var c = await rodarHoje(fonteAss, { status: 200, corpo: { saved: false, crisis: true } }, [PEDIDO_CTX]);
   c.els["assistente-contexto-campo"].value = "texto de teste";
   await c.els["assistente-contexto"].ouvintes.submit({ preventDefault: function () {} });

@@ -115,13 +115,14 @@
           <p class="assistente-feita" id="assistente-feita"></p>
         </div>
         <p class="assistente-resposta" id="assistente-resposta" aria-live="polite"></p>
-        <p class="assistente-limite" id="assistente-limite" aria-live="polite" hidden>Você tem 4 respostas hoje.</p>
         <form class="assistente-form" id="assistente-form" hidden>
           <label class="sr-only" for="assistente-pergunta">Escreva uma mensagem</label>
-          <input class="assistente-campo" id="assistente-pergunta" name="pergunta" type="text" maxlength="500" autocomplete="off" placeholder="Sua pergunta sobre a missão" aria-describedby="assistente-explica" required>
+          <input class="assistente-campo" id="assistente-pergunta" name="pergunta" type="text" maxlength="500" autocomplete="off" placeholder="Pergunte sobre a sua missão de hoje." aria-describedby="assistente-explica" required>
           <!-- Secundário: a luz do Hoje é só o «Registrar o dia». -->
           <button class="btn btn-secundario assistente-enviar" id="assistente-enviar" type="submit" aria-busy="false">Enviar</button>
         </form>
+        <!-- O contador fica abaixo do campo (auditoria de 30/11, item 1). -->
+        <p class="assistente-limite" id="assistente-limite" aria-live="polite" hidden>Restam 4 respostas hoje.</p>
         <!-- Falta contexto (needs_context, PR 63 do servidor): no lugar do campo,
              a pergunta do Nexus, duas linhas e «Guardar contexto». Não gasta respostas. -->
         <form class="assistente-contexto" id="assistente-contexto" novalidate hidden>

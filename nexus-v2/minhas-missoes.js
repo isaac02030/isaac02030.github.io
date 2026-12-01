@@ -25,6 +25,25 @@
     return "Solo";
   }
 
+  /* Seta de traço à direita: diz que a linha abre a missão (auditoria de
+     30/11, item 12). Decorativa: o nome da missão já é o nome do link. */
+  function seta() {
+    var svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+    svg.setAttribute("viewBox", "0 0 24 24");
+    svg.setAttribute("aria-hidden", "true");
+    svg.setAttribute("focusable", "false");
+    svg.setAttribute("class", "seta-missao");
+    var traco = document.createElementNS("http://www.w3.org/2000/svg", "path");
+    traco.setAttribute("d", "M9 6l6 6-6 6");
+    traco.setAttribute("fill", "none");
+    traco.setAttribute("stroke", "currentColor");
+    traco.setAttribute("stroke-width", "2");
+    traco.setAttribute("stroke-linecap", "round");
+    traco.setAttribute("stroke-linejoin", "round");
+    svg.appendChild(traco);
+    return svg;
+  }
+
   function linha(missao) {
     var item = document.createElement("li");
     var link = document.createElement("a");
@@ -47,6 +66,7 @@
     link.appendChild(nome);
     link.appendChild(dia);
     link.appendChild(modo);
+    link.appendChild(seta());
     item.appendChild(link);
     return item;
   }
@@ -92,6 +112,7 @@
     }
     document.getElementById("btn-tentar").addEventListener("click", carregar);
     document.getElementById("voltar-hoje").href = "hoje.html" + (extra() ? extra() : "");
+    NexusAbas.montar("missao");
     NexusAbas.focar(document.getElementById("titulo"));
     if ("serviceWorker" in navigator) {
       navigator.serviceWorker.register("sw.js").catch(function () {});

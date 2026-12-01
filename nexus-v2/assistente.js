@@ -11,10 +11,10 @@
 (function () {
   var LIMITE = 4;
   var CHAVE_USO = "nexus_v2_assistente_uso";
-  var TEXTO_LIMITE = "Você tem 4 respostas hoje.";
+  var TEXTO_LIMITE = "Restam 4 respostas hoje.";
   /* Textos novos do B1 (esperam o sim do dono do projeto). */
   var TEXTOS = {
-    restam: "Você tem {n} respostas hoje.",
+    restam: "Restam {n} respostas hoje.",
     restaUma: "Você tem 1 resposta hoje.",
     acabou: "As 4 respostas de hoje acabaram. Amanhã tem mais.",
     respondendo: "Respondendo…",

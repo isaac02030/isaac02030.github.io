@@ -28,7 +28,7 @@ var TEXTO_FALHA = "Não foi possível registrar agora. Tente de novo.";
 var TEXTO_SEM_REDE = "Sem internet. Tente de novo quando a conexão voltar. O que você escreveu continua aqui.";
 var TEXTO_SEM_REDE_SEM_NOTA = "Sem internet. Tente de novo quando a conexão voltar.";
 /* Limite de 280 caracteres (nota-limite.js). O servidor confere de novo. */
-var TEXTO_LONGA = "A frase passou de 280 caracteres. Encurte um pouco e envie de novo.";
+var TEXTO_LONGA = "A frase passou de 280 letras. Encurte um pouco e envie de novo.";
 var atualizarContador = function () {};
 var TEXTO_JA = "ja-registrado";
 var TEXTO_SUCESSO = "Dia difícil registrado. O mínimo de hoje era pequeno, e você o cumpriu.";

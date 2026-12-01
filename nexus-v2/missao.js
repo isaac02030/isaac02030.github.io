@@ -474,7 +474,8 @@ function textoContagem(n) {
   if (n.dificeis) partes.push(n.dificeis + " " + (n.dificeis === 1 ? "difícil" : "difíceis"));
   if (n.livres) partes.push(n.livres + " " + (n.livres === 1 ? "livre" : "livres"));
   if (n.faltas) partes.push(n.faltas + " sem registro");
-  return partes.join(" · ");
+  /* Vírgula, nunca «·» (auditoria de 30/11, item 11). */
+  return partes.join(", ");
 }
 
 function rotuloDoDia(item) {

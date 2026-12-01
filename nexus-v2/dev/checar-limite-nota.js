@@ -15,6 +15,7 @@ var PORTA = 3097;
 var raiz = path.join(__dirname, "..");
 var falhas = [];
 var MSG = "A frase passou de 280 caracteres. Encurte um pouco e envie de novo.";
+var MSG_TELA = "A frase passou de 280 letras. Encurte um pouco e envie de novo.";
 
 function ler(nome) {
   return fs.readFileSync(path.join(raiz, nome), "utf8").replace(/\r\n/g, "\n");
@@ -37,7 +38,9 @@ var sw = ler("sw.js");
   var iModulo = html.indexOf('<script src="nota-limite.js"></script>');
   var iTela = html.indexOf('<script src="' + par[1] + '"></script>');
   if (iModulo === -1 || iModulo > iTela) falhas.push(par[0] + ": nota-limite.js precisa vir antes de " + par[1]);
-  if (js.indexOf(MSG.replace("A frase", "A nota")) === -1 && js.indexOf(MSG) === -1) falhas.push(par[1] + ": falta a mensagem calma do limite");
+  /* Na tela vai «letras» (auditoria de 30/11, item 11); MSG é só a frase do servidor. */
+  if (js.indexOf(MSG_TELA.replace("A frase", "A nota")) === -1 && js.indexOf(MSG_TELA) === -1) falhas.push(par[1] + ": falta a mensagem calma do limite");
+  if (/var TEXTO_LONGA = "[^"]*caracteres/.test(js)) falhas.push(par[1] + ": a mensagem da tela ainda diz «caracteres»");
   if (!/erro === NexusNota\.MSG_SERVIDOR/.test(js)) falhas.push(par[1] + ": a tela não trata o 400 do limite do servidor");
   if (!/NexusNota\.passou\(/.test(js)) falhas.push(par[1] + ": rascunho longo não é barrado antes do envio");
   if (!/NexusNota\.ligar\("nota", "nota-contador", "nota-limite-aviso"\)/.test(js)) falhas.push(par[1] + ": o contador não está ligado");
@@ -58,7 +61,7 @@ var sw = ler("sw.js");
 
 /* ---------- Cache ---------- */
 if (sw.indexOf('"./nota-limite.js"') === -1) falhas.push("sw.js não guarda nota-limite.js");
-if (sw.indexOf('CACHE = "nexus-v2-v70"') === -1) falhas.push("o cache não está em nexus-v2-v70");
+if (sw.indexOf('CACHE = "nexus-v2-v71"') === -1) falhas.push("o cache não está em nexus-v2-v71");
 
 /* ---------- CSS discreto ---------- */
 var base = ler("base.css");
@@ -101,7 +104,7 @@ if (!N) {
   els.nota.disparar("input");
   if (els["nota-contador"].textContent !== "280 de 280") falhas.push("esperado «280 de 280»");
   if (!els["nota-contador"].classList.has("no-limite")) falhas.push("no limite, falta a classe no-limite");
-  if (els["nota-limite-aviso"].textContent !== "Chegou ao limite de 280 caracteres.") falhas.push("no limite, o aviso para leitor de tela não falou");
+  if (els["nota-limite-aviso"].textContent !== "Chegou ao limite de 280 letras.") falhas.push("no limite, o aviso para leitor de tela não falou");
   /* O aviso fala uma vez só ao chegar em 280, mesmo com várias teclas;
      o contador nunca é região viva (conferido no HTML acima). */
   var falas = 0;

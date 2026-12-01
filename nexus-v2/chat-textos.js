@@ -32,7 +32,7 @@
     /* Campo */
     campoRotulo: "Escreva uma mensagem",
     enviar: "Enviar",
-    passou: "A mensagem passou de 280 caracteres.",
+    passou: "A mensagem passou de 280 letras.",
 
     /* Estados do envio (só nas minhas mensagens) */
     enviando: "Enviando…",
@@ -104,8 +104,10 @@
     });
   }
 
+  /* A frase do servidor é reconhecida como ele manda; na tela, «280 letras»
+     no lugar de «280 caracteres» (auditoria de 30/11, item 11). */
   function erroDoServidor(texto) {
-    return DO_SERVIDOR.indexOf(texto) !== -1 ? texto : "";
+    return DO_SERVIDOR.indexOf(texto) !== -1 ? texto.replace("280 caracteres", "280 letras") : "";
   }
 
   /* Caracteres reais (um emoji conta 1), como o servidor. */
