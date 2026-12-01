@@ -21,7 +21,7 @@
     semResposta: "Não foi possível responder agora. Tente de novo.",
     semRede: "Sem internet. A pergunta não foi enviada.",
     /* Missão terminada (409 mission_ended do servidor, PR 64): a frase vem do
-       servidor; esta é a cópia local (proposta, espera o sim do dono). */
+       servidor; esta é a cópia local, igual, aprovada pelo Isaac em 01/12. */
     missaoTerminada: "Esta missão já terminou, então o Grande Irmão não responde mais sobre ela. Para ele te acompanhar, comece uma missão nova."
   };
   /* Texto que já existe no servidor (decisão de 22/11), não frase nova. */

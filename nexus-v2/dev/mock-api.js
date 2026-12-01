@@ -1353,7 +1353,8 @@ function ajustarSequencia(streak, spec) {
   return streak;
 }
 
-/* Contexto da missão (PR 63 do servidor; decisão de 01/12).
+/* Contexto da missão (PR 63 do servidor; decisão de 01/12). As frases são as
+   do servidor no PR 64 (head ffed7f1), com «descrição».
    - POST /api/missions aceita context (até 280; vazio fica de fora).
    - PATCH /api/missions/:id/context { context }: vazio apaga; «crise-teste» no
      texto → 200 crisis: true e nada gravado; missão de outra pessoa → 404.
@@ -1373,9 +1374,9 @@ function textoDoContexto(valor) {
 
 async function criarMissaoComContexto(email, corpo, req) {
   var lido = textoDoContexto(corpo && corpo.context);
-  if (!lido.ok) return { status: 400, dados: { error: "O contexto passou de 280 caracteres. Encurte um pouco e envie de novo.", code: "context_too_long" } };
+  if (!lido.ok) return { status: 400, dados: { error: "A descrição passou do limite de 280 letras. Encurte um pouco e guarde de novo.", code: "context_too_long" } };
   if (lido.valor && nomeDoCenario(req) === "contexto-indisponivel") {
-    return { status: 503, dados: { error: "Ainda não dá para guardar o contexto. Tente de novo mais tarde.", code: "context_unavailable" } };
+    return { status: 503, dados: { error: "Ainda não dá para guardar a descrição. Tente de novo mais tarde.", code: "context_unavailable" } };
   }
   var resultado = await criarMissao(email, corpo);
   if (resultado.status === 201 && resultado.dados && resultado.dados.mission) resultado.dados.mission.context = lido.valor;
@@ -1387,19 +1388,19 @@ async function contextoMock(email, id, corpo, cenario) {
   /* contexto-lento: espera antes de responder (para ver «Guardando…»);
      contexto-400: o 400 do servidor com a frase dele. */
   if (/contexto-lento/.test(cenario || "")) await new Promise(function (r) { setTimeout(r, ESPERA_LENTA_MS); });
-  if (/contexto-400/.test(cenario || "")) return { status: 400, dados: { error: "O contexto passou de 280 caracteres. Encurte um pouco e envie de novo.", code: "context_too_long" } };
+  if (/contexto-400/.test(cenario || "")) return { status: 400, dados: { error: "A descrição passou do limite de 280 letras. Encurte um pouco e guarde de novo.", code: "context_too_long" } };
   var bruto = corpo ? corpo.context : undefined;
   if (typeof bruto === "string" && bruto.toLowerCase().indexOf("crise-teste") !== -1) {
-    return { status: 200, dados: { saved: false, crisis: true, crisis_level: "alto", message: "O contexto não foi guardado. Se você está passando por um momento difícil, veja os contatos de ajuda abaixo." } };
+    return { status: 200, dados: { saved: false, crisis: true, crisis_level: "alto", message: "A descrição não foi guardada. Se você está passando por um momento difícil, veja os contatos de ajuda abaixo." } };
   }
-  if (bruto === undefined) return { status: 400, dados: { error: "O contexto precisa ser um texto. Escreva de novo e envie.", code: "invalid_context" } };
+  if (bruto === undefined) return { status: 400, dados: { error: "A descrição precisa ser um texto. Escreva de novo e guarde.", code: "invalid_context" } };
   var lido = textoDoContexto(bruto);
-  if (!lido.ok) return { status: 400, dados: { error: lido.longo ? "O contexto passou de 280 caracteres. Encurte um pouco e envie de novo." : "O contexto precisa ser um texto. Escreva de novo e envie.", code: lido.longo ? "context_too_long" : "invalid_context" } };
-  if (cenario === "contexto-indisponivel") return { status: 503, dados: { error: "Ainda não dá para guardar o contexto. Tente de novo mais tarde.", code: "context_unavailable" } };
+  if (!lido.ok) return { status: 400, dados: { error: lido.longo ? "A descrição passou do limite de 280 letras. Encurte um pouco e guarde de novo." : "A descrição precisa ser um texto. Escreva de novo e guarde.", code: lido.longo ? "context_too_long" : "invalid_context" } };
+  if (cenario === "contexto-indisponivel") return { status: 503, dados: { error: "Ainda não dá para guardar a descrição. Tente de novo mais tarde.", code: "context_unavailable" } };
   var missao = acharMissao(email, id);
   if (!missao) return { status: 404, dados: { error: "Missão não encontrada." } };
   missao.context = lido.valor;
-  return { status: 200, dados: { saved: true, context: lido.valor, message: "Contexto guardado." } };
+  return { status: 200, dados: { saved: true, context: lido.valor, message: lido.valor ? "Descrição guardada." : "Descrição apagada." } };
 }
 
 function acharMissao(email, id) {
