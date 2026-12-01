@@ -15,7 +15,9 @@
     rotulo: "Conte em duas linhas o que é e onde você está",
     /* NOVOS: esperam o sim do dono do projeto. */
     titulo: "Contexto da missão",
-    vazio: "Sem contexto ainda. O Nexus responde melhor com ele.",
+    vazio: "Sem contexto ainda. O Grande Irmão responde melhor com ele.",
+    /* Aviso do campo (proposta aprovada, beta-3 de 01/12): */
+    avisoSaude: "Não escreva nada sobre sua saúde aqui. Isto é enviado à Anthropic para o assistente te ajudar.",
     editar: "Editar contexto",
     escrever: "Escrever o contexto",
     guardar: "Guardar contexto",

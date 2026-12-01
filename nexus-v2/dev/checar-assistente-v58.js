@@ -29,7 +29,7 @@ var portaCss = ler("minhas-missoes.css");
 var mock = ler("dev/mock-api.js");
 
 /* Cache e arquivos novos. */
-quer(sw.indexOf('CACHE = "nexus-v2-v69"') !== -1, "o cache não está em nexus-v2-v69");
+quer(sw.indexOf('CACHE = "nexus-v2-v70"') !== -1, "o cache não está em nexus-v2-v70");
 ["./assistente.css", "./assistente.js", "./minhas-missoes.html", "./minhas-missoes.css", "./minhas-missoes.js"].forEach(function (arquivo) {
   quer(sw.indexOf('"' + arquivo + '"') !== -1, "o cache não guarda " + arquivo);
   quer(fs.existsSync(path.join(raiz, arquivo.replace(/^\.\//, ""))), "falta o arquivo " + arquivo);
@@ -44,7 +44,8 @@ quer(html.indexOf('id="assistente-ajuda" href="crise.html"') !== -1, "«Ver ajud
 quer(html.indexOf('id="assistente" aria-labelledby="assistente-titulo" hidden') !== -1, "a conversa começa escondida");
 
 /* Nome e logo aprovados: conversa chamada Nexus e urso de luz na marca. */
-quer(html.indexOf('id="assistente-titulo">Nexus</h2>') !== -1, "o título da conversa não é Nexus");
+/* Nome único «Grande Irmão» (decisão de 01/12, beta-3; antes era «Nexus»). */
+quer(html.indexOf('id="assistente-titulo">Grande Irmão</h2>') !== -1, "o título da conversa não é Grande Irmão");
 ["icons/logo-16.svg", "icons/logo-32.svg"].forEach(function (arquivo) {
   quer(ler(arquivo).indexOf('aria-label="Urso do Nexus, firme"') !== -1, "a logo " + arquivo + " não é o urso de luz");
 });

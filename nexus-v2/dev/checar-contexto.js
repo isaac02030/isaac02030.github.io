@@ -38,7 +38,7 @@ var ctxJs = ler("contexto.js");
 var assJs = ler("assistente.js");
 var ROTULO = "Conte em duas linhas o que é e onde você está";
 if (onbHtml.indexOf('<label for="contexto">' + ROTULO + ' <span class="opcional">(opcional)</span></label>') === -1) falhas.push("contrato: o campo tem a pergunta decidida e é opcional");
-if (!/<textarea id="contexto" name="context" rows="2" maxlength="280"[^>]*aria-describedby="contexto-dica contexto-contador contexto-aviso"/.test(onbHtml)) falhas.push("contrato: até 280, com contador");
+if (!/<textarea id="contexto" name="context" rows="2" maxlength="280"[^>]*aria-describedby="contexto-dica (contexto-aviso-saude )?contexto-contador contexto-aviso"/.test(onbHtml)) falhas.push("contrato: até 280, com contador");
 if (onbHtml.indexOf('<p id="contexto-contador" class="contador">0 de 280</p>') === -1) falhas.push("contrato: falta o contador «0 de 280»");
 if (/aria-required="true"[^>]*id="contexto"|id="contexto"[^>]*aria-required/.test(onbHtml)) falhas.push("contrato: o contexto não é obrigatório");
 if (!/var contexto = estado\.context\.replace\(\/\\s\+\/g, " "\)\.trim\(\);\s*if \(contexto\) pedido\.context = contexto;/.test(onbJs)) falhas.push("contrato: o contexto só vai com texto");
@@ -56,7 +56,7 @@ if (secao(hojeHtml, "assistente-contexto").indexOf("btn-luz") !== -1 || /btn-pri
 /* O simulador aceita PATCH no CORS (sem isso o navegador nem manda o pedido). */
 if (!/"Access-Control-Allow-Methods": "[^"]*PATCH/.test(ler("dev/mock-api.js"))) falhas.push("mock: o CORS precisa aceitar PATCH");
 var sw = ler("sw.js");
-if (sw.indexOf('CACHE = "nexus-v2-v69"') === -1) falhas.push("o cache não está em nexus-v2-v69");
+if (sw.indexOf('CACHE = "nexus-v2-v70"') === -1) falhas.push("o cache não está em nexus-v2-v70");
 if (sw.indexOf('"./contexto.js"') === -1) falhas.push("sw.js sem contexto.js");
 ["hoje.html", "missao.html"].forEach(function (n) {
   var h = ler(n);
@@ -208,7 +208,7 @@ async function casosDaMissao(fonte) {
   var erros = [];
   var a = contexto(IDS_MISSAO, { status: 200, corpo: { saved: true, context: "Já tenho a tela de entrar." } }, { ctxJs: fonte });
   a.ctx.NexusContexto.pintarNaMissao({ id: 7 });
-  if (a.els["contexto-missao"].hidden || a.els["contexto-texto"].textContent !== "Sem contexto ainda. O Nexus responde melhor com ele." || a.els["btn-editar-contexto"].textContent !== "Escrever o contexto") erros.push("Missão sem contexto: diz que falta e oferece escrever");
+  if (a.els["contexto-missao"].hidden || a.els["contexto-texto"].textContent !== "Sem contexto ainda. O Grande Irmão responde melhor com ele." || a.els["btn-editar-contexto"].textContent !== "Escrever o contexto") erros.push("Missão sem contexto: diz que falta e oferece escrever");
   a.els["btn-editar-contexto"].ouvintes.click();
   if (a.els["form-contexto"].hidden || !a.els["campo-contexto"].focado) erros.push("Missão: editar abre o campo com foco");
   a.els["campo-contexto"].value = "Já tenho a tela de entrar.";
@@ -226,7 +226,7 @@ async function casosDaMissao(fonte) {
   c.els["btn-editar-contexto"].ouvintes.click();
   c.els["campo-contexto"].value = "x";
   await c.els["form-contexto"].ouvintes.submit({ preventDefault: function () {} });
-  if (c.els["contexto-alerta"].hidden || c.els["contexto-texto"].textContent !== "Sem contexto ainda. O Nexus responde melhor com ele.") erros.push("Missão, servidor antigo: aviso calmo e nada muda");
+  if (c.els["contexto-alerta"].hidden || c.els["contexto-texto"].textContent !== "Sem contexto ainda. O Grande Irmão responde melhor com ele.") erros.push("Missão, servidor antigo: aviso calmo e nada muda");
   return erros;
 }
 

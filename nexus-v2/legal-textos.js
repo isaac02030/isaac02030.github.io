@@ -15,9 +15,9 @@
   /* Fonte única da versão e da data em que ela passa a valer: o cadastro, a
      reaceitação e as páginas termos.html e privacidade.html (geradas a partir
      daqui) usam estas três linhas. */
-  var VERSAO_TERMOS = "beta-2";
-  var VERSAO_PRIVACIDADE = "beta-2";
-  var DATA_VERSAO = "28/11/2026";
+  var VERSAO_TERMOS = "beta-3";
+  var VERSAO_PRIVACIDADE = "beta-3";
+  var DATA_VERSAO = "01/12/2026";
 
   var TEXTOS = {
     /* Cadastro: bloco obrigatório (spec da Clara, seção 1). */

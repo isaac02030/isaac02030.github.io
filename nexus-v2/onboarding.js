@@ -885,6 +885,8 @@ function iniciar() {
     atualizarContadorAssunto();
   });
   atualizarContadorContexto = window.NexusNota.ligar("contexto", "contexto-contador", "contexto-aviso");
+  /* Aviso de saúde do campo (beta-3): texto num lugar só, em contexto.js. */
+  if (window.NexusContexto) window.NexusContexto.aplicar(document);
   document.getElementById("contexto").addEventListener("input", lerCampos);
 
   limparErroAoDigitar(document.getElementById("objetivo"), document.getElementById("erro-objetivo"));

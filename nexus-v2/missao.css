@@ -494,3 +494,9 @@
   caret-color: var(--text);
   resize: vertical;
 }
+
+.contexto-aviso {
+  margin: 0;
+  font: var(--text-small);
+  color: var(--text-muted);
+}
