@@ -138,6 +138,11 @@
     border: 0;
   }
 
+  /* Um sinal só na ativa: some a barra de luz de cima (escuro), fica o traço. */
+  .aba[aria-current="page"]::before {
+    display: none;
+  }
+
   .aba[aria-current="page"]::after {
     content: "";
     width: 20px;

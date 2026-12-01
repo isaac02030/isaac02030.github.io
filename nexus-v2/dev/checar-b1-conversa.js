@@ -109,7 +109,7 @@ async function casos(fonte) {
   if (a.els["assistente-resposta"].textContent !== "texto reserva" || a.els["assistente-feita"].textContent !== PERGUNTA) erros.push("reserva: pergunta e resposta aparecem");
 
   a = await perguntar(fonte, { ok: true, dados: { answer: "ok", source: "openai", uses_left: 1 } });
-  if (a.els["assistente-limite"].textContent !== "Você tem 1 resposta hoje.") erros.push("o número do servidor (uses_left) manda no contador");
+  if (a.els["assistente-limite"].textContent !== "Resta 1 resposta hoje.") erros.push("o número do servidor (uses_left) manda no contador");
   /* Reserva com uses_left: o servidor manda (não cai no contador local). */
   a = await perguntar(fonte, { ok: true, dados: { answer: "Agora não consigo responder perguntas. O que vale para hoje: texto", source: "fallback", fallback_reason: "openai_unavailable", uses_left: 2 } }, { usoInicial: 1 });
   if (a.els["assistente-limite"].textContent !== "Restam 2 respostas hoje.") erros.push("reserva com uses_left: vale o número do servidor");

@@ -43,6 +43,13 @@ quer(iForm !== -1 && iLimite > iFimForm, "item 1: o contador não está abaixo d
 quer(/class="btn btn-secundario assistente-enviar" id="assistente-enviar"/.test(hoje), "item 9: «Enviar» do assistente deixou de ser contorno");
 
 var merito = ler("merito.html") + ler("comunidade-textos.js");
+quer(assistente.indexOf('restaUma: "Resta 1 resposta hoje."') !== -1 && assistente.indexOf('restam: "Restam {n} respostas hoje."') !== -1, "item 1: o contador não usa «Resta 1» e «Restam {n}» (aprovados em 01/12)");
+quer(assistente.indexOf("Você tem 1 resposta hoje.") === -1, "item 1: a frase velha «Você tem 1 resposta hoje.» voltou");
+quer(ler("index.html").indexOf('<p id="cadastro-senha-dica" class="dica">Pelo menos 6 letras ou números.</p>') !== -1, "item 11: a dica do cadastro não diz «Pelo menos 6 letras ou números.»");
+quer(semComentarios(ler("comunidade-textos.js")).indexOf('nomeFalta: "Dê um nome à comunidade, com até 40 letras."') !== -1, "item 11: o nome da comunidade ainda fala em «caracteres»");
+quer(semComentarios(ler("criar-comunidade.js")).indexOf('resultado.erro.replace("40 caracteres", "40 letras")') !== -1, "item 11: o erro do servidor no nome da comunidade mostra «caracteres»");
+/* Privacidade e Termos não mudam neste pacote (decisão de 01/12). */
+quer(ler("privacidade.html").indexOf("até 280 caracteres") !== -1, "Privacidade mudou: não era para mexer");
 quer(merito.indexOf("Pontos de esforço e moedas") === -1 && merito.indexOf("pontosEMoedas") === -1, "item 4: a linha «Pontos de esforço e moedas» voltou");
 
 var crise = ler("crise.html");
@@ -305,24 +312,26 @@ async function casosDoNavegador() {
     var lerAbas = function () {
       return Array.from(document.querySelectorAll("#abas .aba")).map(function (a) {
         var s = a.querySelector("span");
-        return { largura: a.getBoundingClientRect().width, nome: s ? s.textContent : "", rotuloVisivel: s ? s.getBoundingClientRect().width > 2 : false, atual: a.getAttribute("aria-current") === "page", traco: getComputedStyle(a, "::after").content !== "none" };
+        return { largura: a.getBoundingClientRect().width, nome: s ? s.textContent : "", rotuloVisivel: s ? s.getBoundingClientRect().width > 2 : false, atual: a.getAttribute("aria-current") === "page", traco: getComputedStyle(a, "::after").content !== "none", luzEmCima: getComputedStyle(a, "::before").display !== "none" && getComputedStyle(a, "::before").content !== "none" };
       });
     };
-    var ab = await abrir("hoje.html", "registrado@exemplo.com", 195);
+    var ab = await abrir("hoje.html?tema=escuro", "registrado@exemplo.com", 195);
     var abas = await ab.pagina.evaluate(lerAbas);
     quer(abas.length === 4, "item 5: a barra não tem 4 abas");
     abas.forEach(function (a) {
       quer(a.largura >= 44, "item 5: a aba «" + a.nome + "» tem " + Math.round(a.largura) + " px a 200%");
       quer(!!a.nome, "item 5: aba sem nome para o leitor de tela");
       if (a.atual) quer(a.traco, "item 5: a aba ativa só muda de cor a 200%");
+      if (a.atual) quer(!a.luzEmCima, "item 5: no escuro a 200% a aba ativa tem dois sinais (barra de luz em cima e traço)");
     });
     await ab.pagina.addStyleTag({ content: ".aba{flex:1 1 auto!important;min-width:0!important}.aba span{position:static!important;width:auto!important;height:auto!important;clip:auto!important;clip-path:none!important;margin:0!important}" });
     var abasMut = await ab.pagina.evaluate(lerAbas);
     quer(abasMut.some(function (a) { return a.largura < 44; }), "item 5: o teste não reprovou o mutante com rótulos a 200%");
     await ab.contexto.close();
-    var ab390 = await abrir("hoje.html", "registrado@exemplo.com", 390);
+    var ab390 = await abrir("hoje.html?tema=escuro", "registrado@exemplo.com", 390);
     (await ab390.pagina.evaluate(lerAbas)).forEach(function (a) {
       quer(a.rotuloVisivel, "item 5: a 390 px o rótulo «" + a.nome + "» sumiu");
+      if (a.atual) quer(a.luzEmCima && !a.traco, "item 5: a 390 px a aba ativa mudou (fica só a barra de luz de cima)");
     });
     await ab390.contexto.close();
 
@@ -345,6 +354,50 @@ async function casosDoNavegador() {
     });
     quer(links.join("|") === "Ver as comunidades comunidades.html?tema=escuro|Começar outra missão onboarding.html?tema=escuro", "item 8: links do Dia 30: " + links.join(" | "));
     await d30.contexto.close();
+    /* Item 8: os três alvos do Dia 30 com 44 px de altura ou mais, a 390 e a 200%. */
+    for (var l30 of [390, 195]) {
+      var a30 = await abrir("dia-30.html", "fim-30@exemplo.com", l30);
+      var alturas = await a30.pagina.evaluate(function () {
+        return Array.from(document.querySelectorAll(".acoes a, .acoes button")).filter(function (e) { return !e.hidden; }).map(function (e) {
+          var r = e.getBoundingClientRect();
+          return { texto: e.textContent, altura: r.height, largura: r.width };
+        });
+      });
+      quer(alturas.length === 3, "item 8: o Dia 30 não tem 3 ações (" + alturas.length + ")");
+      alturas.forEach(function (a) {
+        quer(a.altura >= 44 && a.largura >= 44, "item 8 (" + l30 + " px): «" + a.texto + "» tem " + Math.round(a.largura) + "x" + Math.round(a.altura) + " px");
+      });
+      await a30.contexto.close();
+    }
+    /* Item 8, fluxo inteiro: Dia 30 → «Começar outra missão» → contrato → Hoje da
+       missão nova, com a velha ainda ativa (o mock lista a mais nova primeiro,
+       como o servidor). Caso negado: antes de criar, o Hoje volta ao Dia 30. */
+    var fl = await abrir("hoje.html", "fim-30@exemplo.com", 390);
+    await fl.pagina.waitForURL(/dia-30\.html/, { timeout: 8000 }).catch(function () {});
+    quer(/dia-30\.html/.test(fl.pagina.url()), "caso negado: com só a missão no dia 31, o Hoje não foi ao Dia 30 (" + fl.pagina.url() + ")");
+    await fl.pagina.waitForSelector("#link-outra-missao", { timeout: 8000 });
+    await Promise.all([fl.pagina.waitForURL(/onboarding\.html/, { timeout: 8000 }), fl.pagina.click("#link-outra-missao")]);
+    await fl.pagina.waitForLoadState("networkidle");
+    await fl.pagina.check('input[name=categoria][value=aprendizagem]', { force: true });
+    await fl.pagina.fill("#objetivo", "Ler dez páginas");
+    await fl.pagina.click("#passo-1 button[type=submit]");
+    await fl.pagina.waitForSelector("#passo-2:not([hidden])", { timeout: 5000 });
+    await fl.pagina.fill("#porque", "Quero terminar o livro");
+    await fl.pagina.fill("#minimo", "Ler uma página");
+    await fl.pagina.click("#passo-2 button[type=submit]");
+    await fl.pagina.waitForSelector("#passo-3:not([hidden])", { timeout: 5000 });
+    await fl.pagina.click("#passo-3 button[type=submit]");
+    await fl.pagina.waitForSelector("#passo-4:not([hidden])", { timeout: 5000 });
+    await Promise.all([fl.pagina.waitForURL(/hoje\.html/, { timeout: 10000 }), fl.pagina.click("#btn-comecar")]);
+    await fl.pagina.waitForLoadState("networkidle");
+    await fl.pagina.waitForTimeout(800);
+    var depois = await fl.pagina.evaluate(function () { return { url: location.pathname, texto: (document.querySelector("main") || document.body).innerText }; });
+    quer(/hoje\.html$/.test(depois.url), "item 8: depois do contrato a tela foi para " + depois.url + " (esperado o Hoje)");
+    quer(depois.texto.indexOf("Ler dez páginas") !== -1 && depois.texto.indexOf("Dia 1 de 30") !== -1, "item 8: o Hoje não abriu a missão nova no Dia 1");
+    quer(!fl.erros.length, "item 8: erro de script no fluxo: " + fl.erros.join("; "));
+    var listaFluxo = await fl.pagina.evaluate(async function () { var r = await NexusApi.listarMissoes(); return r && r.ok ? r.dados.map(function (m) { return m.title + "|" + m.status; }) : []; });
+    quer(listaFluxo.length === 2 && listaFluxo[0] === "Ler dez páginas|active" && /\|active$/.test(listaFluxo[1]), "item 8: as duas missões não estão ativas, a nova primeiro: " + listaFluxo.join(", "));
+    await fl.contexto.close();
 
     /* Item 10: nenhum emoji na lista de comunidades (o mock manda «🗣️»). */
     var co = await abrir("comunidades.html", "solo@exemplo.com", 390);
@@ -397,6 +450,11 @@ async function casosDoNavegador() {
       Object.defineProperty(navigator, "clipboard", { value: { writeText: function (t) { window.__copiado = t; return Promise.resolve(); } }, configurable: true });
     });
     quer(fechou.aviso === "" && fechou.copiado === "", "item 13: fechar a folha do aparelho não pode copiar nem avisar");
+    var copiaFalhou = await compartilhar(function () {
+      navigator.share = function () { return Promise.reject(new DOMException("recusado", "NotAllowedError")); };
+      Object.defineProperty(navigator, "clipboard", { value: { writeText: function () { return Promise.reject(new DOMException("sem permissão", "NotAllowedError")); } }, configurable: true });
+    });
+    quer(copiaFalhou.aviso === "Não foi possível compartilhar agora.", "item 13: a cópia falhou e a tela disse «" + copiaFalhou.aviso + "» (só pode dizer «Link copiado.» se copiou)");
     var nada = await compartilhar(function () {
       navigator.share = undefined;
       Object.defineProperty(navigator, "clipboard", { value: undefined, configurable: true });
