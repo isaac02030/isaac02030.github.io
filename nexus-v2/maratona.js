@@ -7,6 +7,7 @@
   var M = window.NexusMaratonaTextos;
   var T = M.TEXTOS;
   var B = window.NexusComBase;
+  var C = window.NexusComunidade;
 
   var slug = "";
   var id = "";
@@ -172,7 +173,7 @@
     document.getElementById("resumo-trilha").textContent = resumo;
   }
 
-  function pintarDetalhe(resposta, comunidade) {
+  function pintarDetalhe(resposta, comunidade, missoes) {
     maratona = resposta.dados.marathon || {};
     grupo = resposta.dados.group || {};
     eu = resposta.dados.me || {};
@@ -221,13 +222,21 @@
     } else {
       visivel(meuDia, false);
     }
-    var podeRegistrar = participa && maratona.phase === "active" && eu.day_done !== true && membro && !soLeitura;
-    var podeEntrar = membro && !soLeitura && !participa && maratona.phase !== "ended";
+    /* Participar por mérito (decisão de 30/11): sem os 7 dias na área, nada
+       de entrar nem registrar; a frase de mérito aparece uma vez, no lugar. */
+    var participacao = (resposta.dados && resposta.dados.participation) ||
+      (comunidade && comunidade.dados && comunidade.dados.participation) || acesso.participation || null;
+    var trancado = !soLeitura && C.trancada(participacao);
+    var podeRegistrar = participa && maratona.phase === "active" && eu.day_done !== true && membro && !soLeitura && !trancado;
+    var podeEntrar = membro && !soLeitura && !participa && maratona.phase !== "ended" && !trancado;
     visivel(registrar, podeRegistrar);
     visivel(entrar, podeEntrar);
     luz(registrar, podeRegistrar);
     luz(entrar, podeEntrar);
-    if (!membro || soLeitura) {
+    if (trancado) {
+      meuDia.textContent = C.fraseDoMerito(participacao, missoes).texto;
+      visivel(meuDia, true);
+    } else if (!membro || soLeitura) {
       if (!participa) {
         meuDia.textContent = soLeitura ? T.soLeitura : T.semParticipar;
         visivel(meuDia, true);
@@ -241,13 +250,14 @@
   async function carregarDetalhe() {
     var respostas = await Promise.all([
       NexusApi.abrirMaratona(slug, id),
-      NexusApi.abrirComunidade(slug)
+      NexusApi.abrirComunidade(slug),
+      NexusApi.listarMissoes()
     ]);
     if (!respostas[0].ok) {
       mostrarVista("aviso");
       return falhou(respostas[0], document.getElementById("alerta"));
     }
-    pintarDetalhe(respostas[0], respostas[1]);
+    pintarDetalhe(respostas[0], respostas[1], respostas[2] && respostas[2].ok && Array.isArray(respostas[2].dados) ? respostas[2].dados : []);
   }
 
   /* ---------- Entrar e registrar ---------- */

@@ -48,10 +48,11 @@ var sw = ler("sw.js");
 
 /* ---------- 1. Quatro abas, nesta ordem ---------- */
 quer((abasJs.match(/href: "[a-z-]+\.html"/g) || []).length === 4, "a barra precisa ter 4 abas, não 3");
-var ordem = ["hoje.html", "missao.html", "comunidades.html", "ajustes.html"];
+/* Várias missões (decisão de 01/12): a 2.ª aba é «Missões» e abre Minhas missões. */
+var ordem = ["hoje.html", "minhas-missoes.html", "comunidades.html", "ajustes.html"];
 var posicoes = ordem.map(function (href) { return abasJs.indexOf('href: "' + href + '"'); });
-quer(posicoes.every(function (p, i) { return p !== -1 && (i === 0 || p > posicoes[i - 1]); }), "a ordem tem de ser Hoje, Missão, Comunidade, Ajustes");
-["Hoje", "Missão", "Comunidade", "Ajustes"].forEach(function (rotulo) {
+quer(posicoes.every(function (p, i) { return p !== -1 && (i === 0 || p > posicoes[i - 1]); }), "a ordem tem de ser Hoje, Missões, Comunidade, Ajustes");
+["Hoje", "Missões", "Comunidade", "Ajustes"].forEach(function (rotulo) {
   quer(abasJs.indexOf('texto: "' + rotulo + '"') !== -1, "falta o rótulo da aba «" + rotulo + "»");
 });
 quer(abasJs.indexOf('id: "comunidade"') !== -1, "falta o id da aba Comunidade");
@@ -194,7 +195,7 @@ if (funcaoApi && funcaoSaida) {
   quer(restantes.join(",") === "nexus_v2_tema", "Sair: devia ficar só o tema, ficou " + restantes.join(","));
   quer(Object.keys(ctxSaida.sessionStorage.dados).length === 0, "Sair: sobrou chave na sessão");
 }
-quer(sw.indexOf('CACHE = "nexus-v2-v71"') !== -1, "o cache não está em nexus-v2-v71");
+quer(sw.indexOf('CACHE = "nexus-v2-v72"') !== -1, "o cache não está em nexus-v2-v72");
 ["ajustes.html", "ajustes.js", "hoje.html", "hoje.js", "missao.html", "missao.css", "checkin.html", "checkin.js", "dia-dificil.html", "dia-dificil.js", "comunidade.html", "comunidade.js", "comunidades.html", "comunidades.js", "novo-titulo.html", "novo-titulo.css", "novo-titulo.js", "titulo-novo.js", "comunidade-textos.js", "icons/urso-contente-claro.svg"].forEach(function (nome) {
   quer(sw.indexOf('"./' + nome + '"') !== -1, "sw.js sem " + nome);
 });

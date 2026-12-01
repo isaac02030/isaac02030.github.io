@@ -32,7 +32,7 @@
 
   /* resposta: o resultado de NexusApi.listarMaratonas(slug). Um 503 aqui não
      derruba a comunidade: a linha simplesmente não aparece. */
-  function pintar(resposta, acesso, slug) {
+  function pintar(resposta, acesso, slug, trancado) {
     slugAtual = slug || "";
     maratonaAtual = null;
     var linha = document.getElementById("linha-maratona");
@@ -56,7 +56,11 @@
     var participa = m.is_participant === true;
     var botao = document.getElementById("btn-maratona-entrar");
 
-    if (soLeitura || !membro) {
+    if (trancado) {
+      /* Sem os 7 dias: a frase de mérito já está no topo, uma vez só. */
+      botao.hidden = true;
+      visivel(document.getElementById("maratona-motivo"), false);
+    } else if (soLeitura || !membro) {
       botao.hidden = true;
       var motivo = document.getElementById("maratona-motivo");
       motivo.textContent = soLeitura ? T.soLeitura : T.semParticipar;
@@ -69,7 +73,7 @@
 
     var criar = document.getElementById("link-maratona-criar");
     criar.href = B.link("maratona.html", { c: slugAtual, criar: "1" });
-    visivel(criar, !!(resposta.dados && resposta.dados.can_create === true) && membro && !soLeitura);
+    visivel(criar, !!(resposta.dados && resposta.dados.can_create === true) && membro && !soLeitura && !trancado);
 
     linha.hidden = false;
     /* Uma luz por tela: «Publicar» se o formulário está aberto; se não está,

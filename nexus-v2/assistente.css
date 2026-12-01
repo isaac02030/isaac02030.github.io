@@ -105,8 +105,7 @@
   min-height: var(--target);
 }
 
-.assistente-ajuda,
-.link-minhas-missoes {
+.assistente-ajuda {
   align-self: flex-start;
   min-height: var(--target);
 }
@@ -202,4 +201,65 @@
   font: var(--text-body);
   color: var(--text);
   overflow-wrap: break-word;
+}
+
+/* Várias missões: «Falando sobre: …», «Trocar missão» e a escolha única.
+   Cada opção é a linha inteira (44 px ou mais), com nome e «Dia N de 30». */
+.assistente-sobre {
+  margin: 0;
+  font: var(--text-small);
+  color: var(--text-muted);
+  overflow-wrap: break-word;
+}
+
+.assistente-trocar {
+  align-self: flex-start;
+  min-height: var(--target);
+}
+
+.assistente-escolha {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+}
+
+.assistente-opcoes {
+  display: flex;
+  flex-direction: column;
+}
+
+.assistente-opcao {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: var(--target);
+  padding: var(--space-2) 0;
+  border-bottom: 1px solid var(--border);
+  cursor: pointer;
+}
+
+.assistente-opcao input {
+  width: 20px;
+  height: 20px;
+  margin: 0;
+  flex: 0 0 auto;
+  accent-color: var(--accent);
+}
+
+.assistente-opcao-textos {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  overflow-wrap: break-word;
+}
+
+.assistente-opcao-nome {
+  font: var(--text-label);
+  color: var(--text);
+}
+
+.assistente-opcao-dia {
+  font: var(--text-small);
+  color: var(--text-muted);
 }

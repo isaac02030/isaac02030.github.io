@@ -59,7 +59,10 @@
     <ul class="lista lista-missoes" id="lista" aria-live="polite"></ul>
     <p class="erro-lista" id="erro-lista" role="status" hidden>Não foi possível carregar. Tente de novo.</p>
     <button class="btn btn-primario" id="btn-tentar" type="button" hidden>Tentar de novo</button>
-    <a class="btn btn-texto" id="voltar-hoje" href="hoje.html">Voltar a Hoje</a>
+    <!-- «Nova missão» é a luz da tela e fica no fim. No limite de 3 ativas,
+         o botão some e a frase entra no lugar (decisão de 01/12). -->
+    <a class="btn btn-primario btn-luz" id="btn-nova-missao" href="onboarding.html" hidden>Nova missão</a>
+    <p class="limite-missoes" id="limite-missoes" hidden></p>
   </main>
   <!-- A barra de abas fica também aqui (auditoria de 30/11, item 12). -->
   <nav class="abas" id="abas" aria-label="Seções"></nav>

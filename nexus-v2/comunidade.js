@@ -15,6 +15,12 @@ var postDaFolha = null;
 var botaoDaFolha = null;
 var comunidadeAtual = null;
 var soLeitura = false;
+/* Participar por mérito (decisão de 30/11): sem os 7 dias na área, a pessoa
+   lê tudo, mas não entra, não posta, não comenta, não apoia e não entra na
+   Maratona. Denunciar continua (decisão de 01/12). */
+var trancado = false;
+var missoesDaPessoa = [];
+var participacaoAtual = null;
 var proximoCursor = null;
 var rolagemContinua = false;
 var carregandoMais = false;
@@ -196,7 +202,7 @@ function cabecaDoPost(post, nome, idAutor) {
 function apoioDoPost(post, meu) {
   if (typeof post.supports !== "number" && typeof post.supports !== "string") return null;
   var total = Number(post.supports) || 0;
-  if (meu || soLeitura) {
+  if (meu || soLeitura || trancado) {
     var so = document.createElement("p");
     so.className = "apoios-total";
     so.appendChild(icone(DESENHOS.mao));
@@ -662,8 +668,26 @@ function mostrarMotivo(texto, caminho, href) {
   var caixa = document.getElementById("caixa-motivo");
   /* Só leitura: texto com divisória, sem caixa (revisão da Clara). */
   if (caixa.classList) caixa.classList.toggle("motivo-texto", soLeitura);
-  document.getElementById("motivo-post").textContent = texto;
+  /* Trancada por mérito: a frase vai para o topo, uma vez só, em texto comum
+     (role=status estático, sem alerta, sem cadeado). Depois volta ao lugar. */
+  var motivo = document.getElementById("motivo-post");
   var link = document.getElementById("caminho-post");
+  if (trancado) {
+    if (caixa.classList) caixa.classList.add("motivo-texto", "motivo-merito");
+    var topo = document.getElementById("alerta-entrar");
+    topo.parentNode.insertBefore(caixa, topo.nextSibling);
+    caixa.dataset.movida = "1";
+    motivo.setAttribute("role", "status");
+    link.className = "btn btn-secundario link-linha";
+  } else if (caixa.dataset && caixa.dataset.movida === "1") {
+    if (caixa.classList) caixa.classList.remove("motivo-merito");
+    var antes = document.getElementById("bloco-destaques");
+    antes.parentNode.insertBefore(caixa, antes);
+    caixa.dataset.movida = "";
+    motivo.removeAttribute("role");
+    link.className = "btn btn-texto link-linha";
+  }
+  motivo.textContent = texto;
   link.hidden = !caminho;
   if (caminho) {
     link.textContent = caminho;
@@ -682,6 +706,11 @@ function pintarPostar(acesso, missao) {
   var nomeArea = C.nomeDaArea(area);
   var outra = missao && C.areaValida(missao.area) && missao.area !== area ? missao.area : "";
   if (soLeitura) return mostrarMotivo(T.soLeitura, "", "");
+  if (trancado) {
+    var merito = C.fraseDoMerito(participacaoAtual, missoesDaPessoa);
+    var destino = merito.missao ? B.link("missao.html", { missao: merito.missao.id }) : B.link("onboarding.html");
+    return mostrarMotivo(merito.texto, merito.caminho, destino);
+  }
   if (acesso && acesso.can_post_forum === true) {
     form.hidden = false;
     return;
@@ -703,7 +732,8 @@ function pintarPostar(acesso, missao) {
 function pintarMembro(ehMembro) {
   var lugar = document.getElementById("meta-membro");
   lugar.replaceChildren();
-  if (soLeitura && !ehMembro) return;
+  /* Trancada: nem «Entrar» nem «Você participa»; a frase de mérito está no topo. */
+  if (trancado || (soLeitura && !ehMembro)) return;
   if (ehMembro) {
     var participa = document.createElement("span");
     participa.className = "participa";
@@ -747,6 +777,8 @@ async function entrarAqui(botao) {
   if (resultado.semRede) return mostrarAviso(alerta, "rede", T.entrarSemRede);
   if (sessaoVencida(resultado)) return irParaEntrada();
   if (semIdade(resultado)) return abrirIdade();
+  /* Sem os 7 dias (o servidor mudou de ideia): a tela abre de novo com a frase. */
+  if (resultado.status === 403 && resultado.dados && resultado.dados.code === "participation_locked") return carregar();
   mostrarAviso(alerta, "falha", resultado.status === 503 ? T.indisponivel : T.entrarErro);
 }
 
@@ -1024,7 +1056,7 @@ async function carregarComentarios(estado) {
     return;
   }
   estado.form.hidden = true;
-  estado.motivo.textContent = soLeitura ? T.comentariosSoLeitura :
+  estado.motivo.textContent = soLeitura || trancado ? T.comentariosSoLeitura :
     (document.getElementById("motivo-post").textContent || T.comentariosSoLeitura);
   estado.motivo.hidden = false;
   NexusAbas.focar(estado.botao);
@@ -1155,7 +1187,7 @@ function ligarDenunciaPorToque(item, botao) {
 function apoioDoComentario(estado, comentario) {
   if (typeof comentario.supports !== "number" && typeof comentario.supports !== "string") return null;
   var total = Number(comentario.supports) || 0;
-  if (ehMeu(comentario)) {
+  if (ehMeu(comentario) || trancado) {
     var so = document.createElement("p");
     so.className = "apoios-total";
     so.appendChild(icone(DESENHOS.mao));
@@ -1535,6 +1567,8 @@ function pintarComunidade(dados, destaques, pagina, missao, maratona) {
   var acesso = dados && dados.access ? dados.access : {};
   comunidadeAtual = comunidade;
   soLeitura = acesso.post_code === "read_only";
+  participacaoAtual = dados && dados.participation && typeof dados.participation === "object" ? dados.participation : (acesso.participation || null);
+  trancado = !soLeitura && C.trancada(participacaoAtual);
   definirTitulo(typeof comunidade.name === "string" && comunidade.name ? comunidade.name : T.comunidadesTitulo);
 
   var chip = document.getElementById("chip-area");
@@ -1575,7 +1609,7 @@ function pintarComunidade(dados, destaques, pagina, missao, maratona) {
   document.getElementById("link-merito").href = B.link("merito.html", { c: slugAtual });
   /* A Maratona é uma linha da comunidade. Sem a rota (503 da migração 017),
      ela não aparece; o resto da tela continua igual. */
-  NexusMaratonaLinha.pintar(maratona, acesso, slugAtual);
+  NexusMaratonaLinha.pintar(maratona, acesso, slugAtual, trancado);
   mostrarVista("feed");
   ligarVerMaisDosDestaques();
   if (!irParaPostCompartilhado()) focarTitulo();
@@ -1609,6 +1643,7 @@ async function carregar() {
   var comunidade = pedidos[0];
   if (!comunidade.ok) return falhouAoAbrir(comunidade);
   var missao = pedidos[4].ok ? B.missaoAtiva(pedidos[4].dados) : null;
+  missoesDaPessoa = pedidos[4].ok && Array.isArray(pedidos[4].dados) ? pedidos[4].dados : [];
   pintarComunidade(comunidade.dados, pedidos[2], pedidos[3], missao, pedidos[5]);
   NexusAbas.concluirRolagem();
 }

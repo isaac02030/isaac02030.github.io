@@ -1,9 +1,12 @@
-/* Porta para as missões atuais. Linhas curtas: nome, dia N de 30 e modo.
-   O toque abre a tela de detalhe que já existe; nada muda nela. */
+/* Minhas missões (aba «Missões», decisão de 01/12). Linhas curtas: nome,
+   dia N de 30 e modo. O toque abre o detalhe (missao.html?missao=ID).
+   «Nova missão» no fim; com 3 ativas, a frase do limite no lugar dele. */
 
 (function () {
   var MS_DIA = 24 * 60 * 60 * 1000;
   var ciclo = 0;
+  var LIMITE = 3;
+  var TEXTO_LIMITE = "Você já tem {n} missões ativas. Termine ou abandone uma para abrir outra.";
 
   function extra() {
     return NexusAbas.busca(["tema", "cenario", "rede"]);
@@ -71,9 +74,26 @@
     return item;
   }
 
+  function pintarNova(quantas) {
+    var nova = document.getElementById("btn-nova-missao");
+    var limite = document.getElementById("limite-missoes");
+    var cheio = quantas >= LIMITE;
+    nova.hidden = cheio;
+    limite.hidden = !cheio;
+    limite.textContent = cheio ? TEXTO_LIMITE.replace("{n}", String(quantas)) : "";
+  }
+
+  function esconderNova() {
+    document.getElementById("btn-nova-missao").hidden = true;
+    var limite = document.getElementById("limite-missoes");
+    limite.hidden = true;
+    limite.textContent = "";
+  }
+
   function falhar() {
     var lista = document.getElementById("lista");
     lista.replaceChildren();
+    esconderNova();
     document.getElementById("erro-lista").hidden = false;
     document.getElementById("btn-tentar").hidden = false;
   }
@@ -82,6 +102,7 @@
     var meu = ++ciclo;
     document.getElementById("erro-lista").hidden = true;
     document.getElementById("btn-tentar").hidden = true;
+    esconderNova();
     var resultado = await NexusApi.listarMissoes();
     if (meu !== ciclo) return;
     if (!resultado || !resultado.ok || !Array.isArray(resultado.dados)) {
@@ -97,6 +118,7 @@
       lista.appendChild(linha(missao));
     });
     document.getElementById("btn-tentar").hidden = true;
+    pintarNova(ativas.length);
     NexusAbas.focar(document.getElementById("titulo"));
     NexusAbas.concluirRolagem();
   }
@@ -111,7 +133,7 @@
       }
     }
     document.getElementById("btn-tentar").addEventListener("click", carregar);
-    document.getElementById("voltar-hoje").href = "hoje.html" + (extra() ? extra() : "");
+    document.getElementById("btn-nova-missao").href = "onboarding.html" + NexusAbas.busca(["tema"]);
     NexusAbas.montar("missao");
     NexusAbas.focar(document.getElementById("titulo"));
     if ("serviceWorker" in navigator) {

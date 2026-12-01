@@ -60,6 +60,9 @@
     </noscript>
 
     <h1 class="hoje-titulo" id="titulo-hoje" tabindex="-1">Hoje</h1>
+    <!-- Várias missões (spec da Clara, 01/12): uma frase de contagem, sem barra.
+         aria-live: depois de registrar, o leitor de tela ouve a conta nova. -->
+    <p class="contagem-missoes" id="contagem-missoes" aria-live="polite" hidden></p>
 
     <!-- Carregando: texto fixo, sem nada girando. -->
     <section class="vista" id="vista-carregando" aria-live="polite">
@@ -85,7 +88,7 @@
       <!-- Trilha de luz: um resumo só para o leitor de tela (role="img"). -->
       <ol class="trilha30" id="regua" role="img"></ol>
       <article class="cartao-missao" aria-labelledby="titulo-missao">
-        <h2 class="titulo-missao" id="titulo-missao"></h2>
+        <h2 class="titulo-missao" id="titulo-missao" tabindex="-1"></h2>
         <div id="bloco-minimo">
           <p class="rotulo-minimo">O mínimo de hoje:</p>
           <p class="minimo" id="minimo"></p>
@@ -101,11 +104,26 @@
       <p class="linha-espera" id="linha-espera" hidden>Você já pode cumprir o dia em Solo. O par entra quando aceitar o convite.</p>
       <p class="linha-dificeis" id="linha-dificeis" hidden></p>
       <p class="nota-hoje" id="nota-hoje" hidden></p>
+      <!-- As outras missões do dia: uma linha cada, separadas por fio, sem cartão.
+           «Registrar» é secundário; a única luz é a da missão aberta acima.
+           O bloco vai para a vista que estiver aberta (dia ou recuperação). -->
+      <div class="bloco-varias" id="bloco-varias" hidden>
+        <ul class="outras-missoes" id="outras-missoes"></ul>
+        <div id="alerta-registro-linhas" class="alerta alerta-rede" role="alert" hidden></div>
+      </div>
       <!-- Conversa do Grande Irmão no Solo. Só abre com o interruptor ligado.
            Sem texto gravado: o servidor não guarda a conversa e este aparelho
            guarda só um contador diário, sem pergunta nem resposta. -->
       <section class="assistente" id="assistente" aria-labelledby="assistente-titulo" hidden>
         <h2 class="assistente-titulo" id="assistente-titulo">Grande Irmão</h2>
+        <!-- Várias missões: de qual missão a conversa fala. «Trocar missão» só
+             com 2 ou mais missões Solo; a escolha vale até sair da tela. -->
+        <p class="assistente-sobre" id="assistente-sobre" hidden></p>
+        <button class="btn btn-secundario assistente-trocar" id="assistente-trocar" type="button" aria-expanded="false" aria-controls="assistente-escolha" hidden>Trocar missão</button>
+        <fieldset class="assistente-escolha" id="assistente-escolha" hidden>
+          <legend class="sr-only">Trocar missão</legend>
+          <div class="assistente-opcoes" id="assistente-opcoes"></div>
+        </fieldset>
         <!-- Para que serve (proposta B1, espera o sim) e o aviso de IA que já existe. -->
         <p class="assistente-explica" id="assistente-explica">Pergunte o que travou na missão. A resposta parte do seu contrato.</p>
         <p class="assistente-ia" id="assistente-ia">Isso é uma IA. Ela acompanha a missão, não substitui gente de verdade.</p>
@@ -140,8 +158,6 @@
         <p class="assistente-aviso" id="assistente-aviso" role="status" hidden></p>
         <a class="btn btn-texto assistente-ajuda" id="assistente-ajuda" href="crise.html" hidden>Ver ajuda</a>
       </section>
-      <!-- Porta para as outras missões: linhas curtas, o detalhe continua igual. -->
-      <a class="btn btn-texto link-minhas-missoes" id="link-minhas-missoes" href="minhas-missoes.html" hidden>Minhas missões</a>
       <!-- A comunidade agora é a 3.ª aba; não há mais atalho aqui. -->
       <!-- O botão principal fica colado acima da barra de abas, no alcance do polegar. -->
       <div class="acao-fixa" id="acoes"></div>

@@ -105,7 +105,7 @@ if (/#2DF2D0|#3DD8FF|var\(--glow-|var\(--grad\)/.test(css.slice(css.indexOf(".ar
   falhas.push("a área não ganha luz própria");
 }
 
-if (ler("sw.js").indexOf('CACHE = "nexus-v2-v71"') === -1) falhas.push("o cache não está em nexus-v2-v71");
+if (ler("sw.js").indexOf('CACHE = "nexus-v2-v72"') === -1) falhas.push("o cache não está em nexus-v2-v72");
 
 function pedir(metodo, caminho, corpo, cabecalhos) {
   return new Promise(function (resolve, reject) {
@@ -163,15 +163,22 @@ async function provarMock() {
     await esperarServidor(filho);
     var login = await pedir("POST", "/api/users/login", { email: "area-checar@exemplo.com", password: "senha123" });
     var auth = { Authorization: "Bearer " + (login.json && login.json.token) };
+    /* No máximo 3 missões ativas (decisão de 01/12): cada missão criada aqui
+       é abandonada logo depois, para o limite não atrapalhar os casos de área. */
+    async function criarMissaoTeste(corpo) {
+      var r = await pedir("POST", "/api/missions", corpo, auth);
+      if (r.status === 201 && r.json && r.json.mission) await pedir("POST", "/api/missions/" + r.json.mission.id + "/abandon", {}, auth);
+      return r;
+    }
 
-    var sem = await pedir("POST", "/api/missions", base, auth);
+    var sem = await criarMissaoTeste(base);
     if (sem.status !== 201 || sem.json.mission.area !== null || sem.json.mission.subject !== null) {
       falhas.push("sem area, a missão cria com area e subject null");
     }
     if (Object.prototype.hasOwnProperty.call(base, "area")) falhas.push("o pedido de teste sem escolha não pode levar area");
 
     for (var i = 0; i < AREAS.length; i++) {
-      var criada = await pedir("POST", "/api/missions", Object.assign({}, base, { title: "Ler " + AREAS[i], area: AREAS[i] }), auth);
+      var criada = await criarMissaoTeste(Object.assign({}, base, { title: "Ler " + AREAS[i], area: AREAS[i] }));
       if (criada.status !== 201 || criada.json.mission.area !== AREAS[i]) falhas.push("area " + AREAS[i] + " devia voltar na missão criada");
     }
 
@@ -179,40 +186,40 @@ async function provarMock() {
     var quantas = Array.isArray(antes.json) ? antes.json.length : -1;
     var negados = ["saude", "Mente", "estudo", ""];
     for (var n = 0; n < negados.length; n++) {
-      var ruim = await pedir("POST", "/api/missions", Object.assign({}, base, { title: "Negada", area: negados[n] }), auth);
+      var ruim = await criarMissaoTeste(Object.assign({}, base, { title: "Negada", area: negados[n] }));
       if (ruim.status !== 400 || !ruim.json || ruim.json.code !== "invalid_area") {
         falhas.push("area " + JSON.stringify(negados[n]) + " devia dar 400 invalid_area");
       }
     }
-    var fora = await pedir("POST", "/api/missions", Object.assign({}, base, { title: "sem-area", area: "mente" }), auth);
+    var fora = await criarMissaoTeste(Object.assign({}, base, { title: "sem-area", area: "mente" }));
     if (fora.status !== 503 || !fora.json || fora.json.code !== "area_unavailable") {
       falhas.push("sem a migração, com area, devia dar 503 area_unavailable");
     }
     var depois = await pedir("GET", "/api/missions", null, auth);
     if (!Array.isArray(depois.json) || depois.json.length !== quantas) falhas.push("um pedido negado de área criou missão");
 
-    var livre = await pedir("POST", "/api/missions", Object.assign({}, base, { title: "sem-area" }), auth);
+    var livre = await criarMissaoTeste(Object.assign({}, base, { title: "sem-area" }));
     if (livre.status !== 201 || livre.json.mission.area !== null) falhas.push("sem area, mesmo com o título de teste, a missão cria");
 
-    var comAssunto = await pedir("POST", "/api/missions", Object.assign({}, base, { title: "Com assunto", subject: "filosofia" }), auth);
+    var comAssunto = await criarMissaoTeste(Object.assign({}, base, { title: "Com assunto", subject: "filosofia" }));
     if (comAssunto.status !== 201 || !comAssunto.json.mission || comAssunto.json.mission.subject !== "filosofia") {
       falhas.push("subject filosofia devia voltar na missão criada");
     }
-    var espacos = await pedir("POST", "/api/missions", Object.assign({}, base, { title: "So espaco", subject: "   " }), auth);
+    var espacos = await criarMissaoTeste(Object.assign({}, base, { title: "So espaco", subject: "   " }));
     if (espacos.status !== 201 || !espacos.json.mission || espacos.json.mission.subject !== null) {
       falhas.push("subject só com espaço vira null e a missão cria");
     }
-    var sessenta = await pedir("POST", "/api/missions", Object.assign({}, base, { title: "Sessenta", subject: new Array(61).join("a") }), auth);
+    var sessenta = await criarMissaoTeste(Object.assign({}, base, { title: "Sessenta", subject: new Array(61).join("a") }));
     if (sessenta.status !== 201 || !sessenta.json.mission || sessenta.json.mission.subject !== new Array(61).join("a")) {
       falhas.push("subject com 60 caracteres devia criar");
     }
     var antesAssunto = await pedir("GET", "/api/missions", null, auth);
     var quantasAssunto = Array.isArray(antesAssunto.json) ? antesAssunto.json.length : -1;
-    var longo = await pedir("POST", "/api/missions", Object.assign({}, base, { title: "Longo", subject: new Array(62).join("a") }), auth);
+    var longo = await criarMissaoTeste(Object.assign({}, base, { title: "Longo", subject: new Array(62).join("a") }));
     if (longo.status !== 400 || !longo.json || longo.json.code !== "invalid_subject") {
       falhas.push("subject com 61 caracteres devia dar 400 invalid_subject");
     }
-    var tipo = await pedir("POST", "/api/missions", Object.assign({}, base, { title: "Tipo", subject: 12 }), auth);
+    var tipo = await criarMissaoTeste(Object.assign({}, base, { title: "Tipo", subject: 12 }));
     if (tipo.status !== 400 || !tipo.json || tipo.json.code !== "invalid_subject") {
       falhas.push("subject que não é texto devia dar 400 invalid_subject");
     }

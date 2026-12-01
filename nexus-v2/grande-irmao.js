@@ -273,6 +273,9 @@ function checkinsMeus(missao, progresso) {
 
 function escolherMissao(lista) {
   if (!Array.isArray(lista)) return null;
+  /* Várias missões: a escolhida na URL (?missao=) vem primeiro. */
+  var pedida = NexusAbas.missaoPedidaDaLista(lista);
+  if (pedida) return pedida;
   var i;
   for (i = 0; i < lista.length; i++) {
     if (lista[i] && lista[i].status === "active") return lista[i];

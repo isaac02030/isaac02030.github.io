@@ -233,6 +233,9 @@ function textoDias(n) {
 
 function escolherMissao(lista) {
   if (!Array.isArray(lista)) return null;
+  /* Várias missões: a escolhida na URL (?missao=) vem primeiro. */
+  var pedida = NexusAbas.missaoPedidaDaLista(lista);
+  if (pedida) return pedida;
   var i;
   for (i = 0; i < lista.length; i++) {
     if (lista[i] && lista[i].status === "active") return lista[i];
@@ -1102,6 +1105,7 @@ function iniciar() {
   avisoDeBloqueio();
   window.NEXUS_CENARIO = cenarioDaPagina();
   NexusAbas.montar("missao");
+  document.getElementById("link-voltar-lista").href = "minhas-missoes.html" + NexusAbas.busca(["tema", "cenario", "rede"]);
   document.getElementById("btn-tentar").addEventListener("click", carregar);
   document.getElementById("btn-dias").addEventListener("click", function () {
     if (diasAbrindo) return;

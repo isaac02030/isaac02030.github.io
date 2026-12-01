@@ -321,6 +321,7 @@ var chavesRecuperacaoUsadas = {};
 var tentativasRecuperacao = {};
 var proximaChaveRecuperacao = 0;
 var proximaMissao = 2;
+var LIMITE_MISSOES_MOCK = 3;
 var proximoUsuario = 1;
 
 var CENARIO_POR_EMAIL = {
@@ -1646,6 +1647,15 @@ async function criarMissao(email, corpo) {
   if (temDias && title === "dias-servidor") {
     return { status: 400, dados: { error: MSG_DIAS_MINIMO } };
   }
+  /* Várias missões (decisão de 01/12): no máximo 3 ativas ao mesmo tempo.
+     Como o servidor (PR 65+ do nexus-backend): 409 mission_limit, sem criar.
+     O formato exato do corpo segue o que se sabe do servidor; o site lê
+     só o code e o limit. */
+  var ativasAgora = (usuarios[email].missoes || []).filter(function (m) { return m.status === "active" || m.status === "waiting"; }).length;
+  if (ativasAgora >= LIMITE_MISSOES_MOCK) {
+    var frase = "Você já tem " + LIMITE_MISSOES_MOCK + " missões ativas. Termine ou abandone uma para abrir outra.";
+    return { status: 409, dados: { error: frase, message: frase, code: "mission_limit", limit: LIMITE_MISSOES_MOCK, active: ativasAgora } };
+  }
   if (title === "lento") {
     await new Promise(function (resolver) {
       setTimeout(resolver, ESPERA_MISSAO_MS);
@@ -2725,10 +2735,44 @@ function acessoParaPostar(email, comunidade, cenario) {
   return { ok: false, code: "other_area", message: "Sua missão ativa é de " + NOMES_AREA[outra] + ". Esta comunidade é de " + NOMES_AREA[area] + "." };
 }
 
+/* Participar por mérito (decisão de 30/11; PR 65 do servidor): 7 dias
+   cumpridos numa missão da área. Contas de exemplo:
+   - merito-3@exemplo.com: 4 dias (faltam 3); merito-1@exemplo.com: 6 dias (falta 1);
+   - merito-sem@exemplo.com: nenhuma missão da área;
+   - merito-ok@exemplo.com: 7 dias (participa).
+   As outras contas participam (como antes desta regra), para não mudar as
+   checagens antigas. */
+var DIAS_MERITO_MOCK = { "merito-3@exemplo.com": 4, "merito-1@exemplo.com": 6, "merito-sem@exemplo.com": 0, "merito-ok@exemplo.com": 7 };
+function participacaoMock(email, comunidade) {
+  var area = comunidade && NOMES_AREA[comunidade.area] ? comunidade.area : null;
+  if (!area) return { allowed: false, days_done: 0, days_needed: 7, days_left: 7, area: null };
+  var feitos = Object.prototype.hasOwnProperty.call(DIAS_MERITO_MOCK, email) ? DIAS_MERITO_MOCK[email] : 7;
+  var faltam = Math.max(0, 7 - feitos);
+  return { allowed: faltam === 0, days_done: feitos, days_needed: 7, days_left: faltam, area: area };
+}
+function corpoTrancado(part) {
+  var msg = "Para participar, cumpra 7 dias numa missão de " + NOMES_AREA[part.area] + ". Faltam " + part.days_left + ".";
+  return { error: msg, message: msg, code: "participation_locked", locked: true, area: part.area, days_done: part.days_done, days_needed: part.days_needed, days_left: part.days_left };
+}
+/* Recusa para participar (join, postar, comentar, apoiar, Maratona). Denúncia fica aberta. */
+function recusaDeParticipar(email, comunidade) {
+  if (!comunidade || SO_LEITURA.indexOf(comunidade.slug) !== -1) return null;
+  var part = participacaoMock(email, comunidade);
+  if (part.allowed || !part.area) return null;
+  return { status: 403, dados: corpoTrancado(part) };
+}
+
 function acessoDaComunidade(email, comunidade, cenario) {
   var membro = eMembro(email, comunidade.slug, cenario);
   var post = acessoParaPostar(email, comunidade, cenario);
+  var part = participacaoMock(email, comunidade);
+  if (post.code !== "read_only" && !part.allowed && part.area) {
+    var trancado = corpoTrancado(part);
+    post = { ok: false, code: "participation_locked", message: trancado.message };
+    return { is_member: membro, can_read_forum: true, can_post_forum: false, post_code: post.code, post_requirement: post.message, participation: part };
+  }
   return {
+    participation: part,
     is_member: membro,
     can_read_forum: true,
     can_post_forum: membro && post.ok,
@@ -2987,6 +3031,15 @@ async function responderComunidade(req, caminho, corpo) {
     alvoSaida.member_count = Math.max(0, alvoSaida.member_count - 1);
     return { status: 200, dados: { success: true, left: true, removed: true } };
   }
+  /* Participar pede 7 dias na área (PR 65 do servidor). Quem já era membro
+     continua membro (join responde already_member), mas postar, comentar e
+     apoiar travam. Denunciar fica aberto. */
+  var participar = metodo !== "GET" && caminho.match(/^\/api\/communities\/([a-z0-9-]+)\/(join|posts|posts\/\d+\/comments|posts\/\d+\/support|posts\/\d+\/comments\/\d+\/support)$/);
+  if (participar) {
+    var daParticipacao = comunidadePorSlug(participar[1]);
+    var recusa = recusaDeParticipar(email, daParticipacao);
+    if (recusa && !(participar[2] === "join" && eMembro(email, daParticipacao.slug, cenario))) return recusa;
+  }
   var sub = caminho.match(/^\/api\/communities\/([a-z0-9-]+)\/(posts|highlights|ranking|join)$/);
   if (sub) {
     var alvo = comunidadePorSlug(sub[1]);
@@ -3060,7 +3113,8 @@ async function responderComunidade(req, caminho, corpo) {
           delete copia.apoiosBase;
           return copia;
         }),
-        access: acessoCom
+        access: acessoCom,
+        participation: acessoCom.participation
       }
     };
   }
@@ -3175,10 +3229,15 @@ async function responderMaratona(req, caminho, corpo) {
         (participantesMaratona[m.id + "|" + email] === true && cenario !== "maratona-convite");
       return copia;
     }).filter(Boolean);
-    return { status: 200, dados: { marathons: itens, can_create: podeCriarMaratona(email, slug, cenario) } };
+    var partLista = participacaoMock(email, comunidadePorSlug(slug));
+    return { status: 200, dados: { marathons: itens, can_create: podeCriarMaratona(email, slug, cenario) && partLista.allowed, participation: partLista } };
   }
 
   /* Criar: crise primeiro, depois os limites do contrato. */
+  if (metodo === "POST" && (partes.length === 1 || partes[2] === "join" || partes[2] === "checkin")) {
+    var recusaMaratona = recusaDeParticipar(email, comunidadePorSlug(slug));
+    if (recusaMaratona) return recusaMaratona;
+  }
   if (partes.length === 1 && metodo === "POST") {
     var dados = corpo || {};
     if (cenario === "maratona-crise") {
@@ -3233,6 +3292,8 @@ async function responderMaratona(req, caminho, corpo) {
           phase: vista.phase, day: vista.day, starts_in_days: vista.starts_in_days
         },
         group: { participants: vista.participants, today_done: feitos, days: vista.days },
+        participation: participacaoMock(email, comunidadePorSlug(slug)),
+        can_join: participacaoMock(email, comunidadePorSlug(slug)).allowed,
         me: {
           is_participant: participa,
           day_done: cenario === "maratona-dia-feito" ? true
@@ -3294,6 +3355,60 @@ var missoesVarias = novaMissao(usuarios["com-missao@exemplo.com"], {
 });
 missoesVarias.started_at = new Date(Date.now() - 5 * MS_DIA).toISOString();
 usuarios["com-missao@exemplo.com"].missoes.push(missoesVarias);
+
+/* Várias missões (decisão de 30/11 e 01/12): contas com 2 e 3 missões
+   ativas de verdade no mock, na ordem em que o Hoje as mostra.
+   - duas@exemplo.com: 2 missões Solo, nenhuma registrada hoje.
+   - tres@exemplo.com: 3 missões (a 3.ª com dia livre hoje), nenhuma registrada; no limite.
+   - tres-uma@exemplo.com: igual, com a 1.ª já registrada hoje.
+   - tres-todas@exemplo.com: a 1.ª registrada, a 2.ª com dia difícil, a 3.ª livre.
+   - tres-foco@exemplo.com: igual a tres@, para registrar pela tela (foco depois).
+   - duas-duo@exemplo.com: 1 Solo e 1 Duo (o Grande Irmão fala só da Solo).
+   - merito-3@, merito-1@ e merito-ok@: uma missão de Mente ativa. */
+function semanasSemHoje() {
+  var hoje = semanaDe(new Date());
+  return [1, 2, 3, 4, 5, 6, 7].filter(function (d) { return d !== hoje; });
+}
+function semearVarias(email, nome, specs) {
+  var usuario = garantirUsuario(email, nome);
+  specs.forEach(function (spec) {
+    var m = novaMissao(usuario, {
+      title: spec.title, category: spec.category, daily_minimum: spec.minimo,
+      why_it_matters: "Quero cumprir o que combinei", proof_mode: "self_report",
+      mode: spec.mode || "solo", partner_name: spec.par || null, partner_id: spec.par ? usuario.id + 1000 : null,
+      pair_started_at: spec.par ? new Date(Date.now() - (spec.dia - 1) * MS_DIA).toISOString() : null,
+      status: "active", area: spec.area, mission_weekdays: spec.livreHoje ? semanasSemHoje() : null
+    });
+    m.started_at = new Date(Date.now() - (spec.dia - 1) * MS_DIA).toISOString();
+    usuario.missoes.push(m);
+    /* Os dias antes de hoje cumpridos (só os dias da missão), para o Hoje
+       abrir normal, sem a tela de recuperação. */
+    var ehDia = verificadorDe(m);
+    var feitos = [];
+    for (var d = 1; d < spec.dia; d++) if (ehDia(d)) feitos.push({ day: d, completed: true, note: null, difficult: false });
+    if (spec.feito) feitos.push({ day: spec.dia, completed: true, note: null, difficult: spec.feito === "dificil" });
+    usuario.checkins[String(m.id)] = feitos;
+  });
+}
+var VARIAS_BASE = [
+  { title: "Ler dez páginas", category: "aprendizagem", area: "mente", minimo: "Ler uma página", dia: 12 },
+  { title: "Caminhar depois do almoço", category: "fitness", area: "corpo", minimo: "Dez minutos a pé", dia: 5 },
+  { title: "Arrumar a mesa", category: "outro", area: "rotina", minimo: "Guardar três coisas", dia: 3, livreHoje: true }
+];
+function variasCom(mudar) {
+  return VARIAS_BASE.map(function (b, i) { return Object.assign({}, b, mudar[i] || {}); });
+}
+semearVarias("duas@exemplo.com", "duas", VARIAS_BASE.slice(0, 2));
+semearVarias("tres@exemplo.com", "tres", variasCom([]));
+semearVarias("tres-uma@exemplo.com", "tresuma", variasCom([{ feito: true }]));
+semearVarias("tres-todas@exemplo.com", "trestodas", variasCom([{ feito: true }, { feito: "dificil" }]));
+semearVarias("tres-foco@exemplo.com", "tresfoco", variasCom([]));
+/* Uma conta por print do foco (390 e 200%, claro e escuro): cada uma registra uma vez. */
+["a", "b", "c", "d"].forEach(function (l) { semearVarias("tres-foco-" + l + "@exemplo.com", "tresfoco" + l, variasCom([])); });
+semearVarias("duas-duo@exemplo.com", "duasduo", [VARIAS_BASE[0], Object.assign({}, VARIAS_BASE[1], { mode: "parceiro", par: "Par Teste" })]);
+semearVarias("merito-3@exemplo.com", "merito3", [VARIAS_BASE[0]]);
+semearVarias("merito-1@exemplo.com", "merito1", [VARIAS_BASE[0]]);
+semearVarias("merito-ok@exemplo.com", "meritook", [VARIAS_BASE[0]]);
 
 var servidor = http.createServer(function (req, res) {
   if (req.method === "OPTIONS") {

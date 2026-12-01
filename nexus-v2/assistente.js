@@ -376,16 +376,133 @@
     return enviar({ preventDefault: function () {} });
   }
 
-  function preparar(modelo, semRede) {
+  /* ---------- Várias missões (decisão de 30/11; spec da Clara de 01/12) ----------
+     A conversa fala de uma missão Solo por vez: a aberta no Hoje, se for
+     Solo; senão, a primeira Solo do dia. «Trocar missão» só com 2 ou mais
+     missões Solo. A escolha fica só na memória da página. O limite de 4
+     respostas é da pessoa, não da missão. */
+  var TEXTO_SOBRE = "Falando sobre: {missao}";
+  var escolhaDaTela = null;
+  var solosDoDia = [];
+  var trocarLigado = false;
+
+  function ehSolo(m) {
+    return !!m && m.modo === "solo" && typeof m.id === "number";
+  }
+
+  function escolher(modelo, varias) {
+    solosDoDia = Array.isArray(varias) ? varias.filter(ehSolo) : [];
+    if (escolhaDaTela != null) {
+      var mantida = solosDoDia.filter(function (m) { return m.id === escolhaDaTela; })[0];
+      if (mantida) return mantida;
+    }
+    if (ehSolo(modelo)) return modelo;
+    return solosDoDia[0] || null;
+  }
+
+  function diaDe(m) {
+    var dia = typeof m.diaMostrado === "number" ? m.diaMostrado : m.dia;
+    return "Dia " + dia + " de " + (m.duracao || 30);
+  }
+
+  function fecharEscolha() {
+    var caixa = elemento("assistente-escolha");
+    var botao = elemento("assistente-trocar");
+    if (caixa) caixa.hidden = true;
+    if (botao) botao.setAttribute("aria-expanded", "false");
+  }
+
+  function pintarSobre(escolhida, varias) {
+    var sobre = elemento("assistente-sobre");
+    var botao = elemento("assistente-trocar");
+    var opcoes = elemento("assistente-opcoes");
+    var comVarias = Array.isArray(varias) && varias.length >= 2;
+    if (sobre) {
+      sobre.hidden = !comVarias;
+      sobre.textContent = comVarias ? TEXTO_SOBRE.replace("{missao}", escolhida.titulo) : "";
+    }
+    var podeTrocar = comVarias && solosDoDia.length >= 2;
+    if (botao) botao.hidden = !podeTrocar;
+    fecharEscolha();
+    if (!opcoes) return;
+    opcoes.replaceChildren();
+    if (!podeTrocar) return;
+    solosDoDia.forEach(function (m) {
+      var rotulo = document.createElement("label");
+      rotulo.className = "assistente-opcao";
+      var radio = document.createElement("input");
+      radio.type = "radio";
+      radio.name = "assistente-missao";
+      radio.value = String(m.id);
+      radio.checked = m.id === escolhida.id;
+      var textos = document.createElement("span");
+      textos.className = "assistente-opcao-textos";
+      var nome = document.createElement("span");
+      nome.className = "assistente-opcao-nome";
+      nome.textContent = m.titulo;
+      var dia = document.createElement("span");
+      dia.className = "assistente-opcao-dia";
+      dia.textContent = diaDe(m);
+      textos.appendChild(nome);
+      textos.appendChild(dia);
+      rotulo.appendChild(radio);
+      rotulo.appendChild(textos);
+      radio.addEventListener("change", function () {
+        if (!radio.checked || ocupado) return;
+        trocarPara(m);
+      });
+      opcoes.appendChild(rotulo);
+    });
+  }
+
+  function trocarPara(m) {
+    escolhaDaTela = m.id;
+    missaoId = m.id;
+    var resposta = elemento("assistente-resposta");
+    if (resposta) resposta.textContent = "";
+    mostrarPergunta("");
+    var campo = elemento("assistente-pergunta");
+    if (campo) campo.value = "";
+    pendente = "";
+    mostrarContexto(false);
+    var sobre = elemento("assistente-sobre");
+    if (sobre) sobre.textContent = TEXTO_SOBRE.replace("{missao}", m.titulo);
+    fecharEscolha();
+    var botao = elemento("assistente-trocar");
+    if (botao) botao.focus();
+  }
+
+  function ligarTrocar() {
+    if (trocarLigado) return;
+    var botao = elemento("assistente-trocar");
+    if (!botao) return;
+    botao.addEventListener("click", function () {
+      var caixa = elemento("assistente-escolha");
+      if (!caixa) return;
+      var abrir = caixa.hidden;
+      caixa.hidden = !abrir;
+      botao.setAttribute("aria-expanded", abrir ? "true" : "false");
+      if (abrir) {
+        var marcado = caixa.querySelector("input:checked") || caixa.querySelector("input");
+        if (marcado) marcado.focus();
+      }
+    });
+    trocarLigado = true;
+  }
+
+  function preparar(modelo, semRede, varias) {
     var secao = elemento("assistente");
     if (!secao) return;
-    var aberto = !semRede && modelo && modelo.modo === "solo" && typeof modelo.id === "number" && NexusAbas.assistenteAtivo();
+    var escolhida = escolher(modelo, varias);
+    var aberto = !semRede && !!escolhida && NexusAbas.assistenteAtivo();
     secao.hidden = !aberto;
     if (!aberto) {
       missaoId = null;
       return;
     }
-    missaoId = modelo.id;
+    missaoId = escolhida.id;
+    ligarTrocar();
+    pintarSobre(escolhida, varias);
     var resposta = elemento("assistente-resposta");
     var ajuda = elemento("assistente-ajuda");
     var aviso = elemento("assistente-aviso");

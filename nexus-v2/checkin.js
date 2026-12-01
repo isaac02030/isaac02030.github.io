@@ -241,6 +241,9 @@ function duracaoDe(missao) {
 
 function escolherMissao(lista) {
   if (!Array.isArray(lista)) return null;
+  /* Várias missões: a escolhida na URL (?missao=) vem primeiro. */
+  var pedida = NexusAbas.missaoPedidaDaLista(lista);
+  if (pedida) return pedida;
   var i;
   for (i = 0; i < lista.length; i++) {
     if (lista[i] && lista[i].status === "active") return lista[i];
@@ -294,7 +297,7 @@ function respostaIndicaCrise(dados) {
 }
 
 function busca() {
-  return NexusAbas.busca(["tema", "cenario", "rede", "ia"]);
+  return NexusAbas.busca(["tema", "cenario", "rede", "ia", "missao"]);
 }
 
 function buscaHoje() {
@@ -652,6 +655,8 @@ function mostrarSucesso() {
       guardarAvisoDeVolta("voltou");
     }
     if (NexusAbas.abrirTelaIa()) guardarPassoGrandeIrmao("checkin", fraseVolta);
+    /* Várias missões: o Hoje abre a próxima pendente e leva o foco a ela. */
+    try { sessionStorage.setItem("nexus_v2_registrou", "1"); } catch (erroMarca) {}
     location.replace(destinoDepoisDoRegistro());
   }
   function sairDepois() {

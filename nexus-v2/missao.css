@@ -507,3 +507,10 @@
   color: var(--text);
   overflow-wrap: break-word;
 }
+
+/* «Voltar para Minhas missões»: link de texto no topo, alvo de 44 px. */
+.link-voltar-lista {
+  align-self: flex-start;
+  padding-inline: 0;
+  min-height: var(--target);
+}

@@ -129,6 +129,12 @@
     soLeitura: "Aqui, por enquanto, só dá para ler.",
     faixaAlimentacao: "Aqui valem dicas. Promessa de emagrecer e números extremos não.",
     paraPostarEntre: "Para postar, entre na comunidade.",
+    /* Participar por mérito (decisão de 30/11; frases aprovadas pelo Isaac em
+       01/12). Uma frase só por tela, no lugar do que a pessoa não pode fazer. */
+    meritoFaltam: "Para participar, cumpra 7 dias numa missão de {area}. Faltam {n}.",
+    meritoFaltaUm: "Para participar, cumpra 7 dias numa missão de {area}. Falta 1.",
+    meritoComece: "Para participar, comece uma missão de {area} e cumpra 7 dias.",
+    irParaAMissao: "Ir para a missão",
     precisaMissao: "Para postar aqui você precisa de uma missão ativa em {area}.", /* (srv) */
     comecarMissaoDe: "Começar uma missão de {area}",
     outraArea: "Sua missão ativa é de {outra}. Esta comunidade é de {area}.", /* (srv) */
@@ -364,6 +370,33 @@
     return n === 1 ? TEXTOS.umaPessoa : preencher(TEXTOS.pessoas, { n: n });
   }
 
+  /* participation do servidor (PR 65): { allowed, days_done, days_needed,
+     days_left, area }. Trancada só quando o servidor diz allowed: false com
+     uma área. Sem o campo (servidor antigo), nada muda. */
+  function trancada(participacao) {
+    return !!participacao && typeof participacao === "object" && participacao.allowed === false &&
+      areaValida(participacao.area);
+  }
+
+  /* A frase de mérito e o caminho: com missão da área (qualquer status),
+     «Faltam n»/«Falta 1»; sem nenhuma, «comece uma missão». O caminho é
+     «Ir para a missão» se há uma missão ativa da área; senão «Começar uma
+     missão». Devolve { texto, caminho, missao } (missao = a ativa da área). */
+  function fraseDoMerito(participacao, missoes) {
+    var area = participacao.area;
+    var nome = nomeDaArea(area);
+    var lista = Array.isArray(missoes) ? missoes : [];
+    var daArea = lista.filter(function (m) { return m && m.area === area; });
+    var ativa = daArea.filter(function (m) { return m.status === "active" || m.status === "waiting"; })[0] || null;
+    var feitos = inteiro(participacao.days_done);
+    var faltam = inteiro(participacao.days_left);
+    var texto;
+    if (!daArea.length && feitos === 0) texto = preencher(TEXTOS.meritoComece, { area: nome });
+    else if (faltam === 1) texto = preencher(TEXTOS.meritoFaltaUm, { area: nome });
+    else texto = preencher(TEXTOS.meritoFaltam, { area: nome, n: faltam });
+    return { texto: texto, caminho: ativa ? TEXTOS.irParaAMissao : TEXTOS.comecarMissao, missao: ativa };
+  }
+
   function contarApoios(valor) {
     var n = inteiro(valor);
     return n === 1 ? TEXTOS.umApoio : preencher(TEXTOS.apoios, { n: n });
@@ -451,6 +484,8 @@
     nomeDaArea: nomeDaArea,
     contarPessoas: contarPessoas,
     contarApoios: contarApoios,
+    trancada: trancada,
+    fraseDoMerito: fraseDoMerito,
     contarComentarios: contarComentarios,
     contarMissoes: contarMissoes,
     missoesConcluidas: missoesConcluidas,

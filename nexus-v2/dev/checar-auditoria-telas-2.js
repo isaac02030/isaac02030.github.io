@@ -28,7 +28,7 @@ function quer(ok, msg) {
 
 /* ---------- 1. Textos e estrutura ---------- */
 var sw = ler("sw.js");
-quer(sw.indexOf('CACHE = "nexus-v2-v71"') !== -1, "o cache não está em nexus-v2-v71");
+quer(sw.indexOf('CACHE = "nexus-v2-v72"') !== -1, "o cache não está em nexus-v2-v72");
 
 var hoje = ler("hoje.html");
 var assistente = semComentarios(ler("assistente.js"));
@@ -411,7 +411,7 @@ async function casosDoNavegador() {
     var mmInfo = await mm.pagina.evaluate(function () {
       return { abas: document.querySelectorAll("#abas .aba").length, atual: (document.querySelector('#abas [aria-current="page"]') || {}).textContent || "", linhas: document.querySelectorAll(".linha-missao").length, setas: document.querySelectorAll(".linha-missao svg[aria-hidden=\"true\"]").length };
     });
-    quer(mmInfo.abas === 4 && mmInfo.atual === "Missão", "item 12: Minhas missões sem a barra de abas (aba ativa «" + mmInfo.atual + "»)");
+    quer(mmInfo.abas === 4 && mmInfo.atual === "Missões", "item 12: Minhas missões sem a barra de abas (aba ativa «" + mmInfo.atual + "»)");
     quer(mmInfo.linhas >= 2 && mmInfo.setas === mmInfo.linhas, "item 12: linhas " + mmInfo.linhas + ", setas " + mmInfo.setas);
     await mm.contexto.close();
     var semLogin = await abrir("minhas-missoes.html?cenario=missoes-varias", null, 390);

@@ -86,7 +86,8 @@ var conteudos = {};
 outros.forEach(function (n) { conteudos[n] = semComentarios(ler(n)); });
 chavesNovas.forEach(function (k) {
   var frase = M.TEXTOS[k];
-  if (frase.length < 16 || /\{/.test(frase) || frase === "Começar uma missão") return;
+  /* «Ir para a missão» é reaproveitada de propósito (spec da Clara de 01/12). */
+  if (frase.length < 16 || /\{/.test(frase) || frase === "Começar uma missão" || frase === "Ir para a missão") return;
   outros.forEach(function (n) {
     if (conteudos[n].indexOf('"' + frase + '"') !== -1 || conteudos[n].indexOf(">" + frase + "<") !== -1) falhas.push("«" + frase + "» repetida em " + n);
   });
@@ -229,7 +230,7 @@ if (/var\(--(grad|glow-[a-z0-9]+|neon-[a-z]+)\)|#2DF2D0|#3DD8FF/i.test(css)) fal
 
 /* Cache. */
 var sw = ler("sw.js");
-if (sw.indexOf('CACHE = "nexus-v2-v71"') === -1) falhas.push("o cache não está em nexus-v2-v71");
+if (sw.indexOf('CACHE = "nexus-v2-v72"') === -1) falhas.push("o cache não está em nexus-v2-v72");
 NOVAS_JS.concat(NOVAS_HTML).forEach(function (n) {
   if (sw.indexOf('"./' + n + '"') === -1) falhas.push("sw.js sem " + n);
 });
@@ -251,7 +252,8 @@ function rodarPostar(fonteJs, comunidade, acesso, missao) {
     C: M, T: M.TEXTOS,
     B: { link: function (p, extras) { return p + (extras && extras.area ? "?area=" + extras.area : ""); } },
     comunidadeAtual: comunidade,
-    soLeitura: acesso.post_code === "read_only"
+    soLeitura: acesso.post_code === "read_only",
+    trancado: false
   };
   vm.runInNewContext([trecho(fonteJs, "areaDaComunidade"), trecho(fonteJs, "mostrarMotivo"), trecho(fonteJs, "pintarPostar"),
     "pintarPostar(acesso, missao);"].join("\n"), Object.assign(caixa, { acesso: acesso, missao: missao }));
