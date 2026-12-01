@@ -175,11 +175,11 @@
    - a data não é guardada: o mock guarda só "adulto: true", como adult_confirmed_at
    GET /api/users/me → { user: { id, username, email, adult_confirmed, legal } }
 
-   Aceite dos termos (PR 28 do servidor), versão atual «beta-2» nos dois:
+   Aceite dos termos (PR 28 do servidor), versão atual «beta-3» nos dois:
    - cadastro sem terms_version/privacy_version → 400 code legal_acceptance_required
      (depois da idade, como no servidor); versão diferente → 400 legal_version_outdated
    - e-mail termos-mudaram@exemplo.com no cadastro → 400 legal_version_outdated
-     (para ver a frase na tela, mesmo mandando beta-2)
+     (para ver a frase na tela, mesmo mandando beta-3)
    - login e /me trazem user.legal { ..., needs_acceptance }
    - e-mail reaceitar@exemplo.com → entra sem aceite (needs_acceptance: true)
    - e-mail aceite-antigo@exemplo.com → aceitou «beta-0» (needs_acceptance: true)
@@ -773,7 +773,7 @@ function enviar(res, status, dados) {
     "Content-Type": "application/json; charset=utf-8",
     "Access-Control-Allow-Origin": "*",
     "Access-Control-Allow-Headers": "Content-Type, Accept, Authorization",
-    "Access-Control-Allow-Methods": "GET, POST, PUT, DELETE, OPTIONS",
+    "Access-Control-Allow-Methods": "GET, POST, PUT, PATCH, DELETE, OPTIONS",
     "Content-Length": Buffer.byteLength(corpo),
     "Cache-Control": "no-store"
   });
@@ -840,8 +840,8 @@ function tokenDe(email) {
   return "teste-local." + encodeURIComponent(email);
 }
 
-var VERSAO_TERMOS = "beta-2";
-var VERSAO_PRIVACIDADE = "beta-2";
+var VERSAO_TERMOS = "beta-3";
+var VERSAO_PRIVACIDADE = "beta-3";
 var MSG_ACEITE_CADASTRO = "Para criar a conta, marque que você leu e aceita os termos e a política de privacidade.";
 var MSG_ACEITE_REACEITE = "Para continuar, marque que você leu e aceita os termos e a política de privacidade.";
 /* Igual ao servidor (PR 30 do servidor): o mesmo texto do site. */
@@ -1351,6 +1351,56 @@ function ajustarSequencia(streak, spec) {
     });
   }
   return streak;
+}
+
+/* Contexto da missão (PR 63 do servidor; decisão de 01/12). As frases são as
+   do servidor no PR 64 (head ffed7f1), com «descrição».
+   - POST /api/missions aceita context (até 280; vazio fica de fora).
+   - PATCH /api/missions/:id/context { context }: vazio apaga; «crise-teste» no
+     texto → 200 crisis: true e nada gravado; missão de outra pessoa → 404.
+   Cenários (?cenario=): contexto-antigo → 404 (servidor sem a rota);
+   contexto-lento → espera; contexto-400 → 400 com a frase do servidor;
+   contexto-indisponivel → 503 (antes da 021, também ao criar com contexto). */
+var CONTEXTO_MAX = 280;
+
+function textoDoContexto(valor) {
+  if (valor === undefined || valor === null) return { ok: true, valor: null };
+  if (typeof valor !== "string") return { ok: false };
+  var t = valor.replace(/\s+/g, " ").trim();
+  if (!t) return { ok: true, valor: null };
+  if (Array.from(t).length > CONTEXTO_MAX) return { ok: false, longo: true };
+  return { ok: true, valor: t };
+}
+
+async function criarMissaoComContexto(email, corpo, req) {
+  var lido = textoDoContexto(corpo && corpo.context);
+  if (!lido.ok) return { status: 400, dados: { error: "A descrição passou do limite de 280 letras. Encurte um pouco e guarde de novo.", code: "context_too_long" } };
+  if (lido.valor && nomeDoCenario(req) === "contexto-indisponivel") {
+    return { status: 503, dados: { error: "Ainda não dá para guardar a descrição. Tente de novo mais tarde.", code: "context_unavailable" } };
+  }
+  var resultado = await criarMissao(email, corpo);
+  if (resultado.status === 201 && resultado.dados && resultado.dados.mission) resultado.dados.mission.context = lido.valor;
+  return resultado;
+}
+
+async function contextoMock(email, id, corpo, cenario) {
+  if (/contexto-antigo/.test(cenario || "")) return { status: 404, dados: { error: "Não encontrado." } };
+  /* contexto-lento: espera antes de responder (para ver «Guardando…»);
+     contexto-400: o 400 do servidor com a frase dele. */
+  if (/contexto-lento/.test(cenario || "")) await new Promise(function (r) { setTimeout(r, ESPERA_LENTA_MS); });
+  if (/contexto-400/.test(cenario || "")) return { status: 400, dados: { error: "A descrição passou do limite de 280 letras. Encurte um pouco e guarde de novo.", code: "context_too_long" } };
+  var bruto = corpo ? corpo.context : undefined;
+  if (typeof bruto === "string" && bruto.toLowerCase().indexOf("crise-teste") !== -1) {
+    return { status: 200, dados: { saved: false, crisis: true, crisis_level: "alto", message: "A descrição não foi guardada. Se você está passando por um momento difícil, veja os contatos de ajuda abaixo." } };
+  }
+  if (bruto === undefined) return { status: 400, dados: { error: "A descrição precisa ser um texto. Escreva de novo e guarde.", code: "invalid_context" } };
+  var lido = textoDoContexto(bruto);
+  if (!lido.ok) return { status: 400, dados: { error: lido.longo ? "A descrição passou do limite de 280 letras. Encurte um pouco e guarde de novo." : "A descrição precisa ser um texto. Escreva de novo e guarde.", code: lido.longo ? "context_too_long" : "invalid_context" } };
+  if (cenario === "contexto-indisponivel") return { status: 503, dados: { error: "Ainda não dá para guardar a descrição. Tente de novo mais tarde.", code: "context_unavailable" } };
+  var missao = acharMissao(email, id);
+  if (!missao) return { status: 404, dados: { error: "Missão não encontrada." } };
+  missao.context = lido.valor;
+  return { status: 200, dados: { saved: true, context: lido.valor, message: lido.valor ? "Descrição guardada." : "Descrição apagada." } };
 }
 
 function acharMissao(email, id) {
@@ -3343,7 +3393,7 @@ var servidor = http.createServer(function (req, res) {
     enviar(res, 404, { error: "Não encontrado." });
     return;
   }
-  if (req.method !== "POST" && req.method !== "PUT") {
+  if (req.method !== "POST" && req.method !== "PUT" && req.method !== "PATCH") {
     enviar(res, 404, { error: "Não encontrado." });
     return;
   }
@@ -3363,9 +3413,14 @@ var servidor = http.createServer(function (req, res) {
       if (acesso.status !== 200) return negar(acesso);
       return aceitarTermosMock(acesso.email, corpo);
     }
+    var contextoUrl = url.match(/^\/api\/missions\/(\d+)\/context$/);
+    if (contextoUrl && req.method === "PATCH") {
+      if (acesso.status !== 200) return negar(acesso);
+      return contextoMock(acesso.email, contextoUrl[1], corpo, nomeDoCenario(req));
+    }
     if (url === "/api/missions" && req.method === "POST") {
       if (acesso.status !== 200) return negar(acesso);
-      return criseNoContratoMock(corpo) || criarMissao(acesso.email, corpo);
+      return criseNoContratoMock(corpo) || criarMissaoComContexto(acesso.email, corpo, req);
     }
     var abandono = url.match(/^\/api\/missions\/(\d+)\/abandon$/);
     if (abandono && req.method === "POST") {

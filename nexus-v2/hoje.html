@@ -105,7 +105,7 @@
            Sem texto gravado: o servidor não guarda a conversa e este aparelho
            guarda só um contador diário, sem pergunta nem resposta. -->
       <section class="assistente" id="assistente" aria-labelledby="assistente-titulo" hidden>
-        <h2 class="assistente-titulo" id="assistente-titulo">Nexus</h2>
+        <h2 class="assistente-titulo" id="assistente-titulo">Grande Irmão</h2>
         <!-- Para que serve (proposta B1, espera o sim) e o aviso de IA que já existe. -->
         <p class="assistente-explica" id="assistente-explica">Pergunte o que travou na missão. A resposta parte do seu contrato.</p>
         <p class="assistente-ia" id="assistente-ia">Isso é uma IA. Ela acompanha a missão, não substitui gente de verdade.</p>
@@ -122,6 +122,20 @@
           <!-- Secundário: a luz do Hoje é só o «Registrar o dia». -->
           <button class="btn btn-secundario assistente-enviar" id="assistente-enviar" type="submit" aria-busy="false">Enviar</button>
         </form>
+        <!-- Falta contexto (needs_context, PR 63 do servidor): no lugar do campo,
+             a pergunta do Nexus, duas linhas e «Guardar contexto». Não gasta respostas. -->
+        <form class="assistente-contexto" id="assistente-contexto" novalidate hidden>
+          <p class="assistente-contexto-pergunta" id="assistente-contexto-pergunta"></p>
+          <label class="sr-only" for="assistente-contexto-campo" data-texto-contexto="rotulo"></label>
+          <p class="aviso-saude" id="assistente-contexto-aviso-saude" data-texto-contexto="avisoSaude"></p>
+          <textarea class="assistente-campo assistente-contexto-campo" id="assistente-contexto-campo" rows="3" maxlength="280" aria-describedby="assistente-contexto-pergunta assistente-contexto-aviso-saude assistente-contexto-contador assistente-contexto-limite"></textarea>
+          <p class="contador" id="assistente-contexto-contador">0 de 280</p>
+          <p class="sr-only" id="assistente-contexto-limite" aria-live="polite"></p>
+          <p class="contexto-erro" id="assistente-contexto-alerta" role="alert" hidden></p>
+          <button class="btn btn-secundario assistente-enviar" id="assistente-contexto-guardar" type="submit" aria-busy="false" data-texto-contexto="guardar"></button>
+        </form>
+        <p class="assistente-aviso" id="assistente-contexto-ok" role="status" hidden></p>
+        <button class="btn btn-texto assistente-de-novo" id="assistente-de-novo" type="button" hidden></button>
         <p class="assistente-aviso" id="assistente-aviso" role="status" hidden></p>
         <a class="btn btn-texto assistente-ajuda" id="assistente-ajuda" href="crise.html" hidden>Ver ajuda</a>
       </section>
@@ -159,6 +173,8 @@
       }
     })();
   </script>
+  <script src="nota-limite.js"></script>
+  <script src="contexto.js"></script>
   <script src="assistente.js"></script>
   <script src="hoje.js"></script>
 </body>

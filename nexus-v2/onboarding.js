@@ -24,6 +24,7 @@ var estado = {
   title: "",
   area: "",
   subject: "",
+  context: "",
   why_it_matters: "",
   daily_minimum: "",
   mission_weekdays: NexusDias.TODOS.slice(),
@@ -113,6 +114,7 @@ function lerRascunho() {
     estado.title = textoLimpo(dados.title, 255);
     estado.area = areaValida(dados.area);
     estado.subject = textoLimpo(dados.subject, 60);
+    estado.context = textoLimpo(dados.context, 280);
     estado.why_it_matters = textoLimpo(dados.why_it_matters, 2000);
     estado.daily_minimum = textoLimpo(dados.daily_minimum, 120);
     estado.reminder_time = horario;
@@ -137,6 +139,8 @@ function apagarContratoDoAparelho() {
     localStorage.removeItem(CHAVE_RASCUNHO);
   } catch (erroLocal) {}
   estado.title = "";
+  estado.subject = "";
+  estado.context = "";
   estado.why_it_matters = "";
   estado.daily_minimum = "";
   estado.category = "";
@@ -170,6 +174,7 @@ function guardarRascunho() {
       title: estado.title,
       area: estado.area,
       subject: estado.subject,
+      context: estado.context,
       why_it_matters: estado.why_it_matters,
       daily_minimum: estado.daily_minimum,
       mission_weekdays: estado.mission_weekdays,
@@ -224,11 +229,15 @@ function atualizarContadorAssunto() {
   contador.classList.toggle("no-limite", n >= 60);
 }
 
+/* O mesmo contador de 280 das notas e do chat (nota-limite.js). */
+var atualizarContadorContexto = function () {};
+
 function lerCampos() {
   estado.category = categoriaEscolhida();
   estado.title = document.getElementById("objetivo").value;
   estado.area = areaEscolhida();
   estado.subject = document.getElementById("assunto").value;
+  estado.context = document.getElementById("contexto").value;
   estado.why_it_matters = document.getElementById("porque").value;
   estado.daily_minimum = document.getElementById("minimo").value;
   estado.mission_weekdays = diasMarcados();
@@ -244,6 +253,8 @@ function aplicarRascunho() {
   aplicarArea(estado.area);
   document.getElementById("assunto").value = estado.subject;
   atualizarContadorAssunto();
+  document.getElementById("contexto").value = estado.context;
+  atualizarContadorContexto();
   document.getElementById("porque").value = estado.why_it_matters;
   document.getElementById("minimo").value = estado.daily_minimum;
   document.getElementById("horario").value = estado.reminder_time || (rascunhoExistia ? "" : HORA_PADRAO);
@@ -705,7 +716,15 @@ async function criarAMissao(opcoes) {
     if (estado.area === "mente" || estado.area === "corpo" || estado.area === "rotina") pedido.area = estado.area;
     var assunto = estado.subject.trim();
     if (assunto) pedido.subject = assunto;
+    var contexto = estado.context.replace(/\s+/g, " ").trim();
+    if (contexto) pedido.context = contexto;
     var resultado = await NexusApi.criarMissao(pedido);
+    /* Servidor sem o contexto ainda (503 context_unavailable, antes da 021):
+       cria a missão sem ele. O contexto pode ser escrito depois na Missão. */
+    if (!resultado.ok && resultado.status === 503 && pedido.context && resultado.dados && resultado.dados.code === "context_unavailable") {
+      delete pedido.context;
+      resultado = await NexusApi.criarMissao(pedido);
+    }
     if (resultado.semRede) {
       mostrarAviso(alerta, "rede", TEXTO_SEM_REDE_MISSAO);
       return;
@@ -865,6 +884,10 @@ function iniciar() {
     lerCampos();
     atualizarContadorAssunto();
   });
+  atualizarContadorContexto = window.NexusNota.ligar("contexto", "contexto-contador", "contexto-aviso");
+  /* Aviso de saúde do campo (beta-3): texto num lugar só, em contexto.js. */
+  if (window.NexusContexto) window.NexusContexto.aplicar(document);
+  document.getElementById("contexto").addEventListener("input", lerCampos);
 
   limparErroAoDigitar(document.getElementById("objetivo"), document.getElementById("erro-objetivo"));
   limparErroAoDigitar(document.getElementById("porque"), document.getElementById("erro-porque"));

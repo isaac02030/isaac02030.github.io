@@ -1,5 +1,5 @@
 /* Confere o aceite dos Termos e da Privacidade (PR 28 do servidor):
-   - cadastro com a caixa DESMARCADA, links para ler, versões «beta-2» no envio
+   - cadastro com a caixa DESMARCADA, links para ler, versões «beta-3» no envio
      e os erros legal_acceptance_required e legal_version_outdated;
    - tela de reaceitação quando o login ou o /me trazem needs_acceptance;
    - termos.html e privacidade.html: abrem sem login e sem internet, com a
@@ -51,7 +51,7 @@ vm.runInNewContext(textos, { window: janelaTextos, document: { querySelectorAll:
 var L = janelaTextos.NexusLegal;
 if (!L) falhas.push("legal-textos.js não define window.NexusLegal");
 else {
-  if (L.VERSAO_TERMOS !== "beta-2" || L.VERSAO_PRIVACIDADE !== "beta-2") falhas.push("as versões no site não são beta-2 (precisam ser iguais às do servidor)");
+  if (L.VERSAO_TERMOS !== "beta-3" || L.VERSAO_PRIVACIDADE !== "beta-3") falhas.push("as versões no site não são beta-3 (precisam ser iguais às do servidor)");
   Object.keys(APROVADOS).forEach(function (chave) {
     if (L.TEXTOS[chave] !== APROVADOS[chave]) falhas.push("legal-textos.js: o texto aprovado «" + chave + "» mudou");
   });
@@ -128,7 +128,11 @@ else {
   if (!caixaR || /\schecked/.test(caixaR)) falhas.push("a caixa da reaceitação falta ou começa marcada");
   if (!/href="termos\.html"/.test(reaceite) || !/href="privacidade\.html"/.test(reaceite)) falhas.push("a reaceitação não tem os links para ler");
   var botoes = reaceite.match(/<button[^>]*class="btn [^"]*"/g) || [];
-  if (botoes.length !== 2 || botoes[0].match(/class="([^"]*)"/)[1] !== botoes[1].match(/class="([^"]*)"/)[1]) falhas.push("«Continuar» e «Sair da conta» precisam ter o mesmo estilo");
+  /* Revisão da Clara de 01/12 (substitui a regra antiga de «mesmo estilo»):
+     «Continuar» é o único com ênfase (principal plano, sem luz: tela sóbria) e
+     «Sair da conta» fica em texto, mais leve. */
+  var classes = botoes.map(function (b) { return b.match(/class="([^"]*)"/)[1]; });
+  if (botoes.length !== 2 || classes[0] !== "btn btn-primario" || classes[1] !== "btn btn-texto") falhas.push("«Continuar» com ênfase (principal plano) e «Sair da conta» em texto");
   if (/Lembrar depois|Agora não/.test(reaceite)) falhas.push("a reaceitação não tem «Lembrar depois»");
 }
 if (!/precisaReaceitar\(resultado\.dados\)/.test(login)) falhas.push("o login não abre a reaceitação com needs_acceptance");
@@ -189,17 +193,19 @@ if (RESPONSAVEL && ler("privacidade.html").indexOf("<p>" + RESPONSAVEL + " (pess
 });
 if (ler("termos.html").indexOf("privacidade.html") === -1 || ler("privacidade.html").indexOf("termos.html") === -1) falhas.push("falta o link cruzado entre Termos e Privacidade");
 /* Memória de 30 dias aprovada em 28/11: notas entram no assistente da missão
-   Solo, resumo expira no fim da missão ou em 30 dias, crise nunca vira memória. */
+   Solo, resumo expira no fim da missão ou em 30 dias, crise nunca vira memória.
+   Beta-3 (01/12, «Sim nas três»): a Anthropic no lugar da OpenAI e o nome
+   único «Grande Irmão» (checar-legal-beta3.js confere o resto). */
 var privacidadeMemoria = ler("privacidade.html");
 [
-  "OpenAI (assistente “Nexus”)",
-  "As notas dos check-ins entram só como contexto do assistente dessa missão.",
+  "Anthropic (assistente “Grande Irmão”)",
+  "as notas dos seus registros do dia nessa missão",
   "quatro respostas por dia",
-  "As notas dos check-ins são usadas como contexto do assistente da missão Solo",
+  "As notas dos seus registros do dia vão para o assistente da missão Solo",
   "<strong>no máximo 30 dias</strong>",
   "não entra no resumo da missão"
 ].forEach(function (trecho) {
-  if (privacidadeMemoria.indexOf(trecho) === -1) falhas.push("privacidade.html: falta o texto aprovado em 28/11: " + trecho);
+  if (privacidadeMemoria.indexOf(trecho) === -1) falhas.push("privacidade.html: falta o texto aprovado (28/11 e beta-3 de 01/12): " + trecho);
 });
 if (privacidadeMemoria.indexOf("A IA (OpenAI) não recebe suas notas.") !== -1) falhas.push("privacidade.html: sobrou a frase antiga sobre a IA não receber notas");
 /* Contatos de ajuda nos Termos: os mesmos números aprovados da tela de crise. */
@@ -430,25 +436,25 @@ async function casosDoMock() {
   var sem = await pedir("POST", "/api/users/register", base);
   igual("cadastro sem aceite", sem.status, 400);
   igual("cadastro sem aceite (código)", sem.dados.code, "legal_acceptance_required");
-  var velha = await pedir("POST", "/api/users/register", Object.assign({}, base, { terms_version: "beta-0", privacy_version: "beta-2" }));
+  var velha = await pedir("POST", "/api/users/register", Object.assign({}, base, { terms_version: "beta-0", privacy_version: "beta-3" }));
   igual("cadastro com versão antiga", velha.status, 400);
   igual("cadastro com versão antiga (código)", velha.dados.code, "legal_version_outdated");
-  var ok = await pedir("POST", "/api/users/register", Object.assign({}, base, { terms_version: "beta-2", privacy_version: "beta-2" }));
+  var ok = await pedir("POST", "/api/users/register", Object.assign({}, base, { terms_version: "beta-3", privacy_version: "beta-3" }));
   igual("cadastro com aceite (nada foi criado antes)", ok.status, 201);
   igual("cadastro com aceite: sem pendência", ok.dados.user && ok.dados.user.legal && ok.dados.user.legal.needs_acceptance, false);
 
   var r = await pedir("POST", "/api/users/login", { email: "reaceitar@exemplo.com", password: "123456" });
   igual("login sem aceite: pendência", r.dados.user.legal.needs_acceptance, true);
-  igual("reaceitar sem login", (await pedir("POST", "/api/users/me/legal-acceptance", { terms_version: "beta-2", privacy_version: "beta-2" })).status, 401);
+  igual("reaceitar sem login", (await pedir("POST", "/api/users/me/legal-acceptance", { terms_version: "beta-3", privacy_version: "beta-3" })).status, 401);
   igual("reaceitar sem a caixa", (await pedir("POST", "/api/users/me/legal-acceptance", {}, r.dados.token)).dados.code, "legal_acceptance_required");
   igual("reaceitar versão antiga", (await pedir("POST", "/api/users/me/legal-acceptance", { terms_version: "beta-0", privacy_version: "beta-0" }, r.dados.token)).dados.code, "legal_version_outdated");
   var outro = await pedir("POST", "/api/users/login", { email: "aceite-antigo@exemplo.com", password: "123456" });
   igual("outra conta com aceite antigo", outro.dados.user.legal.needs_acceptance, true);
-  igual("reaceitar", (await pedir("POST", "/api/users/me/legal-acceptance", { terms_version: "beta-2", privacy_version: "beta-2" }, r.dados.token)).status, 200);
+  igual("reaceitar", (await pedir("POST", "/api/users/me/legal-acceptance", { terms_version: "beta-3", privacy_version: "beta-3" }, r.dados.token)).status, 200);
   igual("depois de reaceitar, o /me não pede", (await pedir("GET", "/api/users/me", null, r.dados.token)).dados.user.legal.needs_acceptance, false);
   igual("o aceite de uma conta não vale para outra", (await pedir("GET", "/api/users/me", null, outro.dados.token)).dados.user.legal.needs_acceptance, true);
   var falha = await pedir("POST", "/api/users/login", { email: "aceite-falha@exemplo.com", password: "123456" });
-  igual("reaceitar com falha do servidor", (await pedir("POST", "/api/users/me/legal-acceptance", { terms_version: "beta-2", privacy_version: "beta-2" }, falha.dados.token)).status, 500);
+  igual("reaceitar com falha do servidor", (await pedir("POST", "/api/users/me/legal-acceptance", { terms_version: "beta-3", privacy_version: "beta-3" }, falha.dados.token)).status, 500);
 
   var enc = await pedir("POST", "/api/users/login", { email: "sessao-encerrada@exemplo.com", password: "123456" });
   var encMe = await pedir("GET", "/api/missions", null, enc.dados.token);

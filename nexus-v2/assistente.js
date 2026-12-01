@@ -19,13 +19,21 @@
     acabou: "As 4 respostas de hoje acabaram. Amanhã tem mais.",
     respondendo: "Respondendo…",
     semResposta: "Não foi possível responder agora. Tente de novo.",
-    semRede: "Sem internet. A pergunta não foi enviada."
+    semRede: "Sem internet. A pergunta não foi enviada.",
+    /* Missão terminada (409 mission_ended do servidor, PR 64): a frase vem do
+       servidor; esta é a cópia local, igual, aprovada pelo Isaac em 01/12. */
+    missaoTerminada: "Esta missão já terminou, então o Grande Irmão não responde mais sobre ela. Para ele te acompanhar, comece uma missão nova."
   };
   /* Texto que já existe no servidor (decisão de 22/11), não frase nova. */
   var TEXTO_CRISE = "Sua pergunta não foi enviada ao assistente. Se você está passando por um momento difícil, veja os contatos de ajuda abaixo.";
   var missaoId = null;
   var ocupado = false;
   var ligado = false;
+  /* A pergunta que esperou o contexto: só na memória da página, nunca no aparelho. */
+  var pendente = "";
+  /* Só no exemplo de localhost: depois de guardar, o exemplo responde normal. */
+  var contextoDeExemploGuardado = false;
+  var atualizarContadorContexto = function () {};
 
   function diaDeHoje() {
     return new Date().toISOString().slice(0, 10);
@@ -63,6 +71,8 @@
     if (restam !== null) return LIMITE - restam;
     if (dados && dados.fallback_reason === "daily_limit") return LIMITE;
     if (!dados || dados.source === "fallback" || dados.source === "crisis" || dados.crisis === true) return usoAntes;
+    /* Pedido de contexto (PR 63): não é resposta e não gasta. */
+    if (dados.source === "needs_context" || dados.needs_context === true) return usoAntes;
     return Math.min(LIMITE, usoAntes + 1);
   }
 
@@ -120,6 +130,11 @@
     if (nome === "assistente-limite") return { answer: "", source: "fallback", fallback_reason: "daily_limit" };
     if (nome === "assistente-reserva") return { answer: exemplo, source: "fallback", fallback_reason: "openai_unavailable" };
     if (nome === "assistente-restam") return { answer: exemplo, source: "openai", uses_left: 1 };
+    if (nome === "assistente-terminada") return { _http409: true };
+    if (/^assistente-contexto/.test(nome) && !contextoDeExemploGuardado) {
+      var pergunta = "Antes, me conte em duas linhas: o que é “Ler uma página por dia” e onde você está?";
+      return { answer: pergunta, context_question: pergunta, source: "needs_context", needs_context: true, uses_left: LIMITE - usoDeHoje() };
+    }
     return { answer: exemplo, source: "openai" };
   }
 
@@ -182,10 +197,24 @@
 
     try {
       var dados;
-      if (emExemplo) {
+      if (emExemplo && respostaDeExemplo()._http409 !== true) {
         dados = respostaDeExemplo();
+      } else if (emExemplo) {
+        /* Só em localhost: a mesma resposta 409 do servidor, para o print. */
+        if (resposta) resposta.textContent = TEXTOS.missaoTerminada;
+        permitirEnvio();
+        return;
       } else {
         var pedido = await NexusApi.perguntarAssistente(missaoId, texto);
+        /* Missão terminada: frase calma do servidor, sem gastar resposta e
+           sem fechar o campo. uses_left, se vier, manda no contador. */
+        if (pedido && pedido.status === 409 && pedido.dados && pedido.dados.code === "mission_ended") {
+          if (resposta) resposta.textContent = pedido.erro || TEXTOS.missaoTerminada;
+          var restam = restantesDoServidor(pedido.dados);
+          if (restam !== null) guardarUso(LIMITE - restam);
+          permitirEnvio();
+          return;
+        }
         if (!pedido || !pedido.ok || !pedido.dados) {
           if (resposta) resposta.textContent = pedido && pedido.semRede ? TEXTOS.semRede : TEXTOS.semResposta;
           return;
@@ -194,6 +223,12 @@
       }
       if (dados.crisis === true) {
         mostrarCrise(resposta, ajuda, aviso);
+        return;
+      }
+      /* Falta contexto: o Nexus pergunta antes de chutar (não gasta). */
+      if (dados.needs_context === true) {
+        guardarUso(usoDepois(dados, usoAntes));
+        pedirContexto(dados, texto);
         return;
       }
       /* Sem chave, o texto fixo do servidor não é resposta da IA e não conta. */
@@ -218,6 +253,127 @@
       ocupado = false;
       definirEnviando(false);
     }
+  }
+
+  /* ---------- Contexto (decisão de 01/12) ---------- */
+
+  function mostrarContexto(aberto) {
+    var caixa = elemento("assistente-contexto");
+    var form = elemento("assistente-form");
+    if (caixa) caixa.hidden = !aberto;
+    if (aberto && form) form.hidden = true;
+  }
+
+  function pedirContexto(dados, perguntaFeita) {
+    pendente = perguntaFeita || "";
+    var resposta = elemento("assistente-resposta");
+    if (resposta) resposta.textContent = "";
+    var pergunta = elemento("assistente-contexto-pergunta");
+    var texto = typeof dados.context_question === "string" && dados.context_question ? dados.context_question : dados.answer;
+    if (pergunta) pergunta.textContent = typeof texto === "string" ? texto : "";
+    var alerta = elemento("assistente-contexto-alerta");
+    if (alerta) {
+      alerta.hidden = true;
+      alerta.textContent = "";
+    }
+    var campo = elemento("assistente-contexto-campo");
+    if (campo) campo.value = "";
+    atualizarContadorContexto();
+    var deNovo = elemento("assistente-de-novo");
+    if (deNovo) deNovo.hidden = true;
+    mostrarContexto(true);
+    permitirEnvio();
+    mostrarContexto(true);
+    if (campo) campo.focus();
+  }
+
+  function definirGuardando(ligar) {
+    var botao = elemento("assistente-contexto-guardar");
+    var campo = elemento("assistente-contexto-campo");
+    if (botao) {
+      botao.disabled = ligar;
+      botao.setAttribute("aria-busy", ligar ? "true" : "false");
+      botao.textContent = ligar ? NexusContexto.TEXTOS.guardando : NexusContexto.TEXTOS.guardar;
+    }
+    if (campo) campo.readOnly = ligar;
+  }
+
+  async function guardarContexto(evento) {
+    evento.preventDefault();
+    var botao = elemento("assistente-contexto-guardar");
+    if (!missaoId || (botao && botao.getAttribute("aria-busy") === "true")) return;
+    var campo = elemento("assistente-contexto-campo");
+    var alerta = elemento("assistente-contexto-alerta");
+    var valor = campo ? NexusContexto.texto(campo.value) : "";
+    if (!valor) {
+      if (campo) campo.focus();
+      return;
+    }
+    if (alerta) {
+      alerta.hidden = true;
+      alerta.textContent = "";
+    }
+    definirGuardando(true);
+    var r;
+    try {
+      r = await NexusContexto.guardar(missaoId, valor);
+    } finally {
+      definirGuardando(false);
+    }
+    if (r.tipo === "crise") {
+      /* Nada foi gravado: o campo e a pergunta esperando saem, e a ajuda abre. */
+      if (campo) campo.value = "";
+      atualizarContadorContexto();
+      pendente = "";
+      mostrarPergunta("");
+      NexusContexto.abrirAjuda();
+      return;
+    }
+    if (r.tipo === "sessao") return;
+    if (r.tipo !== "ok") {
+      if (alerta) {
+        alerta.textContent = r.texto;
+        alerta.hidden = false;
+      }
+      return;
+    }
+    if (campo) campo.value = "";
+    atualizarContadorContexto();
+    contextoDeExemploGuardado = true;
+    mostrarContexto(false);
+    permitirEnvio();
+    var ok = elemento("assistente-contexto-ok");
+    if (ok) {
+      ok.textContent = r.texto;
+      ok.hidden = false;
+    }
+    var deNovo = elemento("assistente-de-novo");
+    if (deNovo) {
+      deNovo.hidden = !pendente;
+      /* Mostra qual pergunta volta (revisão da Clara, texto aprovado em 01/12). */
+      deNovo.textContent = NexusContexto.TEXTOS.perguntarDeNovo.replace("{pergunta}", pendente);
+      if (pendente) deNovo.focus();
+      else {
+        var pergunta = elemento("assistente-pergunta");
+        if (pergunta) pergunta.focus();
+      }
+    }
+  }
+
+  /* «Perguntar de novo»: a mesma pergunta, num toque. */
+  function perguntarDeNovo() {
+    var campo = elemento("assistente-pergunta");
+    var deNovo = elemento("assistente-de-novo");
+    if (!pendente || !campo) return;
+    campo.value = pendente;
+    pendente = "";
+    if (deNovo) deNovo.hidden = true;
+    var ok = elemento("assistente-contexto-ok");
+    if (ok) {
+      ok.hidden = true;
+      ok.textContent = "";
+    }
+    return enviar({ preventDefault: function () {} });
   }
 
   function preparar(modelo, semRede) {
@@ -245,10 +401,22 @@
     if (secao) secao.classList.remove("crise");
     var urso = elemento("urso-hoje");
     if (urso) urso.hidden = false;
+    pendente = "";
+    mostrarContexto(false);
+    ["assistente-contexto-ok", "assistente-de-novo"].forEach(function (id) {
+      var el = elemento(id);
+      if (el) el.hidden = true;
+    });
     permitirEnvio();
     if (!ligado) {
       var form = elemento("assistente-form");
       if (form) form.addEventListener("submit", enviar);
+      var caixa = elemento("assistente-contexto");
+      if (caixa) caixa.addEventListener("submit", guardarContexto);
+      var deNovo = elemento("assistente-de-novo");
+      if (deNovo) deNovo.addEventListener("click", perguntarDeNovo);
+      if (window.NexusContexto && typeof document.querySelectorAll === "function") NexusContexto.aplicar(secao);
+      if (window.NexusNota) atualizarContadorContexto = window.NexusNota.ligar("assistente-contexto-campo", "assistente-contexto-contador", "assistente-contexto-limite");
       ligado = true;
     }
   }
@@ -258,6 +426,7 @@
     LIMITE: LIMITE,
     TEXTOS: TEXTOS,
     usoDepois: usoDepois,
+    perguntarDeNovo: perguntarDeNovo,
     textoDoLimite: textoDoLimite
   };
 })();

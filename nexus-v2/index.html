@@ -269,11 +269,13 @@
             <p id="reaceite-erro" class="erro-campo" role="alert" hidden></p>
           </div>
           <div class="botoes-reaceite">
-            <button type="submit" class="btn btn-secundario" id="btn-reaceite" data-texto="Continuar" data-carregando="Enviando…" aria-busy="false">
+            <!-- «Continuar» é a ação certa (principal, plano, sem luz: tela sóbria);
+                 «Sair da conta» fica em texto, mais leve (revisão da Clara, 01/12). -->
+            <button type="submit" class="btn btn-primario" id="btn-reaceite" data-texto="Continuar" data-carregando="Enviando…" aria-busy="false">
               <span class="btn-rotulo" data-texto-legal="continuar"></span>
               <span class="spinner" hidden aria-hidden="true"></span>
             </button>
-            <button type="button" class="btn btn-secundario" id="btn-reaceite-sair" data-texto-legal="sairDaConta"></button>
+            <button type="button" class="btn btn-texto" id="btn-reaceite-sair" data-texto-legal="sairDaConta"></button>
           </div>
         </form>
       </section>

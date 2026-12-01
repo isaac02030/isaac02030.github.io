@@ -430,3 +430,80 @@
   font: var(--text-body);
   color: var(--text);
 }
+
+/* Contexto da missão (01/12): texto simples com divisória, sem caixa. */
+.contexto-missao {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: var(--space-2);
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--borda-cartao);
+}
+
+.contexto-titulo {
+  margin: 0;
+  font: var(--text-label);
+  color: var(--text);
+}
+
+.contexto-texto {
+  margin: 0;
+  font: var(--text-body);
+  color: var(--text);
+  white-space: pre-wrap;
+  overflow-wrap: break-word;
+}
+
+.contexto-texto.vazio,
+.contexto-ok {
+  color: var(--text-muted);
+}
+
+.contexto-ok {
+  margin: 0;
+  font: var(--text-small);
+}
+
+.contexto-editar {
+  align-self: flex-start;
+  padding-left: 0;
+}
+
+.contexto-form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.contexto-form label {
+  font: var(--text-label);
+  color: var(--text);
+}
+
+.contexto-form textarea {
+  box-sizing: border-box;
+  width: 100%;
+  field-sizing: content;
+  min-height: 4.5em;
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--surface-2);
+  color: var(--text);
+  font: var(--text-body);
+  caret-color: var(--text);
+  resize: vertical;
+}
+
+/* Erro ao guardar a descrição: frase em cor de texto, sem caixa, sem fundo e
+   sem vermelho (não parece botão nem culpa da pessoa; revisão da Clara). */
+.contexto-erro {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: var(--text-body);
+  color: var(--text);
+  overflow-wrap: break-word;
+}

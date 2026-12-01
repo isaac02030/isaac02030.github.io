@@ -102,6 +102,23 @@
         </div>
         <p class="minimo" id="minimo" hidden></p>
         <p class="porque" id="porque" hidden></p>
+        <!-- Contexto da missão (decisão de 01/12): ver e editar. O Nexus usa para não chutar. -->
+        <section class="contexto-missao" id="contexto-missao" aria-labelledby="contexto-titulo" hidden>
+          <h2 class="contexto-titulo" id="contexto-titulo" data-texto-contexto="titulo"></h2>
+          <p class="contexto-texto" id="contexto-texto"></p>
+          <button type="button" class="btn btn-texto contexto-editar" id="btn-editar-contexto" aria-expanded="false" aria-controls="form-contexto"></button>
+          <form class="contexto-form" id="form-contexto" novalidate hidden>
+            <label for="campo-contexto" data-texto-contexto="rotulo"></label>
+            <p class="aviso-saude" id="contexto-aviso-saude" data-texto-contexto="avisoSaude"></p>
+            <textarea id="campo-contexto" rows="3" maxlength="280" aria-describedby="contexto-aviso-saude contexto-contador contexto-limite"></textarea>
+            <p class="contador" id="contexto-contador">0 de 280</p>
+            <p class="so-leitor" id="contexto-limite" aria-live="polite"></p>
+            <p class="contexto-erro" id="contexto-alerta" role="alert" hidden></p>
+            <button type="submit" class="btn btn-secundario" id="btn-guardar-contexto" aria-busy="false" data-texto-contexto="guardar"></button>
+            <button type="button" class="btn btn-texto" id="btn-cancelar-contexto" data-texto-contexto="cancelar"></button>
+          </form>
+          <p class="contexto-ok" id="contexto-ok" role="status" tabindex="-1" hidden></p>
+        </section>
         <p class="dias-linha" id="dias-linha" hidden></p>
         <p class="frase-solo" id="frase-solo" hidden>Você já está em Solo. O dia de hoje conta mesmo assim.</p>
 
@@ -170,6 +187,8 @@
       }
     })();
   </script>
+  <script src="nota-limite.js"></script>
+  <script src="contexto.js"></script>
   <script src="missao.js"></script>
 </body>
 </html>
