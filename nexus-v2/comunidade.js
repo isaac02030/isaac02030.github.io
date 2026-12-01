@@ -204,7 +204,7 @@ function apoioDoPost(post, meu) {
   var total = Number(post.supports) || 0;
   if (meu || soLeitura || trancado) {
     var so = document.createElement("p");
-    so.className = "apoios-total";
+    so.className = trancado ? "apoios-total apoios-so-texto" : "apoios-total";
     so.appendChild(icone(DESENHOS.mao));
     var texto = document.createElement("span");
     texto.textContent = C.contarApoios(total);
@@ -266,9 +266,27 @@ async function apoiar(post, botao, pintar) {
   if (resultado.semRede) return erro("rede", T.apoioSemRede);
   if (sessaoVencida(resultado)) return irParaEntrada();
   if (semIdade(resultado)) return abrirIdade();
+  if (tratouParticipacao(resultado, function (texto) { erro("falha", texto); })) return;
   if (resultado.status === 403 && dados.code === "own_post") return erro("falha", T.apoioProprio);
   if (resultado.status === 503) return erro("falha", T.indisponivel);
   erro("falha", T.apoioErro);
+}
+
+/* 403 da participação (PR 65 do servidor). Trancada: a tela abre de novo,
+   com a frase de mérito no topo. Comunidade sem área: a frase calma que já
+   existe. Devolve true quando tratou. */
+function tratouParticipacao(resultado, mostrar) {
+  var dados = resultado && resultado.dados ? resultado.dados : {};
+  if (!resultado || resultado.status !== 403) return false;
+  if (dados.code === "participation_locked") {
+    carregar();
+    return true;
+  }
+  if (dados.code === "community_without_area") {
+    mostrar(T.indisponivel);
+    return true;
+  }
+  return false;
 }
 
 function idDoPost(post) {
@@ -678,7 +696,7 @@ function mostrarMotivo(texto, caminho, href) {
     topo.parentNode.insertBefore(caixa, topo.nextSibling);
     caixa.dataset.movida = "1";
     motivo.setAttribute("role", "status");
-    link.className = "btn btn-secundario link-linha";
+    link.className = "btn btn-secundario link-merito";
   } else if (caixa.dataset && caixa.dataset.movida === "1") {
     if (caixa.classList) caixa.classList.remove("motivo-merito");
     var antes = document.getElementById("bloco-destaques");
@@ -777,8 +795,8 @@ async function entrarAqui(botao) {
   if (resultado.semRede) return mostrarAviso(alerta, "rede", T.entrarSemRede);
   if (sessaoVencida(resultado)) return irParaEntrada();
   if (semIdade(resultado)) return abrirIdade();
-  /* Sem os 7 dias (o servidor mudou de ideia): a tela abre de novo com a frase. */
-  if (resultado.status === 403 && resultado.dados && resultado.dados.code === "participation_locked") return carregar();
+  /* Sem os 7 dias: a tela abre de novo com a frase; sem área: a frase calma. */
+  if (tratouParticipacao(resultado, function (texto) { mostrarAviso(alerta, "falha", texto); })) return;
   mostrarAviso(alerta, "falha", resultado.status === 503 ? T.indisponivel : T.entrarErro);
 }
 
@@ -1056,7 +1074,14 @@ async function carregarComentarios(estado) {
     return;
   }
   estado.form.hidden = true;
-  estado.motivo.textContent = soLeitura || trancado ? T.comentariosSoLeitura :
+  /* Trancada por mérito: a frase do topo já diz tudo; nada se repete aqui. */
+  if (trancado) {
+    estado.motivo.textContent = "";
+    estado.motivo.hidden = true;
+    NexusAbas.focar(estado.botao);
+    return;
+  }
+  estado.motivo.textContent = soLeitura ? T.comentariosSoLeitura :
     (document.getElementById("motivo-post").textContent || T.comentariosSoLeitura);
   estado.motivo.hidden = false;
   NexusAbas.focar(estado.botao);
@@ -1189,7 +1214,7 @@ function apoioDoComentario(estado, comentario) {
   var total = Number(comentario.supports) || 0;
   if (ehMeu(comentario) || trancado) {
     var so = document.createElement("p");
-    so.className = "apoios-total";
+    so.className = trancado ? "apoios-total apoios-so-texto" : "apoios-total";
     so.appendChild(icone(DESENHOS.mao));
     var texto = document.createElement("span");
     texto.textContent = C.contarApoios(total);
@@ -1252,6 +1277,7 @@ async function apoiarComentario(estado, comentario, botao, pintar) {
   if (resultado.semRede) return erro(T.apoioComentarioSemRede);
   if (sessaoVencida(resultado)) return irParaEntrada();
   if (semIdade(resultado)) return abrirIdade();
+  if (tratouParticipacao(resultado, function (texto) { erro(texto); })) return;
   if (resultado.status === 403 && dados.code === "own_comment") return erro(T.apoioComentarioProprio);
   erro(T.apoioComentarioErro);
 }
@@ -1310,6 +1336,7 @@ async function enviarComentario(estado) {
   if (resultado.semRede) return mostrarAviso(estado.alerta, "rede", T.comentarioSemRede);
   if (sessaoVencida(resultado)) return irParaEntrada();
   if (semIdade(resultado)) return abrirIdade();
+  if (tratouParticipacao(resultado, function (texto) { mostrarAviso(estado.alerta, "falha", texto); })) return;
   if (resultado.status === 503) return mostrarAviso(estado.alerta, "falha", T.comentarioIndisponivel);
   /* 400, 403 e 429: a frase do servidor já diz o que fazer. */
   var frase = (resultado.status === 400 || resultado.status === 403 || resultado.status === 429) && resultado.erro ? resultado.erro :
@@ -1385,6 +1412,7 @@ async function publicar() {
   if (sessaoVencida(resultado)) return irParaEntrada();
   if (semIdade(resultado)) return abrirIdade();
   if (resultado.status === 429) return mostrarAviso(alerta, "falha", T.postLimite);
+  if (tratouParticipacao(resultado, function (texto) { mostrarAviso(alerta, "falha", texto); })) return;
   if (resultado.status === 403) {
     /* O acesso mudou (missão encerrada, comunidade só leitura): mostra o motivo. */
     if (dados.code === "read_only") soLeitura = true;

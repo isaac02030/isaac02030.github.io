@@ -381,7 +381,8 @@
   /* A frase de mérito e o caminho: com missão da área (qualquer status),
      «Faltam n»/«Falta 1»; sem nenhuma, «comece uma missão». O caminho é
      «Ir para a missão» se há uma missão ativa da área; senão «Começar uma
-     missão». Devolve { texto, caminho, missao } (missao = a ativa da área). */
+     missão». has_mission (do servidor) manda quando vier.
+     Devolve { texto, caminho, missao } (missao = a ativa da área). */
   function fraseDoMerito(participacao, missoes) {
     var area = participacao.area;
     var nome = nomeDaArea(area);
@@ -391,7 +392,9 @@
     var feitos = inteiro(participacao.days_done);
     var faltam = inteiro(participacao.days_left);
     var texto;
-    if (!daArea.length && feitos === 0) texto = preencher(TEXTOS.meritoComece, { area: nome });
+    /* has_mission do servidor (qualquer status), quando vier; senão, a lista. */
+    var temMissao = typeof participacao.has_mission === "boolean" ? participacao.has_mission : daArea.length > 0;
+    if (!temMissao && feitos === 0) texto = preencher(TEXTOS.meritoComece, { area: nome });
     else if (faltam === 1) texto = preencher(TEXTOS.meritoFaltaUm, { area: nome });
     else texto = preencher(TEXTOS.meritoFaltam, { area: nome, n: faltam });
     return { texto: texto, caminho: ativa ? TEXTOS.irParaAMissao : TEXTOS.comecarMissao, missao: ativa };

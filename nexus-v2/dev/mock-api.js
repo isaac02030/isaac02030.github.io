@@ -2748,7 +2748,9 @@ function participacaoMock(email, comunidade) {
   if (!area) return { allowed: false, days_done: 0, days_needed: 7, days_left: 7, area: null };
   var feitos = Object.prototype.hasOwnProperty.call(DIAS_MERITO_MOCK, email) ? DIAS_MERITO_MOCK[email] : 7;
   var faltam = Math.max(0, 7 - feitos);
-  return { allowed: faltam === 0, days_done: feitos, days_needed: 7, days_left: faltam, area: area };
+  /* has_mission: a pessoa tem (ou teve) missão desta área, de qualquer status. */
+  var temMissao = ((usuarios[email] && usuarios[email].missoes) || []).some(function (m) { return m.area === area; });
+  return { allowed: faltam === 0, days_done: feitos, days_needed: 7, days_left: faltam, area: area, has_mission: temMissao };
 }
 function corpoTrancado(part) {
   var msg = "Para participar, cumpra 7 dias numa missão de " + NOMES_AREA[part.area] + ". Faltam " + part.days_left + ".";
@@ -3364,6 +3366,7 @@ usuarios["com-missao@exemplo.com"].missoes.push(missoesVarias);
    - tres-todas@exemplo.com: a 1.ª registrada, a 2.ª com dia difícil, a 3.ª livre.
    - tres-foco@exemplo.com: igual a tres@, para registrar pela tela (foco depois).
    - duas-duo@exemplo.com: 1 Solo e 1 Duo (o Grande Irmão fala só da Solo).
+   - duo-solo@ (Duo aberta, 2 Solo) e rival-solo@ (Rival aberta, 1 Solo).
    - merito-3@, merito-1@ e merito-ok@: uma missão de Mente ativa. */
 function semanasSemHoje() {
   var hoje = semanaDe(new Date());
@@ -3406,6 +3409,10 @@ semearVarias("tres-foco@exemplo.com", "tresfoco", variasCom([]));
 /* Uma conta por print do foco (390 e 200%, claro e escuro): cada uma registra uma vez. */
 ["a", "b", "c", "d"].forEach(function (l) { semearVarias("tres-foco-" + l + "@exemplo.com", "tresfoco" + l, variasCom([])); });
 semearVarias("duas-duo@exemplo.com", "duasduo", [VARIAS_BASE[0], Object.assign({}, VARIAS_BASE[1], { mode: "parceiro", par: "Par Teste" })]);
+/* Duo ou Rival aberta com Solo do lado (o Grande Irmão só fala das Solo). */
+var SOLO_SEM_LIVRE = Object.assign({}, VARIAS_BASE[2], { livreHoje: false });
+semearVarias("duo-solo@exemplo.com", "duosolo", [Object.assign({}, VARIAS_BASE[1], { mode: "parceiro", par: "Par Teste" }), VARIAS_BASE[0], SOLO_SEM_LIVRE]);
+semearVarias("rival-solo@exemplo.com", "rivalsolo", [Object.assign({}, VARIAS_BASE[1], { mode: "rival", par: "Par Teste" }), VARIAS_BASE[0]]);
 semearVarias("merito-3@exemplo.com", "merito3", [VARIAS_BASE[0]]);
 semearVarias("merito-1@exemplo.com", "merito1", [VARIAS_BASE[0]]);
 semearVarias("merito-ok@exemplo.com", "meritook", [VARIAS_BASE[0]]);

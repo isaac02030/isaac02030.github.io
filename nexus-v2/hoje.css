@@ -485,12 +485,53 @@ body:has(.tela-hoje) {
 }
 
 @media (max-width: 300px) {
+  /* Em coluna, o texto não pode crescer na altura (o flex-basis de 10rem
+     virava 160 px de vão): nome, mínimo e estado ou botão logo em seguida. */
   .linha-outra {
     flex-direction: column;
     align-items: flex-start;
+    justify-content: flex-start;
+  }
+
+  .linha-outra-textos {
+    flex: 0 0 auto;
+    width: 100%;
   }
 
   .btn-registrar-linha {
     align-self: stretch;
+  }
+}
+
+/* O urso do escuro fica no canto de cima: a frase de contagem não passa por
+   baixo dele. A 390 px, ela guarda a largura do urso à direita; a 200%, o
+   título «Hoje» desce até o pé do urso e a frase começa abaixo dele. */
+[data-theme="dark"] .contagem-missoes {
+  padding-right: calc(76px + var(--space-3));
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .contagem-missoes {
+    padding-right: calc(76px + var(--space-3));
+  }
+}
+
+@media (max-width: 300px) {
+  [data-theme="dark"] .contagem-missoes {
+    padding-right: 0;
+  }
+
+  [data-theme="dark"] .tela-hoje:has(#contagem-missoes:not([hidden])) .hoje-titulo {
+    min-height: calc(var(--space-3) + 85px - var(--space-5));
+  }
+}
+
+@media (max-width: 300px) and (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .contagem-missoes {
+    padding-right: 0;
+  }
+
+  :root:not([data-theme="light"]) .tela-hoje:has(#contagem-missoes:not([hidden])) .hoje-titulo {
+    min-height: calc(var(--space-3) + 85px - var(--space-5));
   }
 }

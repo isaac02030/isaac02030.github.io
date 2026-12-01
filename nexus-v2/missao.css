@@ -514,3 +514,15 @@
   padding-inline: 0;
   min-height: var(--target);
 }
+
+/* A 200% (195 px de CSS) o título grande partia «Caminha/r» no meio. Em
+   tela estreita: título no tamanho de título e cartão com recuo menor. */
+@media (max-width: 300px) {
+  .cartao.missao {
+    padding: var(--space-3);
+  }
+
+  .missao .titulo {
+    font: var(--text-title);
+  }
+}

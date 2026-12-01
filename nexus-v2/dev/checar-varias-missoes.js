@@ -93,10 +93,33 @@ function casosDoMerito(C) {
   if (C.trancada(null) || C.trancada(undefined) || C.trancada({ allowed: true, area: "mente" }) || C.trancada({ allowed: false, area: null }) || C.trancada({ allowed: "false", area: "mente" })) erros.push("trancou sem o servidor dizer allowed: false com área");
   if (!C.trancada({ allowed: false, area: "mente", days_left: 3 })) erros.push("não trancou com allowed: false");
   if (C.contarApoios(24) !== "24 apoios") erros.push("«{n} apoios»");
+  /* has_mission do servidor manda quando vem (revisão do Argos). */
+  r = C.fraseDoMerito({ allowed: false, days_done: 0, days_left: 7, area: "mente", has_mission: true }, []);
+  if (r.texto !== "Para participar, cumpra 7 dias numa missão de Mente. Faltam 7.") erros.push("has_mission true sem lista: " + r.texto);
+  r = C.fraseDoMerito({ allowed: false, days_done: 0, days_left: 7, area: "mente", has_mission: false }, mente);
+  if (r.texto !== "Para participar, comece uma missão de Mente e cumpra 7 dias.") erros.push("has_mission false: " + r.texto);
   return erros;
 }
 var fonteTextos = ler("comunidade-textos.js");
 casosDoMerito(carregarTextos(fonteTextos)).forEach(function (e) { falhas.push("mérito: " + e); });
+
+/* 403 da participação: trancada recarrega, sem área mostra a frase calma que
+   já existe (T.indisponivel). Em todos os pedidos de participar. */
+var comJs = semComentarios(ler("comunidade.js"));
+quer((comJs.match(/if \(tratouParticipacao\(resultado, /g) || []).length === 5, "os 5 pedidos de participar (entrar, postar, comentar, apoiar post e comentário) não tratam o 403 da participação");
+(function () {
+  var inicio = comJs.indexOf("function tratouParticipacao(");
+  var fim = comJs.indexOf("\nfunction idDoPost(");
+  var recargas = 0;
+  var mostrado = "";
+  var caixa = { T: { indisponivel: "Esta parte ainda não está disponível. Tente mais tarde." }, carregar: function () { recargas += 1; } };
+  vm.runInNewContext(comJs.slice(inicio, fim), caixa);
+  var t = caixa.tratouParticipacao;
+  var mostrar = function (x) { mostrado = x; };
+  if (!t({ status: 403, dados: { code: "participation_locked" } }, mostrar) || recargas !== 1) falhas.push("403 participation_locked não recarregou a tela");
+  if (!t({ status: 403, dados: { code: "community_without_area" } }, mostrar) || mostrado !== "Esta parte ainda não está disponível. Tente mais tarde.") falhas.push("403 community_without_area sem a frase calma");
+  if (t({ status: 403, dados: { code: "own_post" } }, mostrar) || t({ status: 500, dados: { code: "participation_locked" } }, mostrar) || recargas !== 1) falhas.push("caso negado: outro 403 (ou 500) foi tratado como participação");
+})();
 var mutanteTextos = fonteTextos.replace("else if (faltam === 1) texto", "else if (faltam === -1) texto");
 quer(mutanteTextos !== fonteTextos && casosDoMerito(carregarTextos(mutanteTextos)).length > 0, "o teste não reprovou o mutante sem «Falta 1»");
 
@@ -329,6 +352,73 @@ async function casosDoNavegador() {
     quer(radios[1] && String(corpo.mission_id) === radios[1].id, "Grande Irmão: perguntou com mission_id " + corpo.mission_id + ", esperado " + (radios[1] && radios[1].id));
     quer((await gi.pagina.evaluate(function () { return document.getElementById("assistente-sobre").textContent; })) === "Falando sobre: Caminhar depois do almoço", "Grande Irmão: «Falando sobre» não mudou");
     await gi.contexto.close();
+    /* Duo aberta com 2 Solo: «Falando sobre» e «Trocar missão» só com as Solo. */
+    var ds = await abrir("hoje.html", "duo-solo@exemplo.com");
+    await ds.pagina.click("#assistente-trocar");
+    var dsi = await ds.pagina.evaluate(function () {
+      return { aberta: document.getElementById("titulo-missao").textContent, sobre: document.getElementById("assistente-sobre").textContent, opcoes: Array.from(document.querySelectorAll(".assistente-opcao-nome")).map(function (e) { return e.textContent; }) };
+    });
+    quer(dsi.aberta === "Caminhar depois do almoço" && dsi.sobre === "Falando sobre: Ler dez páginas" && dsi.opcoes.join("|") === "Ler dez páginas|Arrumar a mesa", "Duo aberta + Solo: " + JSON.stringify(dsi));
+    await ds.contexto.close();
+    var rs = await abrir("hoje.html", "rival-solo@exemplo.com");
+    var rsi = await rs.pagina.evaluate(function () { return { sobre: document.getElementById("assistente-sobre").textContent, trocar: document.getElementById("assistente-trocar").hidden }; });
+    quer(rsi.sobre === "Falando sobre: Ler dez páginas" && rsi.trocar, "caso negado: Rival aberta + 1 Solo mostrou «Trocar missão» ou falou da Rival " + JSON.stringify(rsi));
+    await rs.contexto.close();
+
+    /* 200%: botão e estado logo abaixo do texto (sem o vão de ~150 px). */
+    var hv = await abrir("hoje.html", "tres@exemplo.com", 195);
+    var vaos = await hv.pagina.evaluate(function () {
+      return Array.from(document.querySelectorAll(".linha-outra")).map(function (li) {
+        var t = li.querySelector(".linha-outra-textos").getBoundingClientRect();
+        var b = (li.querySelector(".btn-registrar-linha, .linha-outra-estado")).getBoundingClientRect();
+        return Math.round(b.top - t.bottom);
+      });
+    });
+    quer(vaos.length === 2 && vaos.every(function (v) { return v >= 0 && v <= 16; }), "200%: vão entre o nome e o botão/estado " + vaos.join(", "));
+    await hv.contexto.close();
+
+    /* Escuro: a frase de contagem não passa por baixo do urso (390 e 200%). */
+    var sobrepoe = function () {
+      var u = document.getElementById("urso-hoje").getBoundingClientRect();
+      var c = document.getElementById("contagem-missoes");
+      var faixa = document.createRange();
+      faixa.selectNodeContents(c);
+      return Array.from(faixa.getClientRects()).some(function (r) {
+        return u.width > 0 && r.left < u.right && r.right > u.left && r.top < u.bottom && r.bottom > u.top;
+      });
+    };
+    for (var lu of [390, 195]) {
+      var hu = await abrir("hoje.html?tema=escuro", "tres@exemplo.com", lu);
+      quer(!(await hu.pagina.evaluate(sobrepoe)), "escuro a " + lu + " px: o urso cobre a frase de contagem");
+      if (lu === 195) {
+        await hu.pagina.addStyleTag({ content: ".hoje-titulo{min-height:0!important}" });
+        quer(await hu.pagina.evaluate(sobrepoe), "o teste não reprovou o mutante com o urso por cima da frase");
+      }
+      await hu.contexto.close();
+    }
+
+    /* Detalhe da missão a 200%: nenhuma palavra do título partida. */
+    var palavraCabe = function () {
+      var h = document.getElementById("titulo");
+      var largura = h.getBoundingClientRect().width;
+      var cs = getComputedStyle(h);
+      return h.textContent.split(/\s+/).every(function (p) {
+        var s = document.createElement("span");
+        s.style.cssText = "position:absolute;visibility:hidden;white-space:nowrap;font:" + cs.font + ";letter-spacing:" + cs.letterSpacing;
+        s.textContent = p;
+        document.body.appendChild(s);
+        var ok = s.getBoundingClientRect().width <= largura + 0.5;
+        s.remove();
+        return ok;
+      });
+    };
+    var linhasMm = await abrir("minhas-missoes.html", "tres@exemplo.com");
+    var hrefCaminhar = await linhasMm.pagina.evaluate(function () { return document.querySelectorAll(".linha-missao")[1].getAttribute("href"); });
+    await linhasMm.contexto.close();
+    var dt = await abrir(hrefCaminhar, "tres@exemplo.com", 195);
+    quer((await dt.pagina.evaluate(function () { return document.getElementById("titulo").textContent; })) === "Caminhar depois do almoço" && await dt.pagina.evaluate(palavraCabe), "detalhe a 200%: palavra do título partida");
+    await dt.contexto.close();
+
     /* Caso negado: 1 Solo e 1 Duo, sem «Trocar missão» (o Duo conversa com o par). */
     var gd = await abrir("hoje.html", "duas-duo@exemplo.com");
     quer((await gd.pagina.evaluate(function () { return document.getElementById("assistente-trocar").hidden; })) === true, "caso negado: «Trocar missão» com uma Solo só");
@@ -349,6 +439,12 @@ async function casosDoNavegador() {
     var mv = await abrir("minhas-missoes.html", "vazio@exemplo.com");
     quer((await mv.pagina.evaluate(function () { return document.querySelectorAll(".linha-missao").length === 0 && !document.getElementById("btn-nova-missao").hidden; })), "Minhas missões vazia: falta «Nova missão»");
     await mv.contexto.close();
+    /* Sem internet: a frase do Hoje, não a de erro. */
+    var mo = await abrir("minhas-missoes.html", "tres@exemplo.com");
+    await mo.contexto.route("http://localhost:3000/**", function (route) { return route.abort("internetdisconnected"); });
+    await mo.pagina.reload({ waitUntil: "networkidle" });
+    quer((await mo.pagina.evaluate(function () { return document.getElementById("erro-lista").textContent; })) === "Sem internet. Assim que a conexão voltar, tente de novo.", "Minhas missões sem internet: frase errada");
+    await mo.contexto.close();
     var me = await abrir("minhas-missoes.html", "erro-hoje@exemplo.com");
     quer((await me.pagina.evaluate(function () { return !document.getElementById("erro-lista").hidden && document.getElementById("btn-nova-missao").hidden; })), "Minhas missões com erro: «Nova missão» não pode aparecer");
     await me.contexto.close();
@@ -418,6 +514,21 @@ async function casosDoNavegador() {
     quer(c0.motivo === "Para participar, comece uma missão de Mente e cumpra 7 dias." && /^Começar uma missão onboarding\.html/.test(c0.caminho), "sem missão da área: " + JSON.stringify(c0));
     var cOk = await comunidade("merito-ok@exemplo.com");
     quer(cOk.frases === 0 && cOk.form && cOk.apoiar > 0, "caso negado: com os 7 dias, a comunidade trancou " + JSON.stringify(cOk));
+
+    /* Trancada: «{n} apoios» só texto (sem borda), o link com recuo, e os
+       comentários abertos sem a frase «Você pode ler os comentários…». */
+    var ct = await abrir("comunidade.html?c=leitura", "merito-3@exemplo.com");
+    var cti = await ct.pagina.evaluate(function () {
+      var a = document.querySelector(".apoios-so-texto");
+      var l = document.getElementById("caminho-post");
+      return { borda: a ? getComputedStyle(a).borderTopWidth : "sem", recuo: parseFloat(getComputedStyle(l).paddingLeft) };
+    });
+    quer(cti.borda === "0px" && cti.recuo >= 12, "trancada: apoios com borda ou link sem recuo " + JSON.stringify(cti));
+    await ct.pagina.locator(".btn-comentarios").first().click();
+    await ct.pagina.waitForTimeout(600);
+    var ctc = await ct.pagina.evaluate(function () { return document.body.innerText; });
+    quer(ctc.indexOf("Você pode ler os comentários") === -1 && (ctc.match(/Para participar,/g) || []).length === 1, "trancada: os comentários repetem a frase ou mostram «Você pode ler os comentários…»");
+    await ct.contexto.close();
 
     /* Mock como o servidor: participar recusa (403), denunciar não. */
     var tkM = await token("merito-3@exemplo.com");

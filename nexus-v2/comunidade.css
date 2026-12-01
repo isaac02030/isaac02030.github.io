@@ -1350,3 +1350,24 @@ body:has(.tela-comunidade) {
     gap: 4px;
   }
 }
+
+/* Comunidade trancada por mérito (spec da Clara de 01/12, revisão do PR 71):
+   «{n} apoios» é só texto, sem borda e sem cara de botão; «Ir para a missão»
+   e «Começar uma missão» com o recuo dos outros botões secundários. */
+.apoios-total.apoios-so-texto {
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+
+.apoios-total.apoios-so-texto .icone {
+  color: var(--text-muted);
+}
+
+.link-merito {
+  align-self: flex-start;
+  max-width: 100%;
+}

@@ -90,10 +90,16 @@
     limite.textContent = "";
   }
 
-  function falhar() {
+  /* Sem internet: a mesma frase do Hoje («Sem internet. Assim que a conexão
+     voltar, tente de novo.»), não a de erro. */
+  var TEXTO_ERRO = "Não foi possível carregar. Tente de novo.";
+  var TEXTO_SEM_REDE = "Sem internet. Assim que a conexão voltar, tente de novo.";
+
+  function falhar(semRede) {
     var lista = document.getElementById("lista");
     lista.replaceChildren();
     esconderNova();
+    document.getElementById("erro-lista").textContent = semRede ? TEXTO_SEM_REDE : TEXTO_ERRO;
     document.getElementById("erro-lista").hidden = false;
     document.getElementById("btn-tentar").hidden = false;
   }
@@ -106,7 +112,7 @@
     var resultado = await NexusApi.listarMissoes();
     if (meu !== ciclo) return;
     if (!resultado || !resultado.ok || !Array.isArray(resultado.dados)) {
-      falhar();
+      falhar(!!(resultado && resultado.semRede));
       return;
     }
     var ativas = resultado.dados.filter(function (m) {
