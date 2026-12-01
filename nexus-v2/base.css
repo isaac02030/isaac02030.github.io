@@ -515,3 +515,13 @@ input:-webkit-autofill {
 .logo-fita {
   filter: var(--glow-urso);
 }
+
+/* Aviso de saúde do campo da descrição da missão (beta-3, 01/12): sempre
+   acima do campo, em cor de texto e no tamanho do corpo, igual nas 3 telas
+   (Contrato, Hoje e Missão). Sem ícone e sem cor de alarme (revisão da Clara). */
+.aviso-saude {
+  margin: 0;
+  font: var(--text-body);
+  color: var(--text);
+  overflow-wrap: break-word;
+}

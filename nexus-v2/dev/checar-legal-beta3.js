@@ -50,10 +50,12 @@ function conferirPaginas(termos, privacidade) {
   [
     "pedimos que o processamento fique nos EUA",
     "não usa o que enviamos para treinar modelos",
-    "as perguntas que o assistente faz para entender o contexto da sua missão não contam nesse limite",
-    "Contexto da missão (até 280 caracteres)",
+    "as perguntas que o assistente faz para pedir a descrição da sua missão não contam nesse limite",
+    "as notas dos seus registros do dia nessa missão",
+    "Na descrição da missão, não escreva diagnóstico, remédio ou doença",
+    "Descrição da missão (até 280 caracteres)",
     "Apagado quando a missão termina ou em até 30 dias depois, ou antes, se você apagar o texto ou a conta",
-    "para apagar o contexto da missão, abra a missão, esvazie o campo e salve"
+    "para apagar a descrição da missão, abra a missão, esvazie o campo e salve"
   ].forEach(function (trecho) {
     if (p.indexOf(trecho) === -1) erros.push("privacidade.html: falta «" + trecho + "»");
   });
@@ -67,7 +69,7 @@ if (!conferirPaginas(termos, privacidade.replace("Anthropic (assistente", "OpenA
 if (!conferirPaginas(termos.replace("Grande Irmão", "Nexus"), privacidade.replace(/assistente “Grande Irmão”/g, "assistente “Nexus”")).length) falhas.push("caso negado não reprovou: assistente Nexus");
 
 /* A tela: nome único e aviso no campo do contexto. */
-var AVISO = "Não escreva nada sobre sua saúde aqui. Isto é enviado à Anthropic para o assistente te ajudar.";
+var AVISO = "Não escreva diagnóstico, remédio ou doença aqui. O texto vai para a Anthropic, a empresa da IA, para o Grande Irmão responder.";
 var ctx = {};
 vm.runInNewContext(ler("contexto.js"), { window: ctx, navigator: {}, location: {}, URLSearchParams: URLSearchParams });
 if (!ctx.NexusContexto || ctx.NexusContexto.TEXTOS.avisoSaude !== AVISO) falhas.push("contexto.js: o aviso de saúde aprovado");
@@ -78,7 +80,16 @@ if (ler("hoje.html").indexOf('id="assistente-titulo">Grande Irmão</h2>') === -1
   if (h.indexOf('id="' + par[1] + '"') === -1 || !/data-texto-contexto="avisoSaude"/.test(h)) falhas.push(par[0] + ": o aviso de saúde no campo do contexto");
   if (!new RegExp('aria-describedby="[^"]*' + par[1]).test(h)) falhas.push(par[0] + ": o campo aponta o aviso (aria-describedby)");
   if (h.indexOf(AVISO) !== -1) falhas.push(par[0] + ": o aviso fica num lugar só (contexto.js)");
+  /* Revisão da Clara: acima do campo, com a mesma classe nas 3 telas. */
+  var iAviso = h.indexOf('id="' + par[1] + '"');
+  var iCampo = h.indexOf("<textarea", h.lastIndexOf("<", iAviso));
+  var tagAviso = h.slice(h.lastIndexOf("<", iAviso), h.indexOf(">", iAviso));
+  if (iCampo === -1 || iCampo < iAviso) falhas.push(par[0] + ": o aviso de saúde vem acima do campo");
+  if (!/class="aviso-saude"/.test(tagAviso)) falhas.push(par[0] + ": o aviso usa a classe comum .aviso-saude");
 });
+var blocoAviso = (ler("base.css").match(/\.aviso-saude \{[^}]*\}/) || [""])[0];
+if (!/font: var\(--text-body\);/.test(blocoAviso) || !/color: var\(--text\);/.test(blocoAviso) || /muted|danger/.test(blocoAviso)) falhas.push("base.css: o aviso de saúde em cor de texto e tamanho do corpo");
+if (/contexto da missão|o contexto da sua missão|check-ins como contexto/.test(semMarcas(ler("privacidade.html")) + semMarcas(ler("termos.html")))) falhas.push("textos legais: «descrição» no lugar de «contexto» (decisão de 01/12)");
 if (ler("sw.js").indexOf('CACHE = "nexus-v2-v70"') === -1) falhas.push("o cache não está em nexus-v2-v70");
 
 if (falhas.length) {

@@ -484,7 +484,8 @@
 .contexto-form textarea {
   box-sizing: border-box;
   width: 100%;
-  min-height: 4.5rem;
+  field-sizing: content;
+  min-height: 4.5em;
   padding: var(--space-3) var(--space-4);
   border: 1px solid var(--border);
   border-radius: var(--radius-md);
@@ -495,8 +496,14 @@
   resize: vertical;
 }
 
-.contexto-aviso {
+/* Erro ao guardar a descrição: frase em cor de texto, sem caixa, sem fundo e
+   sem vermelho (não parece botão nem culpa da pessoa; revisão da Clara). */
+.contexto-erro {
   margin: 0;
-  font: var(--text-small);
-  color: var(--text-muted);
+  padding: 0;
+  border: 0;
+  background: none;
+  font: var(--text-body);
+  color: var(--text);
+  overflow-wrap: break-word;
 }

@@ -38,7 +38,7 @@ var ctxJs = ler("contexto.js");
 var assJs = ler("assistente.js");
 var ROTULO = "Conte em duas linhas o que é e onde você está";
 if (onbHtml.indexOf('<label for="contexto">' + ROTULO + ' <span class="opcional">(opcional)</span></label>') === -1) falhas.push("contrato: o campo tem a pergunta decidida e é opcional");
-if (!/<textarea id="contexto" name="context" rows="2" maxlength="280"[^>]*aria-describedby="contexto-dica (contexto-aviso-saude )?contexto-contador contexto-aviso"/.test(onbHtml)) falhas.push("contrato: até 280, com contador");
+if (!/<textarea id="contexto" name="context" rows="3" maxlength="280"[^>]*aria-describedby="contexto-dica (contexto-aviso-saude )?contexto-contador contexto-aviso"/.test(onbHtml)) falhas.push("contrato: até 280, com contador");
 if (onbHtml.indexOf('<p id="contexto-contador" class="contador">0 de 280</p>') === -1) falhas.push("contrato: falta o contador «0 de 280»");
 if (/aria-required="true"[^>]*id="contexto"|id="contexto"[^>]*aria-required/.test(onbHtml)) falhas.push("contrato: o contexto não é obrigatório");
 if (!/var contexto = estado\.context\.replace\(\/\\s\+\/g, " "\)\.trim\(\);\s*if \(contexto\) pedido\.context = contexto;/.test(onbJs)) falhas.push("contrato: o contexto só vai com texto");
@@ -53,6 +53,20 @@ if (secao(hojeHtml, "assistente-contexto").indexOf("btn-luz") !== -1 || /btn-pri
   if (/innerHTML|outerHTML|insertAdjacentHTML/.test(semComentarios(par[1]))) falhas.push(par[0] + ": texto só por textContent");
   if (/(local|session)Storage\.setItem\([^)]*(context|pendente|campo)/i.test(par[1])) falhas.push(par[0] + ": o contexto não é guardado no aparelho");
 });
+/* Revisão da Clara (01/12): o campo cresce com o texto; o erro não parece
+   botão; a barra de abas não se sobrepõe com o texto grande. */
+if (!/rows="3" maxlength="280"/.test(onbHtml)) falhas.push("contrato: o campo começa com 3 linhas");
+[["onboarding.css", /\.campo textarea \{[^}]*field-sizing: content;[^}]*min-height: 4\.5em;/], ["missao.css", /\.contexto-form textarea \{[^}]*field-sizing: content;[^}]*min-height: 4\.5em;/], ["assistente.css", /\.assistente-contexto-campo \{[^}]*field-sizing: content;[^}]*min-height: 4\.5em;/]].forEach(function (par) {
+  if (!par[1].test(ler(par[0]))) falhas.push(par[0] + ": o campo do contexto cresce com o texto (field-sizing e mínimo em em)");
+});
+[["hoje.html", "assistente-contexto-alerta"], ["missao.html", "contexto-alerta"]].forEach(function (par) {
+  if (ler(par[0]).indexOf('<p class="contexto-erro" id="' + par[1] + '" role="alert" hidden></p>') === -1) falhas.push(par[0] + ": o erro do contexto é uma frase (sem caixa de alerta)");
+});
+["assistente.css", "missao.css"].forEach(function (n) {
+  var bloco = (ler(n).match(/\.contexto-erro \{[^}]*\}/) || [""])[0];
+  if (!/border: 0;/.test(bloco) || !/background: none;/.test(bloco) || !/color: var\(--text\);/.test(bloco) || /danger/.test(bloco)) falhas.push(n + ": .contexto-erro sem borda, sem fundo e sem vermelho");
+});
+if (!/\.aba span \{[^}]*font-size: min\(1em, 14px\);/.test(ler("abas.css"))) falhas.push("abas.css: o rótulo da aba para em 14 px com o texto grande");
 /* O simulador aceita PATCH no CORS (sem isso o navegador nem manda o pedido). */
 if (!/"Access-Control-Allow-Methods": "[^"]*PATCH/.test(ler("dev/mock-api.js"))) falhas.push("mock: o CORS precisa aceitar PATCH");
 var sw = ler("sw.js");
@@ -116,7 +130,7 @@ async function casosDoPedido() {
   var p = doContexto(a.pedidos)[0] || [];
   if (!/\/api\/missions\/7\/context$/.test(p[0] || "") || (p[1] || {}).method !== "PATCH") erros.push("guardar: PATCH /api/missions/:id/context");
   if ((p[1] || {}).body !== '{"context":"É o app. Já tenho a tela de entrar."}') erros.push("guardar: o corpo é { context } limpo");
-  if (r.tipo !== "ok" || r.texto !== "Contexto guardado.") erros.push("guardar: 200 saved é ok");
+  if (r.tipo !== "ok" || r.texto !== "Descrição guardada.") erros.push("guardar: 200 saved é ok, com a frase do site");
   var b = contexto([], { status: 200, corpo: { saved: true, context: null } });
   await vm.runInContext('NexusContexto.guardar(7, "   ")', b.ctx);
   if (((doContexto(b.pedidos)[0] || [])[1] || {}).body !== '{"context":""}') erros.push("guardar vazio: vai vazio (apaga)");
@@ -132,7 +146,7 @@ async function casosDoPedido() {
     var d = contexto([], c[0]);
     var res = await vm.runInContext('NexusContexto.guardar(7, "x")', d.ctx);
     if (res.tipo !== c[1]) erros.push("guardar " + c[0].status + ": esperado " + c[1] + ", veio " + res.tipo);
-    if (c[1] === "indisponivel" && res.texto !== "Ainda não dá para guardar o contexto. Tente de novo mais tarde.") erros.push("servidor antigo: aviso calmo");
+    if (c[1] === "indisponivel" && res.texto !== "Ainda não dá para guardar a descrição. Tente de novo mais tarde.") erros.push("servidor antigo: aviso calmo");
     if (c[0].status === 400 && res.texto !== c[0].corpo.error) erros.push("400: a frase do servidor");
     if (d.idas.length) erros.push("guardar " + c[0].status + ": não troca de tela sozinho");
   }
@@ -178,7 +192,8 @@ async function casosDoHoje(fonteAss) {
   var p = a.pedidos.filter(function (x) { return /\/context$/.test(x[0]); })[0];
   if (!p || p[1].body !== '{"context":"É o app que estou criando."}') erros.push("guardar: PATCH com o texto");
   if (!a.els["assistente-contexto"].hidden || a.els["assistente-form"].hidden) erros.push("guardado: volta o campo de pergunta");
-  if (a.els["assistente-contexto-ok"].textContent !== "Contexto guardado." || a.els["assistente-contexto-ok"].hidden) erros.push("guardado: o aviso calmo");
+  if (a.els["assistente-contexto-ok"].textContent !== "Descrição guardada." || a.els["assistente-contexto-ok"].hidden) erros.push("guardado: o aviso calmo");
+  if (a.els["assistente-de-novo"].textContent !== "Perguntar de novo: “o que eu pesquiso para estudar melhor?”") erros.push("«Perguntar de novo» mostra qual pergunta volta");
   if (a.els["assistente-de-novo"].hidden || !a.els["assistente-de-novo"].focado) erros.push("guardado: «Perguntar de novo» aparece com o foco");
   await a.ctx.NexusAssistente.perguntarDeNovo();
   if (a.perguntas.join("|") !== "o que eu pesquiso para estudar melhor?|o que eu pesquiso para estudar melhor?") erros.push("«Perguntar de novo» reenvia a mesma pergunta");
@@ -188,6 +203,16 @@ async function casosDoHoje(fonteAss) {
     if (/estudar melhor|app que estou/.test(a.guardado[k])) erros.push("nada da conversa nem do contexto fica no aparelho");
   });
 
+  /* Missão terminada (409 mission_ended do PR 64): frase calma, sem gastar, campo continua. */
+  var t = contexto(IDS_HOJE, { status: 200, corpo: {} });
+  t.ctx.NexusAbas = { emDev: function () { return false; }, assistenteAtivo: function () { return true; } };
+  vm.runInContext(fonteAss, t.ctx);
+  t.ctx.NexusApi.perguntarAssistente = function () { return Promise.resolve({ ok: false, status: 409, erro: "Esta missão já terminou, então o Grande Irmão não responde mais sobre ela. Para ele te acompanhar, comece uma missão nova.", dados: { code: "mission_ended", source: "mission_ended" } }); };
+  t.ctx.NexusAssistente.preparar({ modo: "solo", id: 7 }, false);
+  t.els["assistente-pergunta"].value = "e agora?";
+  await t.els["assistente-form"].ouvintes.submit({ preventDefault: function () {} });
+  if (t.els["assistente-resposta"].textContent !== "Esta missão já terminou, então o Grande Irmão não responde mais sobre ela. Para ele te acompanhar, comece uma missão nova.") erros.push("missão terminada: a frase do servidor aparece");
+  if (t.els["assistente-limite"].textContent !== "Você tem 4 respostas hoje." || t.els["assistente-form"].hidden || t.els["assistente-enviar"].disabled) erros.push("missão terminada: não gasta resposta e o campo continua");
   var c = await rodarHoje(fonteAss, { status: 200, corpo: { saved: false, crisis: true } }, [PEDIDO_CTX]);
   c.els["assistente-contexto-campo"].value = "texto de teste";
   await c.els["assistente-contexto"].ouvintes.submit({ preventDefault: function () {} });
@@ -197,7 +222,7 @@ async function casosDoHoje(fonteAss) {
   var v = await rodarHoje(fonteAss, { status: 404, corpo: {} }, [PEDIDO_CTX]);
   v.els["assistente-contexto-campo"].value = "É o app.";
   await v.els["assistente-contexto"].ouvintes.submit({ preventDefault: function () {} });
-  if (v.els["assistente-contexto-alerta"].hidden || v.els["assistente-contexto-alerta"].textContent !== "Ainda não dá para guardar o contexto. Tente de novo mais tarde.") erros.push("servidor antigo (404): aviso calmo no quadrinho");
+  if (v.els["assistente-contexto-alerta"].hidden || v.els["assistente-contexto-alerta"].textContent !== "Ainda não dá para guardar a descrição. Tente de novo mais tarde.") erros.push("servidor antigo (404): aviso calmo no quadrinho");
   if (v.els["assistente-contexto"].hidden || v.els["assistente-contexto-campo"].value !== "É o app.") erros.push("servidor antigo: o texto fica no campo");
   return erros;
 }
@@ -208,12 +233,12 @@ async function casosDaMissao(fonte) {
   var erros = [];
   var a = contexto(IDS_MISSAO, { status: 200, corpo: { saved: true, context: "Já tenho a tela de entrar." } }, { ctxJs: fonte });
   a.ctx.NexusContexto.pintarNaMissao({ id: 7 });
-  if (a.els["contexto-missao"].hidden || a.els["contexto-texto"].textContent !== "Sem contexto ainda. O Grande Irmão responde melhor com ele." || a.els["btn-editar-contexto"].textContent !== "Escrever o contexto") erros.push("Missão sem contexto: diz que falta e oferece escrever");
+  if (a.els["contexto-missao"].hidden || a.els["contexto-texto"].textContent !== "Sem descrição ainda. Com ela, o Grande Irmão responde melhor." || a.els["btn-editar-contexto"].textContent !== "Escrever a descrição") erros.push("Missão sem contexto: diz que falta e oferece escrever");
   a.els["btn-editar-contexto"].ouvintes.click();
   if (a.els["form-contexto"].hidden || !a.els["campo-contexto"].focado) erros.push("Missão: editar abre o campo com foco");
   a.els["campo-contexto"].value = "Já tenho a tela de entrar.";
   await a.els["form-contexto"].ouvintes.submit({ preventDefault: function () {} });
-  if (a.els["contexto-texto"].textContent !== "Já tenho a tela de entrar." || !a.els["form-contexto"].hidden || a.els["btn-editar-contexto"].textContent !== "Editar contexto") erros.push("Missão: guardado mostra o texto novo");
+  if (a.els["contexto-texto"].textContent !== "Já tenho a tela de entrar." || !a.els["form-contexto"].hidden || a.els["btn-editar-contexto"].textContent !== "Editar a descrição") erros.push("Missão: guardado mostra o texto novo");
   var b = contexto(IDS_MISSAO, { status: 200, corpo: { saved: false, crisis: true } }, { ctxJs: fonte });
   b.ctx.NexusContexto.pintarNaMissao({ id: 7, context: "antes" });
   b.els["btn-editar-contexto"].ouvintes.click();
@@ -221,12 +246,27 @@ async function casosDaMissao(fonte) {
   b.els["campo-contexto"].value = "texto de teste";
   await b.els["form-contexto"].ouvintes.submit({ preventDefault: function () {} });
   if (b.els["campo-contexto"].value || b.idas.join() !== "crise.html?tema=escuro") erros.push("Missão, crise: limpa e abre a ajuda");
+  /* Esvaziar e guardar: apaga, sem «guardado» em cima de «Sem contexto ainda». */
+  var v = contexto(IDS_MISSAO, { status: 200, corpo: { saved: true, context: null, message: "Contexto guardado." } }, { ctxJs: fonte });
+  v.ctx.NexusContexto.pintarNaMissao({ id: 7, context: "antes" });
+  v.els["btn-editar-contexto"].ouvintes.click();
+  v.els["campo-contexto"].value = "   ";
+  v.els["btn-editar-contexto"].focado = false;
+  await v.els["form-contexto"].ouvintes.submit({ preventDefault: function () {} });
+  if (v.els["contexto-ok"].hidden || v.els["contexto-ok"].textContent !== "Descrição apagada." || v.els["contexto-texto"].textContent !== "Sem descrição ainda. Com ela, o Grande Irmão responde melhor.") erros.push("Missão, esvaziar: «Descrição apagada.», nunca «guardada»");
+  /* Missão encerrada (409 mission_ended): a frase aprovada, nada muda. */
+  var f = contexto(IDS_MISSAO, { status: 409, corpo: { error: "x", code: "mission_ended" } }, { ctxJs: fonte });
+  f.ctx.NexusContexto.pintarNaMissao({ id: 7 });
+  f.els["btn-editar-contexto"].ouvintes.click();
+  f.els["campo-contexto"].value = "texto";
+  await f.els["form-contexto"].ouvintes.submit({ preventDefault: function () {} });
+  if (f.els["contexto-alerta"].hidden || f.els["contexto-alerta"].textContent !== "Esta missão já terminou, então a descrição não é guardada. Para o Grande Irmão te acompanhar, comece uma missão nova.") erros.push("Missão encerrada (409): a frase aprovada");
   var c = contexto(IDS_MISSAO, { status: 404, corpo: {} }, { ctxJs: fonte });
   c.ctx.NexusContexto.pintarNaMissao({ id: 7 });
   c.els["btn-editar-contexto"].ouvintes.click();
   c.els["campo-contexto"].value = "x";
   await c.els["form-contexto"].ouvintes.submit({ preventDefault: function () {} });
-  if (c.els["contexto-alerta"].hidden || c.els["contexto-texto"].textContent !== "Sem contexto ainda. O Grande Irmão responde melhor com ele.") erros.push("Missão, servidor antigo: aviso calmo e nada muda");
+  if (c.els["contexto-alerta"].hidden || c.els["contexto-texto"].textContent !== "Sem descrição ainda. Com ela, o Grande Irmão responde melhor.") erros.push("Missão, servidor antigo: aviso calmo e nada muda");
   return erros;
 }
 
@@ -236,9 +276,11 @@ async function casosDaMissao(fonte) {
     falhas = falhas.concat(await casosDoHoje(assJs));
     falhas = falhas.concat(await casosDaMissao(ctxJs));
     var mutantes = [
+      ["Hoje", "missão terminada vira erro genérico", assJs.replace('if (pedido && pedido.status === 409 && pedido.dados && pedido.dados.code === "mission_ended") {', 'if (false) {')],
       ["Hoje", "needs_context gasta resposta", assJs.replace('    if (dados.source === "needs_context" || dados.needs_context === true) return usoAntes;\n', "")],
       ["Hoje", "«Perguntar de novo» esquece a pergunta", assJs.replace("    campo.value = pendente;\n", "")],
       ["Hoje", "crise no contexto não limpa o campo", assJs.replace('      /* Nada foi gravado: o campo e a pergunta esperando saem, e a ajuda abre. */\n      if (campo) campo.value = "";\n', "")],
+      ["Missão", "esvaziar mostra «guardada» (contradição)", ctxJs.replace("texto: guardado ? TEXTOS.guardado : TEXTOS.apagada", "texto: TEXTOS.guardado")],
       ["Missão", "crise na Missão não abre a ajuda", ctxJs.replace("      contadorNaMissao();\n      abrirAjuda();\n", "      contadorNaMissao();\n")]
     ];
     for (var m of mutantes) {

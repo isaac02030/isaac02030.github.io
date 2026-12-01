@@ -439,7 +439,10 @@ body:has(.tela-comeco) {
 .campo textarea {
   box-sizing: border-box;
   width: 100%;
-  min-height: 4.5rem;
+  /* Cresce com o texto (revisão da Clara: a 200% a última linha sumia).
+     Sem suporte a field-sizing, as 3 linhas e o mínimo em em seguram. */
+  field-sizing: content;
+  min-height: 4.5em;
   padding: var(--space-3) var(--space-4);
   border: 1px solid var(--border);
   border-radius: var(--radius-md);

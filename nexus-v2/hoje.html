@@ -127,15 +127,15 @@
         <form class="assistente-contexto" id="assistente-contexto" novalidate hidden>
           <p class="assistente-contexto-pergunta" id="assistente-contexto-pergunta"></p>
           <label class="sr-only" for="assistente-contexto-campo" data-texto-contexto="rotulo"></label>
+          <p class="aviso-saude" id="assistente-contexto-aviso-saude" data-texto-contexto="avisoSaude"></p>
           <textarea class="assistente-campo assistente-contexto-campo" id="assistente-contexto-campo" rows="3" maxlength="280" aria-describedby="assistente-contexto-pergunta assistente-contexto-aviso-saude assistente-contexto-contador assistente-contexto-limite"></textarea>
-          <p class="assistente-ia" id="assistente-contexto-aviso-saude" data-texto-contexto="avisoSaude"></p>
           <p class="contador" id="assistente-contexto-contador">0 de 280</p>
           <p class="sr-only" id="assistente-contexto-limite" aria-live="polite"></p>
-          <div class="alerta alerta-neutro" id="assistente-contexto-alerta" role="alert" hidden></div>
+          <p class="contexto-erro" id="assistente-contexto-alerta" role="alert" hidden></p>
           <button class="btn btn-secundario assistente-enviar" id="assistente-contexto-guardar" type="submit" aria-busy="false" data-texto-contexto="guardar"></button>
         </form>
         <p class="assistente-aviso" id="assistente-contexto-ok" role="status" hidden></p>
-        <button class="btn btn-texto assistente-de-novo" id="assistente-de-novo" type="button" data-texto-contexto="perguntarDeNovo" hidden></button>
+        <button class="btn btn-texto assistente-de-novo" id="assistente-de-novo" type="button" hidden></button>
         <p class="assistente-aviso" id="assistente-aviso" role="status" hidden></p>
         <a class="btn btn-texto assistente-ajuda" id="assistente-ajuda" href="crise.html" hidden>Ver ajuda</a>
       </section>

@@ -109,11 +109,11 @@
           <button type="button" class="btn btn-texto contexto-editar" id="btn-editar-contexto" aria-expanded="false" aria-controls="form-contexto"></button>
           <form class="contexto-form" id="form-contexto" novalidate hidden>
             <label for="campo-contexto" data-texto-contexto="rotulo"></label>
-            <p class="contexto-aviso" id="contexto-aviso-saude" data-texto-contexto="avisoSaude"></p>
+            <p class="aviso-saude" id="contexto-aviso-saude" data-texto-contexto="avisoSaude"></p>
             <textarea id="campo-contexto" rows="3" maxlength="280" aria-describedby="contexto-aviso-saude contexto-contador contexto-limite"></textarea>
             <p class="contador" id="contexto-contador">0 de 280</p>
             <p class="so-leitor" id="contexto-limite" aria-live="polite"></p>
-            <div class="alerta alerta-neutro" id="contexto-alerta" role="alert" hidden></div>
+            <p class="contexto-erro" id="contexto-alerta" role="alert" hidden></p>
             <button type="submit" class="btn btn-secundario" id="btn-guardar-contexto" aria-busy="false" data-texto-contexto="guardar"></button>
             <button type="button" class="btn btn-texto" id="btn-cancelar-contexto" data-texto-contexto="cancelar"></button>
           </form>

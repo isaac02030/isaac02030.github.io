@@ -128,7 +128,11 @@ else {
   if (!caixaR || /\schecked/.test(caixaR)) falhas.push("a caixa da reaceitação falta ou começa marcada");
   if (!/href="termos\.html"/.test(reaceite) || !/href="privacidade\.html"/.test(reaceite)) falhas.push("a reaceitação não tem os links para ler");
   var botoes = reaceite.match(/<button[^>]*class="btn [^"]*"/g) || [];
-  if (botoes.length !== 2 || botoes[0].match(/class="([^"]*)"/)[1] !== botoes[1].match(/class="([^"]*)"/)[1]) falhas.push("«Continuar» e «Sair da conta» precisam ter o mesmo estilo");
+  /* Revisão da Clara de 01/12 (substitui a regra antiga de «mesmo estilo»):
+     «Continuar» é o único com ênfase (principal plano, sem luz: tela sóbria) e
+     «Sair da conta» fica em texto, mais leve. */
+  var classes = botoes.map(function (b) { return b.match(/class="([^"]*)"/)[1]; });
+  if (botoes.length !== 2 || classes[0] !== "btn btn-primario" || classes[1] !== "btn btn-texto") falhas.push("«Continuar» com ênfase (principal plano) e «Sair da conta» em texto");
   if (/Lembrar depois|Agora não/.test(reaceite)) falhas.push("a reaceitação não tem «Lembrar depois»");
 }
 if (!/precisaReaceitar\(resultado\.dados\)/.test(login)) falhas.push("o login não abre a reaceitação com needs_acceptance");
@@ -195,7 +199,7 @@ if (ler("termos.html").indexOf("privacidade.html") === -1 || ler("privacidade.ht
 var privacidadeMemoria = ler("privacidade.html");
 [
   "Anthropic (assistente “Grande Irmão”)",
-  "as notas dos check-ins como contexto dessa missão",
+  "as notas dos seus registros do dia nessa missão",
   "quatro respostas por dia",
   "As notas dos check-ins são usadas como contexto do assistente da missão Solo",
   "<strong>no máximo 30 dias</strong>",
