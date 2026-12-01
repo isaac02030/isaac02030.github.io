@@ -33,6 +33,17 @@ var TEXTO_REGISTRO_OFF = "O registro não foi enviado. Tente de novo quando a co
 var TEXTO_PENDENTE = "Ainda não registrou o dia.";
 var TEXTO_FEITO = "Registro feito. Palavra cumprida hoje.";
 var TEXTO_DIFICIL = "Dia difícil registrado. O mínimo de hoje era pequeno, e você o cumpriu.";
+/* Várias missões (frases aprovadas pelo Isaac em 01/12; «Registrado.» e
+   «Dia difícil registrado.» reaproveitadas, spec da Clara). */
+var TEXTO_CONTAGEM = "Você registrou {n} de {total} missões hoje.";
+var TEXTO_TUDO = "Tudo registrado hoje.";
+var TEXTO_LIVRE_LINHA = "Dia livre.";
+var TEXTO_REGISTRADO = "Registrado.";
+var TEXTO_DIFICIL_LINHA = "Dia difícil registrado.";
+var TEXTO_REGISTRAR_CURTO = "Registrar";
+var TEXTO_REGISTRAR_DE = "Registrar o dia: {missao}";
+var CHAVE_CACHE_VARIAS = "nexus_v2_hoje_varias";
+var CHAVE_REGISTROU = "nexus_v2_registrou";
 var DESENHO_REDE = "M12 20h.01M8.5 16.4a5 5 0 0 1 7 0M5 12.6a10 10 0 0 1 4.2-2.2M19 12.6a10 10 0 0 0-2-.9M2 8.8a15 15 0 0 1 4.2-2.6M22 8.8a15 15 0 0 0-11.2-3.7M3 3l18 18";
 var ciclo = 0;
 
@@ -573,9 +584,15 @@ function pintarAcao(modelo, semRede) {
   /* Ponto de luz 1: o botão principal do Hoje. */
   link.className = "btn btn-primario btn-luz";
   link.id = "btn-registrar";
-  link.href = "checkin.html" + NexusAbas.busca(["tema", "cenario", "ia"]);
+  link.href = "checkin.html" + comMissao(NexusAbas.busca(["tema", "cenario", "ia"]), modelo);
   link.textContent = "Registrar o dia";
   acoes.appendChild(link);
+}
+
+/* Com várias missões, cada link leva a missão certa (?missao=ID). */
+function comMissao(busca, modelo) {
+  if (!modelo || !modelo.varias || modelo.id == null) return busca;
+  return (busca ? busca + "&" : "?") + "missao=" + encodeURIComponent(modelo.id);
 }
 
 function lerAvisoDeVolta() {
@@ -638,7 +655,7 @@ function pintarCalor(modelo) {
 
 function pintarAcoesRecuperacao(modelo, semRede) {
   var acoes = document.getElementById("acoes-recuperacao");
-  var extra = buscaDaTela();
+  var extra = comMissao(buscaDaTela(), modelo);
   acoes.replaceChildren();
   if (modelo.cicloEncerrado !== true) {
     if (semRede && !modelo.hojeFeito) {
@@ -764,20 +781,27 @@ function pintarDia(modelo, semRede) {
 
   esconderAlertaRegistro();
   pintarAcao(modelo, semRede);
-  if (window.NexusAssistente) window.NexusAssistente.preparar(modelo, semRede);
+  if (window.NexusAssistente) window.NexusAssistente.preparar(modelo, semRede, missoesDoDia);
   mostrarVista("dia");
   mostrarFaixaRede(!!semRede);
   NexusAbas.focar(document.getElementById("titulo-hoje"));
   NexusAbas.concluirRolagem();
 }
 
-function abrirModelo(modelo, semRede) {
+/* As missões do dia (2 ou 3) quando há várias; senão null. O Grande Irmão
+   usa esta lista para «Trocar missão». */
+var missoesDoDia = null;
+
+function abrirModelo(modelo, semRede, varias) {
+  missoesDoDia = Array.isArray(varias) && varias.length >= 2 ? varias : null;
   if (modelo.recuperacao && modelo.diaLivre !== true) {
     pintarRecuperacao(modelo, semRede);
-    return;
+  } else {
+    limparOrigemRecuperacao();
+    pintarDia(modelo, semRede);
   }
-  limparOrigemRecuperacao();
-  pintarDia(modelo, semRede);
+  if (missoesDoDia) pintarVarias(missoesDoDia, modelo, semRede);
+  else esconderVarias();
 }
 
 function abrirOffline() {
@@ -790,7 +814,9 @@ function abrirOffline() {
     irParaOFim();
     return;
   }
-  abrirModelo(guardado, true);
+  var linhas = lerCacheVarias(guardado);
+  if (linhas && linhas.length >= 2) guardado.varias = true;
+  abrirModelo(guardado, true, linhas);
 }
 
 function falhou(resultado) {
@@ -801,20 +827,180 @@ function falhou(resultado) {
   mostrarFalha("falha", TEXTO_ERRO);
 }
 
-/* Só aparece com mais de uma missão: uma porta, não uma lista longa no Hoje. */
-function pintarLinkMissoes(lista) {
-  var link = document.getElementById("link-minhas-missoes");
-  if (!link) return;
-  var ativas = Array.isArray(lista)
-    ? lista.filter(function (m) { return m && (m.status === "active" || m.status === "waiting"); })
+/* ---------- Várias missões (decisão de 30/11; spec da Clara de 01/12) ----------
+   Com 2 ou 3 missões: a primeira sem registro vem aberta (o desenho de
+   sempre, com a única luz), as outras ficam numa linha cada, e uma frase de
+   contagem no topo. Com uma missão, o Hoje fica como era. */
+
+function ativasDe(lista) {
+  return Array.isArray(lista)
+    ? lista.filter(function (m) { return m && (m.status === "active" || m.status === "waiting") && m.id != null; })
     : [];
-  link.hidden = ativas.length < 2;
-  if (!link.hidden) link.href = "minhas-missoes.html" + NexusAbas.busca(["tema", "cenario", "rede"]);
+}
+
+function pendente(modelo) {
+  return !modelo.hojeFeito && modelo.diaLivre !== true;
+}
+
+function textoDaContagem(modelos) {
+  var doDia = modelos.filter(function (m) { return m.diaLivre !== true || m.hojeFeito; });
+  if (!doDia.length) return "";
+  var feitas = doDia.filter(function (m) { return m.hojeFeito; }).length;
+  if (feitas === doDia.length) return TEXTO_TUDO;
+  return TEXTO_CONTAGEM.replace("{n}", String(feitas)).replace("{total}", String(doDia.length));
+}
+
+function linhaDaMissao(modelo, semRede) {
+  var item = document.createElement("li");
+  item.className = "linha-outra";
+  var textos = document.createElement("div");
+  textos.className = "linha-outra-textos";
+  var nome = document.createElement("p");
+  nome.className = "linha-outra-nome";
+  nome.textContent = modelo.titulo;
+  textos.appendChild(nome);
+  var livre = modelo.diaLivre === true && !modelo.hojeFeito;
+  if (modelo.minimo && !livre && !modelo.hojeFeito) {
+    var minimo = document.createElement("p");
+    minimo.className = "linha-outra-minimo";
+    minimo.textContent = modelo.minimo;
+    textos.appendChild(minimo);
+  }
+  item.appendChild(textos);
+  if (livre || modelo.hojeFeito) {
+    var estado = document.createElement("p");
+    estado.className = "linha-outra-estado";
+    var texto = document.createElement("span");
+    if (livre) {
+      texto.textContent = TEXTO_LIVRE_LINHA;
+      estado.appendChild(texto);
+    } else {
+      var dificil = hojeEhDificil(modelo);
+      texto.textContent = dificil ? TEXTO_DIFICIL_LINHA : TEXTO_REGISTRADO;
+      estado.appendChild(icone(dificil ? DESENHO_LUA : DESENHO_CHECK));
+      estado.appendChild(texto);
+    }
+    item.appendChild(estado);
+    return item;
+  }
+  var rotulo = TEXTO_REGISTRAR_DE.replace("{missao}", modelo.titulo);
+  if (semRede) {
+    var botao = document.createElement("button");
+    botao.type = "button";
+    botao.className = "btn btn-secundario btn-registrar-linha";
+    botao.textContent = TEXTO_REGISTRAR_CURTO;
+    botao.setAttribute("aria-label", rotulo);
+    botao.addEventListener("click", function () {
+      var alerta = document.getElementById("alerta-registro-linhas");
+      alerta.hidden = true;
+      alerta.replaceChildren();
+      window.setTimeout(function () {
+        mostrarAviso(alerta, "rede", TEXTO_REGISTRO_OFF);
+      }, 50);
+    });
+    item.appendChild(botao);
+    return item;
+  }
+  var link = document.createElement("a");
+  link.className = "btn btn-secundario btn-registrar-linha";
+  link.href = "checkin.html" + comMissao(NexusAbas.busca(["tema", "cenario", "ia"]), modelo);
+  link.textContent = TEXTO_REGISTRAR_CURTO;
+  link.setAttribute("aria-label", rotulo);
+  item.appendChild(link);
+  return item;
+}
+
+function esconderVarias() {
+  var contagem = document.getElementById("contagem-missoes");
+  contagem.hidden = true;
+  contagem.textContent = "";
+  var bloco = document.getElementById("bloco-varias");
+  bloco.hidden = true;
+  document.getElementById("outras-missoes").replaceChildren();
+}
+
+/* Depois de registrar uma missão (checkin.html marca), o foco vai para a
+   missão aberta agora e a contagem é anunciada (aria-live). */
+function consumirRegistro() {
+  try {
+    if (sessionStorage.getItem(CHAVE_REGISTROU) === "1") {
+      sessionStorage.removeItem(CHAVE_REGISTROU);
+      return true;
+    }
+  } catch (erro) {}
+  return false;
+}
+
+function pintarVarias(modelos, aberta, semRede) {
+  var outras = modelos.filter(function (m) { return m !== aberta; });
+  var lista = document.getElementById("outras-missoes");
+  lista.replaceChildren();
+  outras.forEach(function (m) { lista.appendChild(linhaDaMissao(m, semRede)); });
+  var alerta = document.getElementById("alerta-registro-linhas");
+  alerta.hidden = true;
+  alerta.replaceChildren();
+  var bloco = document.getElementById("bloco-varias");
+  /* O bloco fica na vista aberta: antes da conversa no dia, no fim na recuperação. */
+  var naRecuperacao = !document.getElementById("vista-recuperacao").hidden;
+  if (naRecuperacao) {
+    document.getElementById("vista-recuperacao").appendChild(bloco);
+  } else {
+    var conversa = document.getElementById("assistente");
+    conversa.parentNode.insertBefore(bloco, conversa);
+  }
+  bloco.hidden = outras.length === 0;
+  var contagem = document.getElementById("contagem-missoes");
+  var frase = textoDaContagem(modelos);
+  var registrou = consumirRegistro();
+  contagem.hidden = !frase;
+  if (registrou) {
+    /* Esvaziar e preencher de novo faz o leitor de tela ler a conta nova. */
+    contagem.textContent = "";
+    window.setTimeout(function () { contagem.textContent = frase; }, 120);
+    var alvo = naRecuperacao ? document.getElementById("titulo-recuperacao") : document.getElementById("titulo-missao");
+    if (alvo) NexusAbas.focar(alvo);
+  } else {
+    contagem.textContent = frase;
+  }
+}
+
+function guardarCacheVarias(modelos, aberta) {
+  try {
+    localStorage.setItem(CHAVE_CACHE_VARIAS, JSON.stringify({
+      versao: 1,
+      aberta: aberta.id,
+      linhas: modelos.map(function (m) {
+        return {
+          id: m.id, titulo: m.titulo, minimo: m.minimo, hojeFeito: m.hojeFeito === true,
+          diaLivre: m.diaLivre === true, dia: m.dia, dificeis: Array.isArray(m.dificeis) ? m.dificeis : [],
+          modo: m.modo, duracao: m.duracao
+        };
+      })
+    }));
+  } catch (erro) {}
+}
+
+function apagarCacheVarias() {
+  try { localStorage.removeItem(CHAVE_CACHE_VARIAS); } catch (erro) {}
+}
+
+/* Sem internet: as linhas guardadas, só se a aberta for a mesma do cache. */
+function lerCacheVarias(aberta) {
+  try {
+    var dados = JSON.parse(localStorage.getItem(CHAVE_CACHE_VARIAS) || "null");
+    if (!dados || dados.versao !== 1 || !Array.isArray(dados.linhas) || !aberta || dados.aberta !== aberta.id) return null;
+    return dados.linhas.filter(function (l) { return l && typeof l.titulo === "string"; }).map(function (l) {
+      if (l.id === aberta.id) return aberta;
+      return Object.assign({ varias: true }, l);
+    });
+  } catch (erro) {
+    return null;
+  }
 }
 
 async function carregar() {
   var meu = ++ciclo;
-  pintarLinkMissoes(null);
+  esconderVarias();
   mostrarVista("carregando");
   if (semRedeAgora()) {
     abrirOffline();
@@ -828,9 +1014,9 @@ async function carregar() {
     return;
   }
 
-  pintarLinkMissoes(lista.dados);
   var resumo = escolherMissao(lista.dados);
   if (!resumo) {
+    apagarCacheVarias();
     if (primeiraConcluida(lista.dados) && !consumirAdiamentoDoFim()) {
       irParaOFim();
       return;
@@ -842,34 +1028,55 @@ async function carregar() {
     return;
   }
 
-  var respostas = await Promise.all([
-    NexusApi.obterMissao(resumo.id),
-    NexusApi.progressoDaMissao(resumo.id),
-    NexusApi.sequenciaDaMissao(resumo.id),
-    window.NexusApi && NexusApi.meuMerito ? NexusApi.meuMerito() : Promise.resolve({ ok: false })
-  ]);
+  /* A missão escolhida primeiro (como antes), depois as outras ativas. */
+  var ativas = ativasDe(lista.dados);
+  var ordem = [resumo].concat(ativas.filter(function (m) { return String(m.id) !== String(resumo.id); })).slice(0, 3);
+  var pedidos = [];
+  ordem.forEach(function (m) {
+    pedidos.push(NexusApi.obterMissao(m.id), NexusApi.progressoDaMissao(m.id), NexusApi.sequenciaDaMissao(m.id));
+  });
+  pedidos.push(window.NexusApi && NexusApi.meuMerito ? NexusApi.meuMerito() : Promise.resolve({ ok: false }));
+  var respostas = await Promise.all(pedidos);
   if (meu !== ciclo) return;
-  if (!respostas[0].ok || !respostas[1].ok || !respostas[2].ok) {
-    falhou(respostas[0].semRede ? respostas[0] : respostas[1].semRede ? respostas[1] : respostas[2]);
-    return;
+  var i;
+  for (i = 0; i < ordem.length * 3; i++) {
+    if (!respostas[i].ok) {
+      var comRede = respostas.slice(0, ordem.length * 3).filter(function (r) { return r.semRede; })[0];
+      falhou(comRede || respostas[i]);
+      return;
+    }
   }
-
-  if (window.NexusTituloNovo && respostas[3] && respostas[3].ok) {
-    NexusTituloNovo.registrar(respostas[3].dados && respostas[3].dados.title);
+  var merito = respostas[ordem.length * 3];
+  if (window.NexusTituloNovo && merito && merito.ok) {
+    NexusTituloNovo.registrar(merito.dados && merito.dados.title);
   }
-  var missao = respostas[0].dados;
-  if (!missao || typeof missao !== "object") {
-    mostrarFalha("falha", TEXTO_ERRO);
-    return;
+  var modelos = [];
+  for (i = 0; i < ordem.length; i++) {
+    var missao = respostas[i * 3].dados;
+    if (!missao || typeof missao !== "object") {
+      mostrarFalha("falha", TEXTO_ERRO);
+      return;
+    }
+    var m = modeloDe(missao, respostas[i * 3 + 1].dados, respostas[i * 3 + 2].dados);
+    m.missaoBruta = missao;
+    modelos.push(m);
   }
-  var modelo = modeloDe(missao, respostas[1].dados, respostas[2].dados);
-  guardarCache(modelo);
-  if (fimDoCiclo(modelo.status, modelo.dia, modelo.duracao) && !consumirAdiamentoDoFim()) {
+  var primeiro = modelos[0];
+  if (fimDoCiclo(primeiro.status, primeiro.dia, primeiro.duracao) && !consumirAdiamentoDoFim()) {
+    guardarCache(primeiro);
     irParaOFim();
     return;
   }
-  abrirModelo(modelo, false);
-  pintarMensagemNova(missao, meu);
+  /* O ciclo que terminou fica com a tela do Dia 30, não vira linha aqui. */
+  var doDia = modelos.filter(function (m, k) { return k === 0 || !fimDoCiclo(m.status, m.dia, m.duracao); });
+  var varias = doDia.length >= 2;
+  var aberta = doDia.filter(pendente)[0] || doDia[0];
+  doDia.forEach(function (m) { m.varias = varias; });
+  guardarCache(aberta);
+  if (varias) guardarCacheVarias(doDia, aberta);
+  else apagarCacheVarias();
+  abrirModelo(aberta, false, varias ? doDia : null);
+  pintarMensagemNova(aberta.missaoBruta, meu);
 }
 
 /* Chat: «Mensagem nova de [apelido].» só quando a outra pessoa escreveu

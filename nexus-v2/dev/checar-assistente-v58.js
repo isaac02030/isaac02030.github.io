@@ -29,14 +29,15 @@ var portaCss = ler("minhas-missoes.css");
 var mock = ler("dev/mock-api.js");
 
 /* Cache e arquivos novos. */
-quer(sw.indexOf('CACHE = "nexus-v2-v71"') !== -1, "o cache não está em nexus-v2-v71");
+quer(sw.indexOf('CACHE = "nexus-v2-v72"') !== -1, "o cache não está em nexus-v2-v72");
 ["./assistente.css", "./assistente.js", "./minhas-missoes.html", "./minhas-missoes.css", "./minhas-missoes.js"].forEach(function (arquivo) {
   quer(sw.indexOf('"' + arquivo + '"') !== -1, "o cache não guarda " + arquivo);
   quer(fs.existsSync(path.join(raiz, arquivo.replace(/^\.\//, ""))), "falta o arquivo " + arquivo);
 });
 
 /* Frases aprovadas em 28/11, uma vez cada uma no lugar certo. */
-["Restam 4 respostas hoje.", "Minhas missões", "Ver ajuda"].forEach(function (frase) {
+/* «Minhas missões» saiu do Hoje: agora é a aba «Missões» (decisão de 01/12). */
+["Restam 4 respostas hoje.", "Trocar missão", "Ver ajuda"].forEach(function (frase) {
   quer(html.indexOf(frase) !== -1, "falta a frase aprovada «" + frase + "» no Hoje");
 });
 quer(portaHtml.indexOf("<h1 class=\"titulo\" id=\"titulo\" tabindex=\"-1\">Minhas missões</h1>") !== -1, "a porta não tem o título com foco");
@@ -86,14 +87,14 @@ quer(portaJs.indexOf("urso") === -1, "a porta mostra urso");
   quer(!/radial-gradient|box-shadow:\s*0/.test(texto), nome + " acrescenta luz ou halo");
   quer(!/--danger/.test(texto), nome + " usa cor de falha");
 });
-quer(/\.assistente-ajuda,\s*\.link-minhas-missoes\s*\{[^}]*min-height:\s*var\(--target\)/.test(css), "os alvos da conversa e da porta têm menos de 44 px");
+quer(/\.assistente-ajuda\s*\{[^}]*min-height:\s*var\(--target\)/.test(css) && /\.assistente-trocar\s*\{[^}]*min-height:\s*var\(--target\)/.test(css), "os alvos da conversa têm menos de 44 px");
 quer(/\.linha-missao\s*\{[^}]*min-height:\s*56px/.test(portaCss), "as linhas da porta têm menos de 56 px");
 
 /* Hoje: trilha compacta só no Hoje, conversa só no Solo. */
 quer(hoje.indexOf('idRegua === "regua"') !== -1 && hoje.indexOf('classList.add("compacta")') !== -1, "a trilha compacta não está só no Hoje");
 quer(trilhaJs.indexOf('classList.contains("compacta")') !== -1 && trilhaJs.indexOf('compacta + (fim') !== -1, "pintar a trilha apaga a classe compacta");
-quer(hoje.indexOf("NexusAssistente.preparar(modelo, semRede)") !== -1, "o Hoje não prepara a conversa");
-quer(js.indexOf('modelo.modo === "solo"') !== -1, "a conversa não está só no Solo");
+quer(hoje.indexOf("NexusAssistente.preparar(modelo, semRede, missoesDoDia)") !== -1, "o Hoje não prepara a conversa");
+quer(js.indexOf('m.modo === "solo"') !== -1, "a conversa não está só no Solo");
 quer(js.indexOf("!semRede") !== -1, "a conversa abre sem internet");
 quer(/tela-hoje \.trilha30\.compacta/.test(css), "falta a regra da trilha compacta");
 

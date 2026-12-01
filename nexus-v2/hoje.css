@@ -409,3 +409,129 @@ body:has(.tela-hoje) {
 .tela-hoje {
   position: relative;
 }
+
+/* ---------- Várias missões (spec da Clara, 01/12) ----------
+   Uma frase de contagem no topo, sem barra. As outras missões em linhas
+   separadas por fio, sem cartão; «Registrar» é contorno (a luz fica na
+   missão aberta). Em tela estreita o botão desce para baixo do nome. */
+.contagem-missoes {
+  margin: 0;
+  font: var(--text-body);
+  color: var(--text);
+}
+
+.bloco-varias {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.outras-missoes {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border-top: 1px solid var(--border);
+}
+
+.linha-outra {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2) var(--space-3);
+  min-height: 56px;
+  padding: var(--space-2) 0;
+  border-bottom: 1px solid var(--border);
+}
+
+.linha-outra-textos {
+  flex: 1 1 10rem;
+  min-width: 0;
+  overflow-wrap: break-word;
+}
+
+.linha-outra-nome {
+  margin: 0;
+  font: var(--text-label);
+  color: var(--text);
+}
+
+.linha-outra-minimo {
+  margin: 0;
+  font: var(--text-small);
+  color: var(--text-muted);
+}
+
+.linha-outra-estado {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0;
+  font: var(--text-small);
+  color: var(--text);
+}
+
+.linha-outra-estado .icone {
+  width: 20px;
+  height: 20px;
+  flex: 0 0 auto;
+  color: var(--accent);
+}
+
+.btn-registrar-linha {
+  flex: 0 0 auto;
+  min-height: var(--target);
+  min-width: var(--target);
+}
+
+@media (max-width: 300px) {
+  /* Em coluna, o texto não pode crescer na altura (o flex-basis de 10rem
+     virava 160 px de vão): nome, mínimo e estado ou botão logo em seguida. */
+  .linha-outra {
+    flex-direction: column;
+    align-items: flex-start;
+    justify-content: flex-start;
+  }
+
+  .linha-outra-textos {
+    flex: 0 0 auto;
+    width: 100%;
+  }
+
+  .btn-registrar-linha {
+    align-self: stretch;
+  }
+}
+
+/* O urso do escuro fica no canto de cima: a frase de contagem não passa por
+   baixo dele. A 390 px, ela guarda a largura do urso à direita; a 200%, o
+   título «Hoje» desce até o pé do urso e a frase começa abaixo dele. */
+[data-theme="dark"] .contagem-missoes {
+  padding-right: calc(76px + var(--space-3));
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .contagem-missoes {
+    padding-right: calc(76px + var(--space-3));
+  }
+}
+
+@media (max-width: 300px) {
+  [data-theme="dark"] .contagem-missoes {
+    padding-right: 0;
+  }
+
+  [data-theme="dark"] .tela-hoje:has(#contagem-missoes:not([hidden])) .hoje-titulo {
+    min-height: calc(var(--space-3) + 85px - var(--space-5));
+  }
+}
+
+@media (max-width: 300px) and (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .contagem-missoes {
+    padding-right: 0;
+  }
+
+  :root:not([data-theme="light"]) .tela-hoje:has(#contagem-missoes:not([hidden])) .hoje-titulo {
+    min-height: calc(var(--space-3) + 85px - var(--space-5));
+  }
+}

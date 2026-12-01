@@ -8,9 +8,10 @@ var ABAS = [
     icone: "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 7v5l3 2"
   },
   {
+    /* Várias missões (decisão de 01/12): a aba é «Missões» e abre a lista. */
     id: "missao",
-    href: "missao.html",
-    texto: "Missão",
+    href: "minhas-missoes.html",
+    texto: "Missões",
     icone: "M5 21V4h9l-1.5 3L14 10H5"
   },
   {
@@ -230,7 +231,30 @@ function assistenteAtivo() {
   }
 }
 
+/* ?missao=ID: a missão escolhida (Minhas missões, linha do Hoje). Só um número. */
+function missaoPedida() {
+  try {
+    var valor = new URLSearchParams(location.search).get("missao") || "";
+    return /^[0-9]{1,12}$/.test(valor) ? valor : "";
+  } catch (erro) {
+    return "";
+  }
+}
+
+/* A missão pedida, se ela está na lista e ativa (ou à espera do par). */
+function missaoPedidaDaLista(lista) {
+  var pedida = missaoPedida();
+  if (!pedida || !Array.isArray(lista)) return null;
+  for (var i = 0; i < lista.length; i++) {
+    var m = lista[i];
+    if (m && String(m.id) === pedida && (m.status === "active" || m.status === "waiting")) return m;
+  }
+  return null;
+}
+
 var NexusAbas = {
+  missaoPedida: missaoPedida,
+  missaoPedidaDaLista: missaoPedidaDaLista,
   montar: montarAbas,
   iniciar: iniciarAba,
   busca: buscaDasAbas,

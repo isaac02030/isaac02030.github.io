@@ -664,6 +664,8 @@ function enviarPasso4(evento) {
   criarAMissao({ semDias: false });
 }
 
+var TEXTO_LIMITE_MISSOES = "Você já tem {n} missões ativas. Termine ou abandone uma para abrir outra.";
+
 async function criarAMissao(opcoes) {
   var form = document.getElementById("form-4");
   if (form.dataset.ocupado === "sim") return;
@@ -740,6 +742,14 @@ async function criarAMissao(opcoes) {
       return;
     }
     var codigo = resultado.dados && typeof resultado.dados.code === "string" ? resultado.dados.code : "";
+    /* No máximo 3 missões ativas (decisão de 01/12): 409 mission_limit.
+       Nada é criado; a frase aprovada diz o que fazer. */
+    if (!resultado.ok && resultado.status === 409 && codigo === "mission_limit") {
+      var limite = Number(resultado.dados.limit);
+      if (!isFinite(limite) || limite < 1) limite = 3;
+      mostrarAviso(alerta, "neutro", TEXTO_LIMITE_MISSOES.replace("{n}", String(Math.floor(limite))));
+      return;
+    }
     if (!resultado.ok && (codigo === "invalid_area" || codigo === "invalid_subject" || codigo === "area_unavailable")) {
       /* 400 ou 503 da área: a frase que já existe. O que foi digitado fica.
          Não tenta de novo sem a área. */

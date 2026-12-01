@@ -78,3 +78,20 @@
 .minhas-missoes .btn {
   min-height: var(--target);
 }
+
+/* «Nova missão» e a frase do limite ficam no fim da lista. */
+.minhas-missoes .limite-missoes {
+  margin: 0;
+  color: var(--text);
+}
+
+/* Sem a pauta do fundo atrás da lista (as linhas pareciam riscos sobre o
+   texto) e com a margem lateral de 24 px das outras telas. */
+body:has(.minhas-missoes) {
+  background-image: none;
+}
+
+.pagina.minhas-missoes {
+  padding-left: max(var(--space-5), env(safe-area-inset-left, 0px));
+  padding-right: max(var(--space-5), env(safe-area-inset-right, 0px));
+}
