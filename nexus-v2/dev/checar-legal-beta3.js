@@ -58,7 +58,7 @@ function conferirPaginas(termos, privacidade) {
     "Na descrição da missão, não escreva diagnóstico, remédio ou doença",
     "Descrição da missão (até 280 caracteres)",
     "Apagado quando a missão termina ou em até 30 dias depois, ou antes, se você apagar o texto ou a conta",
-    "para apagar a descrição da missão, abra a missão, esvazie o campo e salve"
+    "para apagar a descrição da missão, abra a missão, esvazie o campo e guarde"
   ].forEach(function (trecho) {
     if (p.indexOf(trecho) === -1) erros.push("privacidade.html: falta «" + trecho + "»");
   });
@@ -96,6 +96,20 @@ if (ler("hoje.html").indexOf('id="assistente-titulo">Grande Irmão</h2>') === -1
 var blocoAviso = (ler("base.css").match(/\.aviso-saude \{[^}]*\}/) || [""])[0];
 if (!/font: var\(--text-body\);/.test(blocoAviso) || !/color: var\(--text\);/.test(blocoAviso) || /muted|danger/.test(blocoAviso)) falhas.push("base.css: o aviso de saúde em cor de texto e tamanho do corpo");
 if (/contexto da missão|o contexto da sua missão|check-ins como contexto/.test(semMarcas(ler("privacidade.html")) + semMarcas(ler("termos.html")))) falhas.push("textos legais: «descrição» no lugar de «contexto» (decisão de 01/12)");
+/* Revisão da Clara (2.ª rodada): sem «contexto» nem «salve» no que a pessoa lê
+   (legais e textos das notas), o e-mail do rodapé com o ponto colado, o
+   ícone de «Enviando…» parado com movimento reduzido e o risco de até 2 anos. */
+var publico = semMarcas(ler("privacidade.html")) + " " + semMarcas(ler("termos.html"));
+if (/contexto/i.test(publico)) falhas.push("textos legais: sobrou «contexto»");
+if (/esvazie o campo e salve/.test(publico) || publico.indexOf("esvazie o campo e guarde") === -1) falhas.push("textos legais: «guarde», como o botão");
+if (publico.indexOf("Se a segurança da Anthropic marcar uma mensagem como risco, ela pode guardar essa mensagem por até 2 anos.") === -1) falhas.push("privacidade: a frase aprovada dos 2 anos");
+var dadosTextos = ler("dados-textos.js");
+if (/como contexto/.test(dadosTextos)) falhas.push("dados-textos.js: as notas sem «contexto»");
+["termos.html", "privacidade.html"].forEach(function (n) {
+  if (!/<span class="linha-email"><a href="mailto:[^"]+">[^<]+<\/a>\.<\/span>/.test(ler(n))) falhas.push(n + ": e-mail do rodapé e ponto na mesma linha própria");
+});
+if (!/\.rodape-legal \.linha-email a \{[^}]*display: inline;/.test(ler("legal.css"))) falhas.push("legal.css: o link do e-mail do rodapé é inline");
+if (!/@media \(prefers-reduced-motion: reduce\)[\s\S]*?\.spinner \{\s*animation: none;/.test(ler("base.css"))) falhas.push("base.css: o ícone de «Enviando…» para com movimento reduzido");
 if (ler("sw.js").indexOf('CACHE = "nexus-v2-v70"') === -1) falhas.push("o cache não está em nexus-v2-v70");
 
 if (falhas.length) {

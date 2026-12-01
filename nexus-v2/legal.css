@@ -186,6 +186,18 @@
   min-height: var(--target);
 }
 
+/* O e-mail do rodapé e o ponto numa linha própria; o link fica inline (não
+   caixa) para o ponto não cair sozinho a 200%, e o alvo de toque vem do
+   padding (revisão da Clara de 01/12). */
+.rodape-legal .linha-email {
+  display: block;
+}
+
+.rodape-legal .linha-email a {
+  display: inline;
+  padding-block: 12px;
+}
+
 @media print {
   .topo-legal,
   .saltar {

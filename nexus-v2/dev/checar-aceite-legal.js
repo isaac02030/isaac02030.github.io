@@ -201,7 +201,7 @@ var privacidadeMemoria = ler("privacidade.html");
   "Anthropic (assistente “Grande Irmão”)",
   "as notas dos seus registros do dia nessa missão",
   "quatro respostas por dia",
-  "As notas dos check-ins são usadas como contexto do assistente da missão Solo",
+  "As notas dos seus registros do dia vão para o assistente da missão Solo",
   "<strong>no máximo 30 dias</strong>",
   "não entra no resumo da missão"
 ].forEach(function (trecho) {

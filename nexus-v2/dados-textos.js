@@ -13,7 +13,7 @@
   var TEXTOS = {
     /* Check-in: a pergunta da nota (spec, seção 2). */
     perguntaTitulo: "Guardar suas notas?",
-    perguntaTexto: "Ao registrar o dia, você escreve uma nota curta. Só guardamos se você deixar. Na missão Solo, ela entra como contexto do assistente Grande Irmão, para ele acompanhar seus 30 dias; não vai para outra missão, outra pessoa nem o chat.",
+    perguntaTexto: "Ao registrar o dia, você escreve uma nota curta. Só guardamos se você deixar. Na missão Solo, o assistente Grande Irmão também a recebe, para acompanhar seus 30 dias; não vai para outra missão, outra pessoa nem o chat.",
     perguntaTexto2: "Se disser não, o registro funciona igual. A nota só não fica guardada.",
     sim: "Sim, guardar minhas notas",
     nao: "Não guardar",
@@ -37,7 +37,7 @@
     ler: "Ler",
     ligadoTitulo: "O que você deixou ligado",
     notasRotulo: "Guardar minhas notas",
-    notasApoio: "As notas do registro diário ficam guardadas e, na missão Solo, entram como contexto do assistente Grande Irmão. Desligado: o registro funciona igual e a nota não é guardada.",
+    notasApoio: "As notas do registro diário ficam guardadas e, na missão Solo, o assistente Grande Irmão também as recebe. Desligado: o registro funciona igual e a nota não é guardada.",
     desligarApaga: "Desligar apaga as notas já guardadas.",
     lembretesRotulo: "Lembretes do registro diário",
     lembretesApoio: "Avisos neste aparelho no horário que você escolheu.",
