@@ -49,6 +49,8 @@
     criseAlimentar: "A comida parece estar pesando para você agora. Você não fez nada de errado. Se quiser, aqui estão pessoas com quem falar. Estes contatos não são especializados em alimentação; um médico de família, nutricionista ou psicólogo também pode ajudar.",
     criseAlimentarSuave: "Obrigado por contar. Isso merece o cuidado de alguém preparado. Se quiser, aqui estão pessoas com quem falar.",
     criseAlimentarOutra: "Seu texto não foi publicado, para proteger quem você citou. Se você está preocupado com alguém, estes contatos também orientam quem cuida.",
+    /* Antes do aviso: o texto não foi publicado (Isaac, 02/12, ~19:35). */
+    avisoNaoPublicado: "Seu texto não foi publicado.",
     avisoAlimentar: "Esta comunidade é sobre hábito e comida do dia a dia. Sem metas de peso, sem jejum longo, sem fotos de corpo. Se a comida está pesando, toque em Ajuda.",
     ajuda: "Ajuda",
 

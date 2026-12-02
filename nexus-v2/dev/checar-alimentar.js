@@ -33,6 +33,7 @@ var FRASES = {
   criseAlimentar: "A comida parece estar pesando para você agora. Você não fez nada de errado. Se quiser, aqui estão pessoas com quem falar. Estes contatos não são especializados em alimentação; um médico de família, nutricionista ou psicólogo também pode ajudar.",
   criseAlimentarSuave: "Obrigado por contar. Isso merece o cuidado de alguém preparado. Se quiser, aqui estão pessoas com quem falar.",
   criseAlimentarOutra: "Seu texto não foi publicado, para proteger quem você citou. Se você está preocupado com alguém, estes contatos também orientam quem cuida.",
+  avisoNaoPublicado: "Seu texto não foi publicado.",
   avisoAlimentar: "Esta comunidade é sobre hábito e comida do dia a dia. Sem metas de peso, sem jejum longo, sem fotos de corpo. Se a comida está pesando, toque em Ajuda.",
   ajuda: "Ajuda"
 };
@@ -288,7 +289,7 @@ async function casosDoNavegador() {
     quer(JSON.stringify(lista.json).indexOf("alimentar-") === -1, "um texto da lista alimentar foi publicado");
     /* Aviso calmo: fica na comunidade, campo vazio, «Ajuda» abre a ajuda da comida. */
     var av = await postar("Uma dica alimentar-aviso-teste para todos");
-    quer(/comunidade\.html/.test(av.url) && av.campo === "" && av.aviso.indexOf(FRASES.avisoAlimentar) !== -1 && av.aviso.indexOf("Ajuda") !== -1 && av.role === "status" && !av.alerta && !av.publicado, "aviso calmo no post: " + JSON.stringify(av));
+    quer(/comunidade\.html/.test(av.url) && av.campo === "" && av.aviso.indexOf(FRASES.avisoNaoPublicado + "\n\n" + FRASES.avisoAlimentar) === 0 && av.aviso.indexOf("Ajuda") !== -1 && av.role === "status" && !av.alerta && !av.publicado, "aviso calmo no post: " + JSON.stringify(av));
     quer(av.guardado.indexOf("alimentar-aviso-teste") === -1, "aviso: o texto ficou guardado no aparelho");
     var ta = await abrir("comunidade.html?c=leitura", "merito-ok@exemplo.com");
     await ta.pagina.fill("#texto-post", "alimentar-aviso-teste");
@@ -318,14 +319,14 @@ async function casosDoNavegador() {
         info = await t.pagina.evaluate(function () {
           var a = document.querySelector(".secao-comentarios .aviso-alimentar, .comentarios .aviso-alimentar");
           var c = document.querySelector(".secao-comentarios textarea, .comentarios textarea");
-          return { url: location.href, aviso: a && !a.hidden ? a.innerText : "", campo: c ? c.value : "?" };
+          return { url: location.href, aviso: a && !a.hidden ? a.innerText : "", campo: c ? c.value : "?", recuo: a ? parseFloat(getComputedStyle(a).paddingLeft) : 0 };
         });
       }
       await t.contexto.close();
       return info;
     }
     var cAv = await comentar("alimentar-aviso-teste aqui");
-    quer(cAv.aviso.indexOf(FRASES.avisoAlimentar) !== -1 && cAv.campo === "", "aviso calmo no comentário: " + JSON.stringify(cAv));
+    quer(cAv.aviso.indexOf(FRASES.avisoNaoPublicado + "\n\n" + FRASES.avisoAlimentar) === 0 && cAv.campo === "" && cAv.recuo >= 12, "aviso calmo no comentário: " + JSON.stringify(cAv));
     var cCr = await comentar("alimentar-suave-teste aqui");
     quer(/crise\.html\?.*tipo=alimentar_suave$/.test(cCr.url), "comentário alimentar_suave: não abriu a ajuda certa (" + cCr.url + ")");
 

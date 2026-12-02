@@ -1401,3 +1401,10 @@ body:has(.tela-comunidade) {
 .btn-ajuda-alimentar {
   min-height: var(--target);
 }
+
+/* Dentro dos comentários, o aviso ganha o mesmo respiro do bloco do cartão,
+   longe da borda (revisão da Clara de 02/12). */
+.comentarios .aviso-alimentar {
+  padding-left: var(--space-3);
+  padding-right: var(--space-3);
+}

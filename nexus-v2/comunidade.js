@@ -1370,9 +1370,13 @@ function definirPublicando(ligado) {
    comunidade mostra a frase aprovada com «Ajuda». Não é tela de crise: sem
    alerta, sem vermelho; «Ajuda» abre a ajuda da comida. */
 function mostrarAvisoAlimentar(lugar) {
+  /* Primeiro o fato («Seu texto não foi publicado.»), depois o aviso. */
+  var fato = document.createElement("p");
+  fato.className = "aviso-alimentar-texto";
+  fato.setAttribute("tabindex", "-1");
+  fato.textContent = T.avisoNaoPublicado;
   var frase = document.createElement("p");
   frase.className = "aviso-alimentar-texto";
-  frase.setAttribute("tabindex", "-1");
   frase.textContent = T.avisoAlimentar;
   var botao = document.createElement("button");
   botao.type = "button";
@@ -1381,9 +1385,9 @@ function mostrarAvisoAlimentar(lugar) {
   botao.addEventListener("click", function () {
     B.abrirAjuda("alimentar");
   });
-  lugar.replaceChildren(frase, botao);
+  lugar.replaceChildren(fato, frase, botao);
   lugar.hidden = false;
-  NexusAbas.focar(frase);
+  NexusAbas.focar(fato);
 }
 
 function esconderAvisoAlimentar(lugar) {
