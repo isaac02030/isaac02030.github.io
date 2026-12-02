@@ -43,6 +43,14 @@
     denunciaSemRede: "Sem internet. A denúncia não foi enviada.",
     denunciaIndisponivel: "Não foi possível enviar agora. Tente mais tarde.",
     denunciaCrise: "Sua denúncia foi recebida. Se você está passando por um momento difícil, há quem possa ajudar agora.",
+    /* Transtorno alimentar (frases aprovadas pelo Isaac em 02/12, depois da
+       revisão do profissional). As três primeiras ficam na tela de ajuda,
+       acima dos mesmos contatos; o aviso fica na própria comunidade. */
+    criseAlimentar: "A comida parece estar pesando para você agora. Você não fez nada de errado. Se quiser, aqui estão pessoas com quem falar. Estes contatos não são especializados em alimentação; um médico de família, nutricionista ou psicólogo também pode ajudar.",
+    criseAlimentarSuave: "Obrigado por contar. Isso merece o cuidado de alguém preparado. Se quiser, aqui estão pessoas com quem falar.",
+    criseAlimentarOutra: "Seu texto não foi publicado, para proteger quem você citou. Se você está preocupado com alguém, estes contatos também orientam quem cuida.",
+    avisoAlimentar: "Esta comunidade é sobre hábito e comida do dia a dia. Sem metas de peso, sem jejum longo, sem fotos de corpo. Se a comida está pesando, toque em Ajuda.",
+    ajuda: "Ajuda",
 
     /* Aviso ao autor do post escondido. */
     escondidoTitulo: "Este post está escondido por enquanto.",

@@ -1286,6 +1286,7 @@ async function enviarComentario(estado) {
   if (estado.ocupado) return;
   var texto = estado.campo.value.trim();
   esconderAviso(estado.alerta);
+  esconderAvisoAlimentar(estado.avisoAlimentar);
   estado.enviado.hidden = true;
   if (!texto) {
     mostrarAviso(estado.alerta, "falha", T.comentarioVazio);
@@ -1317,7 +1318,13 @@ async function enviarComentario(estado) {
   if (resultado.ok && dados.crisis === true) {
     estado.campo.value = "";
     estado.atualizar();
-    B.abrirAjuda();
+    B.abrirAjuda(dados.crisis_kind);
+    return;
+  }
+  if (ehAvisoAlimentar(resultado, dados)) {
+    estado.campo.value = "";
+    estado.atualizar();
+    mostrarAvisoAlimentar(avisoAlimentarDoComentario(estado));
     return;
   }
   if (resultado.ok && dados.comment && dados.comment.id != null) {
@@ -1358,6 +1365,49 @@ function definirPublicando(ligado) {
   botao.querySelector(".btn-rotulo").textContent = ligado ? T.publicando : T.publicar;
 }
 
+/* Aviso calmo da lista de transtorno alimentar (crisis_kind alimentar_aviso,
+   crisis: false): nada foi publicado, o campo fica vazio e a própria
+   comunidade mostra a frase aprovada com «Ajuda». Não é tela de crise: sem
+   alerta, sem vermelho; «Ajuda» abre a ajuda da comida. */
+function mostrarAvisoAlimentar(lugar) {
+  var frase = document.createElement("p");
+  frase.className = "aviso-alimentar-texto";
+  frase.setAttribute("tabindex", "-1");
+  frase.textContent = T.avisoAlimentar;
+  var botao = document.createElement("button");
+  botao.type = "button";
+  botao.className = "btn btn-secundario btn-ajuda-alimentar";
+  botao.textContent = T.ajuda;
+  botao.addEventListener("click", function () {
+    B.abrirAjuda("alimentar");
+  });
+  lugar.replaceChildren(frase, botao);
+  lugar.hidden = false;
+  NexusAbas.focar(frase);
+}
+
+function esconderAvisoAlimentar(lugar) {
+  if (!lugar) return;
+  lugar.hidden = true;
+  lugar.replaceChildren();
+}
+
+function avisoAlimentarDoComentario(estado) {
+  if (!estado.avisoAlimentar) {
+    var lugar = document.createElement("div");
+    lugar.className = "aviso-alimentar";
+    lugar.setAttribute("role", "status");
+    lugar.hidden = true;
+    estado.alerta.parentNode.insertBefore(lugar, estado.alerta.nextSibling);
+    estado.avisoAlimentar = lugar;
+  }
+  return estado.avisoAlimentar;
+}
+
+function ehAvisoAlimentar(resultado, dados) {
+  return !!resultado && resultado.ok === true && dados.crisis !== true && dados.crisis_kind === "alimentar_aviso";
+}
+
 async function publicar() {
   var form = document.getElementById("form-post");
   if (form.dataset.ocupado === "sim") return;
@@ -1365,6 +1415,7 @@ async function publicar() {
   var alerta = document.getElementById("alerta-post");
   var publicado = document.getElementById("aviso-publicado");
   esconderAviso(alerta);
+  esconderAvisoAlimentar(document.getElementById("aviso-alimentar-post"));
   publicado.hidden = true;
   var texto = campo.value.trim();
   if (!texto) {
@@ -1390,7 +1441,13 @@ async function publicar() {
   if (resultado.ok && dados.crisis === true) {
     campo.value = "";
     atualizarContadorPost();
-    B.abrirAjuda();
+    B.abrirAjuda(dados.crisis_kind);
+    return;
+  }
+  if (ehAvisoAlimentar(resultado, dados)) {
+    campo.value = "";
+    atualizarContadorPost();
+    mostrarAvisoAlimentar(document.getElementById("aviso-alimentar-post"));
     return;
   }
   if (resultado.ok && dados.post && dados.post.id != null) {

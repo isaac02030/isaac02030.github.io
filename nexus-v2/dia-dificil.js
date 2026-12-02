@@ -342,12 +342,13 @@ function irParaHoje(aviso) {
   location.replace("hoje.html" + buscaHoje());
 }
 
-function irParaCrise() {
+function irParaCrise(dados) {
   if (saindo) return;
   limparRascunho();
   limparNota();
   saindo = true;
-  location.replace("crise.html" + busca());
+  /* Transtorno alimentar (crisis_kind): a frase certa na mesma tela de ajuda. */
+  location.replace("crise.html" + NexusAbas.comTipoDeCrise(busca(), dados));
 }
 
 /* Dia livre: as frases do Hoje, com o próximo dia da missão.
@@ -630,7 +631,7 @@ async function tratarResposta(resultado) {
   }
   var dados = resultado.dados || {};
   if (respostaIndicaCrise(dados)) {
-    irParaCrise();
+    irParaCrise(dados);
     return;
   }
   if (resultado.ok) {

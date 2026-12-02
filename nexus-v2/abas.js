@@ -252,7 +252,26 @@ function missaoPedidaDaLista(lista) {
   return null;
 }
 
+/* Crise da lista de transtorno alimentar (PR 66 do servidor): crisis_kind
+   escolhe a frase da tela de ajuda. Só estes três valores; qualquer outro
+   (ou nenhum) abre a tela de sempre. O aviso calmo (alimentar_aviso) não é
+   crise e não abre a tela sozinho. */
+var TIPOS_DE_CRISE = ["alimentar", "alimentar_suave", "alimentar_outra"];
+
+function tipoDeCrise(dados) {
+  var tipo = dados && typeof dados.crisis_kind === "string" ? dados.crisis_kind : "";
+  return TIPOS_DE_CRISE.indexOf(tipo) !== -1 ? tipo : "";
+}
+
+function comTipoDeCrise(busca, dados) {
+  var tipo = tipoDeCrise(dados);
+  if (!tipo) return busca;
+  return (busca ? busca + "&" : "?") + "tipo=" + tipo;
+}
+
 var NexusAbas = {
+  tipoDeCrise: tipoDeCrise,
+  comTipoDeCrise: comTipoDeCrise,
   missaoPedida: missaoPedida,
   missaoPedidaDaLista: missaoPedidaDaLista,
   montar: montarAbas,
