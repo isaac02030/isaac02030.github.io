@@ -1815,6 +1815,11 @@ async function registrarCheckin(email, corpo, cenario) {
     return { status: 400, dados: { error: MSG_MINIMO_DIFICIL } };
   }
   var crise = !!(spec && spec.crisePost);
+  /* Lista de transtorno alimentar na nota (PR 66): o dia conta, a nota não é
+     guardada e a resposta leva crisis_kind. A nota não tem aviso calmo. */
+  var alimentarNota = alimentarMock(nota);
+  if (alimentarNota && alimentarNota.aviso) alimentarNota = null;
+  if (alimentarNota) crise = true;
   /* Como no servidor: mais de 280 caracteres reais dá 400, mas o filtro
      de crise vem antes (nota com crise não chega a este limite). */
   if (!crise && Array.from(nota).length > LIMITE_NOTA) {
@@ -1879,7 +1884,8 @@ async function registrarCheckin(email, corpo, cenario) {
   };
   if (crise) {
     resposta.crisis = true;
-    resposta.crisis_level = "alto";
+    resposta.crisis_level = alimentarNota ? alimentarNota.crisis_level : "alto";
+    if (alimentarNota) resposta.crisis_kind = alimentarNota.crisis_kind;
   }
   return { status: 201, dados: resposta };
 }
@@ -2265,7 +2271,13 @@ var COMUNIDADES = [
   { id: 107, slug: "organizacao", name: "Organização", category: "organizacao", area: "rotina", description: "Casa, agenda, finanças e tarefas. O que você organizou hoje e como.", member_count: 15, is_default: true, icon: null },
   { id: 108, slug: "sono", name: "Sono", category: "sono", area: "rotina", description: "Horário de dormir, rotina da noite e o que ajuda a acordar melhor.", member_count: 5, is_default: true, icon: null }
 ];
-var SO_LEITURA = ["alimentacao"];
+/* Só leitura: a Alimentação abriu (PR 66 do servidor, 02/12). A lista fica
+   vazia, como no servidor; ?cenario=so-leitura deixa qualquer comunidade só
+   leitura, para testar o caminho do read_only. */
+var SO_LEITURA = [];
+function ehSoLeitura(slug, cenario) {
+  return SO_LEITURA.indexOf(slug) !== -1 || temCenario(cenario, "so-leitura");
+}
 var TITULOS_MOCK = [
   { name: "Iniciante", min: 1, level: 1 }, { name: "Praticante", min: 3, level: 2 },
   { name: "Constante", min: 6, level: 3 }, { name: "Veterano", min: 12, level: 4 },
@@ -2512,6 +2524,8 @@ async function escreverComentarioMock(email, comunidade, postId, corpo, cenario)
   if (temCenario(cenario, "comentarios-crise")) {
     return { status: 200, dados: { commented: false, crisis: true, crisis_level: "alto", message: "Seu comentário não foi enviado. Se você está passando por um momento difícil, veja os contatos de ajuda abaixo." } };
   }
+  var alimentarComentario = respostaAlimentar(corpo && corpo.content, "commented");
+  if (alimentarComentario) return alimentarComentario;
   if (conteudo != null && typeof conteudo !== "string") {
     return { status: 400, dados: { error: "O comentário precisa ser um texto. Escreva de novo e envie." } };
   }
@@ -2529,7 +2543,7 @@ async function escreverComentarioMock(email, comunidade, postId, corpo, cenario)
   if (!acharPost(comunidade, postId, email)) {
     return { status: 404, dados: { error: "Post não encontrado. Ele pode ter sido apagado." } };
   }
-  if (SO_LEITURA.indexOf(comunidade.slug) !== -1) {
+  if (ehSoLeitura(comunidade.slug, cenario)) {
     return { status: 403, dados: { error: "Esta comunidade é só para leitura. Não dá para comentar.", code: "read_only" } };
   }
   if (!eMembro(email, comunidade.slug, cenario)) {
@@ -2725,7 +2739,7 @@ var NOMES_AREA = { mente: "Mente", corpo: "Corpo", rotina: "Rotina" };
 
 /* A mesma regra de lib/community-access.js (postAccess). */
 function acessoParaPostar(email, comunidade, cenario) {
-  if (SO_LEITURA.indexOf(comunidade.slug) !== -1) return { ok: false, code: "read_only", message: "Os posts aqui abrem em breve. Por enquanto, dá para ler." };
+  if (ehSoLeitura(comunidade.slug, cenario)) return { ok: false, code: "read_only", message: "Os posts aqui abrem em breve. Por enquanto, dá para ler." };
   var areas = areasAtivas(email, cenario);
   var area = comunidade.area;
   if (areas.indexOf(area) !== -1) return { ok: true, code: "ok" };
@@ -2861,7 +2875,7 @@ function destaquesDe(comunidade, email, cenario) {
 }
 
 function apoiarMock(email, comunidade, postId, metodo, cenario) {
-  if (SO_LEITURA.indexOf(comunidade.slug) !== -1) return { status: 403, dados: { error: "Os posts aqui abrem em breve. Por enquanto, dá para ler.", code: "read_only" } };
+  if (ehSoLeitura(comunidade.slug, cenario)) return { status: 403, dados: { error: "Os posts aqui abrem em breve. Por enquanto, dá para ler.", code: "read_only" } };
   var post = acharPost(comunidade, postId, email);
   if (!post || post.hidden) return { status: 404, dados: { error: "Post não encontrado. Ele pode ter sido apagado." } };
   if (temCenario(cenario, "apoio-erro")) return { status: 500, dados: { error: "Não deu para concluir agora. Tente de novo daqui a pouco." } };
@@ -2879,11 +2893,38 @@ function apoiarMock(email, comunidade, postId, metodo, cenario) {
   return { status: 201, dados: { supported: true, supports: totalDeApoios(post) } };
 }
 
+/* Lista de transtorno alimentar (PR 66 do servidor). O mock não lê o texto
+   de verdade: o sinal é um marcador de teste no texto.
+   - «alimentar-teste» → ALTO, crisis_kind alimentar (tela de ajuda completa);
+   - «alimentar-suave-teste» → MÉDIO, crisis_kind alimentar_suave;
+   - «alimentar-outra-teste» → MÉDIO, crisis_kind alimentar_outra;
+   - «alimentar-aviso-teste» → aviso calmo (só posts e comentários), crisis: false.
+   Nada é gravado em nenhum caso. */
+function alimentarMock(texto) {
+  var t = typeof texto === "string" ? texto.toLowerCase() : "";
+  if (t.indexOf("alimentar-aviso-teste") !== -1) return { aviso: true };
+  if (t.indexOf("alimentar-suave-teste") !== -1) return { crisis: true, crisis_level: "medio", crisis_kind: "alimentar_suave" };
+  if (t.indexOf("alimentar-outra-teste") !== -1) return { crisis: true, crisis_level: "medio", crisis_kind: "alimentar_outra" };
+  if (t.indexOf("alimentar-teste") !== -1) return { crisis: true, crisis_level: "alto", crisis_kind: "alimentar" };
+  return null;
+}
+var MSG_AVISO_ALIMENTAR = "Esta comunidade é sobre hábito e comida do dia a dia. Sem metas de peso, sem jejum longo, sem fotos de corpo. Se a comida está pesando, toque em Ajuda.";
+function respostaAlimentar(texto, campo) {
+  var a = alimentarMock(texto);
+  if (!a) return null;
+  var dados = {};
+  dados[campo] = false;
+  if (a.aviso) return { status: 200, dados: Object.assign(dados, { crisis: false, crisis_kind: "alimentar_aviso", message: MSG_AVISO_ALIMENTAR }) };
+  return { status: 200, dados: Object.assign(dados, a, { message: "Nada foi publicado. Se você está passando por um momento difícil, veja os contatos de ajuda abaixo." }) };
+}
+
 function publicarMock(email, comunidade, corpo, cenario) {
   var conteudo = corpo && corpo.content;
   if (temCenario(cenario, "post-crise")) {
     return { status: 200, dados: { posted: false, crisis: true, crisis_level: "alto", message: "Seu post não foi publicado. Se você está passando por um momento difícil, veja os contatos de ajuda abaixo." } };
   }
+  var alimentarPost = respostaAlimentar(conteudo, "posted");
+  if (alimentarPost) return alimentarPost;
   if (conteudo != null && typeof conteudo !== "string") return { status: 400, dados: { error: "O post precisa ser um texto. Escreva de novo e envie." } };
   var texto = (conteudo || "").trim();
   if (!texto) return { status: 400, dados: { error: "O post está vazio. Escreva alguma coisa e envie." } };
@@ -3199,7 +3240,7 @@ function participanteDoPrint(cenario) {
 
 function podeCriarMaratona(email, slug, cenario) {
   if (cenario === "maratona-sem-missao") return false;
-  return eMembro(email, slug, cenario) && SO_LEITURA.indexOf(slug) === -1 &&
+  return eMembro(email, slug, cenario) && !ehSoLeitura(slug, cenario) &&
     acessoParaPostar(email, comunidadePorSlug(slug) || { slug: slug, area: "mente" }, cenario).ok;
 }
 

@@ -140,7 +140,7 @@ if (comHtml.indexOf('<p class="contador" id="post-contador">0 de 280</p>') === -
 if (comJs.indexOf('window.NexusNota.ligar("texto-post", "post-contador", "post-aviso")') === -1) falhas.push("postar: o contador é o mesmo do chat e do check-in");
 if (!/botao\.disabled = ligado;\s*botao\.setAttribute\("aria-busy"/.test(comJs)) falhas.push("postar: botão desligado durante o envio");
 if (!/<div id="alerta-post" class="alerta" role="alert"/.test(comHtml)) falhas.push("postar: erro com role=alert");
-if (!/resultado\.ok && dados\.crisis === true\) \{\s*campo\.value = "";\s*atualizarContadorPost\(\);\s*B\.abrirAjuda\(\);/.test(comJs)) falhas.push("postar com crise: campo vazio e a ajuda abre");
+if (!/resultado\.ok && dados\.crisis === true\) \{\s*campo\.value = "";\s*atualizarContadorPost\(\);\s*B\.abrirAjuda\(dados\.crisis_kind\);/.test(comJs)) falhas.push("postar com crise: campo vazio e a ajuda abre");
 if (!/resultado\.status === 429\) return mostrarAviso\(alerta, "falha", T\.postLimite\)/.test(comJs)) falhas.push("postar: limite de 3 com a frase da spec");
 if (!/id="btn-anteriores"/.test(comHtml) || !/new IntersectionObserver/.test(comJs)) falhas.push("lista: «Ver anteriores» e a rolagem sozinha");
 if (!/rolagemContinua = pagina\.dados\.continuous_scroll === true/.test(comJs)) falhas.push("a rolagem sozinha vem do servidor (continuous_scroll), nunca do aparelho");
@@ -200,7 +200,7 @@ if (!/aria-expanded/.test(comJs) || !/aria-controls/.test(comJs)) falhas.push("c
 if (!/btn btn-acao-post btn-comentarios/.test(comJs)) falhas.push("comentários: o botão é da mesma caixa dos outros, sem luz nova");
 if (!/campo\.maxLength = 280/.test(comJs) || !/window\.NexusNota\.ligar\(campo\.id, contador\.id, avisoContador\.id\)/.test(comJs)) falhas.push("comentários: contador de 280 do mesmo molde do chat");
 if (!/window\.NexusNota\.passou\(texto\)/.test(comJs)) falhas.push("comentários: limite de 280 antes de enviar");
-if (!/dados\.crisis === true[\s\S]*?B\.abrirAjuda\(\)/.test(comJs)) falhas.push("comentários: crise abre a ajuda e não finge enviar");
+if (!/dados\.crisis === true[\s\S]*?B\.abrirAjuda\(dados\.crisis_kind\)/.test(comJs)) falhas.push("comentários: crise abre a ajuda e não finge enviar");
 if (!/NexusApi\.escreverComentario\(slugAtual, estado\.post\.id, texto\)/.test(comJs)) falhas.push("comentários: falta a chamada da API");
 if (!/aria-pressed/.test(comJs) || !/NexusApi\.apoiarComentario/.test(comJs)) falhas.push("comentários: «Apoiar» liga e desliga por comentário");
 if (!/denunciarComentario: function/.test(ler("api.js")) || !/comentarioDaFolha \?/.test(comJs)) falhas.push("comentários: a denúncia usa a rota do comentário");
@@ -230,7 +230,7 @@ if (/var\(--(grad|glow-[a-z0-9]+|neon-[a-z]+)\)|#2DF2D0|#3DD8FF/i.test(css)) fal
 
 /* Cache. */
 var sw = ler("sw.js");
-if (sw.indexOf('CACHE = "nexus-v2-v73"') === -1) falhas.push("o cache não está em nexus-v2-v73");
+if (sw.indexOf('CACHE = "nexus-v2-v74"') === -1) falhas.push("o cache não está em nexus-v2-v74");
 NOVAS_JS.concat(NOVAS_HTML).forEach(function (n) {
   if (sw.indexOf('"./' + n + '"') === -1) falhas.push("sw.js sem " + n);
 });
@@ -373,12 +373,18 @@ async function casosDoMock() {
   igual("criar sem login", (await pedir("POST", "/api/communities", { name: "X", area: "mente" })).status, 401);
 
   var pessoa = await entrar("com-missao@exemplo.com");
+  /* A Alimentação abriu (PR 66 do servidor, 02/12): não é mais só leitura.
+     O caminho do read_only continua testado com ?cenario=so-leitura. */
   var r = await pedir("GET", "/api/communities/alimentacao", null, pessoa);
-  igual("Alimentação: não oferece postar", r.json.access && r.json.access.can_post_forum, false);
-  igual("Alimentação: só leitura", r.json.access && r.json.access.post_code, "read_only");
+  igual("Alimentação aberta: não é só leitura", r.json.access && r.json.access.post_code === "read_only", false);
+  r = await pedir("GET", "/api/communities/alimentacao?cenario=so-leitura", null, pessoa);
+  igual("só leitura: não oferece postar", r.json.access && r.json.access.can_post_forum, false);
+  igual("só leitura: o código", r.json.access && r.json.access.post_code, "read_only");
   igual("entrar na Alimentação", (await pedir("POST", "/api/communities/alimentacao/join", null, pessoa)).json.success, true);
-  igual("Alimentação: postar dá 403 mesmo com missão de Corpo", (await pedir("POST", "/api/communities/alimentacao/posts?cenario=outra-area", { content: "dica" }, pessoa)).json.code, "read_only");
-  igual("Alimentação: apoiar dá 403", (await pedir("POST", "/api/communities/alimentacao/posts/50/support", null, pessoa)).status, 403);
+  /* No mock, ser membro vale por cenário: entra também no cenário só leitura. */
+  await pedir("POST", "/api/communities/alimentacao/join?cenario=so-leitura", null, pessoa);
+  igual("só leitura: postar dá 403", (await pedir("POST", "/api/communities/alimentacao/posts?cenario=so-leitura", { content: "dica" }, pessoa)).json.code, "read_only");
+  igual("só leitura: apoiar dá 403", (await pedir("POST", "/api/communities/alimentacao/posts/50/support?cenario=so-leitura", null, pessoa)).status, 403);
 
   r = await pedir("POST", "/api/communities/leitura/posts?cenario=sem-missao", { content: "dica" }, pessoa);
   igual("sem missão: não posta", r.status, 403);
@@ -425,7 +431,7 @@ async function casosDoMock() {
   igual("comentários: a crise não entrou na lista", (await pedir("GET", caminhoComentarios, null, pessoa)).bruto.indexOf("texto de crise") === -1, true);
   igual("comentários: cota de 10", (await pedir("POST", caminhoComentarios + "?cenario=comentarios-limite", { content: "dica" }, pessoa)).status, 429);
   igual("comentários: sem missão da área", (await pedir("POST", caminhoComentarios + "?cenario=outra-area", { content: "dica" }, pessoa)).json.code, "other_area");
-  igual("comentários: Alimentação só lê", (await pedir("POST", "/api/communities/alimentacao/posts/50/comments", { content: "dica" }, pessoa)).json.code, "read_only");
+  igual("comentários: só leitura", (await pedir("POST", "/api/communities/alimentacao/posts/50/comments?cenario=so-leitura", { content: "dica" }, pessoa)).json.code, "read_only");
   var escrito = await pedir("POST", caminhoComentarios, { content: "Uma dica curta para quem está começando." }, pessoa);
   igual("comentários: escrever", escrito.status, 201);
   igual("comentários: o meu marcado", escrito.json.comment.is_mine, true);

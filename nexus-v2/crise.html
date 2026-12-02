@@ -167,6 +167,20 @@
       } catch (erro) {
         de = "";
       }
+      /* Transtorno alimentar (?tipo=, crisis_kind do servidor): a frase aprovada
+         acima dos mesmos números. Só os três tipos; o resto não muda nada. */
+      var tipo = "";
+      try {
+        tipo = new URLSearchParams(location.search).get("tipo") || "";
+      } catch (erroTipo) {
+        tipo = "";
+      }
+      var FRASES_ALIMENTAR = { alimentar: "criseAlimentar", alimentar_suave: "criseAlimentarSuave", alimentar_outra: "criseAlimentarOutra" };
+      if (linha && window.NexusComunidade && Object.prototype.hasOwnProperty.call(FRASES_ALIMENTAR, tipo)) {
+        linha.textContent = window.NexusComunidade.TEXTOS[FRASES_ALIMENTAR[tipo]];
+        linha.hidden = false;
+        return;
+      }
       if (linha && de === "denuncia" && window.NexusComunidade) {
         linha.textContent = window.NexusComunidade.TEXTOS.denunciaCrise;
         linha.hidden = false;

@@ -96,8 +96,10 @@
   }
 
   /* Crise (crisis: true): nada foi gravado. A ajuda abre na hora. */
-  function abrirAjuda() {
+  /* tipo: crisis_kind da lista de transtorno alimentar (só os válidos). */
+  function abrirAjuda(tipo) {
     var texto = busca();
+    if (window.NexusAbas && NexusAbas.comTipoDeCrise) texto = NexusAbas.comTipoDeCrise(texto, { crisis_kind: tipo });
     location.assign("crise.html" + texto);
   }
 
