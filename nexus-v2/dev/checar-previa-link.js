@@ -14,7 +14,7 @@ var falhas = [];
 
 var IMAGEM = "https://nexusnew.lol/nexus-v2/og/partilha-1200x630-v1.png";
 var TITULO = "Um caderno para o que você combinou";
-var DESCRICAO = "Um caderno para cumprir o que você combinou.";
+var DESCRICAO = "Sem companhia fica fácil parar. Aqui seu combinado não fica sozinho.";
 var ALT = "O urso do Nexus em neon, sobre fundo preto.";
 var URL_ENTRADA = "https://nexusnew.lol/nexus-v2/";
 var URL_CONVITE = "https://nexusnew.lol/nexus-v2/aceitar-convite.html";

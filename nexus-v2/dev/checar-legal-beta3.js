@@ -110,7 +110,7 @@ if (/como contexto/.test(dadosTextos)) falhas.push("dados-textos.js: as notas se
 });
 if (!/\.rodape-legal \.linha-email a \{[^}]*display: inline;/.test(ler("legal.css"))) falhas.push("legal.css: o link do e-mail do rodapé é inline");
 if (!/@media \(prefers-reduced-motion: reduce\)[\s\S]*?\.spinner \{\s*animation: none;/.test(ler("base.css"))) falhas.push("base.css: o ícone de «Enviando…» para com movimento reduzido");
-if (ler("sw.js").indexOf('CACHE = "nexus-v2-v75"') === -1) falhas.push("o cache não está em nexus-v2-v75");
+if (ler("sw.js").indexOf('CACHE = "nexus-v2-v76"') === -1) falhas.push("o cache não está em nexus-v2-v76");
 
 if (falhas.length) {
   console.error("FALHOU:\n- " + falhas.join("\n- "));
