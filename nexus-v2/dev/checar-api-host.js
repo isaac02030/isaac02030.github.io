@@ -45,7 +45,7 @@ if (avaliar(null) !== PRODUCAO) falhas.push("sem host local a API não aponta pa
 if (api.indexOf('return base + caminho') === -1 || api.indexOf('replace(/\\/+$/, "")') === -1) {
   falhas.push("a montagem da URL não retira a barra no fim");
 }
-if (sw.indexOf('CACHE = "nexus-v2-v75"') === -1) falhas.push("o cache não está em nexus-v2-v75");
+if (sw.indexOf('CACHE = "nexus-v2-v76"') === -1) falhas.push("o cache não está em nexus-v2-v76");
 if (leia.indexOf(PRODUCAO) === -1 || leia.indexOf("127.0.0.1") === -1) falhas.push("o LEIA-ME não explica os dois endereços");
 if (mock.indexOf("servidor de produção") === -1) falhas.push("o mock não avisa sobre o servidor de produção");
 
