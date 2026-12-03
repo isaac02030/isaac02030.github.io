@@ -221,7 +221,9 @@ var crise = ler("crise.html");
 var sw = ler("sw.js");
 var todas = comHtml + comJs + eqHtml + eqJs + css;
 
-if (/\burso\b|grande-irmao\.(css|js|png|svg)|mascote/i.test(semComentarios(todas))) falhas.push("o urso não entra em comunidade, denúncia, aviso, equipe nem 503");
+/* O texto da imagem de prévia cita o urso. A tela em si continua sem desenho de urso. */
+var calmo = semComentarios(todas).replace(/<meta\b[^>]*(?:property="og:image:alt"|name="twitter:image:alt")[^>]*>/gi, "");
+if (/\burso\b|grande-irmao\.(css|js|png|svg)|mascote/i.test(calmo)) falhas.push("o urso não entra em comunidade, denúncia, aviso, equipe nem 503");
 if (/type="checkbox"/.test(comHtml)) falhas.push("a comunidade não pode ter caixa de 18+");
 if (!/<dialog class="folha" id="folha-denuncia" aria-labelledby="titulo-denuncia">/.test(comHtml)) falhas.push("a folha de denúncia precisa ser um dialog");
 if (comJs.indexOf("folha.showModal()") === -1) falhas.push("a folha precisa abrir com showModal (foco preso e Esc)");
@@ -278,7 +280,7 @@ if (!/de === "denuncia" && window\.NexusComunidade[\s\S]*TEXTOS\.denunciaCrise/.
 ["comunidade-textos.js", "comunidade.html", "comunidade.css", "comunidade.js", "equipe.html", "equipe.js"].forEach(function (nome) {
   if (sw.indexOf('"./' + nome + '"') === -1) falhas.push("sw.js sem " + nome);
 });
-if (sw.indexOf('CACHE = "nexus-v2-v74"') === -1) falhas.push("o cache não está em nexus-v2-v74");
+if (sw.indexOf('CACHE = "nexus-v2-v75"') === -1) falhas.push("o cache não está em nexus-v2-v75");
 
 /* A pasta antiga não muda neste trabalho. */
 if (!fs.existsSync(path.join(raiz, "..", "nexus"))) falhas.push("a pasta nexus/ sumiu");

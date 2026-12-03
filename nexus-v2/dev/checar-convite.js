@@ -89,7 +89,9 @@ if (!/history\.replaceState\(null, "", location\.pathname \+ location\.search\)/
 var htmlAceitar = semComentarios(ler("aceitar-convite.html"));
 if (/location\.replace\("\.\/"/.test(htmlAceitar)) falhas.push("negado: a página de aceitar não manda para a entrada sem antes explicar");
 if ((htmlAceitar.match(/btn-luz/g) || []).length !== 1) falhas.push("uma luz só na página de aceitar (o botão Aceitar)");
-if (/urso/.test(htmlAceitar)) falhas.push("negado: sem urso na página de aceitar");
+/* O texto da imagem de prévia cita o urso. A tela em si continua sem desenho de urso. */
+var aceitarSemAlt = htmlAceitar.replace(/<meta\b[^>]*(?:property="og:image:alt"|name="twitter:image:alt")[^>]*>/gi, "");
+if (/urso/.test(aceitarSemAlt)) falhas.push("negado: sem urso na página de aceitar");
 if (!/name="referrer" content="no-referrer"/.test(ler("aceitar-convite.html"))) falhas.push("a página de aceitar não manda referrer");
 
 /* ---------- O token não fica no aparelho ---------- */
@@ -174,7 +176,7 @@ var sw = ler("sw.js");
 ["./convite.js", "./aceitar-convite.html", "./aceitar-convite.css", "./aceitar-convite.js"].forEach(function (a) {
   if (sw.indexOf('"' + a + '"') === -1) falhas.push("sw.js não guarda " + a);
 });
-if (sw.indexOf('CACHE = "nexus-v2-v74"') === -1) falhas.push("o cache não está em nexus-v2-v74");
+if (sw.indexOf('CACHE = "nexus-v2-v75"') === -1) falhas.push("o cache não está em nexus-v2-v75");
 
 function terminar() {
   if (falhas.length) {
