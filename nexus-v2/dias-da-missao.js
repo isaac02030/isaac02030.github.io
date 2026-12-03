@@ -140,19 +140,38 @@
     return "";
   }
 
+  /* Fallback do servidor velho, que não manda day. Blocos de 24 h.
+     agora (opcional, em ms) só serve para a checagem automática. */
+  function diaPorBloco(startedAt, agora) {
+    var inicio = new Date(startedAt);
+    if (!startedAt || isNaN(inicio.getTime())) return null;
+    var ms = (typeof agora === "number" ? agora : Date.now()) - inicio.getTime();
+    var dia = Math.floor(ms / (24 * 60 * 60 * 1000)) + 1;
+    if (dia < 1) return null;
+    return dia;
+  }
+
   /* Check-in ou dia difícil num dia livre: as frases já aprovadas do Hoje,
      com o próximo dia calculado aqui (o servidor só diz «no dia da missão»).
+     O número de hoje é missao.day. Sem o campo, vale o bloco de 24 h.
+     day null: o mesmo que missão sem started_at (só a primeira frase).
      diasDaSequencia: mission_weekdays da sequência, quando houver.
      agora (opcional, em ms) só serve para a checagem automática. */
   function fraseDiaLivre(missao, diasDaSequencia, agora) {
     var frase = TEXTOS.hojeLivre;
+    var hoje = null;
+    if (missao && typeof missao === "object" && Object.prototype.hasOwnProperty.call(missao, "day")) {
+      if (!(typeof missao.day === "number" && isFinite(missao.day) && missao.day >= 1)) return frase;
+      hoje = Math.floor(missao.day);
+    }
     if (!missao || !missao.started_at) return frase;
     var inicio = new Date(missao.started_at);
     if (isNaN(inicio.getTime())) return frase;
     var dias = daMissao(diasDaSequencia) || daMissao(missao.mission_weekdays);
     var duracao = Number(missao.duration_days);
     if (!isFinite(duracao) || duracao < 1) duracao = 30;
-    var hoje = Math.floor(((typeof agora === "number" ? agora : Date.now()) - inicio.getTime()) / (24 * 60 * 60 * 1000)) + 1;
+    if (hoje == null) hoje = diaPorBloco(missao.started_at, agora);
+    if (hoje == null) return frase;
     var nome = dias ? proximoNome(dias, diaDaSemana(inicio), hoje, Math.floor(duracao)) : "";
     if (!nome) return frase;
     return frase + " " + preencher(TEXTOS.proximoDia, { dia: nome });

@@ -173,15 +173,29 @@
     return null;
   }
 
-  /* Dia da missão: o mesmo cálculo da tela Hoje (numeroDoDia em hoje.js),
-     floor((agora - started_at) / 1 dia) + 1. Fica entre 1 e 30. */
-  function diaDaMissao(missao, agora) {
-    if (!missao || !missao.started_at) return 0;
-    var inicio = new Date(missao.started_at);
-    if (isNaN(inicio.getTime())) return 0;
+  /* Fallback do servidor velho, que não manda day. Blocos de 24 h.
+     agora (opcional, Date) só serve para a checagem automática. */
+  function diaPorBloco(startedAt, agora) {
+    var inicio = new Date(startedAt);
+    if (!startedAt || isNaN(inicio.getTime())) return null;
     var ms = (agora && typeof agora.getTime === "function" ? agora.getTime() : Date.now()) - inicio.getTime();
     var dia = Math.floor(ms / 86400000) + 1;
-    return Math.max(1, Math.min(30, dia));
+    if (dia < 1) return null;
+    return dia;
+  }
+
+  /* Dia da missão: o campo day do servidor. Sem o campo, o cálculo antigo.
+     day null: o mesmo que missão sem started_at (aqui, 0). Fica entre 1 e 30. */
+  function diaDaMissao(missao, agora) {
+    if (missao && typeof missao === "object" && Object.prototype.hasOwnProperty.call(missao, "day")) {
+      if (typeof missao.day === "number" && isFinite(missao.day) && missao.day >= 1) {
+        return Math.max(1, Math.min(30, Math.floor(missao.day)));
+      }
+      return 0;
+    }
+    var bloco = diaPorBloco(missao && missao.started_at, agora);
+    if (bloco == null) return 0;
+    return Math.max(1, Math.min(30, bloco));
   }
 
   window.NexusComBase = {

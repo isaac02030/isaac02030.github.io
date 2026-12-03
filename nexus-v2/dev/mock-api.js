@@ -420,6 +420,8 @@ function faixaDeDias(ate, pular) {
 }
 
 var CENARIOS = {
+  /* Exemplo local: day 3 veio do servidor. O bloco de 24 h desta missão seria 1. */
+  "dia-calendario": { dia: 1, feitos: [], diaServidor: 3, titulo: "Ler uma página por dia", minimo: "Uma página" },
   /* Chat (base: Duo com Ana, dia 5). */
   "chat": { dia: 5, feitos: [1, 2, 3, 4], modo: "parceiro", parNome: "Ana", parFeitos: [1, 2, 3], chat: true },
   "chat-vazio": { dia: 5, feitos: [1, 2, 3, 4], modo: "parceiro", parNome: "Ana", parFeitos: [1, 2], chat: true, chatVazio: true },
@@ -773,7 +775,7 @@ function enviar(res, status, dados) {
   res.writeHead(status, {
     "Content-Type": "application/json; charset=utf-8",
     "Access-Control-Allow-Origin": "*",
-    "Access-Control-Allow-Headers": "Content-Type, Accept, Authorization",
+    "Access-Control-Allow-Headers": "Content-Type, Accept, Authorization, X-Timezone",
     "Access-Control-Allow-Methods": "GET, POST, PUT, PATCH, DELETE, OPTIONS",
     "Content-Length": Buffer.byteLength(corpo),
     "Cache-Control": "no-store"
@@ -1181,8 +1183,30 @@ function novaMissao(usuario, campos) {
   };
 }
 
+function dataCivilHoje() {
+  var agora = new Date();
+  function dois(n) { return (n < 10 ? "0" : "") + n; }
+  return agora.getFullYear() + "-" + dois(agora.getMonth() + 1) + "-" + dois(agora.getDate());
+}
+
+/* O mock imita o contrato: day e local_date. Sem started_at, os dois vêm null.
+   Se a missão já trouxer day (cenário), não troca. */
+function comDiaDeHoje(missao) {
+  if (!missao || typeof missao !== "object") return missao;
+  if (Object.prototype.hasOwnProperty.call(missao, "day")) return missao;
+  if (!missao.started_at) return Object.assign({}, missao, { day: null, local_date: null });
+  return Object.assign({}, missao, { day: numeroDoDia(missao.started_at), local_date: dataCivilHoje() });
+}
+
+function topoComDia(corpo, dia) {
+  if (!corpo || typeof corpo !== "object" || Array.isArray(corpo)) return corpo;
+  if (Object.prototype.hasOwnProperty.call(corpo, "day")) return corpo;
+  var numero = typeof dia === "number" && isFinite(dia) ? dia : null;
+  return Object.assign({}, corpo, { day: numero, local_date: numero == null ? null : dataCivilHoje() });
+}
+
 function paraLista(missao) {
-  return Object.assign({}, missao, {
+  return Object.assign({}, comDiaDeHoje(missao), {
     matching_enabled: false,
     counterpart_user_id: missao.partner_id,
     partner_mission_id: null,
@@ -1334,6 +1358,11 @@ function montarCenario(nome, usuario) {
       recovery_needed: false
     });
   }
+  var diaServidor = typeof spec.diaServidor === "number" ? spec.diaServidor : dia;
+  mission.day = diaServidor;
+  mission.local_date = dataCivilHoje();
+  streak.day = diaServidor;
+  streak.local_date = mission.local_date;
   return {
     mission: mission,
     progress: { progress: progress },
@@ -1878,6 +1907,7 @@ async function registrarCheckin(email, corpo, cenario) {
   var resposta = {
     checkin: checkinDeResposta(id, email, dia, noteLimpa, querDificil, spec),
     day: dia,
+    local_date: dataCivilHoje(),
     already_done: already,
     note_saved: noteLimpa !== null,
     message: already ? ("Dia " + dia + " já estava registado!") : ("Dia " + dia + " registado! 🔥")
@@ -2159,7 +2189,7 @@ function responderHoje(req, res, email) {
         enviar(res, 404, { error: "Missao nao encontrada." });
         return true;
       }
-      enviar(res, 200, pacote.mission);
+      enviar(res, 200, comDiaDeHoje(pacote.mission));
       return true;
     }
     var achada = acharMissao(email, missao[1]);
@@ -2167,7 +2197,7 @@ function responderHoje(req, res, email) {
       enviar(res, 404, { error: "Missao nao encontrada." });
       return true;
     }
-    enviar(res, 200, achada);
+    enviar(res, 200, comDiaDeHoje(achada));
     return true;
   }
 
@@ -2182,7 +2212,7 @@ function responderHoje(req, res, email) {
         enviar(res, 404, { error: "Missão não encontrada." });
         return true;
       }
-      enviar(res, 200, pacote.streak);
+      enviar(res, 200, topoComDia(pacote.streak, pacote.mission && pacote.mission.day));
       return true;
     }
     var missaoSeq = acharMissao(email, sequencia[1]);
@@ -2204,7 +2234,7 @@ function responderHoje(req, res, email) {
       };
     }
     var diaSeq = numeroDoDia(missaoSeq.started_at);
-    enviar(res, 200, Object.assign(sequenciaDe(feitos, diaSeq, extraSeq), camposDosDias(missaoSeq, diaSeq)));
+    enviar(res, 200, topoComDia(Object.assign(sequenciaDe(feitos, diaSeq, extraSeq), camposDosDias(missaoSeq, diaSeq)), diaSeq));
     return true;
   }
 
@@ -2220,7 +2250,8 @@ function responderHoje(req, res, email) {
       return true;
     }
     var progressoPlacar = pacote && pacote.progress ? pacote.progress : progressoGuardado(email, placar[1]);
-    enviar(res, 200, corpoDoPlacar(missaoPlacar, progressoPlacar, email));
+    var diaPlacar = Object.prototype.hasOwnProperty.call(missaoPlacar, "day") ? missaoPlacar.day : numeroDoDia(missaoPlacar.started_at);
+    enviar(res, 200, topoComDia(corpoDoPlacar(missaoPlacar, progressoPlacar, email), diaPlacar));
     return true;
   }
 
@@ -2235,14 +2266,15 @@ function responderHoje(req, res, email) {
         enviar(res, 404, { error: "Missão não encontrada." });
         return true;
       }
-      enviar(res, 200, pacote.progress);
+      enviar(res, 200, topoComDia(pacote.progress, pacote.mission && pacote.mission.day));
       return true;
     }
-    if (!acharMissao(email, progresso[1])) {
+    var missaoProg = acharMissao(email, progresso[1]);
+    if (!missaoProg) {
       enviar(res, 404, { error: "Missão não encontrada." });
       return true;
     }
-    enviar(res, 200, progressoGuardado(email, progresso[1]));
+    enviar(res, 200, topoComDia(progressoGuardado(email, progresso[1]), numeroDoDia(missaoProg.started_at)));
     return true;
   }
 

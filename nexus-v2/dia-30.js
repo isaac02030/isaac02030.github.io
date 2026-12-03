@@ -51,12 +51,35 @@ function irParaHoje() {
   location.replace("hoje.html" + buscaDaTela());
 }
 
-function numeroDoDia(startedAt) {
+/* Número vindo do servidor. undefined: o campo não veio.
+   null: veio vazio (o mesmo que missão sem started_at). */
+function diaInformado(origem) {
+  if (!origem || typeof origem !== "object") return undefined;
+  if (!Object.prototype.hasOwnProperty.call(origem, "day")) return undefined;
+  if (typeof origem.day === "number" && isFinite(origem.day) && origem.day >= 1) return Math.floor(origem.day);
+  return null;
+}
+
+/* Fallback do servidor velho, que não manda day. Blocos de 24 h. */
+function diaPorBloco(startedAt) {
   var inicio = new Date(startedAt);
-  if (!startedAt || isNaN(inicio.getTime())) return 1;
+  if (!startedAt || isNaN(inicio.getTime())) return null;
   var dia = Math.floor((Date.now() - inicio.getTime()) / MS_DIA) + 1;
-  if (dia < 1) return 1;
+  if (dia < 1) return null;
   return dia;
+}
+
+function numeroDoDia(missao, extras) {
+  var fontes = [missao].concat(extras || []);
+  var i;
+  for (i = 0; i < fontes.length; i++) {
+    var informado = diaInformado(fontes[i]);
+    if (informado === undefined) continue;
+    if (informado === null) return 1;
+    return informado;
+  }
+  var bloco = diaPorBloco(missao && missao.started_at);
+  return bloco == null ? 1 : bloco;
 }
 
 function duracaoDe(missao) {
@@ -429,7 +452,7 @@ async function continuar() {
 
 function modeloDe(missao, progresso) {
   var duracao = duracaoDe(missao);
-  var dia = numeroDoDia(missao.started_at);
+  var dia = numeroDoDia(missao, [progresso]);
   var status = typeof missao.status === "string" ? missao.status : "";
   var resumo = resumirDias(checkinsMeus(missao, progresso), duracao);
   return {
