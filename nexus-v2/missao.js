@@ -131,19 +131,39 @@ function modeloBase(missao) {
   };
 }
 
-/* Dia N de D só existe com started_at e duration_days de verdade.
-   Sem um dos dois, a linha some. Não completamos com 1 nem com 30. */
-function diaDaMissao(missao) {
-  if (!missao || typeof missao.started_at !== "string" || !missao.started_at) return null;
-  if (!Object.prototype.hasOwnProperty.call(missao, "duration_days")) return null;
-  if (missao.duration_days == null || missao.duration_days === "") return null;
-  var inicio = new Date(missao.started_at);
-  if (isNaN(inicio.getTime())) return null;
-  var duracao = Number(missao.duration_days);
-  if (!isFinite(duracao) || duracao < 1) return null;
+/* Número vindo do servidor. undefined: o campo não veio.
+   null: veio vazio (o mesmo que missão sem started_at: a linha some). */
+function diaInformado(origem) {
+  if (!origem || typeof origem !== "object") return undefined;
+  if (!Object.prototype.hasOwnProperty.call(origem, "day")) return undefined;
+  if (typeof origem.day === "number" && isFinite(origem.day) && origem.day >= 1) return Math.floor(origem.day);
+  return null;
+}
+
+/* Fallback do servidor velho, que não manda day. Blocos de 24 h. */
+function diaPorBloco(startedAt) {
+  var inicio = new Date(startedAt);
+  if (!startedAt || isNaN(inicio.getTime())) return null;
   var dia = Math.floor((Date.now() - inicio.getTime()) / MS_DIA) + 1;
   if (dia < 1) return null;
+  return dia;
+}
+
+/* Dia N de D precisa de duration_days de verdade.
+   Com day do servidor, started_at não entra na conta.
+   Sem day e sem started_at, a linha some. Não completamos com 1 nem com 30. */
+function diaDaMissao(missao) {
+  if (!missao || !Object.prototype.hasOwnProperty.call(missao, "duration_days")) return null;
+  if (missao.duration_days == null || missao.duration_days === "") return null;
+  var duracao = Number(missao.duration_days);
+  if (!isFinite(duracao) || duracao < 1) return null;
   var duracaoInteira = Math.floor(duracao);
+  var informado = diaInformado(missao);
+  var dia = null;
+  if (informado === null) return null;
+  if (typeof informado === "number") dia = informado;
+  else dia = diaPorBloco(missao.started_at);
+  if (dia == null) return null;
   /* Depois do fechamento o servidor segue contando os dias. A tela para
      na duração: «Dia 30 de 30», nunca «Dia 242 de 30». */
   if (dia > duracaoInteira) dia = duracaoInteira;

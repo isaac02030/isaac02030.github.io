@@ -12,12 +12,34 @@
     return NexusAbas.busca(["tema", "cenario", "rede"]);
   }
 
-  function diaDe(missao) {
-    var inicio = new Date(missao.started_at);
-    var duracao = Number(missao.duration_days) || 30;
-    if (!missao.started_at || isNaN(inicio.getTime())) return 1;
+  /* Número vindo do servidor. undefined: o campo não veio.
+     null: veio vazio (o mesmo que missão sem started_at: dia 1). */
+  function diaInformado(origem) {
+    if (!origem || typeof origem !== "object") return undefined;
+    if (!Object.prototype.hasOwnProperty.call(origem, "day")) return undefined;
+    if (typeof origem.day === "number" && isFinite(origem.day) && origem.day >= 1) return Math.floor(origem.day);
+    return null;
+  }
+
+  /* Fallback do servidor velho, que não manda day. Blocos de 24 h. */
+  function diaPorBloco(startedAt) {
+    var inicio = new Date(startedAt);
+    if (!startedAt || isNaN(inicio.getTime())) return null;
     var dia = Math.floor((Date.now() - inicio.getTime()) / MS_DIA) + 1;
-    if (dia < 1) return 1;
+    if (dia < 1) return null;
+    return dia;
+  }
+
+  function diaDe(missao) {
+    var duracao = Number(missao && missao.duration_days) || 30;
+    var informado = diaInformado(missao);
+    var dia;
+    if (informado === null) dia = 1;
+    else if (typeof informado === "number") dia = informado;
+    else {
+      var bloco = diaPorBloco(missao && missao.started_at);
+      dia = bloco == null ? 1 : bloco;
+    }
     if (dia > duracao) return duracao;
     return dia;
   }

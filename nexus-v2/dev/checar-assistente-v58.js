@@ -29,7 +29,7 @@ var portaCss = ler("minhas-missoes.css");
 var mock = ler("dev/mock-api.js");
 
 /* Cache e arquivos novos. */
-quer(sw.indexOf('CACHE = "nexus-v2-v76"') !== -1, "o cache não está em nexus-v2-v76");
+quer(sw.indexOf('CACHE = "nexus-v2-v77"') !== -1, "o cache não está em nexus-v2-v77");
 ["./assistente.css", "./assistente.js", "./minhas-missoes.html", "./minhas-missoes.css", "./minhas-missoes.js"].forEach(function (arquivo) {
   quer(sw.indexOf('"' + arquivo + '"') !== -1, "o cache não guarda " + arquivo);
   quer(fs.existsSync(path.join(raiz, arquivo.replace(/^\.\//, ""))), "falta o arquivo " + arquivo);

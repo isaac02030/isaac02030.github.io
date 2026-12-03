@@ -339,10 +339,21 @@ async function nexusLerJson(resposta) {
   }
 }
 
+/* Fuso do aparelho, só neste pedido. Não fica gravado. Se o Intl falhar,
+   o cabeçalho não sai e o servidor usa o fuso que já conhece. */
+function fusoDoAparelho() {
+  try {
+    var tz = Intl.DateTimeFormat().resolvedOptions().timeZone;
+    if (typeof tz === "string" && tz) return tz;
+  } catch (erroFuso) {}
+  return "";
+}
+
 /* Envia JSON e devolve um resultado simples.
    A senha só viaja no login e no cadastro. Este arquivo não a guarda.
    opcoes.metodo: GET, POST, PUT ou DELETE. Sem opcoes, o pedido é POST.
-   opcoes.auth: manda o token da sessão, se existir neste aparelho. */
+   opcoes.auth: manda o token da sessão, se existir neste aparelho.
+   X-Timezone vai em toda chamada. Não é guardado neste aparelho. */
 async function nexusPedir(caminho, corpo, opcoes) {
   var extras = opcoes || {};
   var metodo = extras.metodo || "POST";
@@ -351,6 +362,8 @@ async function nexusPedir(caminho, corpo, opcoes) {
   }
 
   var cabecalhos = { "Accept": "application/json" };
+  var fuso = fusoDoAparelho();
+  if (fuso) cabecalhos["X-Timezone"] = fuso;
   if (corpo != null && metodo !== "GET" && metodo !== "HEAD") {
     cabecalhos["Content-Type"] = "application/json";
   }

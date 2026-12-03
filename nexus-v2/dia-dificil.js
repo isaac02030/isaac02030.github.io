@@ -168,7 +168,7 @@ function guardarNotaDoCampo() {
   if (!form || form.hidden) return;
   var campo = document.getElementById("nota");
   if (!campo) return;
-  guardarRascunho(missaoAtual.id, numeroDoDia(missaoAtual.started_at), campo.value);
+  guardarRascunho(missaoAtual.id, numeroDoDia(missaoAtual), campo.value);
 }
 
 function aplicarRascunho() {
@@ -176,7 +176,7 @@ function aplicarRascunho() {
   var dados = lerRascunho();
   if (!dados) return;
   if (String(dados.mission_id) !== String(missaoAtual.id)) return;
-  if (Number(dados.day) !== numeroDoDia(missaoAtual.started_at)) return;
+  if (Number(dados.day) !== numeroDoDia(missaoAtual)) return;
   var campo = document.getElementById("nota");
   if (campo) campo.value = dados.note;
   atualizarContador();
@@ -188,12 +188,35 @@ function limparNota() {
   atualizarContador();
 }
 
-function numeroDoDia(startedAt) {
+/* Número vindo do servidor. undefined: o campo não veio.
+   null: veio vazio (o mesmo que missão sem started_at). */
+function diaInformado(origem) {
+  if (!origem || typeof origem !== "object") return undefined;
+  if (!Object.prototype.hasOwnProperty.call(origem, "day")) return undefined;
+  if (typeof origem.day === "number" && isFinite(origem.day) && origem.day >= 1) return Math.floor(origem.day);
+  return null;
+}
+
+/* Fallback do servidor velho, que não manda day. Blocos de 24 h. */
+function diaPorBloco(startedAt) {
   var inicio = new Date(startedAt);
-  if (!startedAt || isNaN(inicio.getTime())) return 1;
+  if (!startedAt || isNaN(inicio.getTime())) return null;
   var dia = Math.floor((Date.now() - inicio.getTime()) / MS_DIA) + 1;
-  if (dia < 1) return 1;
+  if (dia < 1) return null;
   return dia;
+}
+
+function numeroDoDia(missao, extras) {
+  var fontes = [missao].concat(extras || []);
+  var i;
+  for (i = 0; i < fontes.length; i++) {
+    var informado = diaInformado(fontes[i]);
+    if (informado === undefined) continue;
+    if (informado === null) return 1;
+    return informado;
+  }
+  var bloco = diaPorBloco(missao && missao.started_at);
+  return bloco == null ? 1 : bloco;
 }
 
 function duracaoDe(missao) {
@@ -439,7 +462,7 @@ function preencherForma(missao, sequencia, semRede) {
 }
 
 function missaoTerminou(missao) {
-  return numeroDoDia(missao.started_at) > duracaoDe(missao);
+  return numeroDoDia(missao) > duracaoDe(missao);
 }
 
 function decidirMissao(missao, sequencia, semRede) {
@@ -460,7 +483,7 @@ function decidirMissao(missao, sequencia, semRede) {
     irParaHoje(TEXTO_JA);
     return;
   }
-  var limite = limiteDaSequencia(sequencia, numeroDoDia(missao.started_at));
+  var limite = limiteDaSequencia(sequencia, numeroDoDia(missao, [sequencia]));
   if (limite) {
     mostrarLimite(limite);
     return;
