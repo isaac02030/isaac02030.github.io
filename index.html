@@ -24,11 +24,9 @@
   <meta name="twitter:image:alt" content="O urso do Nexus em neon, sobre fundo preto.">
   <link rel="canonical" href="https://nexusnew.lol/nexus-v2/">
   <meta id="cor-da-barra" name="theme-color" content="#000000">
-  <meta http-equiv="refresh" content="0; url=./nexus-v2/">
   <style>
     @font-face { font-family: Figtree; src: url(nexus-v2/fonts/Figtree-Variable.woff2); font-weight: 400 700; font-style: normal; font-display: swap; }
     :root { --fundo: #000; --tinta: #EEF1EC; --apagado: #9AA8A3; --verde: #3EF0C6; --ciano: #4FD8FF; --linha: rgba(238, 241, 236, 0.16); --brilho: rgba(62, 240, 198, 0.35); --barra: 64px; color-scheme: dark; }
-    @media (prefers-color-scheme: light) { :root { --fundo: #EEF1EC; --tinta: #0B1412; --apagado: #46524E; --verde: #007A64; --ciano: #0A6A8F; --linha: rgba(11, 20, 18, 0.18); --brilho: transparent; color-scheme: light; } }
     * { box-sizing: border-box; }
     html, body { margin: 0; }
     body { min-height: 100vh; background: var(--fundo); color: var(--tinta); font-family: Figtree, system-ui, -apple-system, Segoe UI, Roboto, sans-serif; line-height: 1.5; -webkit-font-smoothing: antialiased; }
@@ -239,7 +237,7 @@
         urso.src = `nexus-v2/icons/urso-${tela.dataset.urso || `firme`}.svg`;
         const seguinte = telas[i + 1];
         proxima.hidden = !seguinte;
-        if (seguinte) proxima.textContent = `${seguinte.dataset.nome || seguinte.id} →`;
+        if (seguinte) proxima.textContent = `${seguinte.dataset.nome || seguinte.id}`;
         if (location.hash.slice(1) !== tela.id && (location.hash || i > 0)) history.replaceState(null, ``, `#${tela.id}`);
         window.scrollTo(0, 0);
         if (foco) {
