@@ -46,7 +46,8 @@
     .botao:active { transform: translateY(1px); }
     .botao.principal { background: var(--verde); border-color: var(--verde); color: var(--fundo); box-shadow: 0 0 18px var(--brilho); }
     .botao.principal:hover { background: transparent; color: var(--verde); }
-    .urso { position: fixed; top: calc(var(--barra) + 12px); right: max(16px, env(safe-area-inset-right)); z-index: 5; width: 56px; height: 56px; filter: drop-shadow(0 0 12px var(--brilho)); pointer-events: none; }
+    .urso[hidden] { display: none; }
+    .urso { position: absolute; top: calc(var(--barra) + 12px); right: max(16px, env(safe-area-inset-right)); z-index: 5; width: 56px; height: 56px; filter: drop-shadow(0 0 12px var(--brilho)); pointer-events: none; }
     main { padding-top: var(--barra); }
     .tela { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 0.8fr); align-items: center; gap: 48px; max-width: 1160px; min-height: calc(100vh - var(--barra)); margin: 0 auto; padding: 56px max(24px, 5vw) 112px; scroll-margin-top: var(--barra); }
     .js .tela { display: none; }
@@ -73,21 +74,12 @@
     .js .painel { display: none; }
     .js .painel.ativo { display: block; margin-top: 0; }
     .prints { display: flex; justify-content: center; }
-    .print { display: flex; flex-direction: column; justify-content: center; gap: 14px; width: min(100%, 300px); aspect-ratio: 9 / 16; max-height: 62vh; padding: 28px 22px; border: 1px solid var(--linha); border-radius: 28px; color: var(--verde); }
+    .print { display: block; width: min(100%, 350px); height: auto; max-width: 100%; border: 1px solid var(--linha); border-radius: 20px; background: var(--fundo); }
     .prints .print:not(:first-child) { display: none; }
     .js .prints .print { display: none; }
-    .js .prints .print.ativo { display: flex; }
-    .print svg { width: 100%; height: auto; overflow: visible; filter: drop-shadow(0 0 10px var(--brilho)); }
-    .print i { display: block; height: 10px; border-radius: 5px; background: var(--linha); }
-    .print i.acesa { background: var(--verde); box-shadow: 0 0 12px var(--brilho); }
-    .print i.ciano { background: var(--ciano); }
-    .print i.c { width: 50%; }
-    .print i.m { width: 75%; }
-    .print .caixa { display: flex; align-items: center; gap: 12px; padding: 14px; border: 1px solid var(--linha); border-radius: 16px; }
-    .print .caixa i { flex: 1; }
-    .print .bola { flex: none; width: 28px; height: 28px; border: 2px solid currentColor; border-radius: 50%; }
-    .print .trilha { display: flex; justify-content: space-between; align-items: center; }
-    .print .trilha i { width: 18px; height: 18px; border-radius: 50%; }
+    .js .prints .print.ativo { display: block; }
+    #comecar { grid-template-columns: minmax(0, 1fr) minmax(0, 0.8fr); }
+    .urso-grande { justify-self: center; width: min(100%, 400px); height: auto; filter: drop-shadow(0 0 18px var(--brilho)); }
     .rodape { margin: 32px 0 0; color: var(--apagado); font-size: 14px; }
     .pontos, .proxima { display: none; }
     .pontos { position: fixed; left: 50%; bottom: calc(16px + env(safe-area-inset-bottom)); z-index: 10; gap: 2px; transform: translateX(-50%); }
@@ -103,7 +95,9 @@
       .aba { padding: 8px 6px; font-size: 13px; }
       .urso { width: 44px; height: 44px; }
       .tela { grid-template-columns: minmax(0, 1fr); gap: 28px; min-height: 0; padding: 72px 20px calc(150px + env(safe-area-inset-bottom)); }
-      .print { width: min(100%, 240px); max-height: 46vh; }
+      .print { width: min(100%, 260px); }
+      #comecar { grid-template-columns: minmax(0, 1fr) 148px; align-items: start; gap: 16px; }
+      .urso-grande { width: 148px; }
       .pontos { bottom: calc(64px + env(safe-area-inset-bottom)); }
       .js .proxima { display: none; }
     }
@@ -134,8 +128,7 @@
         <a class=seguir href=#como-funciona data-ir=como-funciona>Como funciona</a>
       </div>
       <div class=prints aria-hidden=true>
-        <!-- Espaço da print da tela 1 (fita em N e urso sério). O Isaac escolhe a imagem depois. -->
-        <div class='print ativo'><svg viewBox='0 0 120 120'><path d='M32 96V24l56 72V24' fill=none stroke=currentColor stroke-width=6 stroke-linecap=round stroke-linejoin=round /></svg></div>
+        <img class='print ativo' src=apresentacao/prints/o-nexus-hoje.webp alt='' width=390 height=343 decoding=async>
       </div>
     </section>
     <section class=tela id=como-funciona data-tela data-nome='Como funciona' data-urso=firme aria-labelledby=t-2>
@@ -155,10 +148,7 @@
         <div class=painel id=passo-3 role=tabpanel aria-labelledby=passo-3-aba><p class='texto grande'>Cada dia registrado acende na sua trilha.</p></div>
       </div>
       <div class=prints aria-hidden=true>
-        <!-- Espaços das prints da tela 2: contrato, registro do dia e trilha. O Isaac escolhe as imagens depois. -->
-        <div class='print ativo'><i class='m acesa'></i><i></i><i class=c></i><div class=caixa><span class=bola></span><i></i></div><div class=caixa><span class=bola></span><i></i></div></div>
-        <div class=print><i class=m></i><div class=caixa><span class=bola></span><i class=acesa></i></div><i></i><i class=c></i></div>
-        <div class=print><div class=trilha><i class=acesa></i><i class=acesa></i><i></i><i class=acesa></i><i class=ciano></i></div><i class=m></i><i class=c></i></div>
+        <img class='print ativo' src=apresentacao/prints/como-funciona-dias.webp alt='' width=390 height=315 loading=lazy decoding=async>
       </div>
     </section>
     <section class=tela id=modos data-tela data-nome=Modos data-urso=firme aria-labelledby=t-3>
@@ -174,10 +164,9 @@
         <div class=painel id=modo-rival role=tabpanel aria-labelledby=modo-rival-aba><p class=fala>Ou contra alguém, se você gosta de ganhar.</p></div>
       </div>
       <div class=prints aria-hidden=true>
-        <!-- Espaços das prints da tela 3: Solo, Duo e Rival. O Isaac escolhe as imagens depois. -->
-        <div class='print ativo'><div class=caixa><span class=bola></span><i class=acesa></i></div><i class=m></i><i class=c></i></div>
-        <div class=print><div class=caixa><span class=bola></span><i class=acesa></i></div><div class=caixa><span class=bola></span><i class=ciano></i></div><i class=c></i></div>
-        <div class=print><div class=caixa><span class=bola></span><i class=acesa></i></div><i class=c></i><div class=caixa><span class=bola></span><i class=ciano></i></div></div>
+        <img class='print ativo' src=apresentacao/prints/modo-solo.webp alt='' width=390 height=552 loading=lazy decoding=async>
+        <img class=print src=apresentacao/prints/modo-duo.webp alt='' width=390 height=552 loading=lazy decoding=async>
+        <img class=print src=apresentacao/prints/modo-rival.webp alt='' width=390 height=528 loading=lazy decoding=async>
       </div>
     </section>
     <section class=tela id=comunidades data-tela data-nome=Comunidades data-urso=contente aria-labelledby=t-4>
@@ -187,8 +176,7 @@
         <p class=texto>Entre numa comunidade ou siga sozinho. Você escolhe.</p>
       </div>
       <div class=prints aria-hidden=true>
-        <!-- Espaço da print da tela 4 (comunidades). O Isaac escolhe a imagem depois. -->
-        <div class='print ativo'><div class=caixa><span class=bola></span><i class=acesa></i></div><div class=caixa><span class=bola></span><i></i></div><div class=caixa><span class=bola></span><i></i></div></div>
+        <img class='print ativo' src=apresentacao/prints/comunidades.webp alt='' width=390 height=447 loading=lazy decoding=async>
       </div>
     </section>
     <section class=tela id=comecar data-tela data-nome=Começar data-urso=contente aria-labelledby=t-5>
@@ -197,10 +185,7 @@
         <div class=acoes><a class='botao principal' href=./nexus-v2/#criar-conta>Começar</a><a class=botao href=./nexus-v2/>Entrar</a></div>
         <p class=rodape>Para maiores de 18 anos.</p>
       </div>
-      <div class=prints aria-hidden=true>
-        <!-- Espaço da print da tela 5 (fita em N e urso sereno). O Isaac escolhe a imagem depois. -->
-        <div class='print ativo'><svg viewBox='0 0 120 120'><path d='M32 96V24l56 72V24' fill=none stroke=currentColor stroke-width=6 stroke-linecap=round stroke-linejoin=round /></svg></div>
-      </div>
+      <img class=urso-grande src=nexus-v2/icons/urso-firme.svg alt='' width=200 height=224>
     </section>
   </main>
   <div class=pontos id=pontos></div>
@@ -225,6 +210,24 @@
         pontos.appendChild(b);
         return b;
       });
+      const celular = window.matchMedia(`(max-width: 760px)`);
+      const abasFixas = document.querySelector(`.abas`);
+      function caber() {
+        document.querySelectorAll(`.prints .print`).forEach((p) => p.style.removeProperty(`width`));
+        const tela = telas[atual];
+        if (!tela || !celular.matches) return;
+        const caixa = tela.querySelector(`.prints`);
+        if (!caixa) return;
+        const limite = Math.min(pontos.getBoundingClientRect().top, abasFixas ? abasFixas.getBoundingClientRect().top : innerHeight) - 12;
+        const alto = limite - (caixa.getBoundingClientRect().top + window.scrollY);
+        caixa.querySelectorAll(`.print`).forEach((p) => {
+          const proporcao = Number(p.getAttribute(`width`)) / Number(p.getAttribute(`height`)) || 0.7;
+          p.style.width = `${Math.max(140, Math.min(300, caixa.clientWidth, Math.floor(alto * proporcao)))}px`;
+        });
+      }
+      window.addEventListener(`resize`, caber);
+      window.addEventListener(`load`, caber);
+      if (document.fonts) document.fonts.ready.then(caber);
       function ir(i, foco) {
         if (i < 0 || i >= telas.length || i === atual) return;
         atual = i;
@@ -235,11 +238,13 @@
         });
         bolinhas.forEach((b, k) => { if (k === i) b.setAttribute(`aria-current`, `step`); else b.removeAttribute(`aria-current`); });
         urso.src = `nexus-v2/icons/urso-${tela.dataset.urso || `firme`}.svg`;
+        urso.hidden = tela.id === `comecar`;
         const seguinte = telas[i + 1];
         proxima.hidden = !seguinte;
         if (seguinte) proxima.textContent = `${seguinte.dataset.nome || seguinte.id}`;
         if (location.hash.slice(1) !== tela.id && (location.hash || i > 0)) history.replaceState(null, ``, `#${tela.id}`);
         window.scrollTo(0, 0);
+        caber();
         if (foco) {
           const titulo = tela.querySelector(`h1, h2`);
           if (titulo) { titulo.setAttribute(`tabindex`, `-1`); titulo.focus({ preventScroll: true }); }
@@ -288,7 +293,8 @@
             const painel = document.getElementById(aba.getAttribute(`aria-controls`) || ``);
             if (painel) painel.classList.toggle(`ativo`, ligada);
           });
-          prints.forEach((p, k) => p.classList.toggle(`ativo`, k === n));
+          if (prints.length > 1) prints.forEach((p, k) => p.classList.toggle(`ativo`, k === n));
+          caber();
           if (foco) abas[n].focus();
         }
         abas.forEach((aba, k) => {
