@@ -24,34 +24,289 @@
   <meta name="twitter:image:alt" content="O urso do Nexus em neon, sobre fundo preto.">
   <link rel="canonical" href="https://nexusnew.lol/nexus-v2/">
   <meta id="cor-da-barra" name="theme-color" content="#000000">
-  <meta http-equiv="refresh" content="0; url=./nexus-v2/">
   <style>
-    html, body {
-      margin: 0;
-      min-height: 100%;
-      background: #000000;
-      color: #EEF1EC;
-      font-family: system-ui, sans-serif;
+    @font-face { font-family: Figtree; src: url(nexus-v2/fonts/Figtree-Variable.woff2); font-weight: 400 700; font-style: normal; font-display: swap; }
+    :root { --fundo: #000; --tinta: #EEF1EC; --apagado: #9AA8A3; --verde: #3EF0C6; --ciano: #4FD8FF; --linha: rgba(238, 241, 236, 0.16); --brilho: rgba(62, 240, 198, 0.35); --barra: 64px; color-scheme: dark; }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; }
+    body { min-height: 100vh; background: var(--fundo); color: var(--tinta); font-family: Figtree, system-ui, -apple-system, Segoe UI, Roboto, sans-serif; line-height: 1.5; -webkit-font-smoothing: antialiased; }
+    a { color: inherit; }
+    :focus-visible { outline: 2px solid var(--ciano); outline-offset: 3px; border-radius: 6px; }
+    h1[tabindex], h2[tabindex] { outline: none; }
+    .topo { position: fixed; inset: 0 0 auto 0; z-index: 10; height: var(--barra); display: flex; align-items: center; gap: 12px; padding: 0 max(16px, env(safe-area-inset-right)) 0 max(16px, env(safe-area-inset-left)); background: var(--fundo); border-bottom: 1px solid var(--linha); }
+    .topo nav { flex: 1; }
+    .marca { display: inline-flex; align-items: center; min-width: 44px; min-height: 44px; }
+    .marca img { filter: drop-shadow(0 0 8px var(--brilho)); }
+    .abas { display: flex; justify-content: center; gap: 4px; margin: 0; padding: 0; list-style: none; }
+    .aba { display: inline-flex; align-items: center; min-height: 44px; padding: 8px 12px; border-radius: 8px; color: var(--apagado); font-size: 15px; text-decoration: none; transition: color 0.2s; }
+    .aba:hover { color: var(--tinta); }
+    .aba[aria-current=page] { color: var(--verde); }
+    .botao { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 0 22px; border: 1px solid var(--linha); border-radius: 999px; background: transparent; color: var(--tinta); font: inherit; font-weight: 600; text-decoration: none; white-space: nowrap; cursor: pointer; transition: border-color 0.2s, background-color 0.2s, color 0.2s; }
+    .botao:hover { border-color: var(--verde); color: var(--verde); }
+    .botao:active { transform: translateY(1px); }
+    .botao.principal { background: var(--verde); border-color: var(--verde); color: var(--fundo); box-shadow: 0 0 18px var(--brilho); }
+    .botao.principal:hover { background: transparent; color: var(--verde); }
+    .urso { position: fixed; top: calc(var(--barra) + 12px); right: max(16px, env(safe-area-inset-right)); z-index: 5; width: 56px; height: 56px; filter: drop-shadow(0 0 12px var(--brilho)); pointer-events: none; }
+    main { padding-top: var(--barra); }
+    .tela { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 0.8fr); align-items: center; gap: 48px; max-width: 1160px; min-height: calc(100vh - var(--barra)); margin: 0 auto; padding: 56px max(24px, 5vw) 112px; scroll-margin-top: var(--barra); }
+    .js .tela { display: none; }
+    .js .tela.ativa { display: grid; animation: entra 0.35s ease both; }
+    @keyframes entra { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+    h1, h2, h3 { margin: 0 0 16px; font-weight: 700; line-height: 1.1; letter-spacing: -0.02em; overflow-wrap: break-word; }
+    h1 { font-size: clamp(36px, 6vw, 68px); }
+    h2 { font-size: clamp(30px, 4.6vw, 52px); }
+    h3 { font-size: clamp(24px, 3.2vw, 36px); }
+    .rotulo { margin: 0 0 12px; color: var(--ciano); font-size: 14px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; }
+    .sub { margin: 0 0 16px; color: var(--verde); font-size: clamp(19px, 2.2vw, 24px); }
+    .texto { max-width: 34em; margin: 0 0 24px; color: var(--apagado); font-size: 18px; }
+    .fala { max-width: 30em; margin: 0 0 20px; padding-left: 14px; border-left: 2px solid var(--ciano); font-size: clamp(19px, 2vw, 22px); }
+    .grande { font-size: clamp(22px, 2.8vw, 32px); color: var(--tinta); }
+    .acoes { display: flex; flex-wrap: wrap; gap: 12px; margin: 8px 0 16px; }
+    .seguir { display: inline-flex; align-items: center; min-height: 44px; color: var(--ciano); text-underline-offset: 4px; }
+    .marcador { display: none; align-items: center; gap: 6px; margin: 0 0 24px; }
+    .js .marcador { display: flex; }
+    .marcador [role=tab] { appearance: none; min-width: 44px; min-height: 44px; padding: 0 14px; border: 1px solid var(--linha); border-radius: 999px; background: none; color: var(--apagado); font: inherit; font-weight: 600; cursor: pointer; }
+    .marcador [role=tab]:hover { color: var(--tinta); }
+    .marcador [aria-selected=true] { border-color: var(--verde); color: var(--verde); }
+    .marcador span { color: var(--apagado); }
+    .painel + .painel { margin-top: 32px; }
+    .js .painel { display: none; }
+    .js .painel.ativo { display: block; margin-top: 0; }
+    .prints { display: flex; justify-content: center; }
+    .print { display: flex; flex-direction: column; justify-content: center; gap: 14px; width: min(100%, 300px); aspect-ratio: 9 / 16; max-height: 62vh; padding: 28px 22px; border: 1px solid var(--linha); border-radius: 28px; color: var(--verde); }
+    .prints .print:not(:first-child) { display: none; }
+    .js .prints .print { display: none; }
+    .js .prints .print.ativo { display: flex; }
+    .print svg { width: 100%; height: auto; overflow: visible; filter: drop-shadow(0 0 10px var(--brilho)); }
+    .print i { display: block; height: 10px; border-radius: 5px; background: var(--linha); }
+    .print i.acesa { background: var(--verde); box-shadow: 0 0 12px var(--brilho); }
+    .print i.ciano { background: var(--ciano); }
+    .print i.c { width: 50%; }
+    .print i.m { width: 75%; }
+    .print .caixa { display: flex; align-items: center; gap: 12px; padding: 14px; border: 1px solid var(--linha); border-radius: 16px; }
+    .print .caixa i { flex: 1; }
+    .print .bola { flex: none; width: 28px; height: 28px; border: 2px solid currentColor; border-radius: 50%; }
+    .print .trilha { display: flex; justify-content: space-between; align-items: center; }
+    .print .trilha i { width: 18px; height: 18px; border-radius: 50%; }
+    .rodape { margin: 32px 0 0; color: var(--apagado); font-size: 14px; }
+    .pontos, .proxima { display: none; }
+    .pontos { position: fixed; left: 50%; bottom: calc(16px + env(safe-area-inset-bottom)); z-index: 10; gap: 2px; transform: translateX(-50%); }
+    .js .pontos { display: flex; }
+    .ponto { display: grid; place-items: center; width: 32px; height: 44px; padding: 0; border: 0; background: none; cursor: pointer; }
+    .ponto span { width: 8px; height: 8px; border-radius: 50%; background: var(--linha); transition: background-color 0.2s, width 0.2s; }
+    .ponto[aria-current=step] span { width: 22px; border-radius: 4px; background: var(--verde); }
+    .proxima { position: fixed; right: max(16px, env(safe-area-inset-right)); bottom: calc(16px + env(safe-area-inset-bottom)); z-index: 10; }
+    .js .proxima { display: inline-flex; }
+    .js .proxima[hidden] { display: none; }
+    @media (max-width: 760px) {
+      .abas { position: fixed; left: 0; right: 0; bottom: 0; justify-content: space-around; gap: 0; padding: 4px 4px calc(4px + env(safe-area-inset-bottom)); background: var(--fundo); border-top: 1px solid var(--linha); }
+      .aba { padding: 8px 6px; font-size: 13px; }
+      .urso { width: 44px; height: 44px; }
+      .tela { grid-template-columns: minmax(0, 1fr); gap: 28px; min-height: 0; padding: 72px 20px calc(150px + env(safe-area-inset-bottom)); }
+      .print { width: min(100%, 240px); max-height: 46vh; }
+      .pontos { bottom: calc(64px + env(safe-area-inset-bottom)); }
+      .js .proxima { display: none; }
     }
-    main {
-      display: grid;
-      place-items: center;
-      min-height: 100vh;
-      padding: 24px;
-      box-sizing: border-box;
-    }
-    a {
-      display: inline-flex;
-      align-items: center;
-      min-height: 44px;
-      padding: 0 12px;
-      color: #EEF1EC;
-      font-size: 18px;
-    }
+    @media (prefers-reduced-motion: reduce) { .js .tela.ativa { animation: none; } .botao, .aba, .ponto span { transition: none; } }
   </style>
-  <script>location.replace("./nexus-v2/");</script>
 </head>
 <body>
-  <main><a href="./nexus-v2/">Entrar no Nexus</a></main>
+  <header class=topo>
+    <a class=marca href=#o-nexus data-ir=o-nexus aria-label=Nexus><img src=nexus-v2/icons/logo-32.svg alt='' width=32 height=32></a>
+    <nav aria-label=Telas>
+      <ul class=abas>
+        <li><a class=aba href=#o-nexus data-ir=o-nexus>O Nexus</a></li>
+        <li><a class=aba href=#como-funciona data-ir=como-funciona>Como funciona</a></li>
+        <li><a class=aba href=#modos data-ir=modos>Modos</a></li>
+        <li><a class=aba href=#comunidades data-ir=comunidades>Comunidades</a></li>
+      </ul>
+    </nav>
+    <a class=botao href=./nexus-v2/>Entrar</a>
+  </header>
+  <img class=urso id=urso src=nexus-v2/icons/urso-firme.svg alt='' width=56 height=56>
+  <main>
+    <section class=tela id=o-nexus data-tela data-nome='O Nexus' data-urso=firme aria-labelledby=t-1>
+      <div>
+        <h1 id=t-1>Sem companhia fica fácil parar.</h1>
+        <p class=sub>Aqui seu combinado não fica sozinho.</p>
+        <p class=texto>O Nexus é um app de compromisso: você combina algo com você mesmo e cumpre.</p>
+        <div class=acoes><a class='botao principal' href=./nexus-v2/#criar-conta>Começar</a><a class=botao href=./nexus-v2/>Entrar</a></div>
+        <a class=seguir href=#como-funciona data-ir=como-funciona>Como funciona</a>
+      </div>
+      <div class=prints aria-hidden=true>
+        <!-- Espaço da print da tela 1 (fita em N e urso sério). O Isaac escolhe a imagem depois. -->
+        <div class='print ativo'><svg viewBox='0 0 120 120'><path d='M32 96V24l56 72V24' fill=none stroke=currentColor stroke-width=6 stroke-linecap=round stroke-linejoin=round /></svg></div>
+      </div>
+    </section>
+    <section class=tela id=como-funciona data-tela data-nome='Como funciona' data-urso=firme aria-labelledby=t-2>
+      <div>
+        <h2 id=t-2 class=rotulo>Como funciona</h2>
+        <div class=marcador role=tablist aria-labelledby=t-2>
+          <button type=button role=tab id=passo-1-aba aria-controls=passo-1>1</button><span aria-hidden=true>·</span>
+          <button type=button role=tab id=passo-2-aba aria-controls=passo-2>2</button><span aria-hidden=true>·</span>
+          <button type=button role=tab id=passo-3-aba aria-controls=passo-3>3</button>
+        </div>
+        <div class=painel id=passo-1 role=tabpanel aria-labelledby=passo-1-aba>
+          <h3>Você assina um contrato com você mesmo.</h3>
+          <p class=fala>Uma página. Três dias por semana. Dá pra fazer.</p>
+          <p class=texto>Você escolhe a missão, o mínimo de cada dia, os dias da semana e o porquê.</p>
+        </div>
+        <div class=painel id=passo-2 role=tabpanel aria-labelledby=passo-2-aba><p class='fala grande'>Fez? Registra. Eu confiro.</p></div>
+        <div class=painel id=passo-3 role=tabpanel aria-labelledby=passo-3-aba><p class='texto grande'>Cada dia registrado acende na sua trilha.</p></div>
+      </div>
+      <div class=prints aria-hidden=true>
+        <!-- Espaços das prints da tela 2: contrato, registro do dia e trilha. O Isaac escolhe as imagens depois. -->
+        <div class='print ativo'><i class='m acesa'></i><i></i><i class=c></i><div class=caixa><span class=bola></span><i></i></div><div class=caixa><span class=bola></span><i></i></div></div>
+        <div class=print><i class=m></i><div class=caixa><span class=bola></span><i class=acesa></i></div><i></i><i class=c></i></div>
+        <div class=print><div class=trilha><i class=acesa></i><i class=acesa></i><i></i><i class=acesa></i><i class=ciano></i></div><i class=m></i><i class=c></i></div>
+      </div>
+    </section>
+    <section class=tela id=modos data-tela data-nome=Modos data-urso=firme aria-labelledby=t-3>
+      <div>
+        <h2 id=t-3>Escolha como seguir.</h2>
+        <div class=marcador role=tablist aria-labelledby=t-3>
+          <button type=button role=tab id=modo-solo-aba aria-controls=modo-solo>Solo</button>
+          <button type=button role=tab id=modo-duo-aba aria-controls=modo-duo>Duo</button>
+          <button type=button role=tab id=modo-rival-aba aria-controls=modo-rival>Rival</button>
+        </div>
+        <div class=painel id=modo-solo role=tabpanel aria-labelledby=modo-solo-aba><p class=fala>Sozinho? Fica comigo.</p></div>
+        <div class=painel id=modo-duo role=tabpanel aria-labelledby=modo-duo-aba><p class=fala>Ou com alguém do mesmo objetivo.</p></div>
+        <div class=painel id=modo-rival role=tabpanel aria-labelledby=modo-rival-aba><p class=fala>Ou contra alguém, se você gosta de ganhar.</p></div>
+      </div>
+      <div class=prints aria-hidden=true>
+        <!-- Espaços das prints da tela 3: Solo, Duo e Rival. O Isaac escolhe as imagens depois. -->
+        <div class='print ativo'><div class=caixa><span class=bola></span><i class=acesa></i></div><i class=m></i><i class=c></i></div>
+        <div class=print><div class=caixa><span class=bola></span><i class=acesa></i></div><div class=caixa><span class=bola></span><i class=ciano></i></div><i class=c></i></div>
+        <div class=print><div class=caixa><span class=bola></span><i class=acesa></i></div><i class=c></i><div class=caixa><span class=bola></span><i class=ciano></i></div></div>
+      </div>
+    </section>
+    <section class=tela id=comunidades data-tela data-nome=Comunidades data-urso=contente aria-labelledby=t-4>
+      <div>
+        <h2 id=t-4 class=rotulo>Comunidades</h2>
+        <p class='fala grande'>E tem gente com o mesmo combinado que você.</p>
+        <p class=texto>Entre numa comunidade ou siga sozinho. Você escolhe.</p>
+      </div>
+      <div class=prints aria-hidden=true>
+        <!-- Espaço da print da tela 4 (comunidades). O Isaac escolhe a imagem depois. -->
+        <div class='print ativo'><div class=caixa><span class=bola></span><i class=acesa></i></div><div class=caixa><span class=bola></span><i></i></div><div class=caixa><span class=bola></span><i></i></div></div>
+      </div>
+    </section>
+    <section class=tela id=comecar data-tela data-nome=Começar data-urso=contente aria-labelledby=t-5>
+      <div>
+        <h2 id=t-5>Eu vou estar aqui.</h2>
+        <div class=acoes><a class='botao principal' href=./nexus-v2/#criar-conta>Começar</a><a class=botao href=./nexus-v2/>Entrar</a></div>
+        <p class=rodape>Para maiores de 18 anos.</p>
+      </div>
+      <div class=prints aria-hidden=true>
+        <!-- Espaço da print da tela 5 (fita em N e urso sereno). O Isaac escolhe a imagem depois. -->
+        <div class='print ativo'><svg viewBox='0 0 120 120'><path d='M32 96V24l56 72V24' fill=none stroke=currentColor stroke-width=6 stroke-linecap=round stroke-linejoin=round /></svg></div>
+      </div>
+    </section>
+  </main>
+  <div class=pontos id=pontos></div>
+  <button class='botao proxima' id=proxima type=button hidden></button>
+  <script>
+    (function () {
+      const telas = Array.from(document.querySelectorAll(`[data-tela]`));
+      const pontos = document.getElementById(`pontos`);
+      const proxima = document.getElementById(`proxima`);
+      const urso = document.getElementById(`urso`);
+      if (!telas.length || !pontos || !proxima || !urso) return;
+      document.documentElement.classList.add(`js`);
+      let atual = -1;
+      const indice = (id) => telas.findIndex((t) => t.id === id);
+      const bolinhas = telas.map((t, i) => {
+        const b = document.createElement(`button`);
+        b.type = `button`;
+        b.className = `ponto`;
+        b.setAttribute(`aria-label`, t.dataset.nome || t.id);
+        b.appendChild(document.createElement(`span`));
+        b.addEventListener(`click`, () => ir(i, true));
+        pontos.appendChild(b);
+        return b;
+      });
+      function ir(i, foco) {
+        if (i < 0 || i >= telas.length || i === atual) return;
+        atual = i;
+        const tela = telas[i];
+        telas.forEach((t, k) => t.classList.toggle(`ativa`, k === i));
+        document.querySelectorAll(`.aba`).forEach((a) => {
+          if (a.dataset.ir === tela.id) a.setAttribute(`aria-current`, `page`); else a.removeAttribute(`aria-current`);
+        });
+        bolinhas.forEach((b, k) => { if (k === i) b.setAttribute(`aria-current`, `step`); else b.removeAttribute(`aria-current`); });
+        urso.src = `nexus-v2/icons/urso-${tela.dataset.urso || `firme`}.svg`;
+        const seguinte = telas[i + 1];
+        proxima.hidden = !seguinte;
+        if (seguinte) proxima.textContent = `${seguinte.dataset.nome || seguinte.id}`;
+        if (location.hash.slice(1) !== tela.id && (location.hash || i > 0)) history.replaceState(null, ``, `#${tela.id}`);
+        window.scrollTo(0, 0);
+        if (foco) {
+          const titulo = tela.querySelector(`h1, h2`);
+          if (titulo) { titulo.setAttribute(`tabindex`, `-1`); titulo.focus({ preventScroll: true }); }
+        }
+      }
+      document.addEventListener(`click`, (e) => {
+        if (!(e.target instanceof Element)) return;
+        const link = e.target.closest(`[data-ir]`);
+        if (!link) return;
+        const i = indice(link.dataset.ir);
+        if (i < 0) return;
+        e.preventDefault();
+        ir(i, true);
+      });
+      proxima.addEventListener(`click`, () => ir(atual + 1, true));
+      document.addEventListener(`keydown`, (e) => {
+        if (e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
+        if (e.target instanceof Element && e.target.closest(`[role=tablist], input, textarea, select`)) return;
+        if (e.key === `ArrowRight`) { e.preventDefault(); ir(atual + 1, true); }
+        else if (e.key === `ArrowLeft`) { e.preventDefault(); ir(atual - 1, true); }
+      });
+      let x0 = null;
+      let y0 = 0;
+      document.addEventListener(`touchstart`, (e) => {
+        if (e.touches.length !== 1) { x0 = null; return; }
+        x0 = e.touches[0].clientX;
+        y0 = e.touches[0].clientY;
+      }, { passive: true });
+      document.addEventListener(`touchend`, (e) => {
+        if (x0 === null || !e.changedTouches.length) return;
+        const dx = e.changedTouches[0].clientX - x0;
+        const dy = e.changedTouches[0].clientY - y0;
+        x0 = null;
+        if (Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy) * 1.5) ir(atual + (dx < 0 ? 1 : -1), false);
+      }, { passive: true });
+      window.addEventListener(`hashchange`, () => { const i = indice(location.hash.slice(1)); if (i >= 0) ir(i, false); });
+      document.querySelectorAll(`[role=tablist]`).forEach((lista) => {
+        const abas = Array.from(lista.querySelectorAll(`[role=tab]`));
+        const secao = lista.closest(`[data-tela]`);
+        const prints = secao ? Array.from(secao.querySelectorAll(`.prints .print`)) : [];
+        function escolher(n, foco) {
+          abas.forEach((aba, k) => {
+            const ligada = k === n;
+            aba.setAttribute(`aria-selected`, String(ligada));
+            aba.tabIndex = ligada ? 0 : -1;
+            const painel = document.getElementById(aba.getAttribute(`aria-controls`) || ``);
+            if (painel) painel.classList.toggle(`ativo`, ligada);
+          });
+          prints.forEach((p, k) => p.classList.toggle(`ativo`, k === n));
+          if (foco) abas[n].focus();
+        }
+        abas.forEach((aba, k) => {
+          aba.addEventListener(`click`, () => escolher(k, false));
+          aba.addEventListener(`keydown`, (e) => {
+            if (e.key !== `ArrowRight` && e.key !== `ArrowLeft`) return;
+            e.preventDefault();
+            const passo = e.key === `ArrowRight` ? 1 : abas.length - 1;
+            escolher((k + passo) % abas.length, true);
+          });
+        });
+        if (abas.length) escolher(0, false);
+      });
+      let h = ``;
+      try { h = decodeURIComponent(location.hash.slice(1)); } catch (erro) { h = ``; }
+      const inicial = indice(h);
+      ir(inicial >= 0 ? inicial : 0, false);
+    })();
+  </script>
 </body>
 </html>
