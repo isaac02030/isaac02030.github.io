@@ -435,6 +435,7 @@ function modeloDe(missao, progresso, sequencia) {
     cicloEncerrado: encerrado,
     duracao: duracao,
     titulo: typeof missao.title === "string" ? missao.title : "",
+    inicio: typeof missao.started_at === "string" ? missao.started_at : "",
     minimo: typeof missao.daily_minimum === "string" ? missao.daily_minimum : "",
     porque: typeof missao.why_it_matters === "string" ? missao.why_it_matters.trim() : "",
     hojeFeito: hojeFeito,
@@ -468,6 +469,7 @@ function guardarCache(modelo) {
       cicloEncerrado: modelo.cicloEncerrado === true,
       duracao: modelo.duracao,
       titulo: modelo.titulo,
+      inicio: typeof modelo.inicio === "string" ? modelo.inicio : "",
       minimo: modelo.minimo,
       porque: modelo.porque || "",
       hojeFeito: modelo.hojeFeito,
@@ -740,6 +742,7 @@ function pintarDia(modelo, semRede) {
   pintarAvisoDeVolta();
   pintarRegua(modelo, "regua", "dia-numero");
   document.getElementById("titulo-missao").textContent = modelo.titulo;
+  if (window.NexusDias) NexusDias.pintarComecouEm(document.getElementById("inicio-missao"), modelo.inicio);
   var blocoMinimo = document.getElementById("bloco-minimo");
   var minimo = document.getElementById("minimo");
   var livre = modelo.diaLivre === true && !modelo.hojeFeito;
