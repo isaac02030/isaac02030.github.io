@@ -181,6 +181,34 @@
     return ERROS_DO_SERVIDOR.indexOf(texto) !== -1;
   }
 
+  /* «Começou em 1 de dez.» no fuso do aparelho.
+     Sem data, data vazia ou inválida: texto vazio, e a linha some.
+     O segundo argumento só existe para a checagem com fuso fixo. */
+  function textoComecouEm(startedAt, fuso) {
+    if (typeof startedAt === "string") startedAt = startedAt.trim();
+    if (startedAt == null || startedAt === "") return "";
+    if (typeof startedAt !== "string" && typeof startedAt !== "number" && !(startedAt instanceof Date)) return "";
+    var data = startedAt instanceof Date ? new Date(startedAt.getTime()) : new Date(startedAt);
+    if (isNaN(data.getTime())) return "";
+    var opcoes = { day: "numeric", month: "short" };
+    if (typeof fuso === "string" && fuso) opcoes.timeZone = fuso;
+    var texto;
+    try {
+      texto = new Intl.DateTimeFormat("pt-BR", opcoes).format(data);
+    } catch (erro) {
+      return "";
+    }
+    if (!texto || texto === "Invalid Date") return "";
+    return "Começou em " + texto;
+  }
+
+  function pintarComecouEm(elemento, startedAt) {
+    if (!elemento) return;
+    var texto = textoComecouEm(startedAt);
+    elemento.textContent = texto;
+    elemento.hidden = !texto;
+  }
+
   window.NexusDias = {
     TEXTOS: TEXTOS,
     CURTOS: CURTOS,
@@ -199,6 +227,8 @@
     verificador: verificador,
     proximoNome: proximoNome,
     fraseDiaLivre: fraseDiaLivre,
-    erroDoServidor: erroDoServidor
+    erroDoServidor: erroDoServidor,
+    textoComecouEm: textoComecouEm,
+    pintarComecouEm: pintarComecouEm
   };
 })();

@@ -108,6 +108,7 @@ function modeloBase(missao) {
   return {
     id: missao.id,
     titulo: texto(missao.title),
+    inicio: typeof missao.started_at === "string" ? missao.started_at : "",
     modo: modo,
     status: status,
     meuNome: meuNome,
@@ -326,6 +327,7 @@ function guardarCache(modelo) {
       versao: 2,
       id: modelo.id,
       titulo: modelo.titulo || "",
+      inicio: typeof modelo.inicio === "string" ? modelo.inicio : "",
       modo: modelo.modo || "solo",
       status: modelo.status || "",
       meuNome: modelo.meuNome || "",
@@ -681,6 +683,7 @@ function pintar(modelo) {
     document.title = "Sua missão — Nexus";
   }
   document.getElementById("modo").textContent = modelo.tituloModo || "Solo";
+  mostrarLinha("inicio-missao", window.NexusDias ? NexusDias.textoComecouEm(modelo.inicio) : "");
   mostrarLinha("dia-numero", modelo.dia && modelo.duracao ? "Dia " + modelo.dia + " de " + modelo.duracao : "");
   /* Num dia livre (today_is_mission_day false) não há mínimo de hoje: vale a frase aprovada. */
   if (modelo.diaLivre === true) mostrarLinha("minimo", NexusDias.TEXTOS.hojeLivre);

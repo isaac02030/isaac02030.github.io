@@ -141,6 +141,20 @@ body:has(.tela-hoje) {
   color: var(--text);
 }
 
+.cabeca-missao {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+.inicio-missao {
+  margin: 0;
+  font: var(--text-small);
+  color: var(--text-muted);
+  overflow-wrap: anywhere;
+}
+
 .rotulo-minimo {
   margin: 0 0 var(--space-1);
   font: var(--text-small);
