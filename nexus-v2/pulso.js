@@ -100,6 +100,10 @@ function loginAusente(logins) {
 function limparPainel() {
   var painel = document.getElementById("painel");
   painel.hidden = true;
+  var cabeca = document.getElementById("contas-cabeca");
+  cabeca.hidden = true;
+  document.getElementById("contas-total").textContent = "";
+  document.getElementById("contas-novas").textContent = "";
   document.getElementById("funil").replaceChildren();
   document.getElementById("totais").replaceChildren();
   document.getElementById("login-numero").textContent = "";
@@ -162,11 +166,14 @@ function pintar(dados) {
   }
 
   var sumario = dados && dados.summary && typeof dados.summary === "object" ? dados.summary : {};
+  document.getElementById("contas-total").textContent = textoOuTraco(inteiroNaoNegativo(sumario.total_users));
+  document.getElementById("contas-novas").textContent = textoOuTraco(inteiroNaoNegativo(sumario.new_users_7d));
+  document.getElementById("contas-cabeca").hidden = false;
   document.getElementById("totais").replaceChildren(
     linhaTotal("Missões ativas", textoOuTraco(inteiroNaoNegativo(sumario.active_missions))),
     linhaTotal("Missões em espera", textoOuTraco(inteiroNaoNegativo(sumario.waiting_missions))),
     linhaTotal("Missões concluídas", textoOuTraco(inteiroNaoNegativo(sumario.completed_missions))),
-    linhaTotal("Registros hoje", textoOuTraco(inteiroNaoNegativo(sumario.checked_today))),
+    linhaTotal("Check-ins hoje", textoOuTraco(inteiroNaoNegativo(sumario.checked_today))),
     linhaTotal("Dia seguinte", textoOuTraco(inteiroNaoNegativo(sumario.returned_next_day_rate), "%"))
   );
 

@@ -34,6 +34,15 @@ quer(/<p class="marco-fracao"[^>]*><\/p>/.test(html) && /<p class="marco-pct"[^>
 quer(/id="estado"[^>]*(role="status"[^>]*aria-live="polite"|aria-live="polite"[^>]*role="status")/.test(html), "«Carregando…» precisa de role=status ou aria-live=polite");
 quer(js.indexOf('TEXTO_CARREGANDO') !== -1 && /setAttribute\("role", alerta \? "alert" : "status"\)/.test(js), "o estado de carregar não usa role=status");
 quer(html.indexOf("Pulso do Nexus") !== -1, "falta o título Pulso do Nexus");
+quer(html.indexOf("Contas no total") !== -1, "falta o rótulo Contas no total");
+quer(html.indexOf("Novas contas em 7 dias") !== -1, "falta o rótulo Novas contas em 7 dias");
+quer(html.indexOf("Pulso do Nexus") < html.indexOf("Contas no total") && html.indexOf("Contas no total") < html.indexOf("Novas contas em 7 dias"), "as contas do cabeçalho não vêm logo abaixo do título");
+quer(/id="contas-total"><\/span>/.test(html) && /id="contas-novas"><\/span>/.test(html), "os números das contas precisam nascer vazios");
+quer(/id="contas-cabeca"[^>]*hidden/.test(html), "as contas do cabeçalho precisam começar escondidas");
+quer(js.indexOf("total_users") !== -1 && js.indexOf("new_users_7d") !== -1, "não pinta total_users e new_users_7d");
+quer(js.indexOf("Check-ins hoje") !== -1, "falta o rótulo Check-ins hoje");
+quer(js.indexOf("Registros hoje") === -1, "ainda usa Registros hoje");
+quer(css.indexOf(".cabeca-numero") !== -1 && !/\.cabeca-(numero|conta|contas|rotulo)[^{]*\{[^}]*--accent/.test(css), "os números das contas no cabeçalho não podem usar teal");
 quer(html.indexOf("Fez check-in no dia 7") !== -1, "falta o rótulo do dia 7");
 ["marco-7", "marco-3", "marco-30"].forEach(function (id) {
   var ini = html.indexOf('id="' + id + '"');
@@ -149,6 +158,17 @@ var DADOS_SEM_LOGIN = {
   milestones: DADOS_OK.milestones
 };
 
+var DADOS_SEM_CONTAS = {
+  summary: {
+    total_participants: 14,
+    waiting_missions: 2, active_missions: 9, completed_missions: 3,
+    checked_today: 4, returned_next_day_rate: 40
+  },
+  funnel: DADOS_OK.funnel,
+  logins: DADOS_OK.logins,
+  milestones: DADOS_OK.milestones
+};
+
 function ehPedidoPulso(url) {
   return /\/api\/insights\/overview/.test(String(url));
 }
@@ -197,6 +217,9 @@ async function casosDoNavegador() {
       if (modo === "sem-login") {
         return rota.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(DADOS_SEM_LOGIN) });
       }
+      if (modo === "sem-contas") {
+        return rota.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(DADOS_SEM_CONTAS) });
+      }
       return rota.fulfill({ status: 404, contentType: "application/json", body: "{}" });
     });
     var pagina = await contexto.newPage();
@@ -233,6 +256,7 @@ async function casosDoNavegador() {
     quer(texto403.indexOf("Sem acesso. Entre com a conta de administrador.") !== -1, "403 não mostrou a frase nova");
     quer(painel403, "403 deixou o painel visível");
     quer(texto403.indexOf("12/20") === -1 && texto403.indexOf("Leo Exemplo") === -1, "403 mostrou números ou texto de pessoa");
+    quer(texto403.indexOf("Contas no total") === -1 && texto403.indexOf("Novas contas em 7 dias") === -1, "403 mostrou as contas do cabeçalho");
     await n403.contexto.close();
 
     /* 200: só totais; ignora nome, e-mail e título que a API mandou. */
@@ -244,6 +268,19 @@ async function casosDoNavegador() {
     quer(texto200.indexOf("Fez check-in no dia 7") !== -1, "200 não mostrou o rótulo do dia 7");
     quer(texto200.indexOf("Leo Exemplo") === -1 && texto200.indexOf("leo@exemplo.test") === -1 && texto200.indexOf("Ler uma página") === -1, "200 mostrou texto de pessoa ou título que a API mandou");
     quer(await n200.pagina.locator("#painel").isVisible(), "200 não abriu o painel");
+    quer(texto200.indexOf("Contas no total") !== -1 && texto200.indexOf("Novas contas em 7 dias") !== -1, "200 não mostrou os rótulos das contas");
+    var totalCabeca = (await n200.pagina.locator("#contas-total").innerText()).trim();
+    var novasCabeca = (await n200.pagina.locator("#contas-novas").innerText()).trim();
+    quer(totalCabeca === "18" && novasCabeca === "5", "200 não pintou total_users ou new_users_7d: " + totalCabeca + " / " + novasCabeca);
+    var corCabeca = await n200.pagina.locator("#contas-total").evaluate(function (el) {
+      return getComputedStyle(el).color;
+    });
+    var corTeal = await n200.pagina.locator(".marco-principal .marco-fracao").evaluate(function (el) {
+      return getComputedStyle(el).color;
+    });
+    quer(corCabeca !== corTeal, "o número das contas no cabeçalho ficou com a cor teal: " + corCabeca);
+    quer(texto200.indexOf("Check-ins hoje") !== -1, "200 não mostrou Check-ins hoje");
+    quer(texto200.indexOf("Registros hoje") === -1, "200 ainda mostrou Registros hoje");
     await n200.contexto.close();
 
     /* last_login ausente: traço, nota, não quebra, o resto aparece. */
@@ -256,6 +293,16 @@ async function casosDoNavegador() {
     quer(nota.indexOf("Ainda não há hora de login gravada.") !== -1, "sem last_login não mostrou a nota calma");
     quer(textoLogin.indexOf("12/20") !== -1, "sem last_login quebrou o resto do painel");
     await nSem.contexto.close();
+
+    /* total_users ou new_users_7d ausentes: traço, o resto aparece. */
+    var nContas = await abrir({ token: "token-inventado", api: "sem-contas" });
+    await nContas.pagina.waitForSelector("#painel:not([hidden])");
+    var totalAusente = (await nContas.pagina.locator("#contas-total").innerText()).trim();
+    var novasAusente = (await nContas.pagina.locator("#contas-novas").innerText()).trim();
+    var textoContas = await nContas.pagina.locator("body").innerText();
+    quer(totalAusente === "—" && novasAusente === "—", "sem contas no summary não mostrou o traço: " + totalAusente + " / " + novasAusente);
+    quer(textoContas.indexOf("12/20") !== -1 && textoContas.indexOf("Check-ins hoje") !== -1, "sem contas no summary quebrou o resto do painel");
+    await nContas.contexto.close();
   } finally {
     if (navegador) await navegador.close();
     await new Promise(function (resolve) { servidor.close(resolve); });

@@ -16,6 +16,30 @@
   margin-bottom: 0;
 }
 
+.cabeca-contas {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  width: 100%;
+}
+
+.cabeca-conta {
+  display: flex;
+  flex-direction: row;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-3);
+  margin: 0;
+  width: 100%;
+  font: var(--text-small);
+  color: var(--text-muted);
+}
+
+.cabeca-numero {
+  color: var(--text-muted);
+  flex: none;
+}
+
 .marcos {
   display: flex;
   flex-direction: column;
