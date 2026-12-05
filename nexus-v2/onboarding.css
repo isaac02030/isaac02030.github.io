@@ -201,6 +201,51 @@ body:has(.tela-comeco) {
   color: var(--text);
 }
 
+/* Duração da missão (7, 14 ou 30 dias): o mesmo visual das áreas, mas
+   sempre com uma marcada; 30 vem marcado. */
+.duracoes {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+}
+
+.duracoes-legenda {
+  padding: 0;
+  font: var(--text-label);
+  color: var(--text);
+}
+
+.duracoes-grade {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(48px, 1fr));
+  gap: var(--space-2);
+}
+
+.duracao {
+  width: 100%;
+  min-width: 48px;
+  min-height: 48px;
+  padding: var(--space-2);
+  border: 2px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--surface-2);
+  color: var(--text);
+  font: var(--text-label);
+  text-align: center;
+  cursor: pointer;
+  transition: background-color var(--dur-fast) var(--ease), border-color var(--dur-fast) var(--ease), color var(--dur-fast) var(--ease);
+}
+
+.duracao[aria-pressed="true"] {
+  border-color: var(--accent);
+  background: var(--sel-fundo);
+  color: var(--sel-texto);
+}
+
 .previa {
   display: flex;
   flex-direction: column;

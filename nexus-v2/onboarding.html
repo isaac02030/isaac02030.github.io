@@ -158,7 +158,7 @@
 
           <div class="previa" aria-live="polite">
             <p class="previa-linha">
-              <span class="previa-rotulo">Em 30 dias, vou</span>
+              <span class="previa-rotulo" id="previa-duracao">Em 30 dias, vou</span>
               <span id="previa-objetivo" class="previa-texto vazio">…</span>
             </p>
             <p class="previa-linha">
@@ -187,6 +187,16 @@
             <p id="minimo-dica" class="dica">Precisa ser pequeno o bastante para um dia difícil, cerca de 5 minutos ou o equivalente.</p>
             <p id="erro-minimo" class="erro-campo" hidden></p>
           </div>
+
+          <fieldset class="duracoes" id="grupo-duracao" aria-describedby="duracao-dica">
+            <legend class="duracoes-legenda">Duração da missão</legend>
+            <div class="duracoes-grade">
+              <button type="button" class="duracao" data-duracao="7" aria-pressed="false">7 dias</button>
+              <button type="button" class="duracao" data-duracao="14" aria-pressed="false">14 dias</button>
+              <button type="button" class="duracao" data-duracao="30" aria-pressed="true">30 dias</button>
+            </div>
+            <p id="duracao-dica" class="dica">Só a missão de 30 dias conta para mérito e para criar comunidade.</p>
+          </fieldset>
 
           <button type="submit" class="btn btn-primario btn-luz">Continuar</button>
         </form>

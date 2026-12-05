@@ -795,9 +795,9 @@ var NexusApi = {
       minimum_done: true
     }, { metodo: "POST", auth: true });
   },
-  /* duration_days vai no pedido porque estes 30 dias são o combinado da tela.
-     A rota atual não lê esse campo: a coluna já nasce 30 e o fim é agora + 30 dias.
-     Enviar 30 não muda o resultado. Não mandamos level, description, fallback_plan
+  /* duration_days: 7, 14 ou 30, escolhido no passo 2 (decisão de 05/12).
+     Qualquer outro valor vira 30. Um servidor que ainda não lê esse campo
+     cria a missão com 30 dias. Não mandamos level, description, fallback_plan
      nem commitment_window: o servidor não exige esses campos.
      mission_weekdays (1 = segunda ... 7 = domingo) só vai quando a pessoa
      escolheu de 3 a 6 dias. Com os 7, o campo fica de fora: o servidor já
@@ -809,7 +809,7 @@ var NexusApi = {
       daily_minimum: dados.daily_minimum,
       why_it_matters: dados.why_it_matters,
       mode: "solo",
-      duration_days: 30,
+      duration_days: [7, 14, 30].indexOf(dados.duration_days) !== -1 ? dados.duration_days : 30,
       proof_mode: dados.proof_mode
     };
     if (Array.isArray(dados.mission_weekdays)) corpo.mission_weekdays = dados.mission_weekdays.slice();
