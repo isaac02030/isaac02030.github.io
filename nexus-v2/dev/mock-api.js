@@ -38,7 +38,8 @@
      mais longo → 400 code invalid_subject. Vazio vira null.
    - título "sem-area" com area ou subject → 503 code area_unavailable, sem
      criar. Sem esses campos, cria normalmente.
-   - o resto cria a missão. duration_days do pedido é ignorado e fica 30,
+   - o resto cria a missão. duration_days do pedido vale 7, 14 ou 30 (sem o
+     campo, 30). Outro valor → 400 code invalid_duration, sem criar,
      como na rota de verdade. started_at nasce agora.
    Aviso:
    - GET /api/notifications/vapid-key → chave pública
@@ -1163,14 +1164,14 @@ function novaMissao(usuario, campos) {
     level: "iniciante",
     mode: campos.mode || "solo",
     match_preference: campos.match_preference || null,
-    duration_days: 30,
+    duration_days: duracaoMock(campos.duration_days),
     user_score: campos.user_score || 0,
     partner_score: campos.partner_score || 0,
     status: campos.status || "active",
     started_at: agora.toISOString(),
     partner_started_at: null,
     pair_started_at: campos.pair_started_at || null,
-    ends_at: new Date(agora.getTime() + 30 * MS_DIA).toISOString(),
+    ends_at: new Date(agora.getTime() + duracaoMock(campos.duration_days) * MS_DIA).toISOString(),
     merged_into_id: null,
     user_contact: null,
     partner_contact: null,
@@ -1651,6 +1652,22 @@ function lerAssuntoMissao(valor) {
   return { ok: true, valor: texto };
 }
 
+/* Duração da missão (decisão de 05/12), como a rota de verdade: 7, 14 ou 30.
+   Sem o campo, 30. Outro valor → 400 code invalid_duration, sem criar.
+   Missões de exemplo sem duração continuam com 30. */
+function duracaoMock(valor) {
+  return [7, 14, 30].indexOf(valor) === -1 ? 30 : valor;
+}
+
+function lerDuracaoMissao(valor) {
+  if (valor === undefined || valor === null || valor === "") return { ok: true, valor: 30 };
+  var n = typeof valor === "number" || typeof valor === "string" ? Number(valor) : NaN;
+  if ([7, 14, 30].indexOf(n) === -1) {
+    return { ok: false, status: 400, dados: { error: "A missao dura 7, 14 ou 30 dias.", code: "invalid_duration" } };
+  }
+  return { ok: true, valor: n };
+}
+
 async function criarMissao(email, corpo) {
   var title = typeof corpo.title === "string" ? corpo.title.trim() : "";
   var category = typeof corpo.category === "string" ? corpo.category.trim() : "";
@@ -1664,6 +1681,8 @@ async function criarMissao(email, corpo) {
   if (!area.ok) return { status: area.status, dados: area.dados };
   var assunto = lerAssuntoMissao(corpo.subject);
   if (!assunto.ok) return { status: assunto.status, dados: assunto.dados };
+  var duracao = lerDuracaoMissao(corpo.duration_days);
+  if (!duracao.ok) return { status: duracao.status, dados: duracao.dados };
   if (title === "falha") {
     return { status: 500, dados: { error: "Erro ao criar missao." } };
   }
@@ -1700,7 +1719,8 @@ async function criarMissao(email, corpo) {
     status: "active",
     mission_weekdays: dias.valor,
     area: area.valor,
-    subject: assunto.valor
+    subject: assunto.valor,
+    duration_days: duracao.valor
   });
   usuarios[email].missoes.unshift(mission);
   return {

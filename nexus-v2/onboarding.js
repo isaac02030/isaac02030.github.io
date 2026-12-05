@@ -17,6 +17,10 @@ var rascunhoExistia = false;
 var AREAS = ["mente", "corpo", "rotina"];
 /* Lista fechada aceita pelo servidor. Qualquer outro valor volta como vazio. */
 var CATEGORIAS = ["aprendizagem", "fitness", "outro"];
+/* Duração da missão (decisão de 05/12). Só a de 30 dias conta para mérito
+   e para criar comunidade. Valor fora da lista volta para 30. */
+var DURACOES = [7, 14, 30];
+var DURACAO_PADRAO = 30;
 
 var estado = {
   passo: 1,
@@ -27,6 +31,7 @@ var estado = {
   context: "",
   why_it_matters: "",
   daily_minimum: "",
+  duration_days: DURACAO_PADRAO,
   mission_weekdays: NexusDias.TODOS.slice(),
   diasVistos: false,
   reminder_time: ""
@@ -117,6 +122,7 @@ function lerRascunho() {
     estado.context = textoLimpo(dados.context, 280);
     estado.why_it_matters = textoLimpo(dados.why_it_matters, 2000);
     estado.daily_minimum = textoLimpo(dados.daily_minimum, 120);
+    estado.duration_days = duracaoValida(dados.duration_days);
     estado.reminder_time = horario;
     if (Array.isArray(dados.mission_weekdays)) estado.mission_weekdays = NexusDias.limpar(dados.mission_weekdays);
     estado.diasVistos = dados.diasVistos === true;
@@ -177,6 +183,7 @@ function guardarRascunho() {
       context: estado.context,
       why_it_matters: estado.why_it_matters,
       daily_minimum: estado.daily_minimum,
+      duration_days: estado.duration_days,
       mission_weekdays: estado.mission_weekdays,
       diasVistos: estado.diasVistos,
       reminder_time: estado.reminder_time
@@ -195,6 +202,33 @@ function normalizarHora(valor) {
 
 function areaValida(valor) {
   return AREAS.indexOf(valor) === -1 ? "" : valor;
+}
+
+function duracaoValida(valor) {
+  var n = typeof valor === "number" || typeof valor === "string" ? Number(valor) : NaN;
+  return DURACOES.indexOf(n) === -1 ? DURACAO_PADRAO : n;
+}
+
+function duracaoEscolhida() {
+  var botao = document.querySelector('.duracao[aria-pressed="true"]');
+  return duracaoValida(botao ? botao.getAttribute("data-duracao") : DURACAO_PADRAO);
+}
+
+function aplicarDuracao(valor) {
+  var escolhida = duracaoValida(valor);
+  document.querySelectorAll(".duracao").forEach(function (botao) {
+    botao.setAttribute("aria-pressed", Number(botao.getAttribute("data-duracao")) === escolhida ? "true" : "false");
+  });
+}
+
+function ligarDuracao() {
+  document.querySelectorAll(".duracao").forEach(function (botao) {
+    botao.addEventListener("click", function () {
+      aplicarDuracao(botao.getAttribute("data-duracao"));
+      lerCampos();
+      atualizarPrevia();
+    });
+  });
 }
 
 function categoriaValida(valor) {
@@ -240,6 +274,7 @@ function lerCampos() {
   estado.context = document.getElementById("contexto").value;
   estado.why_it_matters = document.getElementById("porque").value;
   estado.daily_minimum = document.getElementById("minimo").value;
+  estado.duration_days = duracaoEscolhida();
   estado.mission_weekdays = diasMarcados();
   estado.reminder_time = normalizarHora(document.getElementById("horario").value);
   guardarRascunho();
@@ -257,6 +292,7 @@ function aplicarRascunho() {
   atualizarContadorContexto();
   document.getElementById("porque").value = estado.why_it_matters;
   document.getElementById("minimo").value = estado.daily_minimum;
+  aplicarDuracao(estado.duration_days);
   document.getElementById("horario").value = estado.reminder_time || (rascunhoExistia ? "" : HORA_PADRAO);
   aplicarDias(estado.mission_weekdays);
   marcarCartas();
@@ -315,6 +351,8 @@ function preencherTrecho(el, valor) {
 }
 
 function atualizarPrevia() {
+  var rotuloDuracao = document.getElementById("previa-duracao");
+  if (rotuloDuracao) rotuloDuracao.textContent = "Em " + duracaoEscolhida() + " dias, vou";
   preencherTrecho(document.getElementById("previa-objetivo"), document.getElementById("objetivo").value);
   preencherTrecho(document.getElementById("previa-minimo"), document.getElementById("minimo").value);
   preencherTrecho(document.getElementById("previa-porque"), document.getElementById("porque").value);
@@ -720,6 +758,7 @@ async function criarAMissao(opcoes) {
     if (assunto) pedido.subject = assunto;
     var contexto = estado.context.replace(/\s+/g, " ").trim();
     if (contexto) pedido.context = contexto;
+    pedido.duration_days = duracaoValida(estado.duration_days);
     var resultado = await NexusApi.criarMissao(pedido);
     /* Servidor sem o contexto ainda (503 context_unavailable, antes da 021):
        cria a missão sem ele. O contexto pode ser escrito depois na Missão. */
@@ -836,6 +875,7 @@ function atualizarBarra() {
 }
 
 function iniciar() {
+  ligarDuracao();
   aplicarTextosDosDias();
   montarDias();
   lerRascunho();
