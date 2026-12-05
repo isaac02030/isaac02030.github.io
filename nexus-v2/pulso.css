@@ -1,0 +1,164 @@
+/* Painel do admin «Pulso do Nexus». Uma coluna, tokens do v2.
+   Teal só no número principal (dia 7) e nos avisos. */
+
+.pulso,
+#painel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+}
+
+.nao-quebrar {
+  white-space: nowrap;
+}
+
+.pulso .cabecalho {
+  margin-bottom: 0;
+}
+
+.marcos {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.marco {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+.marco-fracao,
+.marco-pct {
+  margin: 0;
+  color: var(--text);
+  overflow-wrap: anywhere;
+}
+
+.marco-principal .marco-fracao {
+  font: var(--text-display);
+  letter-spacing: var(--tracking-display);
+  font-size: 2.75rem;
+  line-height: 1.1;
+}
+
+.marco-principal .marco-pct {
+  font: var(--text-title);
+}
+
+.marco-unidade,
+.marco-rotulo {
+  margin: 0;
+  font: var(--text-small);
+  color: var(--text-muted);
+  font-weight: 500;
+}
+
+.marco-rotulo {
+  font: var(--text-label);
+  color: var(--text);
+}
+
+.marco-destaque {
+  color: var(--accent);
+}
+
+.marcos-lado {
+  display: flex;
+  flex-direction: row;
+  gap: var(--space-4);
+}
+
+.marcos-lado .marco {
+  flex: 1;
+  min-width: 0;
+}
+
+.marcos-lado .marco-fracao {
+  font: var(--text-title);
+}
+
+.marcos-lado .marco-pct {
+  font: var(--text-small);
+  color: var(--text-muted);
+}
+
+.pulso .bloco {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.pulso .bloco-titulo {
+  margin: 0;
+  font: var(--text-label);
+  color: var(--text);
+}
+
+.funil {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.funil li {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  min-height: var(--target);
+  padding: var(--space-2) 0;
+  border-bottom: 1px solid var(--borda-cartao);
+}
+
+.funil li:last-child {
+  border-bottom: none;
+}
+
+.funil-rotulo {
+  font: var(--text-body);
+  color: var(--text);
+  min-width: 0;
+}
+
+.funil-numero {
+  font: var(--text-title);
+  color: var(--text);
+  flex: none;
+}
+
+.login-numero {
+  margin: 0;
+  font: var(--text-display);
+  letter-spacing: var(--tracking-display);
+  color: var(--text);
+}
+
+.total-linha {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  min-height: var(--target);
+  margin: 0;
+  font: var(--text-body);
+  color: var(--text);
+  border-bottom: 1px solid var(--borda-cartao);
+}
+
+.total-linha:last-child {
+  border-bottom: none;
+}
+
+/* Sem duas colunas: no estreito a fila do dia 3 e 30 pode quebrar o texto, não a grade. */
+@media (max-width: 320px) {
+  .marcos-lado {
+    flex-direction: column;
+  }
+}
