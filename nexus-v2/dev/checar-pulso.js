@@ -31,8 +31,18 @@ quer(html.indexOf("tokens.css") !== -1 && html.indexOf("pulso.css") !== -1, "a t
 quer(html.indexOf('id="painel" hidden') !== -1 || html.indexOf('id="painel" hidden>') !== -1, "o painel precisa começar escondido");
 quer(/id="painel"[^>]*hidden/.test(html), "o painel precisa do hidden inicial");
 quer(/<p class="marco-fracao"[^>]*><\/p>/.test(html) && /<p class="marco-pct"[^>]*><\/p>/.test(html), "as frações e os % precisam nascer vazios");
+quer(/id="estado"[^>]*(role="status"[^>]*aria-live="polite"|aria-live="polite"[^>]*role="status")/.test(html), "«Carregando…» precisa de role=status ou aria-live=polite");
+quer(js.indexOf('TEXTO_CARREGANDO') !== -1 && /setAttribute\("role", alerta \? "alert" : "status"\)/.test(js), "o estado de carregar não usa role=status");
 quer(html.indexOf("Pulso do Nexus") !== -1, "falta o título Pulso do Nexus");
 quer(html.indexOf("Fez check-in no dia 7") !== -1, "falta o rótulo do dia 7");
+["marco-7", "marco-3", "marco-30"].forEach(function (id) {
+  var ini = html.indexOf('id="' + id + '"');
+  var bloco = html.slice(ini, html.indexOf("</div>", ini + 20));
+  var rotulo = bloco.search(/class="marco-rotulo"/);
+  var fracao = bloco.search(/class="marco-fracao"/);
+  quer(rotulo !== -1 && fracao !== -1 && rotulo < fracao, "o rótulo de " + id + " não vem antes do número no DOM");
+});
+
 quer(js.indexOf("nexus_v2_token") !== -1, "não lê o token do v2");
 quer(js.indexOf("NexusApi.pulso") !== -1, "não usa NexusApi.pulso");
 quer(/pulso:\s*function\s*\(/.test(api) && api.indexOf("/api/insights/overview") !== -1, "api.js não tem GET /api/insights/overview");
@@ -40,7 +50,7 @@ quer(api.indexOf('metodo: "GET"') !== -1 && /pulso:[\s\S]*auth:\s*true/.test(api
 quer(abas.indexOf("pulso") === -1, "há um link para o pulso em abas.js");
 quer(js.indexOf("nexus_v2_user") === -1, "o JS não pode decidir admin pelo localStorage da pessoa");
 quer(js.indexOf("innerHTML") === -1, "pulso.js usa innerHTML");
-quer(js.indexOf("TEXTO_SEM_ACESSO = \"Sem acesso.\"") !== -1, "falta «Sem acesso.» no 403");
+quer(js.indexOf("TEXTO_SEM_ACESSO = \"Sem acesso. Entre com a conta de administrador.\"") !== -1, "falta a frase nova do 403");
 quer(js.indexOf("Ainda não há hora de login gravada.") !== -1, "falta a nota calma sem last_login");
 quer(js.indexOf("pessoas") === -1 && css.indexOf("pessoas") === -1, "a tela usa a palavra «pessoas»");
 quer(!/#ff6a|#FF6A|#ff5c|#FF5C|laranja|--fire/i.test(css), "o CSS tem laranja");
@@ -220,7 +230,7 @@ async function casosDoNavegador() {
     await n403.pagina.waitForTimeout(600);
     var texto403 = await n403.pagina.locator("body").innerText();
     var painel403 = await n403.pagina.locator("#painel").isHidden();
-    quer(texto403.indexOf("Sem acesso.") !== -1, "403 não mostrou «Sem acesso.»");
+    quer(texto403.indexOf("Sem acesso. Entre com a conta de administrador.") !== -1, "403 não mostrou a frase nova");
     quer(painel403, "403 deixou o painel visível");
     quer(texto403.indexOf("12/20") === -1 && texto403.indexOf("Leo Exemplo") === -1, "403 mostrou números ou texto de pessoa");
     await n403.contexto.close();

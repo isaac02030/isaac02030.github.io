@@ -60,7 +60,9 @@
   color: var(--text);
 }
 
-.marco-destaque {
+.marco-destaque,
+.funil-numero.marco-destaque,
+.login-numero.marco-destaque {
   color: var(--accent);
 }
 

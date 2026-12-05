@@ -2,7 +2,7 @@
    Não decide admin pelo que está no aparelho. Nada de nome, e-mail ou texto
    da API entra na tela: só números conhecidos, com textContent. */
 
-var TEXTO_SEM_ACESSO = "Sem acesso.";
+var TEXTO_SEM_ACESSO = "Sem acesso. Entre com a conta de administrador.";
 var TEXTO_SEM_REDE = "Sem internet. Assim que a conexão voltar, tente de novo.";
 var TEXTO_FALHA = "Não foi possível abrir agora. Tente de novo.";
 var TEXTO_CARREGANDO = "Carregando…";
@@ -120,6 +120,7 @@ function mostrarEstado(mensagem, alerta) {
   estado.hidden = false;
   estado.className = alerta ? "alerta alerta-rede" : "apoio";
   estado.setAttribute("role", alerta ? "alert" : "status");
+  estado.setAttribute("aria-live", alerta ? "assertive" : "polite");
   estado.textContent = mensagem;
 }
 
