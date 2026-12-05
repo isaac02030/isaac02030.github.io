@@ -852,6 +852,11 @@ var NexusApi = {
     return nexusPedir(caminhoComCenario("/api/missions/" + encodeURIComponent(id) + "/extend"), {
       days: 36
     }, { metodo: "POST", auth: true });
+  },
+
+  /* Painel do admin. Só totais. 401 sem login, 403 se não for admin. */
+  pulso: function () {
+    return nexusPedir("/api/insights/overview", null, { metodo: "GET", auth: true });
   }
 };
 
