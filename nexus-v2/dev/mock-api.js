@@ -3506,6 +3506,19 @@ semearVarias("duas-duo@exemplo.com", "duasduo", [VARIAS_BASE[0], Object.assign({
 var SOLO_SEM_LIVRE = Object.assign({}, VARIAS_BASE[2], { livreHoje: false });
 semearVarias("duo-solo@exemplo.com", "duosolo", [Object.assign({}, VARIAS_BASE[1], { mode: "parceiro", par: "Par Teste" }), VARIAS_BASE[0], SOLO_SEM_LIVRE]);
 semearVarias("rival-solo@exemplo.com", "rivalsolo", [Object.assign({}, VARIAS_BASE[1], { mode: "rival", par: "Par Teste" }), VARIAS_BASE[0]]);
+/* Bug B7 (06/12): o Grande Irmão só fala de Solo e nunca escolhe sozinho uma
+   Solo em dia livre quando outra Solo tem dia hoje.
+   - b7-livre-duo@ e b7-duo-livre@: 1 Solo em dia livre + 1 Duo já registrada
+     hoje (a Solo vem primeiro numa e o Duo na outra).
+   - b7-duas-solo@: 2 Solo, a 1.ª em dia livre e a 2.ª já registrada hoje.
+   - b7-so-duo@: só uma Duo. b7-solo@: uma Solo normal. */
+var B7_SOLO_LIVRE = { title: "Escrever o projeto", category: "outro", area: "rotina", minimo: "Uma frase no caderno", dia: 9, livreHoje: true };
+var B7_DUO_FEITA = { title: "Ler vinte páginas", category: "aprendizagem", area: "mente", minimo: "Ler uma página", dia: 6, mode: "parceiro", par: "Par Teste", feito: true };
+semearVarias("b7-livre-duo@exemplo.com", "b7livreduo", [B7_SOLO_LIVRE, B7_DUO_FEITA]);
+semearVarias("b7-duo-livre@exemplo.com", "b7duolivre", [B7_DUO_FEITA, B7_SOLO_LIVRE]);
+semearVarias("b7-duas-solo@exemplo.com", "b7duassolo", [B7_SOLO_LIVRE, Object.assign({}, VARIAS_BASE[0], { feito: true })]);
+semearVarias("b7-so-duo@exemplo.com", "b7soduo", [Object.assign({}, B7_DUO_FEITA, { feito: false })]);
+semearVarias("b7-solo@exemplo.com", "b7solo", [VARIAS_BASE[0]]);
 semearVarias("merito-3@exemplo.com", "merito3", [VARIAS_BASE[0]]);
 semearVarias("merito-1@exemplo.com", "merito1", [VARIAS_BASE[0]]);
 semearVarias("merito-ok@exemplo.com", "meritook", [VARIAS_BASE[0]]);

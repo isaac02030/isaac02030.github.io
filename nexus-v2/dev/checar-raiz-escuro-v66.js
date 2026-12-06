@@ -1,5 +1,5 @@
 /* Confere a raiz só do Nexus e o escuro como padrão (v66):
-   - a raiz redireciona para a tela de entrar, sem Bar Zukka;
+   - a raiz leva ao app (./nexus-v2/), sem Bar Zukka (apresentação do PR 78);
    - toda tela abre escura sem olhar o aparelho;
    - Ajustes permite escolher Claro e guarda a escolha;
    - o cache saiu de v65.
@@ -20,8 +20,10 @@ function lerV2(nome) {
 
 /* ---------- Raiz ---------- */
 var indexRaiz = ler("index.html");
-if (indexRaiz.indexOf('content="0; url=./nexus-v2/"') === -1) falhas.push("a raiz não redireciona para ./nexus-v2/");
-if (indexRaiz.indexOf('location.replace("./nexus-v2/")') === -1) falhas.push("a raiz não tem o redireciono por script");
+/* Desde o PR 78 a raiz é a página de apresentação: leva ao app por links
+   para ./nexus-v2/, sem redirecionar sozinha. */
+if (!/href=["']?\.\/nexus-v2\//.test(indexRaiz)) falhas.push("a raiz não tem link para ./nexus-v2/");
+if (/http-equiv=["']?refresh/i.test(indexRaiz) || /location\.replace\(/.test(indexRaiz)) falhas.push("a raiz voltou a redirecionar sozinha");
 if (/bar\s*zukka/i.test(indexRaiz)) falhas.push("a raiz ainda fala de Bar Zukka");
 if (indexRaiz.indexOf("<title>Nexus</title>") === -1) falhas.push("o título da raiz não é Nexus");
 if (indexRaiz.indexOf('name="theme-color" content="#000000"') === -1) falhas.push("a raiz não abre com a barra preta");
@@ -53,7 +55,7 @@ js.forEach(function (nome) {
 
 /* ---------- Cache e manifesto ---------- */
 var sw = lerV2("sw.js");
-if (sw.indexOf('CACHE = "nexus-v2-v78"') === -1) falhas.push("o cache não está em nexus-v2-v78");
+if (sw.indexOf('CACHE = "nexus-v2-v79"') === -1) falhas.push("o cache não está em nexus-v2-v79");
 var manifesto = JSON.parse(lerV2("manifest.webmanifest"));
 if (manifesto.theme_color !== "#000000" || manifesto.background_color !== "#000000") falhas.push("o manifesto não está no preto");
 

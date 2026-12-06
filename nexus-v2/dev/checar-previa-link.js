@@ -115,9 +115,12 @@ conferir(path.join(v2, "index.html"), "nexus-v2/index.html", URL_ENTRADA);
 conferir(path.join(v2, "comunidade.html"), "nexus-v2/comunidade.html", "");
 conferir(path.join(v2, "aceitar-convite.html"), "nexus-v2/aceitar-convite.html", URL_CONVITE);
 
-/* Caso negado: a raiz continua redirecionando. A prévia não troca isso. */
+/* Caso negado: desde o PR 78 a raiz é a página de apresentação (não
+   redireciona mais); ela leva ao app por links para ./nexus-v2/ e não
+   manda para nenhum outro lugar sozinha. A prévia não troca isso. */
 var raizHtml = ler(path.join(repo, "index.html"));
-if (raizHtml.indexOf('content="0; url=./nexus-v2/"') === -1) falhas.push("a raiz deixou de redirecionar para ./nexus-v2/");
+if (!/href=["']?\.\/nexus-v2\//.test(raizHtml)) falhas.push("a raiz não tem link para ./nexus-v2/");
+if (/http-equiv=["']?refresh/i.test(raizHtml) || /location\.replace\(/.test(raizHtml)) falhas.push("a raiz voltou a redirecionar sozinha");
 
 /* robots.txt com Disallow esconderia o noindex. Não pode existir. */
 function acharRobots(dir, lista) {

@@ -212,6 +212,15 @@
   overflow-wrap: break-word;
 }
 
+/* Bug B7: a regra do Grande Irmão, logo abaixo de «Falando sobre», na cor
+   do texto (não apagada), para não passar despercebida. Sem caixa nem ícone. */
+.assistente-so-solo {
+  margin: 0;
+  font: var(--text-body);
+  color: var(--text);
+  overflow-wrap: break-word;
+}
+
 .assistente-trocar {
   align-self: flex-start;
   min-height: var(--target);

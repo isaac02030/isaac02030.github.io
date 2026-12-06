@@ -377,10 +377,15 @@
   }
 
   /* ---------- Várias missões (decisão de 30/11; spec da Clara de 01/12) ----------
-     A conversa fala de uma missão Solo por vez: a aberta no Hoje, se for
-     Solo; senão, a primeira Solo do dia. «Trocar missão» só com 2 ou mais
-     missões Solo. A escolha fica só na memória da página. O limite de 4
-     respostas é da pessoa, não da missão. */
+     A conversa fala de uma missão Solo por vez. «Trocar missão» só com 2 ou
+     mais missões Solo. A escolha fica só na memória da página. O limite de 4
+     respostas é da pessoa, não da missão.
+     Bug B7 (decisão de 06/12): nunca escolher sozinho uma Solo em dia livre
+     quando outra Solo tem dia hoje. Ordem: a escolhida na tela; a aberta no
+     Hoje, se for Solo com dia hoje; a Solo com dia hoje registrada por
+     último; sem nenhuma com dia hoje, a aberta (se Solo) ou a registrada por
+     último. Quando a aberta é Duo/Rival ou nenhuma Solo tem dia hoje, aparece
+     a frase aprovada pelo Isaac em 06/12 (no hoje.html, «assistente-so-solo»). */
   var TEXTO_SOBRE = "Falando sobre: {missao}";
   var escolhaDaTela = null;
   var solosDoDia = [];
@@ -390,14 +395,47 @@
     return !!m && m.modo === "solo" && typeof m.id === "number";
   }
 
+  /* Dia livre já registrado conta como dia de hoje (como no Hoje). */
+  function temDiaHoje(m) {
+    return !!m && (m.diaLivre !== true || m.hojeFeito === true);
+  }
+
+  /* Quantos dias desde o último registro (0 = hoje); sem registro, fica por último. */
+  function diasDesdeRegistro(m) {
+    var feitos = Array.isArray(m.feitos) ? m.feitos.filter(function (d) { return typeof d === "number"; }) : [];
+    if (m.hojeFeito === true) return 0;
+    if (!feitos.length || typeof m.dia !== "number") return Infinity;
+    return Math.max(0, m.dia - Math.max.apply(null, feitos));
+  }
+
+  /* A registrada por último; empate fica na ordem do Hoje. */
+  function registradaPorUltimo(lista) {
+    var melhor = null;
+    lista.forEach(function (m) {
+      if (!melhor || diasDesdeRegistro(m) < diasDesdeRegistro(melhor)) melhor = m;
+    });
+    return melhor;
+  }
+
   function escolher(modelo, varias) {
     solosDoDia = Array.isArray(varias) ? varias.filter(ehSolo) : [];
     if (escolhaDaTela != null) {
       var mantida = solosDoDia.filter(function (m) { return m.id === escolhaDaTela; })[0];
       if (mantida) return mantida;
     }
-    if (ehSolo(modelo)) return modelo;
-    return solosDoDia[0] || null;
+    if (!solosDoDia.length) return ehSolo(modelo) ? modelo : null;
+    var comDia = solosDoDia.filter(temDiaHoje);
+    var grupo = comDia.length ? comDia : solosDoDia;
+    if (ehSolo(modelo)) {
+      var aberta = grupo.filter(function (m) { return m.id === modelo.id; })[0];
+      if (aberta) return aberta;
+    }
+    return registradaPorUltimo(grupo);
+  }
+
+  /* A frase só com várias missões: a aberta não é Solo, ou nenhuma Solo tem dia hoje. */
+  function avisarSoSolo(modelo, comVarias) {
+    return comVarias && (!ehSolo(modelo) || !solosDoDia.some(temDiaHoje));
   }
 
   function diaDe(m) {
@@ -412,7 +450,7 @@
     if (botao) botao.setAttribute("aria-expanded", "false");
   }
 
-  function pintarSobre(escolhida, varias) {
+  function pintarSobre(escolhida, varias, modelo) {
     var sobre = elemento("assistente-sobre");
     var botao = elemento("assistente-trocar");
     var opcoes = elemento("assistente-opcoes");
@@ -420,6 +458,13 @@
     if (sobre) {
       sobre.hidden = !comVarias;
       sobre.textContent = comVarias ? TEXTO_SOBRE.replace("{missao}", escolhida.titulo) : "";
+    }
+    var soSolo = elemento("assistente-so-solo");
+    var avisar = avisarSoSolo(modelo, comVarias);
+    if (soSolo) soSolo.hidden = !avisar;
+    var campo = elemento("assistente-pergunta");
+    if (campo && campo.setAttribute) {
+      campo.setAttribute("aria-describedby", avisar && soSolo ? "assistente-so-solo assistente-explica" : "assistente-explica");
     }
     var podeTrocar = comVarias && solosDoDia.length >= 2;
     if (botao) botao.hidden = !podeTrocar;
@@ -502,7 +547,7 @@
     }
     missaoId = escolhida.id;
     ligarTrocar();
-    pintarSobre(escolhida, varias);
+    pintarSobre(escolhida, varias, modelo);
     var resposta = elemento("assistente-resposta");
     var ajuda = elemento("assistente-ajuda");
     var aviso = elemento("assistente-aviso");
