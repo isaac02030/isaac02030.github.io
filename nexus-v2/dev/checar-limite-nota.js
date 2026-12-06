@@ -61,7 +61,7 @@ var sw = ler("sw.js");
 
 /* ---------- Cache ---------- */
 if (sw.indexOf('"./nota-limite.js"') === -1) falhas.push("sw.js não guarda nota-limite.js");
-if (sw.indexOf('CACHE = "nexus-v2-v78"') === -1) falhas.push("o cache não está em nexus-v2-v78");
+if (sw.indexOf('CACHE = "nexus-v2-v79"') === -1) falhas.push("o cache não está em nexus-v2-v79");
 
 /* ---------- CSS discreto ---------- */
 var base = ler("base.css");
