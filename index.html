@@ -1,4 +1,4 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="pt-BR">
 <head>
   <meta charset="UTF-8">
@@ -107,6 +107,13 @@
       #comecar .urso-grande { order: 2; justify-self: start; width: min(148px, 55vw); margin-top: 8px; }
       .acoes { flex-direction: column; align-items: flex-start; }
       .botao { white-space: normal; text-align: center; }
+    }
+    @media (max-width: 279px) {
+      .abas { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .abas li { display: flex; justify-content: center; }
+      .aba { justify-content: center; padding: 8px 4px; text-align: center; }
+      .tela { padding-bottom: calc(196px + env(safe-area-inset-bottom)); }
+      .pontos { bottom: calc(108px + env(safe-area-inset-bottom)); }
     }
     @media (prefers-reduced-motion: reduce) { .js .tela.ativa { animation: none; } .botao, .aba, .ponto span { transition: none; } }
   </style>
