@@ -3527,6 +3527,16 @@ semearVarias("b7-duo-livre@exemplo.com", "b7duolivre", [B7_DUO_FEITA, B7_SOLO_LI
 semearVarias("b7-duas-solo@exemplo.com", "b7duassolo", [B7_SOLO_LIVRE, Object.assign({}, VARIAS_BASE[0], { feito: true })]);
 semearVarias("b7-so-duo@exemplo.com", "b7soduo", [Object.assign({}, B7_DUO_FEITA, { feito: false })]);
 semearVarias("b7-solo@exemplo.com", "b7solo", [VARIAS_BASE[0]]);
+/* Hoje com 2+ missões (Clara, 06/12, depois do PR 82): abre primeiro a que
+   tem dia hoje e ainda não foi registrada; a de dia livre nunca fica aberta
+   no lugar de uma que tem dia hoje.
+   - hoje-livre-pendente@: Solo em dia livre (1.ª) + Solo pendente.
+   - hoje-todas-registradas@: Solo em dia livre (1.ª) + 2 Solo já registradas.
+   - hoje-todas-livres@: 2 Solo em dia livre (fica a 1.ª).
+   - 2 Solo pendentes: a conta duas@ (fica a 1.ª). */
+semearVarias("hoje-livre-pendente@exemplo.com", "hojelivrependente", [B7_SOLO_LIVRE, VARIAS_BASE[0]]);
+semearVarias("hoje-todas-registradas@exemplo.com", "hojetodasregistradas", [B7_SOLO_LIVRE, Object.assign({}, VARIAS_BASE[0], { feito: true }), Object.assign({}, VARIAS_BASE[1], { feito: true })]);
+semearVarias("hoje-todas-livres@exemplo.com", "hojetodaslivres", [B7_SOLO_LIVRE, VARIAS_BASE[2]]);
 semearVarias("merito-3@exemplo.com", "merito3", [VARIAS_BASE[0]]);
 semearVarias("merito-1@exemplo.com", "merito1", [VARIAS_BASE[0]]);
 semearVarias("merito-ok@exemplo.com", "meritook", [VARIAS_BASE[0]]);
