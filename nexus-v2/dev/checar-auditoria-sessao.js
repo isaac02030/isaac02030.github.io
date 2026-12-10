@@ -59,7 +59,7 @@ function conferirSwAntigo(sw) {
   if (!/skipWaiting\(\)/.test(limpo)) erros.push("nexus/sw.js: precisa assumir na hora (skipWaiting)");
   var filtro = /\/\^nexus-\(static\|pages\|api\)-\//.exec(limpo);
   if (!filtro) erros.push("nexus/sw.js: só apaga os caches antigos (nexus-static, nexus-pages, nexus-api)");
-  else if (/^nexus-(static|pages|api)-/.test("nexus-v2-v80")) erros.push("nexus/sw.js: o filtro pegaria o cache do app novo");
+  else if (/^nexus-(static|pages|api)-/.test("nexus-v2-v81")) erros.push("nexus/sw.js: o filtro pegaria o cache do app novo");
   if (/caches\.open|cache\.put|addAll/.test(limpo)) erros.push("nexus/sw.js: não guarda nada");
   return erros;
 }
@@ -314,7 +314,7 @@ async function casosDaSaidaDaSessao(fonteSessao) {
     falhas.push("não deu para rodar: " + e.message);
   }
   var sw = ler("sw.js");
-  if (sw.indexOf('CACHE = "nexus-v2-v80"') === -1) falhas.push("o cache não está em nexus-v2-v80");
+  if (sw.indexOf('CACHE = "nexus-v2-v81"') === -1) falhas.push("o cache não está em nexus-v2-v81");
   if (falhas.length) {
     console.error("FALHOU:\n- " + falhas.join("\n- "));
     process.exit(1);
