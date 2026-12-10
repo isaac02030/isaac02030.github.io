@@ -119,8 +119,10 @@
       <section class="bloco" aria-labelledby="titulo-tema">
         <h2 class="bloco-titulo" id="titulo-tema">Aparência</h2>
         <div class="tema-botoes" role="group" aria-label="Aparência">
-          <button type="button" class="btn btn-secundario" id="btn-tema-escuro" aria-pressed="true">Escuro</button>
-          <button type="button" class="btn btn-secundario" id="btn-tema-claro" aria-pressed="false">Claro</button>
+          <!-- A opção ligada: borda cheia e ✓ (auditoria de 06/12, item 10). O ✓ é só
+               desenho; quem lê a tela ouve «pressionado» pelo aria-pressed. -->
+          <button type="button" class="btn btn-secundario btn-tema" id="btn-tema-escuro" aria-pressed="true"><svg class="tema-marca" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Escuro</span></button>
+          <button type="button" class="btn btn-secundario btn-tema" id="btn-tema-claro" aria-pressed="false"><svg class="tema-marca" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Claro</span></button>
         </div>
         <p class="dica">O Nexus abre no escuro. Se preferir, escolha Claro aqui.</p>
       </section>
