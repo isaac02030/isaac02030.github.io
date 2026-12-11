@@ -136,6 +136,8 @@
         <div class="bloco-conversa" id="bloco-conversa" hidden>
           <a class="btn btn-secundario" id="btn-conversa" href="conversa.html" data-texto-chat="abrirConversa"></a>
           <p class="novas-conversa" id="novas-conversa" hidden></p>
+          <!-- Grande Irmão do Duo (bloco A, 07/12): só no Duo com par ativo, não no Rival. -->
+          <a class="btn btn-texto link-gi-duo" id="link-gi-duo" href="grande-irmao-duo.html" hidden></a>
         </div>
 
         <div class="convites" id="convites">
@@ -160,6 +162,8 @@
           <button type="button" class="btn btn-texto abandonar" id="btn-abandonar">Abandonar missão</button>
           <div class="confirma" id="confirma" role="region" aria-labelledby="texto-abandono" hidden>
             <p class="texto-abandono" id="texto-abandono" tabindex="-1"></p>
+            <!-- Duo com par: as notas da dupla somem para os dois (bloco A, 07/12). -->
+            <p class="texto-abandono" id="texto-abandono-notas" hidden></p>
             <h2 class="pergunta" id="pergunta-abandono" tabindex="-1" aria-live="polite" hidden>Abandonar mesmo?</h2>
             <button type="button" class="btn btn-secundario" id="btn-continuar">Continuar</button>
             <button type="button" class="btn btn-neutro" id="btn-confirmar" hidden>
@@ -181,6 +185,7 @@
   <script src="trilha.js"></script>
   <script src="registro-dias.js"></script>
   <script src="chat-textos.js"></script>
+  <script src="grande-irmao-duo-textos.js"></script>
   <script src="convite.js"></script>
   <script>
     (function () {

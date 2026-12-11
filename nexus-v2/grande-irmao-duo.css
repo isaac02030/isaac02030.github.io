@@ -1,0 +1,225 @@
+/* Grande Irmão do Duo (spec da Clara, visual/spec-grande-irmao-duo.md).
+   Uma coluna, sem cartão empilhado, sem balão colorido, sem urso e sem
+   animação. Luz: só «Enviar para os dois» (.btn-luz). As notas são linhas
+   com fio, não cartões. O aviso dos dois é texto normal, nunca cinza claro. */
+
+.tela-gi-duo {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  width: min(100%, 30rem);
+  min-height: 100vh;
+  min-height: 100dvh;
+  margin: 0 auto;
+  box-sizing: border-box;
+  padding-top: calc(var(--space-4) + var(--safe-top));
+  padding-right: max(var(--space-5), env(safe-area-inset-right, 0px));
+  padding-left: max(var(--space-5), env(safe-area-inset-left, 0px));
+  padding-bottom: calc(var(--altura-abas) + var(--safe-bottom) + var(--space-4));
+  overflow-wrap: break-word;
+}
+
+.tela-gi-duo *,
+.tela-gi-duo *::before,
+.tela-gi-duo *::after {
+  animation: none;
+  transition: none;
+}
+
+.topo-gi-duo {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-1);
+  padding-bottom: var(--space-3);
+  border-bottom: 1px solid var(--border-soft);
+}
+
+.voltar-gi-duo {
+  margin-left: calc(var(--space-2) * -1);
+}
+
+.titulo-gi-duo {
+  margin: 0;
+  font: var(--text-title);
+  color: var(--text);
+}
+
+.link-notas {
+  margin-left: calc(var(--space-2) * -1);
+  min-height: var(--target);
+  max-width: 100%;
+  white-space: normal;
+  text-align: left;
+}
+
+.tela-gi-duo .vista,
+.perguntar-gi-duo,
+.aceite-gi-duo,
+.form-gi-duo {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: var(--space-3);
+  margin: 0;
+}
+
+.tela-gi-duo .vista[hidden],
+.perguntar-gi-duo[hidden],
+.aceite-gi-duo[hidden],
+.form-gi-duo[hidden] {
+  display: none;
+}
+
+.tela-gi-duo .vista {
+  gap: var(--space-5);
+}
+
+.texto-sem-par,
+.aceite-texto,
+.aviso-dupla {
+  margin: 0;
+  font: var(--text-body);
+  color: var(--text);
+}
+
+.btn-enviar-gi,
+.btn-continuar-gi {
+  width: 100%;
+  min-height: var(--target);
+}
+
+/* «Continuar» sem a caixa marcada: sem fundo, contorno e texto apagados,
+   nos dois temas (revisão da Clara de 11/12: só opacidade parecia ativo). */
+.btn-continuar-gi[aria-disabled="true"],
+.btn-continuar-gi[aria-disabled="true"]:hover {
+  background: transparent;
+  border: 1px dashed var(--border);
+  color: var(--text-muted);
+  box-shadow: none;
+  cursor: not-allowed;
+}
+
+/* A pergunta feita, acima da resposta: rótulo e recuo leve (como no Hoje). */
+.troca-gi {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  padding: var(--space-3);
+  border-radius: var(--radius-md, 8px);
+  background: var(--surface-2);
+}
+
+.troca-gi[hidden] {
+  display: none;
+}
+
+.rotulo-gi,
+.feita-gi,
+.resposta-gi {
+  margin: 0;
+  overflow-wrap: break-word;
+}
+
+.rotulo-gi {
+  font: var(--text-small);
+  color: var(--text-muted);
+}
+
+.feita-gi,
+.resposta-gi {
+  font: var(--text-body);
+  color: var(--text);
+  white-space: pre-wrap;
+}
+
+.resposta-gi:empty {
+  display: none;
+}
+
+/* Notas da dupla: lista com fio entre as linhas. */
+.notas-gi-duo {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding-top: var(--space-4);
+  border-top: 1px solid var(--border);
+}
+
+.notas-titulo {
+  margin: 0;
+  font: var(--text-title);
+  font-weight: 600;
+  color: var(--text);
+  scroll-margin-top: var(--space-4);
+}
+
+.lista-notas {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.nota {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  padding: var(--space-3) 0;
+  border-bottom: 1px solid var(--border-soft);
+}
+
+.nota:first-child {
+  padding-top: 0;
+}
+
+.nota-topo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: var(--space-2);
+  margin: 0;
+  font: var(--text-small);
+}
+
+.nota-quem {
+  font-weight: 600;
+  color: var(--text);
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.nota-dia {
+  color: var(--text-muted);
+}
+
+.nota-pergunta,
+.nota-resposta {
+  margin: 0;
+  font: var(--text-body);
+  color: var(--text);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.nota-pergunta {
+  font-weight: 600;
+}
+
+.notas-vazio {
+  margin: 0;
+  font: var(--text-body);
+  color: var(--text-muted);
+}
+
+.btn-mais {
+  align-self: flex-start;
+  min-height: var(--target);
+  max-width: 100%;
+  white-space: normal;
+}
+
+.tela-gi-duo .assistente-ajuda {
+  align-self: flex-start;
+}

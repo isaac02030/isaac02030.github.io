@@ -717,6 +717,29 @@ var NexusApi = {
       question: pergunta
     }, { metodo: "POST", auth: true });
   },
+  /* Grande Irmão do Duo (PR 75 do servidor), tudo com login e só para as
+     duas pessoas do Duo ativo. Antes da migração 023: 503 calmo.
+     GET  /api/assistant/duo/:id          → { consent: { choice }, uses_left, daily_limit }
+     POST /api/assistant/duo/:id/consent  → { consent: true } (só com a caixa marcada)
+     POST /api/assistant/duo/:id/ask      → { question }: crise, reserva, IA e note
+     GET  /api/assistant/duo/:id/notes    → 20 notas e next_before (?before=)
+     A pergunta e a resposta não são guardadas neste aparelho. */
+  estadoGiDuo: function (missaoId) {
+    return nexusPedir(caminhoComCenario("/api/assistant/duo/" + encodeURIComponent(missaoId)), null, { metodo: "GET", auth: true });
+  },
+  aceitarGiDuo: function (missaoId) {
+    return nexusPedir(caminhoComCenario("/api/assistant/duo/" + encodeURIComponent(missaoId) + "/consent"), { consent: true }, { metodo: "POST", auth: true });
+  },
+  perguntarGiDuo: function (missaoId, pergunta) {
+    return nexusPedir(caminhoComCenario("/api/assistant/duo/" + encodeURIComponent(missaoId) + "/ask"), { question: pergunta }, { metodo: "POST", auth: true });
+  },
+  notasGiDuo: function (missaoId, antes) {
+    var caminho = "/api/assistant/duo/" + encodeURIComponent(missaoId) + "/notes";
+    var cursor = typeof antes === "string" && /^[1-9][0-9]{0,17}$/.test(antes) ? antes : "";
+    var comCenario = caminhoComCenario(caminho);
+    if (cursor) comCenario += (comCenario.indexOf("?") === -1 ? "?" : "&") + "before=" + cursor;
+    return nexusPedir(comCenario, null, { metodo: "GET", auth: true });
+  },
   /* GET /api/missions/:id devolve a missão.
      user_name é quem criou. partner_name é o par, ou null.
      O placar não vem neste pedido. */

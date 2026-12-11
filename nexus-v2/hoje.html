@@ -119,6 +119,18 @@
            guarda só um contador diário, sem pergunta nem resposta. -->
       <section class="assistente" id="assistente" aria-labelledby="assistente-titulo" hidden>
         <h2 class="assistente-titulo" id="assistente-titulo">Grande Irmão</h2>
+        <!-- Grande Irmão do Duo (bloco A, 07/12; revisão da Clara de 11/12): a
+             aberta é Duo ou Rival com par ativo. Bloco próprio, ANTES do Solo,
+             com o nome da missão aberta (dado, não frase), para «Esta missão»
+             não colar no «Falando sobre». Aqui nunca se envia nada à dupla: o
+             aviso dos dois mora só na tela da dupla. Textos em
+             grande-irmao-duo-textos.js. -->
+        <div class="assistente-dupla" id="assistente-dupla" hidden>
+          <p class="assistente-dupla-missao" id="assistente-dupla-missao"></p>
+          <p class="assistente-so-solo" id="assistente-dupla-texto" hidden></p>
+          <a class="btn btn-secundario assistente-abrir-dupla" id="assistente-dupla-link" href="grande-irmao-duo.html" hidden></a>
+          <p class="assistente-so-solo" id="assistente-rival" hidden></p>
+        </div>
         <!-- Várias missões: de qual missão a conversa fala. «Trocar missão» só
              com 2 ou mais missões Solo; a escolha vale até sair da tela. -->
         <p class="assistente-sobre" id="assistente-sobre" hidden></p>
@@ -197,6 +209,7 @@
   </script>
   <script src="nota-limite.js"></script>
   <script src="contexto.js"></script>
+  <script src="grande-irmao-duo-textos.js"></script>
   <script src="assistente.js"></script>
   <script src="hoje.js"></script>
 </body>

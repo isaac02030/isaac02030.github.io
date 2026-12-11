@@ -4,7 +4,7 @@
    missão aberta no Hoje é Duo/Rival, ou nenhuma Solo tem dia hoje, a tela
    mostra «O Grande Irmão acompanha as suas missões Solo.».
    1. Estrutura: a frase aprovada uma vez, logo depois de «Falando sobre»,
-      escondida por padrão; cache nexus-v2-v81; sem innerHTML.
+      escondida por padrão; cache nexus-v2-v82; sem innerHTML.
    2. O assistente.js de verdade num DOM falso: 1 Solo livre + 1 Duo com dia;
       2 Solo (uma livre); só Duo; 1 Solo normal; mais casos negados. Mutantes
       (a escolha antiga, frase sempre escondida, frase sempre à vista, sem a
@@ -41,7 +41,7 @@ function quer(ok, msg) {
 var html = ler("hoje.html");
 var htmlLimpo = semComentarios(html);
 var fonte = ler("assistente.js");
-quer(ler("sw.js").indexOf('CACHE = "nexus-v2-v81"') !== -1, "o cache não está em nexus-v2-v81");
+quer(ler("sw.js").indexOf('CACHE = "nexus-v2-v82"') !== -1, "o cache não está em nexus-v2-v82");
 quer((htmlLimpo.split(FRASE).length - 1) === 1, "a frase aprovada não aparece uma vez no hoje.html");
 quer(/<p class="assistente-so-solo" id="assistente-so-solo" hidden>O Grande Irmão acompanha as suas missões Solo\.<\/p>/.test(htmlLimpo), "a frase não está escondida por padrão no #assistente-so-solo");
 var iSobre = htmlLimpo.indexOf('id="assistente-sobre"');
@@ -313,10 +313,13 @@ async function casosDoNavegador() {
     }
 
     var CASOS = [
-      { nome: "solo-livre-mais-duo", email: "b7-livre-duo@exemplo.com", sobre: "Falando sobre: Escrever o projeto", frase: true, trocar: false, pergunta: "Escrever o projeto" },
-      { nome: "duo-mais-solo-livre", email: "b7-duo-livre@exemplo.com", sobre: "Falando sobre: Escrever o projeto", frase: true, trocar: false, pergunta: "Escrever o projeto" },
+      /* Grande Irmão do Duo (bloco A, 07/12): a aberta é Duo com par ativo,
+         então a frase Solo sai e entra a linha da dupla (checar-gi-duo.js). */
+      { nome: "solo-livre-mais-duo", email: "b7-livre-duo@exemplo.com", sobre: "Falando sobre: Escrever o projeto", frase: false, trocar: false, pergunta: "Escrever o projeto" },
+      { nome: "duo-mais-solo-livre", email: "b7-duo-livre@exemplo.com", sobre: "Falando sobre: Escrever o projeto", frase: false, trocar: false, pergunta: "Escrever o projeto" },
       { nome: "duas-solo-uma-livre", email: "b7-duas-solo@exemplo.com", sobre: "Falando sobre: Ler dez páginas", frase: false, trocar: true, pergunta: "Ler dez páginas" },
-      { nome: "so-duo", email: "b7-so-duo@exemplo.com", gi: false, frase: false },
+      { nome: "duas-solo-livres", email: "hoje-todas-livres@exemplo.com", sobre: "Falando sobre: Escrever o projeto", frase: true, trocar: true, pergunta: "Escrever o projeto" },
+      { nome: "so-duo", email: "b7-so-duo@exemplo.com", gi: "dupla", frase: false },
       { nome: "uma-solo-normal", email: "b7-solo@exemplo.com", sobre: "", frase: false, trocar: false, pergunta: "Ler dez páginas" }
     ];
     for (var c of CASOS) {
@@ -325,6 +328,12 @@ async function casosDoNavegador() {
       quer(!t.erros.length, c.nome + ": erro de script " + t.erros.join("; "));
       if (c.gi === false) {
         quer(!tela.gi && !tela.frase, c.nome + ": o Grande Irmão ou a frase apareceu " + JSON.stringify(tela));
+      } else if (c.gi === "dupla") {
+        /* Só a Duo com par: o bloco abre só com a linha da dupla, sem campo. */
+        var soDupla = await t.pagina.evaluate(function () {
+          return { dupla: !document.getElementById("assistente-dupla").hidden, campo: !document.getElementById("assistente-form").hidden };
+        });
+        quer(tela.gi && !tela.frase && soDupla.dupla && !soDupla.campo, c.nome + ": esperado só a linha da dupla " + JSON.stringify([tela, soDupla]));
       } else {
         quer(tela.gi, c.nome + ": o Grande Irmão sumiu");
         quer(tela.sobre === c.sobre, c.nome + ": «Falando sobre» = " + JSON.stringify(tela.sobre));
@@ -357,7 +366,7 @@ async function casosDoNavegador() {
 
     /* 200%: sem rolagem lateral; mutante sem quebra de linha tem de reprovar. */
     for (var escuro of [false, true]) {
-      var e2 = await abrir("hoje.html", "b7-livre-duo@exemplo.com", 195, escuro);
+      var e2 = await abrir("hoje.html", "hoje-todas-livres@exemplo.com", 195, escuro);
       var m2 = await e2.pagina.evaluate(lerTela);
       quer(m2.scrollWidth <= 195, "200%" + (escuro ? " escuro" : "") + ": rolagem lateral (" + m2.scrollWidth + ")");
       quer(m2.frase === FRASE, "200%" + (escuro ? " escuro" : "") + ": a frase sumiu");
@@ -374,6 +383,7 @@ async function casosDoNavegador() {
       for (var pc of CASOS) {
         for (var largura of [390, 195]) {
           for (var esc of [false, true]) {
+            if (pc.nome === "duas-solo-livres") continue;
             var p = await abrir("hoje.html", pc.email, largura, esc);
             var alvo = pc.gi === false ? "#titulo-hoje" : "#assistente";
             await p.pagina.locator(alvo).scrollIntoViewIfNeeded();
