@@ -317,6 +317,8 @@ async function enviar(evento) {
   enviando = true;
   definirEnviando(true);
   el("ajuda-gi").hidden = true;
+  el("nao-gravou-gi").hidden = true;
+  el("nao-gravou-gi").textContent = "";
   mostrarTroca(texto);
   var resposta = el("resposta-gi");
   resposta.textContent = A.TEXTOS.respondendo;
@@ -381,12 +383,12 @@ function tratarResposta(r, texto) {
     return;
   }
   /* A nota não foi gravada (duo_note_save_failed, PR 75): a resposta fica só
-     na tela de quem perguntou, com a frase genérica do servidor; dá para
-     perguntar de novo. */
+     na tela de quem perguntou e, abaixo dela, a frase aprovada em 11/12 (no
+     lugar da genérica do servidor). Dá para perguntar de novo. */
   if (dados.code === "duo_note_save_failed") {
-    var avisoFalha = el("aviso-gi");
-    avisoFalha.textContent = typeof dados.message === "string" && dados.message ? dados.message : A.TEXTOS.semResposta;
-    avisoFalha.hidden = false;
+    var naoGravou = el("nao-gravou-gi");
+    naoGravou.textContent = T.naoGravou;
+    naoGravou.hidden = false;
     return;
   }
   /* O Duo acabou durante a resposta (saiu, bloqueou ou a missão chegou ao

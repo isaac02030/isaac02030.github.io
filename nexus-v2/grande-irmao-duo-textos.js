@@ -31,7 +31,11 @@
     abrir: "Abrir o Grande Irmão da dupla",
     rival: "O Grande Irmão ainda não acompanha o Rival.",
     semPar: "O Grande Irmão da dupla só funciona enquanto o Duo estiver ativo.",
-    sairNotas: "As notas da dupla serão apagadas para os dois. O que {Nome} já leu não se desfaz."
+    sairNotas: "As notas da dupla serão apagadas para os dois. O que {Nome} já leu não se desfaz.",
+
+    /* Nota não gravada (duo_note_save_failed). Aprovada pelo Isaac em 11/12
+       (memoria/decisoes/2026-12-11-pr86-pr74-frase.md). */
+    naoGravou: "A resposta ficou só com você. Não foi para as notas da dupla."
   };
 
   /* {Nome} vira o nome do parceiro (sempre texto, nunca HTML). */

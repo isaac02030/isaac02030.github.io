@@ -57,7 +57,9 @@ var APROVADAS = {
   abrir: "Abrir o Grande Irmão da dupla",
   rival: "O Grande Irmão ainda não acompanha o Rival.",
   semPar: "O Grande Irmão da dupla só funciona enquanto o Duo estiver ativo.",
-  sairNotas: "As notas da dupla serão apagadas para os dois. O que {Nome} já leu não se desfaz."
+  sairNotas: "As notas da dupla serão apagadas para os dois. O que {Nome} já leu não se desfaz.",
+  /* Aprovada em 11/12 (memoria/decisoes/2026-12-11-pr86-pr74-frase.md). */
+  naoGravou: "A resposta ficou só com você. Não foi para as notas da dupla."
 };
 /* As frases de erro novas do PR 75 esperam o sim do Isaac: só o servidor as escreve. */
 var DO_SERVIDOR = [
@@ -352,6 +354,11 @@ function lerGi() {
     campo: campo ? campo.value : "",
     limite: txt("limite-gi"),
     avisoGi: txt("aviso-gi"),
+    naoGravou: txt("nao-gravou-gi"),
+    naoGravouAbaixo: (function () {
+      var r = document.getElementById("resposta-gi"), n = document.getElementById("nao-gravou-gi");
+      return !!r && !!n && !n.hidden && n.getClientRects().length > 0 ? r.getBoundingClientRect().bottom <= n.getBoundingClientRect().top : null;
+    })(),
     alerta: txt("alerta-pergunta"),
     feita: vis("troca-gi") ? document.getElementById("feita-gi").textContent : "",
     resposta: txt("resposta-gi"),
@@ -673,7 +680,11 @@ async function casosDoNavegador() {
         var nn0 = (await ng.pagina.evaluate(lerGi)).notas.length;
         await perguntar(ng, "Como começo hoje?");
         var gng = await ng.pagina.evaluate(lerGi);
-        if (gng.notas.length !== nn0 || !gng.resposta || !gng.form || gng.avisoGi !== "Não foi possível gerar uma resposta agora. Tente de novo daqui a pouco.") e.push("nota não gravada: " + JSON.stringify([gng.notas.length, gng.resposta, gng.form, gng.avisoGi]));
+        if (gng.notas.length !== nn0 || !gng.resposta || !gng.form || gng.naoGravou !== APROVADAS.naoGravou || gng.naoGravouAbaixo !== true || gng.avisoGi || gng.alerta) e.push("nota não gravada: " + JSON.stringify([gng.notas.length, gng.resposta, gng.form, gng.naoGravou, gng.naoGravouAbaixo, gng.avisoGi, gng.alerta]));
+        /* Ao perguntar de novo, a frase sai junto com a resposta anterior. */
+        await perguntar(ng, "Outra pergunta");
+        var gng2 = await ng.pagina.evaluate(lerGi);
+        if (gng2.feita !== "Outra pergunta" || gng2.naoGravou !== APROVADAS.naoGravou) e.push("nota não gravada, 2.ª pergunta: " + JSON.stringify([gng2.feita, gng2.naoGravou]));
         provas.estados.notaNaoGravada = gng;
         await ng.contexto.close();
         var tm = await abrirGi("gi-terminada@exemplo.com", 390, false);
@@ -813,6 +824,7 @@ async function casosDoNavegador() {
       ["saída sem a linha das notas", "missao.js", "  notas.hidden = !linhaNotas;", "  notas.hidden = true;", "hojeMissao"],
       ["link também no Rival", "grande-irmao-duo-textos.js", "    if (modo !== \"parceiro\" && modo !== \"duo\") return false;\n    return !!(window.NexusChat", "    if (modo !== \"parceiro\" && modo !== \"duo\" && modo !== \"rival\") return false;\n    return !!(window.NexusChat", "hojeMissao"],
       ["nota não gravada sem aviso", "grande-irmao-duo.js", "  if (dados.code === \"duo_note_save_failed\") {", "  if (false) {", "servidor"],
+      ["nota não gravada com a frase genérica", "grande-irmao-duo.js", "    naoGravou.textContent = T.naoGravou;", "    naoGravou.textContent = dados.message;", "servidor"],
       ["limite não fecha o campo", "grande-irmao-duo.js", "  if (acabou) el(\"form-pergunta\").hidden = true;", "", "limites"]
     ];
     for (var mu of MUTANTES_TELA) {
@@ -930,6 +942,6 @@ esperarMock(50).then(casosDoNavegador).catch(function (erro) {
     process.exit(1);
   }
   console.log("ok: Grande Irmão do Duo (frases do bloco A num lugar só, sem as frases de erro novas no site; Hoje com Duo, Rival, Duo à espera e Solo; aceite, pergunta, crise, reserva, erro, sem internet, limite, 21 notas, 403/409/503, sem par; Missão e saída do Duo; sem login, outra pessoa e ex-participante), " +
-    (MUTANTES_HOJE.length + (navegadorRodou ? 17 : 0)) + " mutantes reprovados" +
+    (MUTANTES_HOJE.length + (navegadorRodou ? 18 : 0)) + " mutantes reprovados" +
     (navegadorRodou ? ", navegador a 390 px e 200%, claro e escuro" : ""));
 });
