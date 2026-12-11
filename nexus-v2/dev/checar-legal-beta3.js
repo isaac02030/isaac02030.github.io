@@ -39,12 +39,13 @@ function conferirPaginas(termos, privacidade) {
   var erros = [];
   var t = semMarcas(termos);
   var p = semMarcas(privacidade);
-  [["termos.html", t], ["privacidade.html", p]].forEach(function (par) {
+  /* Os Termos continuam de 01/12; a Privacidade tem o ajuste menor de 11/12 (frase da 022), na mesma beta-3. */
+  [["termos.html", t, "01/12/2026"], ["privacidade.html", p, "11/12/2026"]].forEach(function (par) {
     if (/OpenAI/i.test(par[1])) erros.push(par[0] + ": a OpenAI saiu");
     if (/assistente [“"]?Nexus/.test(par[1])) erros.push(par[0] + ": o assistente se chama só Grande Irmão");
     if (!/Anthropic/.test(par[1])) erros.push(par[0] + ": nomeia a Anthropic");
     if (!/Grande Irmão/.test(par[1])) erros.push(par[0] + ": nomeia o Grande Irmão");
-    if (par[1].indexOf("beta-3") === -1 || par[1].indexOf("01/12/2026") === -1) erros.push(par[0] + ": versão beta-3 e data na página");
+    if (par[1].indexOf("beta-3") === -1 || par[1].indexOf("em vigor desde " + par[2]) === -1) erros.push(par[0] + ": versão beta-3 e data " + par[2] + " na página");
     if (/\[(CONFERIR|DESCONHECIDO|DECIDIR|LACUNA)/i.test(par[1])) erros.push(par[0] + ": marcador interno no texto público");
     /* Revisão do Argos (PR 69): nenhuma versão antiga no texto público (o
        consentimento da nota, «nota-beta-2», é outro texto e fica de fora). */
@@ -110,7 +111,7 @@ if (/como contexto/.test(dadosTextos)) falhas.push("dados-textos.js: as notas se
 });
 if (!/\.rodape-legal \.linha-email a \{[^}]*display: inline;/.test(ler("legal.css"))) falhas.push("legal.css: o link do e-mail do rodapé é inline");
 if (!/@media \(prefers-reduced-motion: reduce\)[\s\S]*?\.spinner \{\s*animation: none;/.test(ler("base.css"))) falhas.push("base.css: o ícone de «Enviando…» para com movimento reduzido");
-if (ler("sw.js").indexOf('CACHE = "nexus-v2-v80"') === -1) falhas.push("o cache não está em nexus-v2-v80");
+if (ler("sw.js").indexOf('CACHE = "nexus-v2-v81"') === -1) falhas.push("o cache não está em nexus-v2-v81");
 
 if (falhas.length) {
   console.error("FALHOU:\n- " + falhas.join("\n- "));

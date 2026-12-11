@@ -239,8 +239,10 @@ if (!/\.caixa-aceite input:focus-visible \+ label::before/.test(css)) falhas.pus
 if (!/\.links-legais a \{[\s\S]*?min-height: var\(--target\);/.test(css)) falhas.push("os links para ler não têm 44 px");
 if (!/\.links-legais \{[\s\S]*?gap: var\(--space-3\);/.test(css)) falhas.push("os dois links para ler precisam de 12 px entre eles");
 /* Versão e vigência das páginas vêm da mesma fonte do cadastro (legal-textos.js). */
-["termos.html", "privacidade.html"].forEach(function (nome) {
-  if (L && ler(nome).indexOf('<p class="versao">Versão ' + L.VERSAO_TERMOS + " \u00B7 em vigor desde " + L.DATA_VERSAO + ".</p>") === -1) falhas.push(nome + ": a versão e a vigência não batem com legal-textos.js");
+/* A Privacidade pode ter data «em vigor» própria (ajuste menor sem versão nova, 11/12/2026). */
+[["termos.html", L && L.DATA_VERSAO], ["privacidade.html", L && (L.DATA_PRIVACIDADE || L.DATA_VERSAO)]].forEach(function (par) {
+  var nome = par[0];
+  if (L && ler(nome).indexOf('<p class="versao">Versão ' + L.VERSAO_TERMOS + " \u00B7 em vigor desde " + par[1] + ".</p>") === -1) falhas.push(nome + ": a versão e a vigência não batem com legal-textos.js");
 });
 [index, ler("termos.html"), ler("privacidade.html"), textos].forEach(function (t) {
   if (/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]/u.test(t)) falhas.push("há emoji nas telas novas");

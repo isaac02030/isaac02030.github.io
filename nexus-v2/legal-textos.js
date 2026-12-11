@@ -14,10 +14,14 @@
 (function () {
   /* Fonte única da versão e da data em que ela passa a valer: o cadastro, a
      reaceitação e as páginas termos.html e privacidade.html (geradas a partir
-     daqui) usam estas três linhas. */
+     daqui) usam estas linhas. DATA_VERSAO é a da versão (beta-3, o aceite).
+     DATA_PRIVACIDADE é a data «em vigor» da Política depois de um ajuste
+     menor sem versão nova nem novo aceite (11/12/2026: a frase do último
+     acesso, migração 022; decisão do Isaac de 07/12, bloco B). */
   var VERSAO_TERMOS = "beta-3";
   var VERSAO_PRIVACIDADE = "beta-3";
   var DATA_VERSAO = "01/12/2026";
+  var DATA_PRIVACIDADE = "11/12/2026";
 
   var TEXTOS = {
     /* Cadastro: bloco obrigatório (spec da Clara, seção 1). */
@@ -66,6 +70,7 @@
     VERSAO_TERMOS: VERSAO_TERMOS,
     VERSAO_PRIVACIDADE: VERSAO_PRIVACIDADE,
     DATA_VERSAO: DATA_VERSAO,
+    DATA_PRIVACIDADE: DATA_PRIVACIDADE,
     TEXTOS: TEXTOS,
     DO_SERVIDOR: DO_SERVIDOR,
     aplicar: aplicar
