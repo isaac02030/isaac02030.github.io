@@ -126,6 +126,10 @@ quer(sw.indexOf('CACHE = "nexus-v2-v82"') !== -1, "o cache não está em nexus-v
 quer(ler("hoje.html").indexOf("grande-irmao-duo-textos.js") < ler("hoje.html").indexOf('<script src="assistente.js">'), "hoje.html: os textos da dupla vêm depois do assistente.js");
 quer(/id="link-gi-duo" href="grande-irmao-duo.html" hidden/.test(ler("missao.html")), "missao.html: falta o link escondido «Perguntar ao Grande Irmão»");
 quer(/id="texto-abandono-notas" hidden/.test(ler("missao.html")), "missao.html: falta a linha das notas na saída");
+var hojeHtml = semComentarios(ler("hoje.html"));
+quer(hojeHtml.indexOf('id="assistente-dupla"') !== -1 && hojeHtml.indexOf('id="assistente-dupla"') < hojeHtml.indexOf('id="assistente-sobre"'), "hoje.html: o bloco da dupla não vem antes do «Falando sobre»");
+quer(/<input id="aceite-caixa"[^>]*autocomplete="off"/.test(html), "a caixa do aceite sem autocomplete=\"off\"");
+quer(html.indexOf('id="notas-aviso"') > html.indexOf('id="notas-titulo"') && html.indexOf('id="notas-aviso"') < html.indexOf('id="lista-notas"'), "falta o aviso dos dois logo abaixo de «Notas da dupla»");
 var mock = ler("dev/mock-api.js");
 quer(/servidor\.listen\(PORTA, "127\.0\.0\.1"/.test(mock), "o mock não fica só em 127.0.0.1");
 
@@ -143,7 +147,7 @@ function novoEl(tag) {
   e.classList = { add: function (c) { e.classes[c] = true; }, remove: function (c) { delete e.classes[c]; } };
   return e;
 }
-var IDS_HOJE = ["assistente", "assistente-sobre", "assistente-so-solo", "assistente-dupla", "assistente-dupla-texto", "assistente-dupla-link", "assistente-rival",
+var IDS_HOJE = ["assistente", "assistente-sobre", "assistente-so-solo", "assistente-dupla", "assistente-dupla-missao", "assistente-dupla-texto", "assistente-dupla-link", "assistente-rival",
   "assistente-trocar", "assistente-escolha", "assistente-opcoes", "assistente-explica", "assistente-ia", "assistente-resposta", "assistente-limite",
   "assistente-form", "assistente-pergunta", "assistente-enviar", "assistente-aviso", "assistente-ajuda", "assistente-troca", "assistente-feita", "urso-hoje"];
 function montarHoje(codigo, opcoes) {
@@ -173,9 +177,11 @@ function hoje(codigo, modelo, varias, semRede, opcoes) {
   var e = a.els;
   return {
     aberto: !e.assistente.hidden,
-    dupla: !e["assistente-dupla"].hidden ? e["assistente-dupla-texto"].textContent : "",
-    link: !e["assistente-dupla"].hidden ? e["assistente-dupla-link"].textContent + " → " + e["assistente-dupla-link"].getAttribute("href") : "",
-    rival: !e["assistente-rival"].hidden ? e["assistente-rival"].textContent : "",
+    dupla: !e["assistente-dupla"].hidden && !e["assistente-dupla-texto"].hidden ? e["assistente-dupla-texto"].textContent : "",
+    link: !e["assistente-dupla"].hidden && !e["assistente-dupla-link"].hidden ? e["assistente-dupla-link"].textContent + " → " + e["assistente-dupla-link"].getAttribute("href") : "",
+    rival: !e["assistente-dupla"].hidden && !e["assistente-rival"].hidden ? e["assistente-rival"].textContent : "",
+    missao: !e["assistente-dupla"].hidden ? e["assistente-dupla-missao"].textContent : "",
+    separado: !!e["assistente-dupla"].classes["com-solo"],
     solo: !e["assistente-so-solo"].hidden,
     campo: !e["assistente-form"].hidden,
     explica: !e["assistente-explica"].hidden
@@ -193,15 +199,15 @@ function casosHoje(codigo) {
   var SOLO = m(3, "solo");
   var SOLO2 = m(4, "solo");
   var RIVAL = m(5, "rival");
-  confere("só Duo com par", hoje(codigo, DUO, null), { aberto: true, dupla: APROVADAS.hojeDuo, link: LINK, rival: "", solo: false, campo: false, explica: false });
+  confere("só Duo com par", hoje(codigo, DUO, null), { missao: "Missão 2", separado: false, aberto: true, dupla: APROVADAS.hojeDuo, link: LINK, rival: "", solo: false, campo: false, explica: false });
   confere("Duo à espera do par (negado)", hoje(codigo, m(2, "parceiro", { parAtivo: false }), null), { aberto: false, dupla: "", rival: "" });
-  confere("Duo + Solo", hoje(codigo, DUO, [DUO, SOLO]), { aberto: true, dupla: APROVADAS.hojeDuo, link: LINK, solo: false, campo: true, explica: true });
+  confere("Duo + Solo", hoje(codigo, DUO, [DUO, SOLO]), { missao: "Missão 2", separado: true, aberto: true, dupla: APROVADAS.hojeDuo, link: LINK, solo: false, campo: true, explica: true });
   confere("Duo + 2 Solo", hoje(codigo, DUO, [DUO, SOLO, SOLO2]), { dupla: APROVADAS.hojeDuo, solo: false, campo: true });
   confere("Rival com par", hoje(codigo, RIVAL, null), { aberto: true, dupla: "", rival: APROVADAS.rival, solo: false, campo: false });
-  confere("Rival + Solo", hoje(codigo, RIVAL, [RIVAL, SOLO]), { aberto: true, dupla: "", rival: APROVADAS.rival, solo: false, campo: true });
+  confere("Rival + Solo", hoje(codigo, RIVAL, [RIVAL, SOLO]), { missao: "Missão 5", separado: true, aberto: true, dupla: "", rival: APROVADAS.rival, solo: false, campo: true });
   confere("Rival à espera (negado)", hoje(codigo, m(5, "rival", { parAtivo: false }), null), { aberto: false, rival: "" });
   confere("Solo aberta + Duo (Solo com dia)", hoje(codigo, SOLO, [SOLO, DUO]), { aberto: true, dupla: "", rival: "", solo: false, campo: true });
-  confere("1 Solo", hoje(codigo, SOLO, null), { aberto: true, dupla: "", rival: "", solo: false, campo: true, explica: true });
+  confere("1 Solo", hoje(codigo, SOLO, null), { missao: "", separado: false, aberto: true, dupla: "", rival: "", solo: false, campo: true, explica: true });
   confere("sem internet (negado)", hoje(codigo, DUO, [DUO, SOLO], true), { aberto: false });
   confere("interruptor desligado (negado)", hoje(codigo, DUO, null, false, { desligado: true }), { aberto: false });
   /* Repintar: de só Duo para Solo, o campo e a explicação voltam. */
@@ -217,6 +223,8 @@ var MUTANTES_HOJE = [
   ["Duo à espera conta como par", "    return !!modelo && modelo.parAtivo === true && (modelo.modo === \"parceiro\" || modelo.modo === \"duo\");", "    return !!modelo && (modelo.modo === \"parceiro\" || modelo.modo === \"duo\");"],
   ["Rival ganha a linha da dupla", "    var duo = mostrar && !!G && duoAberta(modelo);", "    var duo = mostrar && !!G && (duoAberta(modelo) || rivalAberta(modelo));"],
   ["só Duo abre o campo", "      if (aberto) esconderPartesSolo(true);", "      if (false) esconderPartesSolo(true);"],
+  ["dupla sem o fio do Solo", "      if (escolhida && comDupla) blocoDupla.classList.add(\"com-solo\");", "      if (false) blocoDupla.classList.add(\"com-solo\");"],
+  ["dupla sem o nome da missão", "(duo || rival) && modelo && typeof modelo.titulo === \"string\" ? modelo.titulo : \"\"", "\"\""],
   ["sem internet abre", "    var ligadoAqui = !semRede && NexusAbas.assistenteAtivo();", "    var ligadoAqui = NexusAbas.assistenteAtivo();"]
 ];
 MUTANTES_HOJE.forEach(function (mu) {
@@ -334,6 +342,9 @@ function lerGi() {
     perguntar: vis("perguntar"),
     form: vis("form-pergunta"),
     aviso: txt("aviso-dupla"),
+    avisoIa: txt("aviso-ia"),
+    notasAviso: txt("notas-aviso"),
+    fundoContinuar: document.getElementById("btn-continuar") ? getComputedStyle(document.getElementById("btn-continuar")).backgroundColor : "",
     avisoAcimaDoCampo: !!aviso && !!campo && vis("form-pergunta") ? aviso.getBoundingClientRect().bottom <= campo.getBoundingClientRect().top : null,
     corAviso: aviso ? getComputedStyle(aviso).color : "",
     corTexto: getComputedStyle(document.body).color,
@@ -362,10 +373,14 @@ function lerHoje() {
     return !!e && !e.hidden && e.getClientRects().length > 0;
   }
   var link = document.getElementById("assistente-dupla-link");
+  var bloco = document.getElementById("assistente-dupla");
+  var sobre = document.getElementById("assistente-sobre");
   return {
     gi: vis("assistente"),
-    dupla: vis("assistente-dupla") ? document.getElementById("assistente-dupla-texto").textContent : "",
-    link: vis("assistente-dupla") ? link.textContent + " → " + link.getAttribute("href") : "",
+    dupla: vis("assistente-dupla-texto") ? document.getElementById("assistente-dupla-texto").textContent : "",
+    link: vis("assistente-dupla-link") ? link.textContent + " → " + link.getAttribute("href") : "",
+    missao: vis("assistente-dupla") ? document.getElementById("assistente-dupla-missao").textContent : "",
+    duplaAntesDoSolo: vis("assistente-dupla") && vis("assistente-sobre") ? bloco.getBoundingClientRect().bottom <= sobre.getBoundingClientRect().top : null,
     rival: vis("assistente-rival") ? document.getElementById("assistente-rival").textContent : "",
     solo: vis("assistente-so-solo"),
     campo: vis("assistente-form"),
@@ -472,6 +487,7 @@ async function casosDoNavegador() {
         if (g.botao !== APROVADAS.enviar) e.push("abrir: botão " + g.botao);
         if (JSON.stringify(g.luzes) !== '["btn-enviar"]') e.push("abrir: luzes " + JSON.stringify(g.luzes));
         if (g.limite !== "Restam 4 respostas hoje.") e.push("abrir: contador " + g.limite);
+        if (g.notasAviso !== "Sua pergunta e a resposta ficam nas notas da dupla. Ana também vê.") e.push("abrir: falta o aviso abaixo de «Notas da dupla» " + g.notasAviso);
         var quem = g.notas.map(function (n) { return n.quem; });
         if (JSON.stringify(quem) !== JSON.stringify(["Ana perguntou", "Você perguntou", "Ana perguntou"])) e.push("abrir: notas " + JSON.stringify(quem));
         provas.estados.abrir = g;
@@ -487,6 +503,7 @@ async function casosDoNavegador() {
         if (g.aceiteTexto !== "Suas perguntas ao Grande Irmão e as respostas ficam nas notas da dupla. Ana também vê. O filtro de crise pode errar: se uma frase difícil passar, Ana vai ver.") e.push("aceite: texto " + g.aceiteTexto);
         if (g.aceiteRotulo !== "Entendi e aceito que Ana veja as minhas perguntas e as respostas.") e.push("aceite: caixa " + g.aceiteRotulo);
         if (g.luzes.length) e.push("aceite: tela de aceite com luz");
+        if (g.fundoContinuar !== "rgba(0, 0, 0, 0)") e.push("aceite: «Continuar» desabilitado ainda parece cheio (" + g.fundoContinuar + ")");
         /* Negado: sem a caixa, «Continuar» não envia nada. */
         await t.pagina.click("#btn-continuar", { force: true });
         await t.pagina.waitForTimeout(300);
@@ -538,6 +555,7 @@ async function casosDoNavegador() {
         if (g.resposta !== "Sua pergunta não foi enviada ao assistente. Se você está passando por um momento difícil, veja os contatos de ajuda abaixo.") e.push("crise: texto " + g.resposta);
         if (!/^crise\.html/.test(g.ajuda) || g.foco !== "ajuda-gi") e.push("crise: «Ver ajuda» " + JSON.stringify([g.ajuda, g.foco]));
         if (g.form) e.push("crise: o campo continuou aberto");
+        if (g.aviso || g.avisoIa) e.push("crise: o aviso dos dois ou a linha de IA ficou na tela " + JSON.stringify([g.aviso, g.avisoIa]));
         if (await guardado(t, "filtro")) e.push("crise: o texto ficou no aparelho");
         provas.estados.crise = g;
         await t.contexto.close();
@@ -714,16 +732,16 @@ async function casosDoNavegador() {
         var e = [];
         var CASOS = [
           { conta: "gi-duo@exemplo.com", dupla: APROVADAS.hojeDuo, rival: "", solo: false, campo: false },
-          { conta: "duo-solo@exemplo.com", dupla: APROVADAS.hojeDuo, rival: "", solo: false, campo: true },
+          { conta: "duo-solo@exemplo.com", dupla: APROVADAS.hojeDuo, rival: "", solo: false, campo: true, missao: "Caminhar depois do almoço", duplaAntesDoSolo: true },
           { conta: "gi-rival@exemplo.com", dupla: "", rival: APROVADAS.rival, solo: false, campo: false },
-          { conta: "rival-solo@exemplo.com", dupla: "", rival: APROVADAS.rival, solo: false, campo: true },
+          { conta: "rival-solo@exemplo.com", dupla: "", rival: APROVADAS.rival, solo: false, campo: true, missao: "Caminhar depois do almoço", duplaAntesDoSolo: true },
           { conta: "duo-esperando@exemplo.com", dupla: "", rival: "" }
         ];
         for (var c of CASOS) {
           var t = await abrir("hoje.html", c.conta, 390, false);
           var h = await t.pagina.evaluate(lerHoje);
           if (t.erros.length) e.push("Hoje " + c.conta + ": erro de script " + t.erros.join("; "));
-          ["dupla", "rival", "solo", "campo"].forEach(function (k) {
+          ["dupla", "rival", "solo", "campo", "missao", "duplaAntesDoSolo"].forEach(function (k) {
             if (Object.prototype.hasOwnProperty.call(c, k) && h[k] !== c[k]) e.push("Hoje " + c.conta + ": " + k + " = " + JSON.stringify(h[k]));
           });
           if (c.dupla) {
@@ -781,6 +799,9 @@ async function casosDoNavegador() {
     var MUTANTES_TELA = [
       ["crise não esvazia o campo", "grande-irmao-duo.js", "function mostrarCrise(dados) {\n  var campo = el(\"campo-pergunta\");\n  campo.value = \"\";", "function mostrarCrise(dados) {\n  var campo = el(\"campo-pergunta\");", "crise"],
       ["crise deixa a pergunta na tela", "grande-irmao-duo.js", "  campo.value = \"\";\n  mostrarTroca(\"\");\n  avisar(\"alerta-pergunta\", \"\");", "  campo.value = \"\";\n  avisar(\"alerta-pergunta\", \"\");", "crise"],
+      ["crise deixa o aviso dos dois", "grande-irmao-duo.js", "  el(\"aviso-dupla\").hidden = true;\n  el(\"aviso-ia\").hidden = true;", "", "crise"],
+      ["sem o aviso nas notas", "grande-irmao-duo.js", "  el(\"notas-aviso\").textContent = G.comNome(T.aviso, nomePar);", "", "abrir"],
+      ["«Continuar» desabilitado cheio", "grande-irmao-duo.css", ".btn-continuar-gi[aria-disabled=\"true\"],\n.btn-continuar-gi[aria-disabled=\"true\"]:hover {\n  background: transparent;", ".btn-continuar-gi[aria-disabled=\"true\"],\n.btn-continuar-gi[aria-disabled=\"true\"]:hover {", "aceite"],
       ["aceite sem a caixa", "grande-irmao-duo.js", "if (aceitando || !caixa.checked) {", "if (aceitando) {", "aceite"],
       ["nota por innerHTML", "grande-irmao-duo.js", "pergunta.textContent = typeof nota.question", "pergunta.innerHTML = typeof nota.question", "perguntar"],
       ["contador local, não do servidor", "grande-irmao-duo.js", "  pintarContador(dados.uses_left);\n  if (dados.source === \"fallback\") {", "  if (dados.source === \"fallback\") {", "perguntar"],
@@ -827,6 +848,7 @@ async function tirarPrints(abrir, abrirGi, perguntar) {
     { nome: "02-hoje-duo-aberto", pagina: "hoje.html", conta: "gi-duo", alvo: "#assistente" },
     { nome: "03-hoje-duo-e-solo", pagina: "hoje.html", conta: "duo-solo", fixa: true, alvo: "#assistente" },
     { nome: "04-hoje-rival", pagina: "hoje.html", conta: "gi-rival", alvo: "#assistente" },
+    { nome: "04b-hoje-rival-e-solo", pagina: "hoje.html", conta: "rival-solo", fixa: true, alvo: "#assistente" },
     { nome: "05-hoje-duo-sem-aceite", pagina: "hoje.html", conta: "duo-esperando", fixa: true, alvo: "#assistente" },
     { nome: "06-aceite", conta: "gi-aceite", alvo: "#titulo" },
     { nome: "07-tela-vazia", conta: "gi-vazio", alvo: "#titulo" },
@@ -842,7 +864,7 @@ async function tirarPrints(abrir, abrirGi, perguntar) {
     { nome: "17-ia-reserva", conta: "gi-reserva", alvo: "#aviso-dupla", acao: async function (p) { await p.fill("#campo-pergunta", "Como faço para não pular a leitura hoje?"); await p.click("#btn-enviar"); await p.waitForTimeout(600); } },
     { nome: "18-indisponivel-503", conta: "gi-503", alvo: "#titulo" },
     { nome: "19-notas-vazias", conta: "gi-vazio", alvo: "#notas-titulo" },
-    { nome: "20-notas-3-itens", conta: "gi-duo", alvo: "#notas-titulo" },
+    { nome: "20-notas-3-itens", conta: "gi-duo", fixa: true, alvo: "#notas-titulo" },
     { nome: "21-notas-nome-longo", conta: "gi-longo", alvo: "#notas-titulo" },
     { nome: "22-notas-21-itens", conta: "gi-21", alvo: "#btn-mais", bloco: "end" },
     { nome: "23-confirmacao-de-sair", pagina: "missao", conta: "gi-duo", alvo: "#fim", acao: async function (p) { await p.click("#btn-abandonar"); } },
@@ -908,6 +930,6 @@ esperarMock(50).then(casosDoNavegador).catch(function (erro) {
     process.exit(1);
   }
   console.log("ok: Grande Irmão do Duo (frases do bloco A num lugar só, sem as frases de erro novas no site; Hoje com Duo, Rival, Duo à espera e Solo; aceite, pergunta, crise, reserva, erro, sem internet, limite, 21 notas, 403/409/503, sem par; Missão e saída do Duo; sem login, outra pessoa e ex-participante), " +
-    (MUTANTES_HOJE.length + (navegadorRodou ? 14 : 0)) + " mutantes reprovados" +
+    (MUTANTES_HOJE.length + (navegadorRodou ? 17 : 0)) + " mutantes reprovados" +
     (navegadorRodou ? ", navegador a 390 px e 200%, claro e escuro" : ""));
 });

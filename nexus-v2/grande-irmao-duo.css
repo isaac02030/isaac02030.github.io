@@ -89,8 +89,14 @@
   min-height: var(--target);
 }
 
-.btn-continuar-gi[aria-disabled="true"] {
-  opacity: 0.55;
+/* «Continuar» sem a caixa marcada: sem fundo, contorno e texto apagados,
+   nos dois temas (revisão da Clara de 11/12: só opacidade parecia ativo). */
+.btn-continuar-gi[aria-disabled="true"],
+.btn-continuar-gi[aria-disabled="true"]:hover {
+  background: transparent;
+  border: 1px dashed var(--border);
+  color: var(--text-muted);
+  box-shadow: none;
   cursor: not-allowed;
 }
 

@@ -87,7 +87,7 @@
       <form class="aceite-gi-duo" id="form-aceite" method="post" action="#aceitar" novalidate hidden>
         <p class="aceite-texto" id="aceite-texto"></p>
         <div class="caixa-aceite">
-          <input id="aceite-caixa" name="aceite" type="checkbox" aria-describedby="aceite-texto">
+          <input id="aceite-caixa" name="aceite" type="checkbox" autocomplete="off" aria-describedby="aceite-texto">
           <label for="aceite-caixa" id="aceite-rotulo"></label>
         </div>
         <div id="alerta-aceite" class="alerta alerta-neutro" role="alert" hidden></div>
@@ -118,6 +118,8 @@
            Sem curtir, sem responder, sem «não lida». -->
       <section class="notas-gi-duo" id="notas" aria-labelledby="notas-titulo">
         <h2 class="notas-titulo" id="notas-titulo" tabindex="-1" data-texto-gi-duo="notas"></h2>
+        <!-- A mesma frase aprovada do aviso, para quem chega pelo link e só lê (revisão da Clara de 11/12). -->
+        <p class="aviso-dupla" id="notas-aviso"></p>
         <div id="alerta-notas" class="alerta alerta-neutro" role="alert" hidden></div>
         <button type="button" class="btn btn-secundario" id="btn-notas-tentar" data-texto-chat="tentarDeNovo" hidden></button>
         <ol class="lista-notas" id="lista-notas" aria-busy="false"></ol>

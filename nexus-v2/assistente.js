@@ -456,12 +456,19 @@
     var duo = mostrar && !!G && duoAberta(modelo);
     var rival = mostrar && !!G && rivalAberta(modelo);
     var bloco = elemento("assistente-dupla");
+    var missao = elemento("assistente-dupla-missao");
     var texto = elemento("assistente-dupla-texto");
     var link = elemento("assistente-dupla-link");
     var linhaRival = elemento("assistente-rival");
-    if (bloco) bloco.hidden = !duo;
-    if (texto) texto.textContent = duo ? G.TEXTOS.hojeDuo : "";
+    if (bloco) bloco.hidden = !(duo || rival);
+    /* O nome da missão aberta (dado do contrato), para «Esta missão» ter dono. */
+    if (missao) missao.textContent = (duo || rival) && modelo && typeof modelo.titulo === "string" ? modelo.titulo : "";
+    if (texto) {
+      texto.hidden = !duo;
+      texto.textContent = duo ? G.TEXTOS.hojeDuo : "";
+    }
     if (link) {
+      link.hidden = !duo;
       link.textContent = duo ? G.TEXTOS.abrir : "";
       if (duo) link.setAttribute("href", G.endereco(modelo.id));
     }
@@ -593,6 +600,12 @@
     var aberto = ligadoAqui && (!!escolhida || comDupla);
     secao.hidden = !aberto;
     pintarDupla(modelo, aberto);
+    /* Com Solo embaixo, o bloco da dupla ganha um fio que separa os dois. */
+    var blocoDupla = elemento("assistente-dupla");
+    if (blocoDupla && blocoDupla.classList) {
+      if (escolhida && comDupla) blocoDupla.classList.add("com-solo");
+      else blocoDupla.classList.remove("com-solo");
+    }
     if (!aberto || !escolhida) {
       missaoId = null;
       if (aberto) esconderPartesSolo(true);

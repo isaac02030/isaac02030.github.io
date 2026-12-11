@@ -236,6 +236,19 @@
   gap: var(--space-2);
 }
 
+.assistente-dupla.com-solo {
+  padding-bottom: var(--space-4);
+  border-bottom: 1px solid var(--border-soft);
+}
+
+/* O nome da missão aberta, como o «Falando sobre» do Solo. */
+.assistente-dupla-missao {
+  margin: 0;
+  font: var(--text-small);
+  color: var(--text-muted);
+  overflow-wrap: break-word;
+}
+
 .assistente-abrir-dupla {
   min-height: var(--target);
   max-width: 100%;

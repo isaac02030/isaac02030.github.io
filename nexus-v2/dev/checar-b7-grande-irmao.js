@@ -383,9 +383,9 @@ async function casosDoNavegador() {
       for (var pc of CASOS) {
         for (var largura of [390, 195]) {
           for (var esc of [false, true]) {
+            if (pc.nome === "duas-solo-livres") continue;
             var p = await abrir("hoje.html", pc.email, largura, esc);
             var alvo = pc.gi === false ? "#titulo-hoje" : "#assistente";
-            if (pc.nome === "duas-solo-livres") continue;
             await p.pagina.locator(alvo).scrollIntoViewIfNeeded();
             await p.pagina.evaluate(function (sel) { document.querySelector(sel).scrollIntoView({ block: "start" }); window.scrollBy(0, -12); }, alvo);
             await p.pagina.waitForTimeout(150);

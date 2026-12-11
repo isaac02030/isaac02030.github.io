@@ -178,6 +178,7 @@ function pintarTextosComNome() {
   el("aceite-texto").textContent = G.comNome(T.aceiteTexto, nomePar);
   el("aceite-rotulo").textContent = G.comNome(T.aceiteCaixa, nomePar);
   el("aviso-dupla").textContent = G.comNome(T.aviso, nomePar);
+  el("notas-aviso").textContent = G.comNome(T.aviso, nomePar);
 }
 
 /* ---------- Aceite ---------- */
@@ -244,6 +245,8 @@ function mostrarPerguntar() {
   el("form-pergunta").hidden = restam === 0;
   el("ajuda-gi").hidden = true;
   el("perguntar").classList.remove("crise");
+  el("aviso-dupla").hidden = false;
+  el("aviso-ia").hidden = false;
 }
 
 /* Contador do servidor: «Restam {n}», «Resta 1» ou «acabaram» (frases do Hoje). */
@@ -287,6 +290,10 @@ function mostrarCrise(dados) {
   aviso.hidden = true;
   aviso.textContent = "";
   el("perguntar").classList.add("crise");
+  /* Crise (revisão da Clara de 11/12): o aviso dos dois e a linha de IA saem;
+     ficam só a linha de crise e «Ver ajuda» (nada foi para a dupla). */
+  el("aviso-dupla").hidden = true;
+  el("aviso-ia").hidden = true;
   var ajuda = el("ajuda-gi");
   ajuda.setAttribute("href", "crise.html" + NexusAbas.comTipoDeCrise(NexusAbas.busca(["tema"]), dados));
   ajuda.hidden = false;
