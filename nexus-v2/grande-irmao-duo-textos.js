@@ -10,9 +10,11 @@
    como vêm: o site não cria outras. */
 (function () {
   var TEXTOS = {
-    /* Aceite (só na primeira vez) */
+    /* Aceite (só na primeira vez). A última frase entrou na beta-4 (decisão
+       do Isaac de 11/12, «sim na 1 e na 2»,
+       memoria/decisoes/2026-12-11-beta-4-frases-botao.md). */
     titulo: "Grande Irmão da dupla",
-    aceiteTexto: "Suas perguntas ao Grande Irmão e as respostas ficam nas notas da dupla. {Nome} também vê. O filtro de crise pode errar: se uma frase difícil passar, {Nome} vai ver.",
+    aceiteTexto: "Suas perguntas ao Grande Irmão e as respostas ficam nas notas da dupla. {Nome} também vê. O filtro de crise pode errar: se uma frase difícil passar, {Nome} vai ver. Se um de vocês sair do Duo, as notas da dupla são apagadas para os dois.",
     aceiteCaixa: "Entendi e aceito que {Nome} veja as minhas perguntas e as respostas.",
     continuar: "Continuar",
 
@@ -35,7 +37,18 @@
 
     /* Nota não gravada (duo_note_save_failed). Aprovada pelo Isaac em 11/12
        (memoria/decisoes/2026-12-11-pr86-pr74-frase.md). */
-    naoGravou: "A resposta ficou só com você. Não foi para as notas da dupla."
+    naoGravou: "A resposta ficou só com você. Não foi para as notas da dupla.",
+
+    /* Parar de usar (beta-4): frases da Clara (visual/beta-4/botao-desistir-gi-duo.md),
+       aprovadas pelo Isaac em 11/12 (memoria/decisoes/2026-12-11-beta-4-frases-botao.md).
+       Rota DELETE /api/assistant/duo/:id/consent (PR 75 do servidor). */
+    desistir: "Parar de usar o Grande Irmão da dupla",
+    desistirTitulo: "Parar de usar o Grande Irmão da dupla?",
+    desistirTexto: "Vamos apagar as suas perguntas e as respostas a elas das notas da dupla. O que {Nome} já leu não se desfaz. As perguntas de {Nome} continuam. Você pode aceitar de novo quando quiser.",
+    manter: "Manter como está",
+    apagar: "Apagar e parar",
+    desistiuOk: "Pronto. Suas perguntas foram apagadas.",
+    desistirErro: "Não deu certo agora. Nada foi apagado. Tente de novo."
   };
 
   /* {Nome} vira o nome do parceiro (sempre texto, nunca HTML). */

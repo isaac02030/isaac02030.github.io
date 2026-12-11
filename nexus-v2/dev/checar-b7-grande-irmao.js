@@ -4,7 +4,7 @@
    missão aberta no Hoje é Duo/Rival, ou nenhuma Solo tem dia hoje, a tela
    mostra «O Grande Irmão acompanha as suas missões Solo.».
    1. Estrutura: a frase aprovada uma vez, logo depois de «Falando sobre»,
-      escondida por padrão; cache nexus-v2-v82; sem innerHTML.
+      escondida por padrão; cache nexus-v2-v83; sem innerHTML.
    2. O assistente.js de verdade num DOM falso: 1 Solo livre + 1 Duo com dia;
       2 Solo (uma livre); só Duo; 1 Solo normal; mais casos negados. Mutantes
       (a escolha antiga, frase sempre escondida, frase sempre à vista, sem a
@@ -41,7 +41,7 @@ function quer(ok, msg) {
 var html = ler("hoje.html");
 var htmlLimpo = semComentarios(html);
 var fonte = ler("assistente.js");
-quer(ler("sw.js").indexOf('CACHE = "nexus-v2-v82"') !== -1, "o cache não está em nexus-v2-v82");
+quer(ler("sw.js").indexOf('CACHE = "nexus-v2-v83"') !== -1, "o cache não está em nexus-v2-v83");
 quer((htmlLimpo.split(FRASE).length - 1) === 1, "a frase aprovada não aparece uma vez no hoje.html");
 quer(/<p class="assistente-so-solo" id="assistente-so-solo" hidden>O Grande Irmão acompanha as suas missões Solo\.<\/p>/.test(htmlLimpo), "a frase não está escondida por padrão no #assistente-so-solo");
 var iSobre = htmlLimpo.indexOf('id="assistente-sobre"');

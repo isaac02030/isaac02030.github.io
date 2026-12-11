@@ -70,7 +70,7 @@ if (!/\.aba span \{[^}]*font-size: min\(1em, 14px\);/.test(ler("abas.css"))) fal
 /* O simulador aceita PATCH no CORS (sem isso o navegador nem manda o pedido). */
 if (!/"Access-Control-Allow-Methods": "[^"]*PATCH/.test(ler("dev/mock-api.js"))) falhas.push("mock: o CORS precisa aceitar PATCH");
 var sw = ler("sw.js");
-if (sw.indexOf('CACHE = "nexus-v2-v82"') === -1) falhas.push("o cache não está em nexus-v2-v82");
+if (sw.indexOf('CACHE = "nexus-v2-v83"') === -1) falhas.push("o cache não está em nexus-v2-v83");
 if (sw.indexOf('"./contexto.js"') === -1) falhas.push("sw.js sem contexto.js");
 ["hoje.html", "missao.html"].forEach(function (n) {
   var h = ler(n);

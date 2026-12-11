@@ -4,7 +4,7 @@
       de erro novas do servidor escrita no site; uma luz só («Enviar para os
       dois»); aceite sem luz e com a caixa desmarcada; aviso acima do campo;
       sem innerHTML; nada da pergunta guardado no aparelho; ?cenario= e
-      ?rede=off só em localhost; cache nexus-v2-v82 com os arquivos novos.
+      ?rede=off só em localhost; cache nexus-v2-v83 com os arquivos novos.
    2. O assistente.js de verdade num DOM falso (Hoje): Duo com par, Duo à
       espera, Duo + Solo, Rival, Solo, sem internet, interruptor desligado.
       Mutantes têm de reprovar.
@@ -43,7 +43,8 @@ function quer(ok, msg) {
 /* Bloco A, exatamente como em memoria/decisoes/2026-12-07-frases-duo-e-022.md. */
 var APROVADAS = {
   titulo: "Grande Irmão da dupla",
-  aceiteTexto: "Suas perguntas ao Grande Irmão e as respostas ficam nas notas da dupla. {Nome} também vê. O filtro de crise pode errar: se uma frase difícil passar, {Nome} vai ver.",
+  /* A última frase entrou na beta-4 (memoria/decisoes/2026-12-11-beta-4-frases-botao.md, item 2). */
+  aceiteTexto: "Suas perguntas ao Grande Irmão e as respostas ficam nas notas da dupla. {Nome} também vê. O filtro de crise pode errar: se uma frase difícil passar, {Nome} vai ver. Se um de vocês sair do Duo, as notas da dupla são apagadas para os dois.",
   aceiteCaixa: "Entendi e aceito que {Nome} veja as minhas perguntas e as respostas.",
   continuar: "Continuar",
   perguntar: "Perguntar ao Grande Irmão",
@@ -59,7 +60,16 @@ var APROVADAS = {
   semPar: "O Grande Irmão da dupla só funciona enquanto o Duo estiver ativo.",
   sairNotas: "As notas da dupla serão apagadas para os dois. O que {Nome} já leu não se desfaz.",
   /* Aprovada em 11/12 (memoria/decisoes/2026-12-11-pr86-pr74-frase.md). */
-  naoGravou: "A resposta ficou só com você. Não foi para as notas da dupla."
+  naoGravou: "A resposta ficou só com você. Não foi para as notas da dupla.",
+  /* Parar de usar (beta-4), aprovadas em 11/12 (memoria/decisoes/2026-12-11-beta-4-frases-botao.md, item 1).
+     A checagem do botão é nexus-v2/dev/checar-gi-duo-parar.js. */
+  desistir: "Parar de usar o Grande Irmão da dupla",
+  desistirTitulo: "Parar de usar o Grande Irmão da dupla?",
+  desistirTexto: "Vamos apagar as suas perguntas e as respostas a elas das notas da dupla. O que {Nome} já leu não se desfaz. As perguntas de {Nome} continuam. Você pode aceitar de novo quando quiser.",
+  manter: "Manter como está",
+  apagar: "Apagar e parar",
+  desistiuOk: "Pronto. Suas perguntas foram apagadas.",
+  desistirErro: "Não deu certo agora. Nada foi apagado. Tente de novo."
 };
 /* As frases de erro novas do PR 75 esperam o sim do Isaac: só o servidor as escreve. */
 var DO_SERVIDOR = [
@@ -84,7 +94,8 @@ if (G && G.TEXTOS) {
   quer(!extras.length, "frase nova sem aprovação em grande-irmao-duo-textos.js: " + extras.join(", "));
   quer(G.comNome("{Nome} perguntou", "<b>Ana</b>") === "<b>Ana</b> perguntou", "{Nome} não vira o nome como texto");
 }
-var siteArquivos = fs.readdirSync(raiz).filter(function (n) { return /\.(js|html)$/.test(n) && n !== "grande-irmao-duo-textos.js"; });
+/* As páginas legais (geradas) citam as frases da tela de propósito (beta-4). */
+var siteArquivos = fs.readdirSync(raiz).filter(function (n) { return /\.(js|html)$/.test(n) && n !== "grande-irmao-duo-textos.js" && n !== "privacidade.html" && n !== "termos.html"; });
 Object.keys(APROVADAS).forEach(function (k) {
   var frase = APROVADAS[k];
   if (frase.length < 24) return;
@@ -117,7 +128,7 @@ quer(!/localStorage|sessionStorage|indexedDB|caches\./.test(js), "grande-irmao-d
 quer(/window\.NEXUS_CENARIO = hostDeDesenvolvimento\(\) \? parametro\("cenario"\) : "";/.test(js), "?cenario= vale fora de localhost");
 quer(/var rede = hostDeDesenvolvimento\(\) \? parametro\("rede"\) : "";/.test(js), "?rede=off vale fora de localhost");
 var sw = ler("sw.js");
-quer(sw.indexOf('CACHE = "nexus-v2-v82"') !== -1, "o cache não está em nexus-v2-v82");
+quer(sw.indexOf('CACHE = "nexus-v2-v83"') !== -1, "o cache não está em nexus-v2-v83");
 ["grande-irmao-duo.html", "grande-irmao-duo.css", "grande-irmao-duo.js", "grande-irmao-duo-textos.js"].forEach(function (n) {
   quer(sw.indexOf('"./' + n + '"') !== -1, "sw.js não guarda " + n);
 });
@@ -507,7 +518,7 @@ async function casosDoNavegador() {
         var g = await t.pagina.evaluate(lerGi);
         if (!g.aceite || g.perguntar) e.push("aceite: a tela de aceite não apareceu na primeira vez");
         if (g.caixa !== false || g.continuar !== "true") e.push("aceite: caixa marcada ou «Continuar» valendo de início");
-        if (g.aceiteTexto !== "Suas perguntas ao Grande Irmão e as respostas ficam nas notas da dupla. Ana também vê. O filtro de crise pode errar: se uma frase difícil passar, Ana vai ver.") e.push("aceite: texto " + g.aceiteTexto);
+        if (g.aceiteTexto !== "Suas perguntas ao Grande Irmão e as respostas ficam nas notas da dupla. Ana também vê. O filtro de crise pode errar: se uma frase difícil passar, Ana vai ver. Se um de vocês sair do Duo, as notas da dupla são apagadas para os dois.") e.push("aceite: texto " + g.aceiteTexto);
         if (g.aceiteRotulo !== "Entendi e aceito que Ana veja as minhas perguntas e as respostas.") e.push("aceite: caixa " + g.aceiteRotulo);
         if (g.luzes.length) e.push("aceite: tela de aceite com luz");
         if (g.fundoContinuar !== "rgba(0, 0, 0, 0)") e.push("aceite: «Continuar» desabilitado ainda parece cheio (" + g.fundoContinuar + ")");
