@@ -779,6 +779,240 @@ function responderChat(req, url, corpo) {
   return { status: 404, dados: { error: "Não encontrado." } };
 }
 
+/* ---------- Grande Irmão do Duo (PR 75 do servidor; só teste local) ----------
+   Rotas, todas com login, como em routes/assistant-duo.js:
+   - GET    /api/assistant/duo/:id          → { consent: { choice }, consent_version, uses_left, daily_limit }
+   - POST   /api/assistant/duo/:id/consent  → só { consent: true } (senão 400 consent_invalid)
+   - DELETE /api/assistant/duo/:id/consent  → apaga o aceite e as notas da pessoa
+   - POST   /api/assistant/duo/:id/ask      → { question }: vazia 400, crise antes de tudo,
+                                              acima de 500 → 400, sem aceite → 403 duo_consent_required
+   - GET    /api/assistant/duo/:id/notes    → 20 notas da mais nova à mais antiga + next_before (?before=)
+   Quem não é da missão: 404. Rival: 409 rival_not_supported. Duo sem par: 409 duo_inactive.
+   Sair do Duo (abandonar) apaga as notas e os aceites do par, para os dois.
+   O mock não lê a pergunta para achar crise: o sinal vem só da conta.
+   Contas (cada uma com uma missão Duo «Ler uma página por dia» com Ana; também
+   -2 a -8 no fim do nome, para os testes e os prints que mudam o estado):
+   - gi-duo@            aceite feito, 3 notas, 4 respostas
+   - gi-aceite@         sem aceite (a tela de aceite aparece), sem notas
+   - gi-vazio@          aceite feito, sem notas
+   - gi-resta1@ / gi-limite@   resta 1 / as 4 acabaram
+   - gi-crise@          a pergunta responde crisis: true (nada vai às notas)
+   - gi-reserva@        resposta reserva (não é IA; não vai às notas)
+   - gi-erro@           a pergunta responde 500 (assistant_failed)
+   - gi-lento@          a pergunta espera 4 s e responde
+   - gi-longo@          o par tem nome longo
+   - gi-21@             21 notas (20 + «Ver mais antigas»)
+   - gi-503@            tudo 503, como antes da migração 023
+   - gi-notas-erro@     as notas respondem 500
+   - gi-fora-de-ordem@  a pergunta responde 403 duo_consent_required
+   - gi-saiu-no-meio@   a resposta vem, mas o Duo acabou: saved false, code duo_inactive
+   - gi-409@            a pergunta responde 409 duo_inactive
+   - gi-nao-gravou@     a resposta vem, mas a nota não foi gravada: saved false, code duo_note_save_failed
+   - gi-terminada@      a missão passou do ends_at (status ainda active): 409 duo_inactive
+   - gi-aceite-erro@    sem aceite; o aceite responde 500
+   - gi-sem-par@        a missão voltou a Solo (o par saiu)
+   - gi-rival@          Rival com Ana
+   Também vale ?cenario= com missão Duo/Rival do mock (por exemplo chat, rival-placar). */
+var GI_DUO_LIMITE = 4;
+var GI_DUO_VERSAO = "gi-duo-beta-1";
+var GI_DUO_TEXTOS = {
+  inativo: "O Grande Irmão da dupla só funciona enquanto o Duo estiver ativo.",
+  rival: "O Grande Irmão ainda não acompanha o Rival.",
+  vazia: "Escreva uma pergunta sobre a missão.",
+  longa: "A pergunta ficou longa demais.",
+  naoEncontrada: "Missão não encontrada.",
+  erro: "Não foi possível gerar uma resposta agora. Tente de novo daqui a pouco.",
+  aceiteFalta: "Antes da primeira pergunta, aceite que a sua dupla veja as suas perguntas e as respostas.",
+  aceiteCorpo: "Marque a caixa para aceitar e toque em Continuar.",
+  indisponivel: "O Grande Irmão da dupla ainda não está disponível. Tente de novo mais tarde.",
+  notasErro: "Não foi possível carregar as notas da dupla. Tente de novo.",
+  aceiteErro: "Não foi possível salvar. Tente de novo.",
+  crise: "Sua pergunta não foi enviada ao assistente. Se você está passando por um momento difícil, veja os contatos de ajuda abaixo."
+};
+var GI_DUO_CONTAS = {
+  "gi-duo": { aceite: true, notas: 3 },
+  "gi-aceite": { aceite: false, notas: 0 },
+  "gi-vazio": { aceite: true, notas: 0 },
+  "gi-resta1": { aceite: true, notas: 3, restam: 1 },
+  "gi-limite": { aceite: true, notas: 3, restam: 0 },
+  "gi-crise": { aceite: true, notas: 3, pergunta: "crise" },
+  "gi-reserva": { aceite: true, notas: 3, pergunta: "reserva" },
+  "gi-erro": { aceite: true, notas: 3, pergunta: "erro" },
+  "gi-lento": { aceite: true, notas: 3, pergunta: "lento" },
+  "gi-longo": { aceite: true, notas: 3, par: "Ana Carolina de Albuquerque Montenegro Vasconcelos" },
+  "gi-21": { aceite: true, notas: 21 },
+  "gi-503": { aceite: true, notas: 0, indisponivel: true },
+  "gi-notas-erro": { aceite: true, notas: 0, notasErro: true },
+  "gi-fora-de-ordem": { aceite: true, notas: 3, pergunta: "sem-aceite" },
+  "gi-saiu-no-meio": { aceite: true, notas: 3, pergunta: "inativo" },
+  "gi-409": { aceite: true, notas: 3, pergunta: "409" },
+  "gi-nao-gravou": { aceite: true, notas: 3, pergunta: "nao-gravou" },
+  "gi-terminada": { aceite: true, notas: 3, terminada: true },
+  "gi-aceite-erro": { aceite: false, notas: 0, aceiteErro: true },
+  "gi-sem-par": { semPar: true, notas: 0 },
+  "gi-rival": { rival: true, notas: 0 }
+};
+var GI_DUO_EXEMPLOS = [
+  ["Como faço para não pular a leitura quando chego tarde?", "Pelo contrato, o mínimo é uma página. Deixe o livro aberto na mesa antes de sair; ao chegar, leia a página antes de qualquer outra coisa."],
+  ["Posso ler duas páginas amanhã para compensar hoje?", "O contrato pede uma página por dia. Duas amanhã não apagam o dia de hoje. Se hoje apertar, use o plano: a página mais curta que tiver."],
+  ["Qual é o melhor horário para a nossa leitura?", "O que vocês combinaram no contrato. Se não houver horário, escolham um que caiba nos dois dias mais cheios da semana."]
+];
+var giDuoEstados = {};
+var giDuoProximaNota = 1000;
+
+function contaGiDuo(email) {
+  var nome = String(email || "").split("@")[0].replace(/-[2-8]$/, "");
+  return Object.prototype.hasOwnProperty.call(GI_DUO_CONTAS, nome) ? GI_DUO_CONTAS[nome] : null;
+}
+
+function estadoGiDuoMock(email, missaoId, missao) {
+  var chave = email + "|" + missaoId;
+  if (!giDuoEstados[chave]) {
+    var conta = contaGiDuo(email) || { aceite: false, notas: 0 };
+    var notas = [];
+    var agora = Date.now();
+    for (var i = 0; i < (conta.notas || 0); i++) {
+      var ex = GI_DUO_EXEMPLOS[i % GI_DUO_EXEMPLOS.length];
+      /* A mais nova primeiro; a 2.ª mais nova é minha, as outras alternam. */
+      notas.push({ id: String(500 - i), autor: i % 2 === 1 ? "eu" : "par", question: ex[0], answer: ex[1], created_at: new Date(agora - i * 7 * 60 * 60 * 1000).toISOString() });
+    }
+    giDuoEstados[chave] = {
+      aceite: conta.aceite === true,
+      notas: notas,
+      usados: typeof conta.restam === "number" ? GI_DUO_LIMITE - conta.restam : 0
+    };
+  }
+  return giDuoEstados[chave];
+}
+
+/* Fim do par (sair, bloquear): as notas e os aceites somem para os dois. */
+function apagarGiDuoDaMissao(missaoId) {
+  Object.keys(giDuoEstados).forEach(function (chave) {
+    if (chave.split("|")[1] === String(missaoId)) delete giDuoEstados[chave];
+  });
+}
+
+function missaoGiDuo(req, email, id) {
+  var cenario = nomeDoCenario(req);
+  if (cenario && CENARIOS[cenario]) {
+    var pacote = montarCenario(cenario, usuarios[email]);
+    var m = pacote && pacote.mission;
+    return m && String(m.id) === String(id) ? m : null;
+  }
+  var achada = acharMissao(email, id);
+  if (!achada) return null;
+  var u = usuarios[email];
+  if (achada.user_id !== u.id && achada.partner_id !== u.id && achada.user_name !== u.username) return null;
+  return achada;
+}
+
+function duoAtivoGiDuo(missao) {
+  /* Fim da missão pelo ends_at (PR 75, head 114f1a5), mesmo com status active. */
+  var fim = missao.ends_at ? new Date(missao.ends_at).getTime() : NaN;
+  if (!isNaN(fim) && fim <= Date.now()) return false;
+  return missao.status === "active" && missao.mode === "parceiro" && missao.partner_id != null && !!missao.partner_name;
+}
+
+function notaGiDuo(n) {
+  return { id: n.id, mine: n.autor === "eu", question: n.question, answer: n.answer, created_at: n.created_at };
+}
+
+function responderGiDuo(req, url, corpo) {
+  var acesso = autorizar(req);
+  if (acesso.status !== 200) return negar(acesso);
+  var partes = url.match(/^\/api\/assistant\/duo\/([^/]+)(\/consent|\/ask|\/notes)?$/);
+  if (!partes) return { status: 404, dados: { error: "Não encontrado." } };
+  var parte = partes[2] || "";
+  var metodo = req.method;
+  var rotaOk = (parte === "" && metodo === "GET") || (parte === "/consent" && (metodo === "POST" || metodo === "DELETE")) ||
+    (parte === "/ask" && metodo === "POST") || (parte === "/notes" && metodo === "GET");
+  if (!rotaOk) return { status: 404, dados: { error: "Não encontrado." } };
+  var id = /^[1-9]\d{0,9}$/.test(partes[1]) ? partes[1] : null;
+  var email = acesso.email;
+  var conta = contaGiDuo(email);
+  if (conta && conta.indisponivel) return { status: 503, dados: { error: GI_DUO_TEXTOS.indisponivel, code: "duo_assistant_unavailable" } };
+
+  var pergunta = "";
+  if (parte === "/ask") {
+    var bruta = corpo ? corpo.question : undefined;
+    if (typeof bruta !== "string" || !bruta.trim()) return { status: 400, dados: { error: GI_DUO_TEXTOS.vazia, code: "question_invalid" } };
+    pergunta = bruta.trim();
+    /* Crise antes de tudo: nada é gravado e não gasta resposta. */
+    if (conta && conta.pergunta === "crise") {
+      var usados0 = id ? estadoGiDuoMock(email, id).usados : 0;
+      return { status: 200, dados: { answer: GI_DUO_TEXTOS.crise, message: GI_DUO_TEXTOS.crise, source: "crisis", model: null, fallback_reason: null, saved: false, uses_left: Math.max(0, GI_DUO_LIMITE - usados0), crisis: true, crisis_level: "alto" } };
+    }
+    if (Array.from(pergunta).length > 500) return { status: 400, dados: { error: GI_DUO_TEXTOS.longa, code: "question_too_long" } };
+  }
+  if (!id) return { status: 404, dados: { error: GI_DUO_TEXTOS.naoEncontrada } };
+  if (parte === "/consent" && metodo === "POST" && (!corpo || corpo.consent !== true)) {
+    return { status: 400, dados: { error: GI_DUO_TEXTOS.aceiteCorpo, code: "consent_invalid" } };
+  }
+  var antes = null;
+  if (parte === "/notes") {
+    var q = queryDe(req).get("before");
+    if (q !== null && !/^[1-9]\d{0,17}$/.test(q)) return { status: 400, dados: { error: GI_DUO_TEXTOS.notasErro, code: "cursor_invalid" } };
+    antes = q;
+  }
+  var missao = missaoGiDuo(req, email, id);
+  if (!missao) return { status: 404, dados: { error: GI_DUO_TEXTOS.naoEncontrada } };
+  var estado = estadoGiDuoMock(email, id, missao);
+
+  if (parte === "/consent" && metodo === "DELETE") {
+    var antesDe = estado.notas.length;
+    estado.notas = estado.notas.filter(function (n) { return n.autor !== "eu"; });
+    estado.aceite = false;
+    return { status: 200, dados: { consent: { choice: null, decided_at: null, version: null }, notes_deleted: antesDe - estado.notas.length } };
+  }
+  if (missao.mode === "rival") return { status: 409, dados: { error: GI_DUO_TEXTOS.rival, code: "rival_not_supported" } };
+  if (!duoAtivoGiDuo(missao)) return { status: 409, dados: { error: GI_DUO_TEXTOS.inativo, code: "duo_inactive" } };
+  var restam = Math.max(0, GI_DUO_LIMITE - estado.usados);
+
+  if (parte === "" ) {
+    return { status: 200, dados: { mission_id: Number(id), consent: { choice: estado.aceite ? "yes" : null, decided_at: estado.aceite ? new Date().toISOString() : null, version: estado.aceite ? GI_DUO_VERSAO : null }, consent_version: GI_DUO_VERSAO, uses_left: restam, daily_limit: GI_DUO_LIMITE } };
+  }
+  if (parte === "/consent") {
+    if (conta && conta.aceiteErro) return { status: 500, dados: { error: GI_DUO_TEXTOS.aceiteErro } };
+    estado.aceite = true;
+    return { status: 200, dados: { consent: { choice: "yes", decided_at: new Date().toISOString(), version: GI_DUO_VERSAO }, consent_version: GI_DUO_VERSAO } };
+  }
+  if (parte === "/notes") {
+    if (conta && conta.notasErro) return { status: 500, dados: { error: GI_DUO_TEXTOS.notasErro } };
+    var lista = estado.notas.filter(function (n) { return antes === null || Number(n.id) < Number(antes); });
+    var pagina = lista.slice(0, 20);
+    return { status: 200, dados: { mission_id: Number(id), notes: pagina.map(notaGiDuo), next_before: lista.length > 20 ? pagina[pagina.length - 1].id : null } };
+  }
+  /* /ask */
+  if (!estado.aceite || (conta && conta.pergunta === "sem-aceite")) {
+    return { status: 403, dados: { error: GI_DUO_TEXTOS.aceiteFalta, code: "duo_consent_required", consent_version: GI_DUO_VERSAO } };
+  }
+  if (conta && conta.pergunta === "409") return { status: 409, dados: { error: GI_DUO_TEXTOS.inativo, code: "duo_inactive" } };
+  var reserva = "Agora não consigo responder perguntas. O que vale para hoje: " + (missao.daily_minimum || "o mínimo combinado") + ".";
+  if (restam <= 0) {
+    return { status: 200, dados: { answer: reserva.replace("Agora não consigo responder perguntas.", "Você já usou as 4 respostas de hoje. Amanhã tem mais."), source: "fallback", model: null, fallback_reason: "daily_limit", saved: false, uses_left: 0 } };
+  }
+  if (conta && conta.pergunta === "reserva") {
+    return { status: 200, dados: { answer: reserva, source: "fallback", model: null, fallback_reason: "ai_unavailable", saved: false, uses_left: restam } };
+  }
+  if (conta && conta.pergunta === "erro") return { status: 500, dados: { error: "assistant_failed", message: GI_DUO_TEXTOS.erro } };
+  var resposta = "Pelo contrato, o mínimo é " + String(missao.daily_minimum || "o combinado").toLowerCase() + ". Escolha agora o horário em que isso cabe hoje e deixe o material à vista.";
+  function responder() {
+    estado.usados += 1;
+    var sobra = Math.max(0, GI_DUO_LIMITE - estado.usados);
+    if (conta && conta.pergunta === "nao-gravou") {
+      return { status: 200, dados: { answer: resposta, source: "ai", model: "mock", fallback_reason: null, saved: false, code: "duo_note_save_failed", message: GI_DUO_TEXTOS.erro, uses_left: sobra } };
+    }
+    if (conta && conta.pergunta === "inativo") {
+      return { status: 200, dados: { answer: resposta, source: "ai", model: "mock", fallback_reason: null, saved: false, code: "duo_inactive", message: GI_DUO_TEXTOS.inativo, uses_left: sobra } };
+    }
+    var nota = { id: String(giDuoProximaNota++), autor: "eu", question: pergunta, answer: resposta, created_at: new Date().toISOString() };
+    estado.notas.unshift(nota);
+    return { status: 200, dados: { answer: resposta, source: "ai", model: "mock", fallback_reason: null, saved: true, note: notaGiDuo(nota), uses_left: sobra } };
+  }
+  if (conta && conta.pergunta === "lento") return new Promise(function (r) { setTimeout(function () { r(responder()); }, ESPERA_LENTA_MS); });
+  return responder();
+}
+
 function enviar(res, status, dados) {
   var corpo = JSON.stringify(dados);
   res.writeHead(status, {
@@ -2026,6 +2260,8 @@ function abandonarMissaoMock(email, id, cenario) {
     missao.ends_at = new Date().toISOString();
     return { status: 200, dados: { success: true, message: "Missao solo encerrada." } };
   }
+  /* Grande Irmão do Duo: o par acabou, as notas somem para os dois. */
+  apagarGiDuoDaMissao(missao.id);
   if (missao.partner_id === usuario.id) {
     missao.partner_id = null;
     missao.partner_name = null;
@@ -3540,6 +3776,22 @@ semearVarias("hoje-todas-livres@exemplo.com", "hojetodaslivres", [B7_SOLO_LIVRE,
 semearVarias("merito-3@exemplo.com", "merito3", [VARIAS_BASE[0]]);
 semearVarias("merito-1@exemplo.com", "merito1", [VARIAS_BASE[0]]);
 semearVarias("merito-ok@exemplo.com", "meritook", [VARIAS_BASE[0]]);
+/* Grande Irmão do Duo: uma missão Duo (ou Rival, ou Solo depois do par sair)
+   por conta gi-*@; -2 a -8 para os testes e os prints que mudam o estado. */
+Object.keys(GI_DUO_CONTAS).forEach(function (nome) {
+  var conta = GI_DUO_CONTAS[nome];
+  ["", "-2", "-3", "-4", "-5", "-6", "-7", "-8"].forEach(function (fim) {
+    var modo = conta.semPar ? "solo" : (conta.rival ? "rival" : "parceiro");
+    semearVarias(nome + fim + "@exemplo.com", nome.replace(/-/g, "") + fim.replace("-", ""), [{
+      title: "Ler uma página por dia", category: "aprendizagem", area: "mente", minimo: "Uma página", dia: 5,
+      mode: modo, par: conta.semPar ? null : (conta.par || "Ana")
+    }]);
+    if (conta.terminada) {
+      var mt = usuarios[nome + fim + "@exemplo.com"].missoes[0];
+      mt.ends_at = new Date(Date.now() - 60 * 1000).toISOString();
+    }
+  });
+});
 
 var servidor = http.createServer(function (req, res) {
   if (req.method === "OPTIONS") {
@@ -3556,6 +3808,17 @@ var servidor = http.createServer(function (req, res) {
       enviar(res, resultado.status, resultado.dados);
     }).catch(function () {
       enviar(res, 400, { error: "Convite não encontrado. Confira o link." });
+    });
+    return;
+  }
+  if (url.indexOf("/api/assistant/duo/") === 0) {
+    var leituraGiDuo = (req.method === "POST") ? lerCorpo(req) : Promise.resolve({});
+    leituraGiDuo.then(function (corpo) {
+      return responderGiDuo(req, url, corpo);
+    }).then(function (resultado) {
+      enviar(res, resultado.status, resultado.dados);
+    }).catch(function () {
+      enviar(res, 400, { error: GI_DUO_TEXTOS.vazia, code: "question_invalid" });
     });
     return;
   }

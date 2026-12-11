@@ -226,6 +226,23 @@
   min-height: var(--target);
 }
 
+/* Grande Irmão do Duo no Hoje: a linha da dupla e o link para a tela dela.
+   Sem caixa nem ícone, como a frase Solo; o link é secundário (a luz do Hoje
+   continua no «Registrar o dia»). */
+.assistente-dupla {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-2);
+}
+
+.assistente-abrir-dupla {
+  min-height: var(--target);
+  max-width: 100%;
+  white-space: normal;
+  text-align: left;
+}
+
 .assistente-escolha {
   margin: 0;
   padding: 0;

@@ -37,7 +37,7 @@ var ordem = ["assistente-troca", "assistente-resposta", "assistente-form"].map(f
 if (ordem.some(function (i) { return i === -1; }) || !(ordem[0] < ordem[1] && ordem[1] < ordem[2])) falhas.push("a pergunta vem acima da resposta, e o campo depois");
 var js = ler("assistente.js");
 if (/innerHTML|outerHTML|insertAdjacentHTML/.test(semComentarios(js))) falhas.push("assistente.js: texto só por textContent");
-if (ler("sw.js").indexOf('CACHE = "nexus-v2-v81"') === -1) falhas.push("o cache não está em nexus-v2-v81");
+if (ler("sw.js").indexOf('CACHE = "nexus-v2-v82"') === -1) falhas.push("o cache não está em nexus-v2-v82");
 
 /* ---------- DOM falso ---------- */
 function montar(fonte, resposta, opcoes) {

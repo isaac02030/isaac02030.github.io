@@ -171,6 +171,16 @@
   color: var(--text-muted);
 }
 
+/* Grande Irmão do Duo: link em texto, logo abaixo da conversa (não é botão
+   cheio nem luz). Quebra a linha a 200% em vez de sair da tela. */
+.bloco-conversa .link-gi-duo {
+  width: auto;
+  max-width: 100%;
+  align-self: flex-start;
+  white-space: normal;
+  text-align: left;
+}
+
 .convites,
 .bloco-link,
 .confirma {

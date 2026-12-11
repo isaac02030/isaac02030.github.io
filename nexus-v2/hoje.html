@@ -124,6 +124,14 @@
         <p class="assistente-sobre" id="assistente-sobre" hidden></p>
         <!-- Bug B7: a aberta é Duo/Rival ou nenhuma Solo tem dia hoje. Frase aprovada pelo Isaac em 06/12. -->
         <p class="assistente-so-solo" id="assistente-so-solo" hidden>O Grande Irmão acompanha as suas missões Solo.</p>
+        <!-- Grande Irmão do Duo (bloco A, 07/12): a aberta é Duo com par ativo.
+             Aqui nunca se envia nada à dupla: o aviso dos dois mora só na tela
+             da dupla. Textos em grande-irmao-duo-textos.js. -->
+        <div class="assistente-dupla" id="assistente-dupla" hidden>
+          <p class="assistente-so-solo" id="assistente-dupla-texto"></p>
+          <a class="btn btn-secundario assistente-abrir-dupla" id="assistente-dupla-link" href="grande-irmao-duo.html"></a>
+        </div>
+        <p class="assistente-so-solo" id="assistente-rival" hidden></p>
         <button class="btn btn-secundario assistente-trocar" id="assistente-trocar" type="button" aria-expanded="false" aria-controls="assistente-escolha" hidden>Trocar missão</button>
         <fieldset class="assistente-escolha" id="assistente-escolha" hidden>
           <legend class="sr-only">Trocar missão</legend>
@@ -197,6 +205,7 @@
   </script>
   <script src="nota-limite.js"></script>
   <script src="contexto.js"></script>
+  <script src="grande-irmao-duo-textos.js"></script>
   <script src="assistente.js"></script>
   <script src="hoje.js"></script>
 </body>

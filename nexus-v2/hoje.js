@@ -428,6 +428,8 @@ function modeloDe(missao, progresso, sequencia) {
     id: missao.id,
     /* O Grande Irmão fala só no Solo; o Hoje já sabia o modo, só não passava. */
     modo: String(missao.mode || "solo"),
+    /* Duo ou Rival com par ativo: o bloco mostra a linha da dupla ou do Rival. */
+    parAtivo: !!(window.NexusChat && NexusChat.temPar(missao)),
     category: typeof missao.category === "string" ? missao.category : "",
     proof_mode: typeof missao.proof_mode === "string" ? missao.proof_mode : "",
     dia: dia,

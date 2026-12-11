@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Grande Irmão da dupla — Nexus</title>
+  <meta id="cor-da-barra" name="theme-color" content="#0B5F52">
+  <meta name="color-scheme" content="light dark">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Nexus">
+  <script>
+    (function () {
+      try {
+        if (!localStorage.getItem("nexus_v2_token")) {
+          location.replace("./" + location.search);
+          return;
+        }
+      } catch (erro) {
+        location.replace("./");
+        return;
+      }
+      var tema = "";
+      try {
+        var pedido = new URLSearchParams(location.search).get("tema");
+        if (pedido === "claro" || pedido === "escuro" || pedido === "sistema") tema = pedido;
+        else tema = localStorage.getItem("nexus_v2_tema") || "escuro";
+      } catch (erroTema) {
+        tema = "";
+      }
+      if (tema === "claro") document.documentElement.setAttribute("data-theme", "light");
+      else document.documentElement.setAttribute("data-theme", "dark");
+      var escuro = tema !== "claro";
+      var meta = document.getElementById("cor-da-barra");
+      if (meta) meta.setAttribute("content", escuro ? "#000000" : "#0B5F52");
+    })();
+  </script>
+  <link rel="preload" href="fonts/Figtree-Variable.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="tokens.css">
+  <link rel="stylesheet" href="base.css">
+  <link rel="stylesheet" href="abas.css">
+  <link rel="stylesheet" href="assistente.css">
+  <link rel="stylesheet" href="grande-irmao-duo.css">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icons/favicon-32.png" type="image/png" sizes="32x32">
+  <link rel="icon" href="icons/favicon-16.png" type="image/png" sizes="16x16">
+  <link rel="icon" href="icons/logo-32.svg" type="image/svg+xml" sizes="32x32">
+  <link rel="icon" href="icons/logo-16.svg" type="image/svg+xml" sizes="16x16">
+  <link rel="icon" href="icons/icon-192.png" type="image/png" sizes="192x192">
+  <link rel="apple-touch-icon" href="icons/icon-192.png">
+</head>
+<body>
+  <a class="saltar" href="#conteudo">Pular para o conteúdo</a>
+  <!-- Grande Irmão do Duo (spec da Clara, visual/spec-grande-irmao-duo.md;
+       frases do bloco A aprovadas pelo Isaac em 07/12). Mora na Missão: a aba
+       Missão fica ativa. Uma coluna, sem urso, sem balão, sem animação.
+       Luz: só «Enviar para os dois». A pergunta e a resposta nunca ficam
+       neste aparelho; o campo não guarda rascunho. Texto só por textContent. -->
+  <main class="pagina-com-abas tela-gi-duo" id="conteudo">
+    <noscript>
+      <p class="alerta alerta-rede">O Nexus precisa de JavaScript para abrir o Grande Irmão.</p>
+    </noscript>
+
+    <div class="topo-gi-duo">
+      <a class="btn btn-texto voltar-gi-duo" id="voltar" href="missao.html" data-texto-chat="voltar"></a>
+      <h1 class="titulo-gi-duo" id="titulo" tabindex="-1" data-texto-gi-duo="titulo"></h1>
+      <a class="btn btn-texto link-notas" id="link-notas" href="#notas" data-texto-gi-duo="notas" hidden></a>
+    </div>
+
+    <section class="vista" id="vista-carregando" aria-busy="true"></section>
+
+    <section class="vista" id="vista-erro" hidden>
+      <div id="alerta-abrir" class="alerta alerta-neutro" role="alert"></div>
+      <button type="button" class="btn btn-secundario" id="btn-tentar" aria-busy="false" data-texto-chat="tentarDeNovo"></button>
+    </section>
+
+    <!-- Sem Duo ativo (saiu, bloqueou, Rival, Solo): a tela não abre. -->
+    <section class="vista" id="vista-sem-par" hidden>
+      <p class="texto-sem-par" id="texto-sem-par"></p>
+      <a class="btn btn-secundario" id="link-missao" href="missao.html" data-texto-chat="voltarMissao"></a>
+    </section>
+
+    <section class="vista" id="vista-gi" hidden>
+      <!-- Aceite: só na primeira vez. Caixa desmarcada; «Continuar» só vale com ela
+           marcada. Tela sóbria (consentimento): sem luz. -->
+      <form class="aceite-gi-duo" id="form-aceite" method="post" action="#aceitar" novalidate hidden>
+        <p class="aceite-texto" id="aceite-texto"></p>
+        <div class="caixa-aceite">
+          <input id="aceite-caixa" name="aceite" type="checkbox" aria-describedby="aceite-texto">
+          <label for="aceite-caixa" id="aceite-rotulo"></label>
+        </div>
+        <div id="alerta-aceite" class="alerta alerta-neutro" role="alert" hidden></div>
+        <button type="submit" class="btn btn-primario btn-continuar-gi" id="btn-continuar" aria-disabled="true" aria-busy="false" data-texto-gi-duo="continuar"></button>
+      </form>
+
+      <!-- Perguntar: o aviso fica sempre acima do campo, em texto normal. -->
+      <div class="perguntar-gi-duo" id="perguntar" hidden>
+        <p class="aviso-dupla" id="aviso-dupla"></p>
+        <p class="assistente-ia" id="aviso-ia">Isso é uma IA. Ela acompanha a missão, não substitui gente de verdade.</p>
+        <form class="form-gi-duo" id="form-pergunta" method="post" action="#perguntar" novalidate>
+          <label class="sr-only" for="campo-pergunta" data-texto-gi-duo="perguntar"></label>
+          <input class="assistente-campo" id="campo-pergunta" name="pergunta" type="text" maxlength="500" autocomplete="off" spellcheck="true" aria-describedby="aviso-dupla limite-gi">
+          <div id="alerta-pergunta" class="alerta alerta-neutro" role="alert" hidden></div>
+          <button type="submit" class="btn btn-primario btn-luz btn-enviar-gi" id="btn-enviar" aria-busy="false" data-texto-gi-duo="enviar"></button>
+        </form>
+        <p class="assistente-limite" id="limite-gi" aria-live="polite"></p>
+        <p class="assistente-aviso" id="aviso-gi" role="status" hidden></p>
+        <div class="troca-gi" id="troca-gi" hidden>
+          <p class="rotulo-gi" data-texto-gi-duo="vocePerguntou"></p>
+          <p class="feita-gi" id="feita-gi"></p>
+        </div>
+        <p class="resposta-gi" id="resposta-gi" aria-live="polite"></p>
+        <a class="btn btn-texto assistente-ajuda" id="ajuda-gi" href="crise.html" hidden>Ver ajuda</a>
+      </div>
+
+      <!-- Notas da dupla: só leitura, da mais nova para a mais antiga, 20 por vez.
+           Sem curtir, sem responder, sem «não lida». -->
+      <section class="notas-gi-duo" id="notas" aria-labelledby="notas-titulo">
+        <h2 class="notas-titulo" id="notas-titulo" tabindex="-1" data-texto-gi-duo="notas"></h2>
+        <div id="alerta-notas" class="alerta alerta-neutro" role="alert" hidden></div>
+        <button type="button" class="btn btn-secundario" id="btn-notas-tentar" data-texto-chat="tentarDeNovo" hidden></button>
+        <ol class="lista-notas" id="lista-notas" aria-busy="false"></ol>
+        <p class="notas-vazio" id="notas-vazio" data-texto-gi-duo="vazio" hidden></p>
+        <button type="button" class="btn btn-secundario btn-mais" id="btn-mais" aria-busy="false" data-texto-gi-duo="verMais" hidden></button>
+        <div id="alerta-mais" class="alerta alerta-neutro" role="alert" hidden></div>
+      </section>
+    </section>
+  </main>
+
+  <nav class="abas" id="abas" aria-label="Seções"></nav>
+  <script src="api.js"></script>
+  <script src="abas.js"></script>
+  <script src="chat-textos.js"></script>
+  <script src="grande-irmao-duo-textos.js"></script>
+  <script src="assistente.js"></script>
+  <script src="grande-irmao-duo.js"></script>
+</body>
+</html>

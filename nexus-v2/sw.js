@@ -1,7 +1,7 @@
 /* Service worker simples do v2.
    Só guarda os arquivos desta pasta. Não mexe no cache do app antigo
    e não guarda pedidos da API (login, cadastro e missão precisam da rede). */
-var CACHE = "nexus-v2-v81";
+var CACHE = "nexus-v2-v82";
 var ARQUIVOS = [
   "./",
   "./index.html",
@@ -54,6 +54,10 @@ var ARQUIVOS = [
   "./conversa.css",
   "./conversa.js",
   "./chat-textos.js",
+  "./grande-irmao-duo.html",
+  "./grande-irmao-duo.css",
+  "./grande-irmao-duo.js",
+  "./grande-irmao-duo-textos.js",
   "./convite.js",
   "./aceitar-convite.html",
   "./aceitar-convite.css",

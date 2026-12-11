@@ -433,9 +433,58 @@
     return registradaPorUltimo(grupo);
   }
 
-  /* A frase só com várias missões: a aberta não é Solo, ou nenhuma Solo tem dia hoje. */
+  /* A frase só com várias missões: a aberta não é Solo, ou nenhuma Solo tem dia hoje.
+     Grande Irmão do Duo (bloco A, 07/12): com a aberta em Duo ou Rival com par
+     ativo, a frase Solo sai e entra a linha da dupla ou a do Rival. */
   function avisarSoSolo(modelo, comVarias) {
+    if (duoAberta(modelo) || rivalAberta(modelo)) return false;
     return comVarias && (!ehSolo(modelo) || !solosDoDia.some(temDiaHoje));
+  }
+
+  /* parAtivo vem do Hoje (NexusChat.temPar): Duo à espera do par não conta. */
+  function duoAberta(modelo) {
+    return !!modelo && modelo.parAtivo === true && (modelo.modo === "parceiro" || modelo.modo === "duo");
+  }
+
+  function rivalAberta(modelo) {
+    return !!modelo && modelo.parAtivo === true && modelo.modo === "rival";
+  }
+
+  /* A linha da dupla (com o link) ou a do Rival. Texto de grande-irmao-duo-textos.js. */
+  function pintarDupla(modelo, mostrar) {
+    var G = window.NexusGiDuo;
+    var duo = mostrar && !!G && duoAberta(modelo);
+    var rival = mostrar && !!G && rivalAberta(modelo);
+    var bloco = elemento("assistente-dupla");
+    var texto = elemento("assistente-dupla-texto");
+    var link = elemento("assistente-dupla-link");
+    var linhaRival = elemento("assistente-rival");
+    if (bloco) bloco.hidden = !duo;
+    if (texto) texto.textContent = duo ? G.TEXTOS.hojeDuo : "";
+    if (link) {
+      link.textContent = duo ? G.TEXTOS.abrir : "";
+      if (duo) link.setAttribute("href", G.endereco(modelo.id));
+    }
+    if (linhaRival) {
+      linhaRival.hidden = !rival;
+      linhaRival.textContent = rival ? G.TEXTOS.rival : "";
+    }
+  }
+
+  /* Sem missão Solo para conversar (só a dupla ou o Rival): fica só o título
+     e a linha; o campo, o contador e o aviso de IA saem. */
+  var PARTES_SOLO = ["assistente-sobre", "assistente-so-solo", "assistente-trocar", "assistente-escolha", "assistente-explica", "assistente-ia",
+    "assistente-troca", "assistente-form", "assistente-limite", "assistente-contexto", "assistente-contexto-ok", "assistente-de-novo",
+    "assistente-aviso", "assistente-ajuda"];
+  function esconderPartesSolo(esconder) {
+    PARTES_SOLO.forEach(function (id) {
+      var el = elemento(id);
+      if (!el) return;
+      if (esconder) el.hidden = true;
+      else if (id === "assistente-explica" || id === "assistente-ia") el.hidden = false;
+    });
+    var resposta = elemento("assistente-resposta");
+    if (resposta && esconder) resposta.textContent = "";
   }
 
   function diaDe(m) {
@@ -539,12 +588,17 @@
     var secao = elemento("assistente");
     if (!secao) return;
     var escolhida = escolher(modelo, varias);
-    var aberto = !semRede && !!escolhida && NexusAbas.assistenteAtivo();
+    var ligadoAqui = !semRede && NexusAbas.assistenteAtivo();
+    var comDupla = duoAberta(modelo) || rivalAberta(modelo);
+    var aberto = ligadoAqui && (!!escolhida || comDupla);
     secao.hidden = !aberto;
-    if (!aberto) {
+    pintarDupla(modelo, aberto);
+    if (!aberto || !escolhida) {
       missaoId = null;
+      if (aberto) esconderPartesSolo(true);
       return;
     }
+    esconderPartesSolo(false);
     missaoId = escolhida.id;
     ligarTrocar();
     pintarSobre(escolhida, varias, modelo);
@@ -583,8 +637,18 @@
     }
   }
 
+  /* A tela da dupla soma no mesmo limite (o servidor manda uses_left): o
+     contador deste aparelho acompanha, para o Hoje não mostrar um número velho.
+     Só o número e o dia; nada da pergunta. */
+  function anotarRestantes(valor) {
+    var restam = restantesDoServidor({ uses_left: valor });
+    if (restam !== null) guardarUso(LIMITE - restam);
+  }
+
   window.NexusAssistente = {
     preparar: preparar,
+    anotarRestantes: anotarRestantes,
+    TEXTO_CRISE: TEXTO_CRISE,
     LIMITE: LIMITE,
     TEXTOS: TEXTOS,
     usoDepois: usoDepois,

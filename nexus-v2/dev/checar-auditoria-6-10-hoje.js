@@ -42,7 +42,7 @@ function trecho(fonte, de, ate) {
 }
 
 /* ---------- 0. Estrutura ---------- */
-quer(ler("sw.js").indexOf('CACHE = "nexus-v2-v81"') !== -1, "o cache não está em nexus-v2-v81");
+quer(ler("sw.js").indexOf('CACHE = "nexus-v2-v82"') !== -1, "o cache não está em nexus-v2-v82");
 var dia30Js = ler("dia-30.js");
 var dia30Html = ler("dia-30.html");
 var ajustesHtml = ler("ajustes.html");
@@ -428,10 +428,12 @@ async function casosDoNavegador() {
       { nome: "duas-pendentes", conta: "duas@exemplo.com", aberta: "Ler dez páginas", linhas: [["Caminhar depois do almoço", ""]] },
       { nome: "todas-registradas", conta: "hoje-todas-registradas@exemplo.com", aberta: "Ler dez páginas", linhas: [["Escrever o projeto", "Dia livre."], ["Caminhar depois do almoço", "Registrado."]], contagem: "Tudo registrado hoje." },
       { nome: "todas-livres", conta: "hoje-todas-livres@exemplo.com", aberta: "Escrever o projeto", linhas: [["Arrumar a mesa", "Dia livre."]] },
-      /* PR 82: a regra do Grande Irmão continua a mesma. */
+      /* PR 82: a regra do Grande Irmão continua a mesma. Grande Irmão do Duo
+         (bloco A, 07/12): com a aberta em Duo com par ativo, a frase Solo sai
+         (entra a linha da dupla, conferida em checar-gi-duo.js). */
       { nome: "b7-duas-solo", conta: "b7-duas-solo@exemplo.com", aberta: "Ler dez páginas", sobre: "Falando sobre: Ler dez páginas", frase: false },
-      { nome: "b7-livre-duo", conta: "b7-livre-duo@exemplo.com", aberta: "Ler vinte páginas", sobre: "Falando sobre: Escrever o projeto", frase: true },
-      { nome: "b7-duo-livre", conta: "b7-duo-livre@exemplo.com", aberta: "Ler vinte páginas", sobre: "Falando sobre: Escrever o projeto", frase: true }
+      { nome: "b7-livre-duo", conta: "b7-livre-duo@exemplo.com", aberta: "Ler vinte páginas", sobre: "Falando sobre: Escrever o projeto", frase: false },
+      { nome: "b7-duo-livre", conta: "b7-duo-livre@exemplo.com", aberta: "Ler vinte páginas", sobre: "Falando sobre: Escrever o projeto", frase: false }
     ];
     for (var h of HOJE) {
       var hp = await abrir("hoje.html", h.conta, 390, false);

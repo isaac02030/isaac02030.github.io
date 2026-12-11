@@ -744,9 +744,11 @@ async function pintarConversa(modelo, missao) {
   var ativa = modelo.status === "active" || modelo.status === "";
   if (!X || !missao || !X.temPar(missao) || !ativa) {
     bloco.hidden = true;
+    pintarLinkGiDuo(modelo, null);
     return;
   }
   bloco.hidden = false;
+  pintarLinkGiDuo(modelo, missao);
   var extra = NexusAbas.busca(["tema", "cenario", "rede"]);
   document.getElementById("btn-conversa").href = "conversa.html" + (extra ? extra + "&" : "?") + "missao=" + encodeURIComponent(modelo.id);
   if (semRedeAgora()) return;
@@ -757,6 +759,27 @@ async function pintarConversa(modelo, missao) {
     novas.textContent = n === 1 ? X.TEXTOS.nova : X.preencher(X.TEXTOS.novas, { n: n });
     novas.hidden = false;
   }
+}
+
+/* Grande Irmão do Duo: «Perguntar ao Grande Irmão» logo abaixo da conversa,
+   só no Duo com par ativo (no Rival, não) e com o Grande Irmão ligado. */
+function pintarLinkGiDuo(modelo, missao) {
+  var link = document.getElementById("link-gi-duo");
+  var G = window.NexusGiDuo;
+  if (!link) return;
+  var mostrar = !!G && !!missao && G.duoAtivo(missao) && NexusAbas.assistenteAtivo();
+  link.hidden = !mostrar;
+  link.textContent = mostrar ? G.TEXTOS.perguntar : "";
+  if (mostrar) link.setAttribute("href", G.endereco(modelo.id));
+}
+
+/* Saída do Duo com par: a linha das notas da dupla, com o nome do par. */
+function textoNotasAbandono(modelo) {
+  var G = window.NexusGiDuo;
+  var modo = String(modelo && modelo.modo || "").toLowerCase();
+  if (!G || !modelo || !modelo.temPar || !modelo.nomePar) return "";
+  if (modo !== "parceiro" && modo !== "duo") return "";
+  return G.comNome(G.TEXTOS.sairNotas, modelo.nomePar);
 }
 
 /* «Pessoa bloqueada.»: a conversa já confirmou com o servidor antes de vir para cá. */
@@ -821,13 +844,17 @@ function abrirConfirmacao() {
   if (!modeloAtual || abandonando) return;
   abandonoCancelado = false;
   document.getElementById("texto-abandono").textContent = textoAbandono(modeloAtual);
+  var notas = document.getElementById("texto-abandono-notas");
+  var linhaNotas = textoNotasAbandono(modeloAtual);
+  notas.textContent = linhaNotas;
+  notas.hidden = !linhaNotas;
   document.getElementById("aviso-abandono").textContent = "";
   document.getElementById("pergunta-abandono").hidden = true;
   document.getElementById("btn-continuar").hidden = false;
   document.getElementById("btn-confirmar").hidden = true;
   document.getElementById("btn-abandonar").hidden = true;
   var confirma = document.getElementById("confirma");
-  confirma.setAttribute("aria-labelledby", "texto-abandono");
+  confirma.setAttribute("aria-labelledby", linhaNotas ? "texto-abandono texto-abandono-notas" : "texto-abandono");
   confirma.hidden = false;
   document.getElementById("texto-abandono").focus();
 }
