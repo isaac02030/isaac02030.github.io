@@ -237,6 +237,12 @@
   display: none;
 }
 
+/* Um fio só acima do botão (revisão da Clara, PR 89): com o botão à vista,
+   a última nota perde o fio de baixo. */
+.notas-gi-duo:has(~ .desistir-gi-duo:not([hidden])) .lista-notas .nota:last-child {
+  border-bottom: 0;
+}
+
 .btn-desistir {
   margin-left: calc(var(--space-2) * -1);
   max-width: 100%;
@@ -251,8 +257,12 @@
   gap: var(--space-1);
 }
 
+/* Aviso de sucesso: respiro e um fio embaixo, para não se ler como parte
+   do texto do aceite (revisão da Clara, PR 89). */
 .aviso-desistiu {
-  margin: 0;
+  margin: 0 0 var(--space-2);
+  padding-bottom: var(--space-4);
+  border-bottom: 1px solid var(--border-soft);
   font: var(--text-body);
   color: var(--text);
 }

@@ -326,6 +326,12 @@ var TESTES = {
     if (g.corBotao !== g.corTexto) e.push("apagar: o botão não está na cor da tinta (" + g.corBotao + ")");
     if (!(g.alturaBotao >= 44)) e.push("apagar: o botão com menos de 44 px (" + g.alturaBotao + ")");
     if (JSON.stringify(g.notas) !== JSON.stringify([PAR, EU, PAR])) e.push("apagar: notas de início " + JSON.stringify(g.notas));
+    /* Revisão da Clara (PR 89): um fio só acima do botão. */
+    var fios = await t.pagina.evaluate(function () {
+      var ultima = document.querySelector("#lista-notas .nota:last-child");
+      return { nota: ultima ? getComputedStyle(ultima).borderBottomWidth : "", bloco: getComputedStyle(document.getElementById("bloco-desistir")).borderTopWidth };
+    });
+    if (fios.nota !== "0px" || fios.bloco !== "1px") e.push("apagar: mais de um fio acima do botão " + JSON.stringify(fios));
     provas.estados.botao = g;
     /* Abrir e «Manter como está»: nada é apagado. */
     await t.pagina.click("#btn-desistir");
@@ -360,6 +366,12 @@ var TESTES = {
     if (g.vista !== "gi" || !g.aceite || g.perguntar) e.push("apagar: não voltou ao estado sem aceite (" + g.vista + ", aceite " + g.aceite + ")");
     if (g.botao) e.push("apagar: o botão continuou depois de parar");
     if (g.ok !== APROVADAS.desistiuOk) e.push("apagar: aviso de sucesso «" + g.ok + "»");
+    /* Revisão da Clara (PR 89): o aviso tem fio e respiro antes do aceite. */
+    var separado = await t.pagina.evaluate(function () {
+      var a = document.getElementById("desistiu-ok"), b = document.getElementById("aceite-texto");
+      return { fio: getComputedStyle(a).borderBottomWidth, vao: Math.round(b.getBoundingClientRect().top - a.getBoundingClientRect().bottom) };
+    });
+    if (separado.fio !== "1px" || !(separado.vao >= 16)) e.push("apagar: o aviso de sucesso não está separado do aceite " + JSON.stringify(separado));
     if (g.foco !== "desistiu-ok") e.push("apagar: o foco não foi ao aviso (" + g.foco + ")");
     if (g.notas.indexOf(EU) !== -1 || JSON.stringify(g.notas) !== JSON.stringify([PAR, PAR])) e.push("apagar: as notas depois " + JSON.stringify(g.notas) + " (as minhas somem, as do par ficam)");
     if (g.aceiteTexto.slice(-FRASE_NOVA_ACEITE.length) !== FRASE_NOVA_ACEITE) e.push("apagar: o aceite de novo sem a frase nova");
@@ -503,6 +515,8 @@ var MUTANTES = [
   ["botão não desabilita ao enviar", "grande-irmao-duo.js", "  botao.disabled = true;\n  botao.setAttribute(\"aria-busy\", \"true\");\n  var r;\n  try {\n    r = await NexusApi.retirarGiDuo", "  var r;\n  try {\n    r = await NexusApi.retirarGiDuo", ["enviando"]],
   ["foco não vai ao título", "grande-irmao-duo.js", '  NexusAbas.focar(el("desistir-titulo"));', "", ["apagar"]],
   ["«Manter» apaga", "grande-irmao-duo.js", '  el("btn-manter").addEventListener("click", voltarDoDesistir);', '  el("btn-manter").addEventListener("click", apagarEParar);', ["apagar"]],
+  ["dois fios acima do botão", "grande-irmao-duo.css", ".notas-gi-duo:has(~ .desistir-gi-duo:not([hidden])) .lista-notas .nota:last-child {\n  border-bottom: 0;", ".notas-gi-duo:has(~ .desistir-gi-duo:not([hidden])) .lista-notas .nota:last-child {\n  border-bottom-color: inherit;", ["apagar"]],
+  ["sucesso colado no aceite", "grande-irmao-duo.css", "  padding-bottom: var(--space-4);\n  border-bottom: 1px solid var(--border-soft);", "", ["apagar"]],
   ["aceite sem a frase nova", "grande-irmao-duo-textos.js", " Se um de vocês sair do Duo, as notas da dupla são apagadas para os dois.\",", "\",", ["semAceite"]]
 ];
 
