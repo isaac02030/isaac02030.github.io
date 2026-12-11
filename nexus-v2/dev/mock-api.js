@@ -351,6 +351,9 @@ var CENARIO_POR_EMAIL = {
   "fim-30@exemplo.com": "fim-30",
   "fim-27@exemplo.com": "fim-27",
   "fim-status@exemplo.com": "fim-status",
+  "fim-7@exemplo.com": "fim-7",
+  "fim-14@exemplo.com": "fim-14",
+  "meio-7@exemplo.com": "meio-7",
   "extend-erro@exemplo.com": "extend-erro",
   "inativa@exemplo.com": "inativa",
   "erro-registro@exemplo.com": "erro-registro",
@@ -528,6 +531,11 @@ var CENARIOS = {
   "fim-30": { dia: 31, feitos: faixaDeDias(30), dificeis: [], restantes: 4, omitirDificeis: true },
   "fim-27": { dia: 31, feitos: faixaDeDias(30, [8, 16, 24]), dificeis: [], restantes: 4, omitirDificeis: true },
   "fim-status": { dia: 12, feitos: faixaDeDias(10), status: "completed", dificeis: [], restantes: 4, omitirDificeis: true },
+  /* Missões de 7 e 14 dias no fim (auditoria de 06/12, item 6): o título usa a duração. */
+  "fim-7": { dia: 8, duracao: 7, feitos: faixaDeDias(7, [3]), dificeis: [], restantes: 4, omitirDificeis: true },
+  "fim-14": { dia: 15, duracao: 14, feitos: faixaDeDias(14), dificeis: [], restantes: 4, omitirDificeis: true },
+  /* Caso negado: missão de 7 dias ainda no meio (Dia 5) não abre o fim. */
+  "meio-7": { dia: 5, duracao: 7, feitos: faixaDeDias(4), dificeis: [], restantes: 4, omitirDificeis: true },
   "extend-erro": { dia: 31, feitos: faixaDeDias(30), dificeis: [], restantes: 4, omitirDificeis: true, erroExtend: true },
   inativa: { dia: 4, feitos: [1], dificeis: [1], restantes: 3, status: "waiting" },
   "sem-porque": { dia: 4, feitos: [1, 3], dificeis: [1, 2], restantes: 2, porque: "" },
@@ -3519,6 +3527,16 @@ semearVarias("b7-duo-livre@exemplo.com", "b7duolivre", [B7_DUO_FEITA, B7_SOLO_LI
 semearVarias("b7-duas-solo@exemplo.com", "b7duassolo", [B7_SOLO_LIVRE, Object.assign({}, VARIAS_BASE[0], { feito: true })]);
 semearVarias("b7-so-duo@exemplo.com", "b7soduo", [Object.assign({}, B7_DUO_FEITA, { feito: false })]);
 semearVarias("b7-solo@exemplo.com", "b7solo", [VARIAS_BASE[0]]);
+/* Hoje com 2+ missões (Clara, 06/12, depois do PR 82): abre primeiro a que
+   tem dia hoje e ainda não foi registrada; a de dia livre nunca fica aberta
+   no lugar de uma que tem dia hoje.
+   - hoje-livre-pendente@: Solo em dia livre (1.ª) + Solo pendente.
+   - hoje-todas-registradas@: Solo em dia livre (1.ª) + 2 Solo já registradas.
+   - hoje-todas-livres@: 2 Solo em dia livre (fica a 1.ª).
+   - 2 Solo pendentes: a conta duas@ (fica a 1.ª). */
+semearVarias("hoje-livre-pendente@exemplo.com", "hojelivrependente", [B7_SOLO_LIVRE, VARIAS_BASE[0]]);
+semearVarias("hoje-todas-registradas@exemplo.com", "hojetodasregistradas", [B7_SOLO_LIVRE, Object.assign({}, VARIAS_BASE[0], { feito: true }), Object.assign({}, VARIAS_BASE[1], { feito: true })]);
+semearVarias("hoje-todas-livres@exemplo.com", "hojetodaslivres", [B7_SOLO_LIVRE, VARIAS_BASE[2]]);
 semearVarias("merito-3@exemplo.com", "merito3", [VARIAS_BASE[0]]);
 semearVarias("merito-1@exemplo.com", "merito1", [VARIAS_BASE[0]]);
 semearVarias("merito-ok@exemplo.com", "meritook", [VARIAS_BASE[0]]);

@@ -1,4 +1,5 @@
-/* Tela 10. O ciclo de 30 dias chegou ao fim.
+/* Tela 10. O ciclo da missão (7, 14 ou 30 dias) chegou ao fim.
+   O título usa duration_days: «Os 7 dias chegaram ao fim» (auditoria de 06/12, item 6).
    Só abre quando o dia passou de duration_days ou o status é completed.
    Antes disso, volta para o Hoje.
    N é a contagem de check-ins completed desta pessoa, como no Hoje.
@@ -253,6 +254,21 @@ function mostrarFalha(tipo, texto) {
   NexusAbas.focar(document.getElementById("alerta-erro"));
 }
 
+/* Título com o número da missão, não «30» fixo. Só troca o número.
+   Cache antigo sem duração: o mesmo padrão de duracaoDe (30). */
+function diasDoTitulo(duracao) {
+  var n = Number(duracao);
+  return isFinite(n) && n >= 1 ? String(Math.floor(n)) : "30";
+}
+
+function textoDoTitulo(duracao) {
+  return "Os " + diasDoTitulo(duracao) + " dias chegaram ao fim";
+}
+
+function textoDaAba(duracao) {
+  return "Os " + diasDoTitulo(duracao) + " dias — Nexus";
+}
+
 function textoDoFato(n, duracao) {
   return "Você registrou " + n + " de " + duracao + " dias.";
 }
@@ -377,6 +393,8 @@ function textoDoRitmo(faltas) {
 function pintarFim(modelo) {
   modeloAtual = modelo;
   var n = pintarGrade(modelo);
+  document.getElementById("titulo").textContent = textoDoTitulo(modelo.duracao);
+  document.title = textoDaAba(modelo.duracao);
   document.getElementById("fato").textContent = textoDoFato(modelo.registrados, modelo.duracao);
   /* Dia livre não é falta: a frase segue a contagem real da trilha. */
   document.getElementById("ritmo").textContent = n ? textoDoRitmo(n.faltas) : (modelo.registrados >= modelo.duracao ? TEXTO_CUMPRIU : TEXTO_FALHAS);

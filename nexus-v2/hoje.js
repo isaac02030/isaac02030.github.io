@@ -855,7 +855,7 @@ function falhou(resultado) {
 }
 
 /* ---------- Várias missões (decisão de 30/11; spec da Clara de 01/12) ----------
-   Com 2 ou 3 missões: a primeira sem registro vem aberta (o desenho de
+   Com 2 ou 3 missões: a primeira com dia hoje e sem registro vem aberta (o desenho de
    sempre, com a única luz), as outras ficam numa linha cada, e uma frase de
    contagem no topo. Com uma missão, o Hoje fica como era. */
 
@@ -867,6 +867,19 @@ function ativasDe(lista) {
 
 function pendente(modelo) {
   return !modelo.hojeFeito && modelo.diaLivre !== true;
+}
+
+/* Tem dia hoje: dia da missão, ou dia livre já registrado (como no Grande Irmão). */
+function temDiaHoje(modelo) {
+  return modelo.diaLivre !== true || modelo.hojeFeito === true;
+}
+
+/* Qual missão vem aberta no topo (Clara, 06/12, depois do PR 82): a primeira
+   com dia hoje e ainda sem registro; sem nenhuma pendente, a primeira com dia
+   hoje (já registrada); só com todas em dia livre, a primeira. Uma missão em
+   dia livre nunca fica aberta no lugar de outra que tem dia hoje. */
+function escolherAberta(modelos) {
+  return modelos.filter(pendente)[0] || modelos.filter(temDiaHoje)[0] || modelos[0];
 }
 
 function textoDaContagem(modelos) {
@@ -1097,7 +1110,7 @@ async function carregar() {
   /* O ciclo que terminou fica com a tela do Dia 30, não vira linha aqui. */
   var doDia = modelos.filter(function (m, k) { return k === 0 || !fimDoCiclo(m.status, m.dia, m.duracao); });
   var varias = doDia.length >= 2;
-  var aberta = doDia.filter(pendente)[0] || doDia[0];
+  var aberta = escolherAberta(doDia);
   doDia.forEach(function (m) { m.varias = varias; });
   guardarCache(aberta);
   if (varias) guardarCacheVarias(doDia, aberta);
