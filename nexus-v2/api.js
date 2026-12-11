@@ -723,6 +723,7 @@ var NexusApi = {
      POST /api/assistant/duo/:id/consent  → { consent: true } (só com a caixa marcada)
      POST /api/assistant/duo/:id/ask      → { question }: crise, reserva, IA e note
      GET  /api/assistant/duo/:id/notes    → 20 notas e next_before (?before=)
+     DELETE /api/assistant/duo/:id/consent → retira o aceite e apaga as perguntas da pessoa
      A pergunta e a resposta não são guardadas neste aparelho. */
   estadoGiDuo: function (missaoId) {
     return nexusPedir(caminhoComCenario("/api/assistant/duo/" + encodeURIComponent(missaoId)), null, { metodo: "GET", auth: true });
@@ -732,6 +733,11 @@ var NexusApi = {
   },
   perguntarGiDuo: function (missaoId, pergunta) {
     return nexusPedir(caminhoComCenario("/api/assistant/duo/" + encodeURIComponent(missaoId) + "/ask"), { question: pergunta }, { metodo: "POST", auth: true });
+  },
+  /* Parar de usar o Grande Irmão da dupla (beta-4): apaga o aceite e as
+     perguntas da própria pessoa (e as respostas a elas). */
+  retirarGiDuo: function (missaoId) {
+    return nexusPedir(caminhoComCenario("/api/assistant/duo/" + encodeURIComponent(missaoId) + "/consent"), null, { metodo: "DELETE", auth: true });
   },
   notasGiDuo: function (missaoId, antes) {
     var caminho = "/api/assistant/duo/" + encodeURIComponent(missaoId) + "/notes";

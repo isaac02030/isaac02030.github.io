@@ -12,6 +12,11 @@
    - Erros do servidor: a frase do servidor, como vem (o site não cria outra).
    - Nada da pergunta, da resposta ou das notas fica neste aparelho. O campo
      não guarda rascunho (só a memória da página, enquanto ela está aberta).
+   - Parar de usar (beta-4, visual/beta-4/botao-desistir-gi-duo.md): o botão
+     só existe com o aceite feito; a confirmação é tela própria; só com
+     «Apagar e parar» vai o DELETE do aceite. Erro (rede ou servidor): fica
+     na confirmação com a frase aprovada e, se o servidor mandou uma frase
+     própria (503, 400), ela embaixo, como vem; nunca finge que apagou.
    - Texto sempre por textContent. */
 
 var G = window.NexusGiDuo;
@@ -31,6 +36,7 @@ var abrindo = false;
 var enviando = false;
 var aceitando = false;
 var carregandoMais = false;
+var apagando = false;
 var proximaPagina = null;
 var notasVistas = {};
 var restam = null;
@@ -63,10 +69,12 @@ function el(id) {
 }
 
 function mostrarVista(qual) {
-  ["carregando", "erro", "sem-par", "gi"].forEach(function (nome) {
+  ["carregando", "erro", "sem-par", "gi", "desistir"].forEach(function (nome) {
     el("vista-" + nome).hidden = nome !== qual;
   });
   el("link-notas").hidden = qual !== "gi";
+  /* A confirmação tem o seu próprio «Voltar» e título. */
+  el("topo-gi").hidden = qual === "desistir";
 }
 
 function avisar(caixa, texto) {
@@ -167,6 +175,7 @@ async function carregar() {
   pintarTextosComNome();
   mostrarVista("gi");
   var aceitou = !!(dados.consent && dados.consent.choice === "yes");
+  avisarDesistiu("");
   pintarContador(dados.uses_left);
   if (aceitou) mostrarPerguntar();
   else mostrarAceite("");
@@ -179,11 +188,14 @@ function pintarTextosComNome() {
   el("aceite-rotulo").textContent = G.comNome(T.aceiteCaixa, nomePar);
   el("aviso-dupla").textContent = G.comNome(T.aviso, nomePar);
   el("notas-aviso").textContent = G.comNome(T.aviso, nomePar);
+  el("desistir-texto").textContent = G.comNome(T.desistirTexto, nomePar);
 }
 
 /* ---------- Aceite ---------- */
 function mostrarAceite(fraseDoServidorAgora) {
   el("perguntar").hidden = true;
+  /* Sem aceite, o botão de parar não existe. */
+  el("bloco-desistir").hidden = true;
   var form = el("form-aceite");
   form.hidden = false;
   var caixa = el("aceite-caixa");
@@ -226,6 +238,7 @@ async function aceitar(evento) {
   if (r.sessaoEncerrada) return;
   if (r.ok && r.dados && r.dados.consent && r.dados.consent.choice === "yes") {
     avisar("alerta-aceite", "");
+    avisarDesistiu("");
     el("form-aceite").hidden = true;
     mostrarPerguntar();
     el("campo-pergunta").focus();
@@ -241,6 +254,7 @@ async function aceitar(evento) {
 function mostrarPerguntar() {
   el("form-aceite").hidden = true;
   el("perguntar").hidden = false;
+  el("bloco-desistir").hidden = false;
   /* As 4 de hoje já acabaram: o campo não volta (fica a frase do limite). */
   el("form-pergunta").hidden = restam === 0;
   el("ajuda-gi").hidden = true;
@@ -402,6 +416,84 @@ function tratarResposta(r, texto) {
   }
 }
 
+/* ---------- Parar de usar (beta-4) ---------- */
+function avisarDesistiu(texto) {
+  var aviso = el("desistiu-ok");
+  aviso.textContent = texto || "";
+  aviso.hidden = !texto;
+}
+
+function abrirDesistir() {
+  if (!missaoId) return;
+  avisar("alerta-desistir", "");
+  mostrarVista("desistir");
+  window.scrollTo(0, 0);
+  /* O foco vai ao título; o principal é «Manter como está». */
+  NexusAbas.focar(el("desistir-titulo"));
+}
+
+function voltarDoDesistir() {
+  if (apagando) return;
+  avisar("alerta-desistir", "");
+  mostrarVista("gi");
+  el("btn-desistir").focus();
+}
+
+/* A frase aprovada e, se o servidor mandou uma, a dele embaixo, como vem. */
+function desistirFalhou(fraseServidor) {
+  var caixa = el("alerta-desistir");
+  caixa.replaceChildren();
+  var linhas = [T.desistirErro];
+  if (fraseServidor && fraseServidor !== T.desistirErro) linhas.push(fraseServidor);
+  linhas.forEach(function (texto) {
+    var p = document.createElement("p");
+    p.textContent = texto;
+    caixa.appendChild(p);
+  });
+  caixa.hidden = false;
+}
+
+async function apagarEParar() {
+  if (apagando || !missaoId) return;
+  avisar("alerta-desistir", "");
+  /* Sem internet: nada é enviado, nada é apagado. */
+  if (semRedeAgora()) return desistirFalhou("");
+  apagando = true;
+  var botao = el("btn-apagar");
+  botao.disabled = true;
+  botao.setAttribute("aria-busy", "true");
+  var r;
+  try {
+    r = await NexusApi.retirarGiDuo(missaoId);
+  } catch (erro) {
+    r = { ok: false, status: 0, erro: "", dados: {} };
+  } finally {
+    apagando = false;
+    botao.disabled = false;
+    botao.setAttribute("aria-busy", "false");
+  }
+  if (r.sessaoEncerrada) return;
+  var dados = r.dados || {};
+  /* Só é sucesso com a resposta do servidor sem o aceite (choice null). */
+  if (r.ok && dados.consent && typeof dados.consent === "object" && dados.consent.choice === null) {
+    mostrarVista("gi");
+    mostrarTroca("");
+    el("resposta-gi").textContent = "";
+    el("nao-gravou-gi").hidden = true;
+    avisar("alerta-pergunta", "");
+    mostrarAceite("");
+    avisarDesistiu(T.desistiuOk);
+    window.scrollTo(0, 0);
+    NexusAbas.focar(el("desistiu-ok"));
+    carregarNotas(false);
+    return;
+  }
+  if (!r.ok && !r.semRede && r.status === 404) return abrirSemPar(T.semPar);
+  /* O 500 do servidor é genérico («Não foi possível salvar…») e repetiria a
+     frase aprovada; as outras frases do servidor (503, 400) vêm como vêm. */
+  desistirFalhou(r.semRede || r.status === 500 ? "" : fraseDoServidor(r));
+}
+
 /* ---------- Notas da dupla ---------- */
 function dataDe(valor) {
   var d = new Date(valor);
@@ -548,6 +640,10 @@ function ligar() {
   el("form-aceite").addEventListener("submit", aceitar);
   el("form-pergunta").addEventListener("submit", enviar);
   el("btn-mais").addEventListener("click", function () { carregarNotas(true); });
+  el("btn-desistir").addEventListener("click", abrirDesistir);
+  el("btn-desistir-voltar").addEventListener("click", voltarDoDesistir);
+  el("btn-manter").addEventListener("click", voltarDoDesistir);
+  el("btn-apagar").addEventListener("click", apagarEParar);
   el("btn-notas-tentar").addEventListener("click", function () { carregarNotas(false); });
   el("link-notas").addEventListener("click", function (evento) {
     evento.preventDefault();

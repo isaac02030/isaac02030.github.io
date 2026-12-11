@@ -1,11 +1,11 @@
 /* Frase da migração 022 na Privacidade (decisão do Isaac de 07/12, «Sim, nos
-   blocos A e B», bloco B): ajuste menor da beta-3, sem versão nova e sem novo
-   aceite; a data «em vigor» da Privacidade passa a 11/12/2026; os Termos não mudam.
-   1. legal-textos.js: versões beta-3, DATA_VERSAO 01/12/2026 (a do aceite) e
-      DATA_PRIVACIDADE 11/12/2026.
+   blocos A e B», bloco B). Entrou como ajuste menor da beta-3 e continua na
+   beta-4 (11/12/2026, novo aceite de todos), agora em negrito e no topo da
+   tabela da seção 2; na seção 8, o rótulo é «Data e hora do último acesso».
+   1. legal-textos.js: versões beta-4, DATA_VERSAO e DATA_PRIVACIDADE 11/12/2026.
    2. privacidade.html (gerada pelo gerador do conselho): a frase aprovada uma
-      vez, na tabela da seção 2; uma linha na seção 8 com o prazo; data nova no
-      topo e no rodapé. termos.html sem a frase e com 01/12/2026.
+      vez, na tabela da seção 2; uma linha na seção 8 com o prazo; data no
+      topo e no rodapé. termos.html sem a frase.
    3. Mutantes: palavra trocada na frase, frase fora da seção 2, linha da seção 8
       faltando, data velha, versão nova (novo aceite) têm de reprovar.
    4. No navegador (opcional, Playwright): a página abre sem login, 390 px e
@@ -21,6 +21,7 @@ var raiz = path.join(__dirname, "..");
 var falhas = [];
 var FRASE = "Guardamos a data e a hora do seu último acesso, só para a equipe ver quantos usaram o app; isso não aparece para ninguém e some quando você apaga a conta.";
 var ROTULO = "Data e hora do seu último acesso";
+var ROTULO_8 = "Data e hora do último acesso";
 var argPrints = process.argv.indexOf("--prints");
 var PASTA_PRINTS = argPrints !== -1 ? process.argv[argPrints + 1] : "";
 
@@ -37,14 +38,18 @@ function versoes(fonte) {
   vm.runInNewContext(fonte, { window: janela, document: { querySelectorAll: function () { return []; } } });
   return janela.NexusLegal || {};
 }
+/* Seção pelo número do título («8. …»): na beta-4 a 5-B entra no meio e os
+   ids (secao-N, em ordem) andam uma casa. */
 function secao(html, n) {
-  var i = html.indexOf('<h2 id="secao-' + n + '">');
-  var f = html.indexOf('<h2 id="secao-' + (n + 1) + '">');
-  return i === -1 || f === -1 ? "" : html.slice(i, f);
+  var m = new RegExp('<h2 id="secao-\\d+">' + n + '\\. ').exec(html);
+  if (!m) return "";
+  var i = m.index;
+  var f = html.indexOf('<h2 id="secao-', i + 1);
+  return f === -1 ? "" : html.slice(i, f);
 }
 function linhas(trecho) {
   return (trecho.match(/<li><p class="linha-titulo">[\s\S]*?<\/li>/g) || []).map(function (li) {
-    var titulo = (li.match(/<p class="linha-titulo">([\s\S]*?)<\/p>/) || [])[1] || "";
+    var titulo = ((li.match(/<p class="linha-titulo">([\s\S]*?)<\/p>/) || [])[1] || "").replace(/<[^>]+>/g, "");
     var dd = (li.match(/<dd>[\s\S]*?<\/dd>/g) || []).map(function (d) { return d.replace(/<[^>]+>/g, ""); });
     return { titulo: titulo, dd: dd };
   });
@@ -52,43 +57,43 @@ function linhas(trecho) {
 function casos(legal, priv, termos) {
   var erros = [];
   var L = versoes(legal);
-  if (L.VERSAO_TERMOS !== "beta-3" || L.VERSAO_PRIVACIDADE !== "beta-3") erros.push("a versão mudou (pediria novo aceite): " + L.VERSAO_TERMOS + "/" + L.VERSAO_PRIVACIDADE);
-  if (L.DATA_VERSAO !== "01/12/2026") erros.push("a data da versão (aceite) mudou: " + L.DATA_VERSAO);
+  if (L.VERSAO_TERMOS !== "beta-4" || L.VERSAO_PRIVACIDADE !== "beta-4") erros.push("a versão não é a beta-4: " + L.VERSAO_TERMOS + "/" + L.VERSAO_PRIVACIDADE);
+  if (L.DATA_VERSAO !== "11/12/2026") erros.push("a data da versão (aceite) não é 11/12/2026: " + L.DATA_VERSAO);
   if (L.DATA_PRIVACIDADE !== "11/12/2026") erros.push("a data da Privacidade não é 11/12/2026: " + L.DATA_PRIVACIDADE);
   if (priv.split(FRASE).length - 1 !== 1) erros.push("a frase aprovada não aparece exatamente uma vez na Privacidade");
   /* Seção 2 (o que guardamos): uma linha da tabela com a frase. */
   var s2 = linhas(secao(priv, 2)).filter(function (l) { return l.titulo === ROTULO; });
   if (s2.length !== 1 || s2[0].dd[0] !== "O servidor" || s2[0].dd[1] !== FRASE) erros.push("seção 2: falta a linha «" + ROTULO + "» com a frase aprovada " + JSON.stringify(s2));
   /* Seção 8 (prazos): uma linha com o prazo de sempre da conta. */
-  if (!/^<h2 id="secao-8">8\. Por quanto tempo guardamos/.test(secao(priv, 8))) erros.push("a seção 8 não é a dos prazos");
-  var s8 = linhas(secao(priv, 8)).filter(function (l) { return l.titulo === ROTULO; });
-  if (s8.length !== 1 || s8[0].dd[0] !== "Enquanto a conta existir" || s8[0].dd[1] !== "Sai com a conta") erros.push("seção 8: falta a linha «" + ROTULO + "» com o prazo " + JSON.stringify(s8));
+  if (!/^<h2 id="secao-\d+">8\. Por quanto tempo guardamos/.test(secao(priv, 8))) erros.push("a seção 8 não é a dos prazos");
+  var s8 = linhas(secao(priv, 8)).filter(function (l) { return l.titulo === ROTULO_8; });
+  if (s8.length !== 1 || s8[0].dd[0] !== "Enquanto a conta existir" || s8[0].dd[1] !== "Sai com a conta") erros.push("seção 8: falta a linha «" + ROTULO_8 + "» com o prazo " + JSON.stringify(s8));
   /* Em nenhum outro lugar. */
   var fora = priv.split(ROTULO).length - 1;
-  if (fora !== 2) erros.push("«" + ROTULO + "» aparece " + fora + " vezes (esperado: seções 2 e 8)");
-  if (priv.indexOf('<p class="versao">Versão beta-3 \u00B7 em vigor desde 11/12/2026.</p>') === -1) erros.push("Privacidade: topo sem «em vigor desde 11/12/2026»");
+  if (fora !== 1) erros.push("«" + ROTULO + "» aparece " + fora + " vezes (esperado: seção 2)");
+  if (priv.indexOf('<p class="versao">Versão beta-4 \u00B7 em vigor desde 11/12/2026.</p>') === -1) erros.push("Privacidade: topo sem «em vigor desde 11/12/2026»");
   if (priv.indexOf("<p>Atualizado em 11/12/2026.</p>") === -1) erros.push("Privacidade: rodapé sem «Atualizado em 11/12/2026»");
   if (/01\/12\/2026/.test(priv)) erros.push("Privacidade: sobrou a data antiga");
   /* Termos: não mudam. */
   if (termos.indexOf("último acesso") !== -1) erros.push("Termos: a frase entrou nos Termos");
-  if (termos.indexOf('<p class="versao">Versão beta-3 \u00B7 em vigor desde 01/12/2026.</p>') === -1 || termos.indexOf("<p>Atualizado em 01/12/2026.</p>") === -1) erros.push("Termos: a data mudou");
-  if (/beta-4/.test(legal + priv + termos)) erros.push("apareceu beta-4");
+  if (termos.indexOf('<p class="versao">Versão beta-4 \u00B7 em vigor desde 11/12/2026.</p>') === -1 || termos.indexOf("<p>Atualizado em 11/12/2026.</p>") === -1) erros.push("Termos: sem a data da beta-4");
+  if (/beta-3/.test(legal.replace(/\/\*[\s\S]*?\*\//g, "") + priv + termos)) erros.push("sobrou beta-3");
   return erros;
 }
 var legal = ler("legal-textos.js");
 var priv = ler("privacidade.html");
 var termos = ler("termos.html");
 casos(legal, priv, termos).forEach(function (e) { falhas.push(e); });
-quer(/<!-- Gerado a partir do texto final beta-3 dos textos legais\. Não edite à mão:/.test(priv), "privacidade.html não veio do gerador");
+quer(/<!-- Gerado a partir do texto final beta-4 dos textos legais\. Não edite à mão:/.test(priv), "privacidade.html não veio do gerador");
 
 var MUTANTES = [
   ["palavra trocada na frase", "priv", "só para a equipe ver quantos usaram o app", "só para a equipe ver quem usou o app"],
   ["frase fora da seção 2", "priv", "<dt>Para quê</dt><dd>" + FRASE + "</dd>", "<dt>Para quê</dt><dd>Saber quantos usaram o app</dd>"],
-  ["linha da seção 8 faltando", "priv", '<li><p class="linha-titulo">' + ROTULO + "</p><dl><dt>Prazo</dt><dd>Enquanto a conta existir</dd><dt>Como acaba</dt><dd>Sai com a conta</dd></dl></li>\n", ""],
+  ["linha da seção 8 faltando", "priv", '<li><p class="linha-titulo"><strong>' + ROTULO_8 + "</strong></p><dl><dt>Prazo</dt><dd>Enquanto a conta existir</dd><dt>Como acaba</dt><dd>Sai com a conta</dd></dl></li>\n", ""],
   ["data velha no topo", "priv", "em vigor desde 11/12/2026", "em vigor desde 01/12/2026"],
   ["data da Privacidade velha na fonte", "legal", 'var DATA_PRIVACIDADE = "11/12/2026";', 'var DATA_PRIVACIDADE = "01/12/2026";'],
-  ["versão nova (novo aceite)", "legal", 'var VERSAO_PRIVACIDADE = "beta-3";', 'var VERSAO_PRIVACIDADE = "beta-4";'],
-  ["data do aceite mudada", "legal", 'var DATA_VERSAO = "01/12/2026";', 'var DATA_VERSAO = "11/12/2026";'],
+  ["versão velha", "legal", 'var VERSAO_PRIVACIDADE = "beta-4";', 'var VERSAO_PRIVACIDADE = "beta-3";'],
+  ["data do aceite velha", "legal", 'var DATA_VERSAO = "11/12/2026";', 'var DATA_VERSAO = "01/12/2026";'],
   ["frase também nos Termos", "termos", "</main>", "<p>" + FRASE + "</p></main>"]
 ];
 MUTANTES.forEach(function (m) {
@@ -133,7 +138,7 @@ function servirSite() {
   return new Promise(function (resolve) { servidor.listen(PORTA_SITE, "127.0.0.1", function () { resolve(servidor); }); });
 }
 function lerPagina(rotulo) {
-  var itens = Array.prototype.filter.call(document.querySelectorAll(".tabela-legal .linha-titulo"), function (p) { return p.textContent === rotulo; });
+  var itens = Array.prototype.filter.call(document.querySelectorAll(".tabela-legal .linha-titulo"), function (p) { return rotulo.indexOf(p.textContent) !== -1; });
   return {
     url: location.pathname,
     versao: document.querySelector(".versao").textContent,
@@ -170,11 +175,11 @@ async function casosDoNavegador() {
     for (var largura of [390, 195]) {
       for (var escuro of [false, true]) {
         var t = await abrir(largura, escuro);
-        var lido = await t.pagina.evaluate(lerPagina, ROTULO);
+        var lido = await t.pagina.evaluate(lerPagina, [ROTULO, ROTULO_8]);
         var nome = (largura === 390 ? "390" : "200pct") + "-" + (escuro ? "escuro" : "claro");
         quer(!t.erros.length, nome + ": erro de script " + t.erros.join("; "));
         quer(lido.url === "/nexus-v2/privacidade.html", nome + ": a Política não abriu sem login (" + lido.url + ")");
-        quer(lido.versao === "Versão beta-3 \u00B7 em vigor desde 11/12/2026.", nome + ": topo «" + lido.versao + "»");
+        quer(lido.versao === "Versão beta-4 \u00B7 em vigor desde 11/12/2026.", nome + ": topo «" + lido.versao + "»");
         quer(lido.linhas.length === 2 && lido.linhas[0].indexOf(FRASE) !== -1 && /Enquanto a conta existir/.test(lido.linhas[1]), nome + ": as duas linhas não aparecem " + JSON.stringify(lido.linhas));
         quer(lido.scrollWidth <= largura, nome + ": rolagem lateral (" + lido.scrollWidth + ")");
         quer(lido.tema === (escuro ? "dark" : "light"), nome + ": tema " + lido.tema);
@@ -184,10 +189,10 @@ async function casosDoNavegador() {
           var alvos = [["topo", "#topo"], ["secao-2", null, 0], ["secao-8", null, 1]];
           for (var a of alvos) {
             await t.pagina.evaluate(function (dados) {
-              var el = dados[0] ? document.querySelector(dados[0]) : Array.prototype.filter.call(document.querySelectorAll(".tabela-legal .linha-titulo"), function (p) { return p.textContent === dados[2]; })[dados[1]].closest("li");
+              var el = dados[0] ? document.querySelector(dados[0]) : Array.prototype.filter.call(document.querySelectorAll(".tabela-legal .linha-titulo"), function (p) { return dados[2].indexOf(p.textContent) !== -1; })[dados[1]].closest("li");
               el.scrollIntoView({ block: dados[0] ? "start" : "center" });
               if (dados[0]) window.scrollTo(0, 0);
-            }, [a[1], a[2], ROTULO]);
+            }, [a[1], a[2], [ROTULO, ROTULO_8]]);
             await t.pagina.waitForTimeout(150);
             var arquivo = "privacidade-022-" + a[0] + "-" + nome + ".png";
             await t.pagina.screenshot({ path: path.join(PASTA_PRINTS, arquivo) });
@@ -211,6 +216,6 @@ casosDoNavegador().catch(function (erro) {
     console.error("FALHOU:\n- " + falhas.join("\n- "));
     process.exit(1);
   }
-  console.log("ok: Privacidade com a frase da 022 (seção 2 e linha na seção 8), beta-3 sem novo aceite, em vigor desde 11/12/2026, Termos sem mudança, " + MUTANTES.length + " mutantes reprovados" +
+  console.log("ok: Privacidade beta-4 com a frase da 022 (seção 2 e linha na seção 8), em vigor desde 11/12/2026, Termos sem a frase, " + MUTANTES.length + " mutantes reprovados" +
     (navegadorRodou ? ", navegador a 390 px e 200%, claro e escuro, sem login" : ""));
 });

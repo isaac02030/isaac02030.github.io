@@ -1,5 +1,5 @@
 /* Confere o aceite dos Termos e da Privacidade (PR 28 do servidor):
-   - cadastro com a caixa DESMARCADA, links para ler, versões «beta-3» no envio
+   - cadastro com a caixa DESMARCADA, links para ler, versões «beta-4» no envio
      e os erros legal_acceptance_required e legal_version_outdated;
    - tela de reaceitação quando o login ou o /me trazem needs_acceptance;
    - termos.html e privacidade.html: abrem sem login e sem internet, com a
@@ -51,7 +51,7 @@ vm.runInNewContext(textos, { window: janelaTextos, document: { querySelectorAll:
 var L = janelaTextos.NexusLegal;
 if (!L) falhas.push("legal-textos.js não define window.NexusLegal");
 else {
-  if (L.VERSAO_TERMOS !== "beta-3" || L.VERSAO_PRIVACIDADE !== "beta-3") falhas.push("as versões no site não são beta-3 (precisam ser iguais às do servidor)");
+  if (L.VERSAO_TERMOS !== "beta-4" || L.VERSAO_PRIVACIDADE !== "beta-4") falhas.push("as versões no site não são beta-4 (precisam ser iguais às do servidor)");
   Object.keys(APROVADOS).forEach(function (chave) {
     if (L.TEXTOS[chave] !== APROVADOS[chave]) falhas.push("legal-textos.js: o texto aprovado «" + chave + "» mudou");
   });
@@ -438,25 +438,28 @@ async function casosDoMock() {
   var sem = await pedir("POST", "/api/users/register", base);
   igual("cadastro sem aceite", sem.status, 400);
   igual("cadastro sem aceite (código)", sem.dados.code, "legal_acceptance_required");
-  var velha = await pedir("POST", "/api/users/register", Object.assign({}, base, { terms_version: "beta-0", privacy_version: "beta-3" }));
+  var velha = await pedir("POST", "/api/users/register", Object.assign({}, base, { terms_version: "beta-0", privacy_version: "beta-4" }));
   igual("cadastro com versão antiga", velha.status, 400);
   igual("cadastro com versão antiga (código)", velha.dados.code, "legal_version_outdated");
-  var ok = await pedir("POST", "/api/users/register", Object.assign({}, base, { terms_version: "beta-3", privacy_version: "beta-3" }));
+  /* Beta-4: quem manda a beta-3 (a de antes) também é recusado. */
+  var beta3 = await pedir("POST", "/api/users/register", Object.assign({}, base, { terms_version: "beta-3", privacy_version: "beta-3" }));
+  igual("cadastro com a beta-3", beta3.status, 400);
+  var ok = await pedir("POST", "/api/users/register", Object.assign({}, base, { terms_version: "beta-4", privacy_version: "beta-4" }));
   igual("cadastro com aceite (nada foi criado antes)", ok.status, 201);
   igual("cadastro com aceite: sem pendência", ok.dados.user && ok.dados.user.legal && ok.dados.user.legal.needs_acceptance, false);
 
   var r = await pedir("POST", "/api/users/login", { email: "reaceitar@exemplo.com", password: "123456" });
   igual("login sem aceite: pendência", r.dados.user.legal.needs_acceptance, true);
-  igual("reaceitar sem login", (await pedir("POST", "/api/users/me/legal-acceptance", { terms_version: "beta-3", privacy_version: "beta-3" })).status, 401);
+  igual("reaceitar sem login", (await pedir("POST", "/api/users/me/legal-acceptance", { terms_version: "beta-4", privacy_version: "beta-4" })).status, 401);
   igual("reaceitar sem a caixa", (await pedir("POST", "/api/users/me/legal-acceptance", {}, r.dados.token)).dados.code, "legal_acceptance_required");
   igual("reaceitar versão antiga", (await pedir("POST", "/api/users/me/legal-acceptance", { terms_version: "beta-0", privacy_version: "beta-0" }, r.dados.token)).dados.code, "legal_version_outdated");
   var outro = await pedir("POST", "/api/users/login", { email: "aceite-antigo@exemplo.com", password: "123456" });
   igual("outra conta com aceite antigo", outro.dados.user.legal.needs_acceptance, true);
-  igual("reaceitar", (await pedir("POST", "/api/users/me/legal-acceptance", { terms_version: "beta-3", privacy_version: "beta-3" }, r.dados.token)).status, 200);
+  igual("reaceitar", (await pedir("POST", "/api/users/me/legal-acceptance", { terms_version: "beta-4", privacy_version: "beta-4" }, r.dados.token)).status, 200);
   igual("depois de reaceitar, o /me não pede", (await pedir("GET", "/api/users/me", null, r.dados.token)).dados.user.legal.needs_acceptance, false);
   igual("o aceite de uma conta não vale para outra", (await pedir("GET", "/api/users/me", null, outro.dados.token)).dados.user.legal.needs_acceptance, true);
   var falha = await pedir("POST", "/api/users/login", { email: "aceite-falha@exemplo.com", password: "123456" });
-  igual("reaceitar com falha do servidor", (await pedir("POST", "/api/users/me/legal-acceptance", { terms_version: "beta-3", privacy_version: "beta-3" }, falha.dados.token)).status, 500);
+  igual("reaceitar com falha do servidor", (await pedir("POST", "/api/users/me/legal-acceptance", { terms_version: "beta-4", privacy_version: "beta-4" }, falha.dados.token)).status, 500);
 
   var enc = await pedir("POST", "/api/users/login", { email: "sessao-encerrada@exemplo.com", password: "123456" });
   var encMe = await pedir("GET", "/api/missions", null, enc.dados.token);

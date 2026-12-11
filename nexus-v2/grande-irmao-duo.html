@@ -62,7 +62,7 @@
       <p class="alerta alerta-rede">O Nexus precisa de JavaScript para abrir o Grande Irmão.</p>
     </noscript>
 
-    <div class="topo-gi-duo">
+    <div class="topo-gi-duo" id="topo-gi">
       <a class="btn btn-texto voltar-gi-duo" id="voltar" href="missao.html" data-texto-chat="voltar"></a>
       <h1 class="titulo-gi-duo" id="titulo" tabindex="-1" data-texto-gi-duo="titulo"></h1>
       <a class="btn btn-texto link-notas" id="link-notas" href="#notas" data-texto-gi-duo="notas" hidden></a>
@@ -82,6 +82,8 @@
     </section>
 
     <section class="vista" id="vista-gi" hidden>
+      <!-- Depois de «Apagar e parar» (beta-4): aviso calmo, uma vez. -->
+      <p class="aviso-desistiu" id="desistiu-ok" role="status" tabindex="-1" hidden></p>
       <!-- Aceite: só na primeira vez. Caixa desmarcada; «Continuar» só vale com ela
            marcada. Tela sóbria (consentimento): sem luz. -->
       <form class="aceite-gi-duo" id="form-aceite" method="post" action="#aceitar" novalidate hidden>
@@ -129,6 +131,28 @@
         <button type="button" class="btn btn-secundario btn-mais" id="btn-mais" aria-busy="false" data-texto-gi-duo="verMais" hidden></button>
         <div id="alerta-mais" class="alerta alerta-neutro" role="alert" hidden></div>
       </section>
+
+      <!-- Parar de usar (beta-4, visual/beta-4/botao-desistir-gi-duo.md): só com
+           o aceite feito, no fim da tela, longe de «Enviar para os dois». Link
+           de texto na cor da tinta, sem vermelho e sem ícone. -->
+      <div class="desistir-gi-duo" id="bloco-desistir" hidden>
+        <button type="button" class="btn btn-texto btn-desistir" id="btn-desistir" data-texto-gi-duo="desistir"></button>
+      </div>
+    </section>
+
+    <!-- Confirmação de parar: tela própria (não popup), com «Voltar» no topo.
+         Sem luz e sem vermelho: «Manter como está» é o principal. -->
+    <section class="vista vista-desistir" id="vista-desistir" aria-labelledby="desistir-titulo" hidden>
+      <div class="topo-desistir">
+        <button type="button" class="btn btn-texto voltar-gi-duo" id="btn-desistir-voltar" data-texto-chat="voltar"></button>
+        <h1 class="titulo-gi-duo" id="desistir-titulo" tabindex="-1" data-texto-gi-duo="desistirTitulo"></h1>
+      </div>
+      <p class="desistir-texto" id="desistir-texto"></p>
+      <div id="alerta-desistir" class="alerta alerta-neutro" role="alert" hidden></div>
+      <div class="botoes-desistir">
+        <button type="button" class="btn btn-primario" id="btn-manter" data-texto-gi-duo="manter"></button>
+        <button type="button" class="btn btn-secundario" id="btn-apagar" aria-busy="false" data-texto-gi-duo="apagar"></button>
+      </div>
     </section>
   </main>
 

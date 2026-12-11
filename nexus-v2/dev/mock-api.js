@@ -176,11 +176,11 @@
    - a data não é guardada: o mock guarda só "adulto: true", como adult_confirmed_at
    GET /api/users/me → { user: { id, username, email, adult_confirmed, legal } }
 
-   Aceite dos termos (PR 28 do servidor), versão atual «beta-3» nos dois:
+   Aceite dos termos (PR 28 do servidor), versão atual «beta-4» nos dois (PR 76):
    - cadastro sem terms_version/privacy_version → 400 code legal_acceptance_required
      (depois da idade, como no servidor); versão diferente → 400 legal_version_outdated
    - e-mail termos-mudaram@exemplo.com no cadastro → 400 legal_version_outdated
-     (para ver a frase na tela, mesmo mandando beta-3)
+     (para ver a frase na tela, mesmo mandando beta-4)
    - login e /me trazem user.legal { ..., needs_acceptance }
    - e-mail reaceitar@exemplo.com → entra sem aceite (needs_acceptance: true)
    - e-mail aceite-antigo@exemplo.com → aceitou «beta-0» (needs_acceptance: true)
@@ -810,6 +810,9 @@ function responderChat(req, url, corpo) {
    - gi-nao-gravou@     a resposta vem, mas a nota não foi gravada: saved false, code duo_note_save_failed
    - gi-terminada@      a missão passou do ends_at (status ainda active): 409 duo_inactive
    - gi-aceite-erro@    sem aceite; o aceite responde 500
+   - gi-parar-erro@     aceite feito; «Apagar e parar» (DELETE do aceite) responde 500 e nada é apagado
+   - gi-parar-lento@    aceite feito; o DELETE do aceite espera 4 s e apaga
+   - gi-parar-503@      aceite feito; o DELETE do aceite responde 503 (antes da 023) e nada é apagado
    - gi-sem-par@        a missão voltou a Solo (o par saiu)
    - gi-rival@          Rival com Ana
    Também vale ?cenario= com missão Duo/Rival do mock (por exemplo chat, rival-placar). */
@@ -849,6 +852,9 @@ var GI_DUO_CONTAS = {
   "gi-nao-gravou": { aceite: true, notas: 3, pergunta: "nao-gravou" },
   "gi-terminada": { aceite: true, notas: 3, terminada: true },
   "gi-aceite-erro": { aceite: false, notas: 0, aceiteErro: true },
+  "gi-parar-erro": { aceite: true, notas: 3, pararErro: 500 },
+  "gi-parar-lento": { aceite: true, notas: 3, pararLento: true },
+  "gi-parar-503": { aceite: true, notas: 3, pararErro: 503 },
   "gi-sem-par": { semPar: true, notas: 0 },
   "gi-rival": { rival: true, notas: 0 }
 };
@@ -959,10 +965,17 @@ function responderGiDuo(req, url, corpo) {
   var estado = estadoGiDuoMock(email, id, missao);
 
   if (parte === "/consent" && metodo === "DELETE") {
-    var antesDe = estado.notas.length;
-    estado.notas = estado.notas.filter(function (n) { return n.autor !== "eu"; });
-    estado.aceite = false;
-    return { status: 200, dados: { consent: { choice: null, decided_at: null, version: null }, notes_deleted: antesDe - estado.notas.length } };
+    /* Erro: nada é apagado (no servidor, a transação volta atrás). */
+    if (conta && conta.pararErro === 500) return { status: 500, dados: { error: GI_DUO_TEXTOS.aceiteErro } };
+    if (conta && conta.pararErro === 503) return { status: 503, dados: { error: GI_DUO_TEXTOS.indisponivel, code: "duo_assistant_unavailable" } };
+    var retirar = function () {
+      var antesDe = estado.notas.length;
+      estado.notas = estado.notas.filter(function (n) { return n.autor !== "eu"; });
+      estado.aceite = false;
+      return { status: 200, dados: { consent: { choice: null, decided_at: null, version: null }, notes_deleted: antesDe - estado.notas.length } };
+    };
+    if (conta && conta.pararLento) return new Promise(function (r) { setTimeout(function () { r(retirar()); }, ESPERA_LENTA_MS); });
+    return retirar();
   }
   if (missao.mode === "rival") return { status: 409, dados: { error: GI_DUO_TEXTOS.rival, code: "rival_not_supported" } };
   if (!duoAtivoGiDuo(missao)) return { status: 409, dados: { error: GI_DUO_TEXTOS.inativo, code: "duo_inactive" } };
@@ -1086,8 +1099,8 @@ function tokenDe(email) {
   return "teste-local." + encodeURIComponent(email);
 }
 
-var VERSAO_TERMOS = "beta-3";
-var VERSAO_PRIVACIDADE = "beta-3";
+var VERSAO_TERMOS = "beta-4";
+var VERSAO_PRIVACIDADE = "beta-4";
 var MSG_ACEITE_CADASTRO = "Para criar a conta, marque que você leu e aceita os termos e a política de privacidade.";
 var MSG_ACEITE_REACEITE = "Para continuar, marque que você leu e aceita os termos e a política de privacidade.";
 /* Igual ao servidor (PR 30 do servidor): o mesmo texto do site. */

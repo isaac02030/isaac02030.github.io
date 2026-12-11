@@ -280,7 +280,7 @@ if (!/de === "denuncia" && window\.NexusComunidade[\s\S]*TEXTOS\.denunciaCrise/.
 ["comunidade-textos.js", "comunidade.html", "comunidade.css", "comunidade.js", "equipe.html", "equipe.js"].forEach(function (nome) {
   if (sw.indexOf('"./' + nome + '"') === -1) falhas.push("sw.js sem " + nome);
 });
-if (sw.indexOf('CACHE = "nexus-v2-v82"') === -1) falhas.push("o cache não está em nexus-v2-v82");
+if (sw.indexOf('CACHE = "nexus-v2-v83"') === -1) falhas.push("o cache não está em nexus-v2-v83");
 
 /* A pasta antiga não muda neste trabalho. */
 if (!fs.existsSync(path.join(raiz, "..", "nexus"))) falhas.push("a pasta nexus/ sumiu");
@@ -325,7 +325,7 @@ function igual(nome, veio, esperado) {
 
 async function casosDoMock() {
   /* Com o aceite dos termos (PR 28): sem ele o cadastro é 400 (checar-aceite-legal.js). */
-  var cad = { username: "nova", email: "nova@exemplo.com", password: "123456", terms_version: "beta-3", privacy_version: "beta-3" };
+  var cad = { username: "nova", email: "nova@exemplo.com", password: "123456", terms_version: "beta-4", privacy_version: "beta-4" };
   igual("cadastro sem data", (await pedir("POST", "/api/users/register", cad)).status, 400);
   igual("cadastro com 31/02", (await pedir("POST", "/api/users/register", Object.assign({}, cad, { birth_date: "1995-02-31" }))).status, 400);
   var menor = await pedir("POST", "/api/users/register", Object.assign({}, cad, { birth_date: "2015-06-01" }));
