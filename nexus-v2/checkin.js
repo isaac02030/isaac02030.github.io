@@ -685,6 +685,21 @@ function validarNota() {
   return "";
 }
 
+/* Uma vez por check-in: a chave fica no aparelho com a missao e o dia.
+   Voltar a tela ou recarregar no mesmo dia nao repete. */
+function podeAnimarUrsoDoCheckin() {
+  try {
+    var id = missaoAtual && missaoAtual.id ? missaoAtual.id : Number(new URLSearchParams(location.search).get("missao")) || 0;
+    if (!id) return false;
+    var chave = "nexus_v2_urso_" + id + "_" + new Date().toDateString();
+    if (localStorage.getItem(chave)) return false;
+    localStorage.setItem(chave, "1");
+    return true;
+  } catch (erro) {
+    return false;
+  }
+}
+
 function mostrarSucesso() {
   limparRascunho();
   limparNota();
@@ -698,6 +713,11 @@ function mostrarSucesso() {
     reduzido = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   } catch (erro) {
     reduzido = false;
+  }
+  var urso = document.getElementById("urso-sucesso");
+  if (urso) {
+    urso.classList.remove("urso-anima");
+    if (!reduzido && podeAnimarUrsoDoCheckin()) urso.classList.add("urso-anima");
   }
   var daVolta = veioDaRecuperacao();
   var fraseVolta = daVolta || voltaPelaSequencia;
@@ -723,7 +743,8 @@ function mostrarSucesso() {
     location.replace(destinoDepoisDoRegistro());
   }
   function sairDepois() {
-    window.setTimeout(seguir, ESPERA_SUCESSO_MS);
+    /* Com o urso animando, espera o gesto acabar (1,2 s); sem ele, os 300 ms de sempre. */
+    window.setTimeout(seguir, urso && urso.classList.contains("urso-anima") ? 1200 : ESPERA_SUCESSO_MS);
   }
   if (reduzido) {
     anunciar();
