@@ -216,6 +216,48 @@ async function carregar() {
     return;
   }
   pintar(resultado.dados);
+  carregarFeedback();
+}
+
+/* Opiniões (Parte 8): só o admin chega aqui; sem e-mail na tela, id curto,
+   data, tipo e texto por textContent. */
+async function carregarFeedback() {
+  var lista = document.getElementById("lista-feedback");
+  if (!lista) return;
+  var dica = document.getElementById("feedback-dica");
+  var resultado = await NexusApi.feedbackAdmin();
+  lista.replaceChildren();
+  if (!resultado.ok || !resultado.dados || !Array.isArray(resultado.dados.feedback)) {
+    dica.hidden = false;
+    dica.textContent = resultado.semRede ? TEXTO_SEM_REDE : "Não foi possível abrir as opiniões agora.";
+    return;
+  }
+  dica.hidden = true;
+  resultado.dados.feedback.forEach(function (item) {
+    var li = document.createElement("li");
+    li.className = "item-feedback";
+    var meta = document.createElement("p");
+    meta.className = "item-feedback-meta";
+    var quando = item.created_at ? new Date(item.created_at).toLocaleDateString("pt-BR") : "";
+    meta.textContent = "#" + String(item.id).slice(0, 6) + (quando ? " · " + quando : "") + (item.kind ? " · " + item.kind : "");
+    var texto = document.createElement("p");
+    texto.className = "item-feedback-texto";
+    texto.textContent = typeof item.texto === "string" ? item.texto : "";
+    var apagar = document.createElement("button");
+    apagar.type = "button";
+    apagar.className = "btn btn-texto";
+    apagar.textContent = "Apagar";
+    apagar.addEventListener("click", async function () {
+      apagar.disabled = true;
+      var r = await NexusApi.apagarFeedback(item.id);
+      if (r.ok) li.remove();
+      else apagar.disabled = false;
+    });
+    li.appendChild(meta);
+    li.appendChild(texto);
+    li.appendChild(apagar);
+    lista.appendChild(li);
+  });
 }
 
 carregar();
