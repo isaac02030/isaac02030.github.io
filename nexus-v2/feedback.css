@@ -11,6 +11,7 @@
 #texto {
   background: var(--surface);
   color: var(--text);
+  font: inherit;
 }
 
 .tipos {
