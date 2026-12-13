@@ -10,8 +10,8 @@ var NexusAvisoDupla = (function () {
   var MAX_VISTAS = 10;
 
   var TEXTOS = {
-    titulo: "A dupla acabou.",
-    texto: "As notas do Grande Irmão da dupla foram apagadas para os dois.",
+    titulo: "A dupla terminou.",
+    texto: "Sua missão continua no modo Solo. As notas do Grande Irmão da dupla foram apagadas para os dois.",
     botao: "Entendi"
   };
 

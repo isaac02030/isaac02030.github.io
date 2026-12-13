@@ -46,11 +46,12 @@ quer(!/--danger/.test(css.slice(css.indexOf(".aviso-dupla"))), "o estilo do avis
 quer(sw.indexOf('"./aviso-dupla.js"') !== -1, "o cache do service worker não guarda aviso-dupla.js");
 quer(sw.indexOf('CACHE = "nexus-v2-v84"') !== -1, "o cache não está em nexus-v2-v84");
 quer(js.indexOf("PROPOSTAS") !== -1, "as frases têm de estar marcadas como propostas");
-["A dupla acabou.", "As notas do Grande Irmão da dupla foram apagadas para os dois.", "Entendi"].forEach(function (frase) {
+["A dupla terminou.", "Sua missão continua no modo Solo. As notas do Grande Irmão da dupla foram apagadas para os dois.", "Entendi"].forEach(function (frase) {
   quer(js.indexOf('"' + frase + '"') !== -1, "falta a frase proposta: " + frase);
 });
 quer(/marcarVista\(modelo\.id\)/.test(missaoJs()), "missao.js não marca como vista ao sair");
 quer(/marcarVista\(missaoId\)/.test(ler("conversa.js")), "conversa.js não marca como vista ao bloquear");
+quer(/esconderAvisoDupla\(\);\s*NexusAbas\.focar\(document\.getElementById\("titulo-hoje"\)\);/.test(hojeJs), "depois do «Entendi» o foco vai para o título do Hoje");
 
 function missaoJs() {
   return ler("missao.js");

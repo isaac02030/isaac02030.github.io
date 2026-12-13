@@ -1135,6 +1135,7 @@ var missaoDoAvisoDupla = 0;
 function esconderAvisoDupla() {
   var caixa = document.getElementById("aviso-dupla-fim");
   if (caixa) caixa.hidden = true;
+  document.body.classList.remove("com-aviso-dupla");
   missaoDoAvisoDupla = 0;
 }
 
@@ -1142,8 +1143,10 @@ function mostrarAvisoDupla(cacheAntigo, missao) {
   var A = window.NexusAvisoDupla;
   var caixa = document.getElementById("aviso-dupla-fim");
   if (!A || !caixa) return;
+  var idAgora = missao ? Number(missao.id) || 0 : 0;
   if (!A.decidir(cacheAntigo, missao, A.vistasDoAparelho())) {
-    esconderAvisoDupla();
+    /* Só escondo se era de OUTRA missão: uma segunda leitura da mesma não apaga o aviso. */
+    if (missaoDoAvisoDupla && missaoDoAvisoDupla !== idAgora) esconderAvisoDupla();
     return;
   }
   document.getElementById("aviso-dupla-titulo").textContent = A.TEXTOS.titulo;
@@ -1151,6 +1154,8 @@ function mostrarAvisoDupla(cacheAntigo, missao) {
   document.getElementById("btn-entendi-dupla").textContent = A.TEXTOS.botao;
   missaoDoAvisoDupla = Number(missao.id) || 0;
   caixa.hidden = false;
+  /* Em tela estreita o urso decorativo sai para a faixa caber acima dos botões fixos. */
+  document.body.classList.add("com-aviso-dupla");
 }
 
 /* Chat: «Mensagem nova de [apelido].» só quando a outra pessoa escreveu
@@ -1191,7 +1196,7 @@ function iniciar() {
   document.getElementById("btn-entendi-dupla").addEventListener("click", function () {
     if (window.NexusAvisoDupla && missaoDoAvisoDupla > 0) NexusAvisoDupla.marcarVista(missaoDoAvisoDupla);
     esconderAvisoDupla();
-    NexusAbas.focar(document.getElementById("titulo-missao"));
+    NexusAbas.focar(document.getElementById("titulo-hoje"));
   });
   NexusAbas.focar(document.getElementById("titulo-hoje"));
   atualizarBarra();
