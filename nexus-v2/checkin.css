@@ -185,5 +185,12 @@ textarea[aria-invalid="true"]:focus-visible {
 
 .chip-nota[aria-pressed="true"] {
   border-color: var(--accent);
+  border-width: 2px;
   color: var(--accent);
+  font-weight: 600;
+}
+
+/* Segundo sinal al?m da cor: o visto (Clara, 13/12). */
+.chip-nota[aria-pressed="true"]::after {
+  content: " ¹3";
 }

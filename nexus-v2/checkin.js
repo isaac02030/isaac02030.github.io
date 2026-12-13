@@ -481,20 +481,26 @@ function pintarChipsDaNota() {
   if (modelo && modelo.content) caixa.appendChild(modelo.content.cloneNode(true));
   caixa.hidden = false;
   Array.prototype.forEach.call(caixa.querySelectorAll(".chip-nota"), function (botao) {
+    /* Ao repintar, quem já está na nota fica marcado como pressionado. */
+    var chip = botao.getAttribute("data-chip") || "";
+    botao.setAttribute("aria-pressed", C.contem(document.getElementById("nota").value, chip) ? "true" : "false");
     botao.addEventListener("click", function () { usarChipDaNota(botao); });
   });
 }
 
-/* Tocar de novo tira o texto do chip; outro chip só acrescenta. */
+/* Tocar de novo tira a linha do chip; outro chip só acrescenta. O chip
+   recusado (passaria de 280) não muda nada nem fica marcado. */
 function usarChipDaNota(botao) {
   var campo = document.getElementById("nota");
   var C = window.NexusChipsNota;
   var chip = botao.getAttribute("data-chip") || "";
   if (!campo || !C) return;
-  campo.value = C.alternar(campo.value, chip);
-  botao.setAttribute("aria-pressed", C.contem(campo.value, chip) ? "true" : "false");
+  var antes = campo.value;
+  var depois = C.alternar(antes, chip);
+  if (depois === antes) return;
+  campo.value = depois;
+  botao.setAttribute("aria-pressed", C.contem(depois, chip) ? "true" : "false");
   campo.dispatchEvent(new Event("input"));
-  campo.focus();
 }
 
 function mostrarPergunta() {
