@@ -50,6 +50,8 @@ quer(pulsoJs.indexOf('"Não foi possível apagar agora. Tente de novo."') !== -1
 quer(ler("feedback.js").indexOf('document.getElementById("form-feedback").hidden = true') !== -1, "depois de enviar o formulário não some");
 var cssFeedback = ler("feedback.css");
 quer(/\.aviso-feedback\s*\{[^}]*\}/.test(cssFeedback) && !/\.aviso-feedback\s*\{[^}]*border/.test(cssFeedback), "o aviso não pode parecer um campo (sem borda/caixa)");
+quer(/#texto\s*\{[^}]*font: inherit/.test(cssFeedback), "o campo não herda a fonte da página");
+quer(ler("feedback.js").indexOf('addEventListener("change", atualizarContador)') !== -1, "o contador não se atualiza fora do input");
 quer(/#texto\s*\{[^}]*background: var\(--surface\)/.test(cssFeedback), "o campo não usa o fundo do tema no escuro");
 quer(ajustes.indexOf('href="feedback.html"') !== -1 && ajustes.indexOf("Mandar uma opinião") !== -1, "Ajustes não tem «Mandar uma opinião»");
 quer(/enviarFeedback: function/.test(api) && /feedbackAdmin: function/.test(api) && /apagarFeedback: function/.test(api), "faltam as chamadas na api.js");

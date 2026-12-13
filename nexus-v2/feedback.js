@@ -58,6 +58,8 @@ async function enviar(evento) {
   alerta.hidden = true;
   alerta.textContent = "";
   var texto = campo.value.trim();
+  /* O contador nunca fica atrás do texto, mesmo escrito por código. */
+  atualizarContador();
   if (!texto) {
     var erro = el("erro");
     erro.hidden = false;
@@ -112,5 +114,6 @@ el("texto").addEventListener("input", function () {
   atualizarContador();
   limparErro();
 });
+el("texto").addEventListener("change", atualizarContador);
 el("form-feedback").addEventListener("submit", enviar);
 atualizarContador();
