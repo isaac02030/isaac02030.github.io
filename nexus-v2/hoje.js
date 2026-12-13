@@ -555,6 +555,37 @@ function pintarBrio(modelo) {
   caixa.hidden = false;
 }
 
+/* Lembrete de recomeço (Parte 6): linha calma com o botão que leva ao mesmo
+   Registrar o dia. Sem push e sem servidor; o estado vem do /streak. */
+function pintarRecomeco(modelo) {
+  var caixa = document.getElementById("recomeco");
+  var R = window.NexusRecomeco;
+  if (!caixa || !R) return;
+  if (!R.deveMostrar({
+    hojeFeito: modelo.hojeFeito === true,
+    diaLivre: modelo.diaLivre === true,
+    cicloEncerrado: modelo.cicloEncerrado === true,
+    diaDificil: hojeEhDificil(modelo),
+    recuperacao: modelo.recuperacao === true,
+    missedBefore: modelo.missedBefore
+  })) {
+    caixa.hidden = true;
+    return;
+  }
+  document.getElementById("recomeco-titulo").textContent = R.TEXTOS.titulo;
+  document.getElementById("recomeco-texto").textContent = R.TEXTOS.texto;
+  var acao = document.getElementById("recomeco-acao");
+  var registrar = document.getElementById("btn-registrar");
+  acao.textContent = R.TEXTOS.botao;
+  if (registrar && registrar.href) {
+    acao.href = registrar.href;
+    acao.hidden = false;
+  } else {
+    acao.hidden = true;
+  }
+  caixa.hidden = false;
+}
+
 function hojeEhDificil(modelo) {
   if (!modelo || !Array.isArray(modelo.dificeis)) return false;
   var dia = Number(modelo.dia);
@@ -847,6 +878,7 @@ function pintarDia(modelo, semRede) {
 
   esconderAlertaRegistro();
   pintarAcao(modelo, semRede);
+  pintarRecomeco(modelo);
   if (window.NexusAssistente) window.NexusAssistente.preparar(modelo, semRede, missoesDoDia);
   mostrarVista("dia");
   mostrarFaixaRede(!!semRede);

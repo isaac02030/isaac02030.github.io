@@ -76,7 +76,7 @@ quer(gps.length === 0, "pedido de GPS em: " + gps.join(", "));
 
 /* ---------- Texto e cache ---------- */
 quer(!/innerHTML|outerHTML|insertAdjacentHTML/.test(missaoJs.slice(missaoJs.indexOf("function pintarJanela"), missaoJs.indexOf("function iniciar"))), "o bloco da janela usa innerHTML");
-quer(sw.indexOf('CACHE = "nexus-v2-v86"') !== -1, "o cache não está em nexus-v2-v86");
+quer(sw.indexOf('CACHE = "nexus-v2-v87"') !== -1, "o cache não está em nexus-v2-v87");
 
 if (falhas.length) {
   console.error("FALHOU:\n- " + falhas.join("\n- "));
