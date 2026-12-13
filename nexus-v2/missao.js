@@ -1169,6 +1169,7 @@ function pintarJanela(modelo) {
   var linha = document.getElementById("janela-texto");
   linha.hidden = !escrito;
   linha.textContent = escrito;
+  document.getElementById("btn-editar-janela").textContent = escrito ? "Editar" : "Adicionar";
 }
 
 function atualizarContadorJanela() {
@@ -1176,7 +1177,8 @@ function atualizarContadorJanela() {
   var contador = document.getElementById("janela-contador");
   if (!campo || !contador) return;
   var n = campo.value.length;
-  contador.textContent = n + " de 120";
+  contador.hidden = n < 100;
+  contador.textContent = n >= 100 ? n + " de 120" : "";
   contador.classList.toggle("no-limite", n >= 120);
 }
 

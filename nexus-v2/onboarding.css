@@ -502,3 +502,10 @@ body:has(.tela-comeco) {
   font-weight: 400;
   color: var(--text-muted);
 }
+
+/* Telas muito estreitas: os botões 7/14/30 dias empilham (Parte 5, Clara). */
+@media (max-width: 360px) {
+  .duracoes-grade {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

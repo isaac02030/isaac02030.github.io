@@ -32,21 +32,25 @@ var sw = ler("sw.js");
 var campo = onboardingHtml.slice(onboardingHtml.indexOf('id="janela"') - 200, onboardingHtml.indexOf('id="janela"') + 400);
 quer(campo.indexOf('name="commitment_window"') !== -1, "o contrato não tem o campo commitment_window");
 quer(/maxlength="120"/.test(campo), "o campo do contrato precisa do limite de 120");
+quer(/<textarea id="janela"[^>]*rows="2"/.test(campo), "o campo do contrato é textarea de 2 linhas");
 quer(!/aria-required="true"/.test(campo), "o campo é opcional (sem aria-required)");
 quer(campo.indexOf("Quando e onde, se quiser") !== -1, "falta o rótulo «Quando e onde, se quiser»");
 quer(campo.indexOf("Terças às 20h, na biblioteca") !== -1, "falta o exemplo aprovado");
 quer(onboardingJs.indexOf("pedido.commitment_window = janela") !== -1, "o onboarding não envia o campo");
 quer(onboardingJs.indexOf("textoLimpo(dados.commitment_window, 120)") !== -1, "o rascunho não guarda o campo com o limite");
+quer(onboardingJs.indexOf("localStorage.removeItem(CHAVE_RASCUNHO)") !== -1, "o rascunho não é apagado do aparelho ao criar a missão");
 
 /* ---------- Missão ---------- */
 quer(/id="janela-missao"/.test(missaoHtml), "falta o bloco na Missão");
 quer(/id="form-janela"/.test(missaoHtml) && /id="campo-janela"[^>]*maxlength="120"/.test(missaoHtml), "falta o formulário de edição com 120");
 quer(missaoJs.indexOf("NexusApi.guardarJanela") !== -1, "a Missão não guarda pelo PATCH");
+quer(missaoJs.indexOf('escrito ? "Editar" : "Adicionar"') !== -1, "o link da Missão não alterna Editar/Adicionar");
+quer(/contador\.hidden = n < 100/.test(missaoJs), "o contador da Missão não fica só perto do limite");
 quer(missaoJs.indexOf("modelo.souParceiro") !== -1, "a Missão não esconde o bloco do parceiro");
 
 /* ---------- Hoje ---------- */
 quer(/id="combinado"/.test(hojeHtml), "falta a linha no Hoje");
-quer(hojeJs.indexOf('"Seu combinado: " + onde') !== -1, "o Hoje não escreve a linha do combinado");
+quer(hojeJs.indexOf('"Quando e onde: " + onde') !== -1, "o Hoje não escreve a linha do combinado");
 
 /* ---------- API ---------- */
 quer(/guardarJanela: function/.test(api) && /\/commitment-window/.test(api), "falta o PATCH na api.js");

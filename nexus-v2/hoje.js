@@ -791,7 +791,7 @@ function pintarDia(modelo, semRede) {
   if (combinado) {
     var onde = typeof modelo.combinado === "string" ? modelo.combinado.trim() : "";
     combinado.hidden = !onde;
-    combinado.textContent = onde ? "Seu combinado: " + onde : "";
+    combinado.textContent = onde ? "Quando e onde: " + onde : "";
   }
 
   var proximo = document.getElementById("linha-proximo");
