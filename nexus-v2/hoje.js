@@ -561,6 +561,12 @@ function pintarRecomeco(modelo) {
   var caixa = document.getElementById("recomeco");
   var R = window.NexusRecomeco;
   if (!caixa || !R) return;
+  /* Prioridade: a faixa da dupla fica sozinha na tela. */
+  var faixaDupla = document.getElementById("aviso-dupla-fim");
+  if (faixaDupla && !faixaDupla.hidden) {
+    caixa.hidden = true;
+    return;
+  }
   if (!R.deveMostrar({
     hojeFeito: modelo.hojeFeito === true,
     diaLivre: modelo.diaLivre === true,
@@ -574,15 +580,6 @@ function pintarRecomeco(modelo) {
   }
   document.getElementById("recomeco-titulo").textContent = R.TEXTOS.titulo;
   document.getElementById("recomeco-texto").textContent = R.TEXTOS.texto;
-  var acao = document.getElementById("recomeco-acao");
-  var registrar = document.getElementById("btn-registrar");
-  acao.textContent = R.TEXTOS.botao;
-  if (registrar && registrar.href) {
-    acao.href = registrar.href;
-    acao.hidden = false;
-  } else {
-    acao.hidden = true;
-  }
   caixa.hidden = false;
 }
 
@@ -1219,6 +1216,9 @@ function mostrarAvisoDupla(cacheAntigo, missao) {
   document.getElementById("btn-entendi-dupla").textContent = A.TEXTOS.botao;
   missaoDoAvisoDupla = Number(missao.id) || 0;
   caixa.hidden = false;
+  /* Prioridade: com a faixa da dupla na tela, o recomeço não aparece. */
+  var recomeco = document.getElementById("recomeco");
+  if (recomeco) recomeco.hidden = true;
   /* Em tela estreita o urso decorativo sai para a faixa caber acima dos botões fixos. */
   document.body.classList.add("com-aviso-dupla");
 }

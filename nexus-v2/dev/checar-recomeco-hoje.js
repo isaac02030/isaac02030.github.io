@@ -29,7 +29,6 @@ var css = ler("hoje.css");
 var sw = ler("sw.js");
 
 if (!/id="recomeco"[^>]*role="status"/.test(html)) falhas.push("falta a faixa do recomeço com role=status");
-if (!/id="recomeco-acao"/.test(html)) falhas.push("falta o botão do recomeço");
 if (!/id="recomeco-titulo"/.test(html) || !/id="recomeco-texto"/.test(html)) falhas.push("faltam os textos da faixa");
 if (/innerHTML|outerHTML|insertAdjacentHTML/.test(semComentarios(js))) falhas.push("recomeco-hoje.js: texto só por textContent");
 if (/innerHTML|outerHTML|insertAdjacentHTML/.test(semComentarios(hojeJs))) falhas.push("hoje.js: texto só por textContent");
@@ -38,11 +37,12 @@ if (html.indexOf('<script src="recomeco-hoje.js"></script>') === -1) falhas.push
 if (sw.indexOf('"./recomeco-hoje.js"') === -1) falhas.push("o cache não guarda recomeco-hoje.js");
 if (sw.indexOf('CACHE = "nexus-v2-v87"') === -1) falhas.push("o cache não está em nexus-v2-v87");
 if (js.indexOf("PROPOSTAS") === -1) falhas.push("as frases têm de estar marcadas como propostas");
-["Recomeçar também conta.", "Um dia sem registro não apaga o que você já fez.", "Registrar o dia"].forEach(function (frase) {
+["Recomeçar também conta.", "Um dia sem registro não apaga o que você já fez."].forEach(function (frase) {
   if (js.indexOf('"' + frase + '"') === -1) falhas.push("falta a frase proposta: " + frase);
 });
 if (js.indexOf("falhou") !== -1 && /push|notification/i.test(js)) falhas.push("nada de push aqui");
 if (!/pintarRecomeco\(modelo\);/.test(hojeJs)) falhas.push("o Hoje não chama o recomeço");
+if (hojeJs.indexOf('faixaDupla && !faixaDupla.hidden') === -1) falhas.push("sem prioridade: a faixa da dupla tem de ficar sozinha");
 
 /* ---------- Casos ---------- */
 function casos(fonte) {

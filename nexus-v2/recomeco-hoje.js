@@ -8,8 +8,7 @@
 var NexusRecomeco = (function () {
   var TEXTOS = {
     titulo: "Recomeçar também conta.",
-    texto: "Um dia sem registro não apaga o que você já fez.",
-    botao: "Registrar o dia"
+    texto: "Um dia sem registro não apaga o que você já fez."
   };
 
   function deveMostrar(modelo) {
