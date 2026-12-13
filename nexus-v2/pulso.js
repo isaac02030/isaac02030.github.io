@@ -221,6 +221,8 @@ async function carregar() {
 
 /* Opiniões (Parte 8): só o admin chega aqui; sem e-mail na tela, id curto,
    data, tipo e texto por textContent. */
+var NOMES_TIPO = { sugestao: "Sugestão", problema: "Problema", elogio: "Elogio" };
+
 async function carregarFeedback() {
   var lista = document.getElementById("lista-feedback");
   if (!lista) return;
@@ -239,22 +241,41 @@ async function carregarFeedback() {
     var meta = document.createElement("p");
     meta.className = "item-feedback-meta";
     var quando = item.created_at ? new Date(item.created_at).toLocaleDateString("pt-BR") : "";
-    meta.textContent = "#" + String(item.id).slice(0, 6) + (quando ? " · " + quando : "") + (item.kind ? " · " + item.kind : "");
+    meta.textContent = "#" + String(item.id).slice(0, 6) + (quando ? " · " + quando : "") + (item.kind ? " · " + (NOMES_TIPO[item.kind] || item.kind) : "");
     var texto = document.createElement("p");
     texto.className = "item-feedback-texto";
     texto.textContent = typeof item.texto === "string" ? item.texto : "";
+    var erroItem = document.createElement("p");
+    erroItem.className = "item-feedback-erro";
+    erroItem.setAttribute("role", "alert");
+    erroItem.hidden = true;
     var apagar = document.createElement("button");
     apagar.type = "button";
     apagar.className = "btn btn-texto";
     apagar.textContent = "Apagar";
+    var armado = false;
     apagar.addEventListener("click", async function () {
+      /* Dois toques: «Apagar» -> «Confirmar?». Erro aparece na hora, sem fingir. */
+      if (!armado) {
+        armado = true;
+        apagar.textContent = "Confirmar?";
+        return;
+      }
       apagar.disabled = true;
       var r = await NexusApi.apagarFeedback(item.id);
-      if (r.ok) li.remove();
-      else apagar.disabled = false;
+      if (r.ok) {
+        li.remove();
+        return;
+      }
+      apagar.disabled = false;
+      armado = false;
+      apagar.textContent = "Apagar";
+      erroItem.hidden = false;
+      erroItem.textContent = r.semRede ? TEXTO_SEM_REDE : "Não foi possível apagar agora. Tente de novo.";
     });
     li.appendChild(meta);
     li.appendChild(texto);
+    li.appendChild(erroItem);
     li.appendChild(apagar);
     lista.appendChild(li);
   });

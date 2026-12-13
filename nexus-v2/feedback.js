@@ -8,6 +8,11 @@
 var tipoEscolhido = null;
 var enviando = false;
 
+/* ?cenario= vale para o mock local (como nas outras telas). */
+window.NEXUS_CENARIO = (function () {
+  try { return new URLSearchParams(location.search).get("cenario") || ""; } catch (erro) { return ""; }
+})();
+
 function el(id) {
   return document.getElementById(id);
 }
@@ -69,8 +74,14 @@ async function enviar(evento) {
     var resultado = await NexusApi.enviarFeedback(pedido);
     if (resultado.sessaoEncerrada) return;
     if (resultado.ok && resultado.dados && resultado.dados.saved === true) {
+      /* Some o formulário e o tipo; a confirmação fica no lugar dele. */
       campo.value = "";
       atualizarContador();
+      tipoEscolhido = null;
+      Array.prototype.forEach.call(document.querySelectorAll(".tipo"), function (botao) {
+        botao.setAttribute("aria-pressed", "false");
+      });
+      document.getElementById("form-feedback").hidden = true;
       mostrarOk(resultado.dados.message || "Recebido. Obrigado.");
       return;
     }

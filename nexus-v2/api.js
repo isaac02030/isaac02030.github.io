@@ -868,7 +868,7 @@ var NexusApi = {
      message }; 200 com crisis: true (nada gravado); 400; 429 (5 por dia);
      503 sem a migração. */
   enviarFeedback: function (dados) {
-    return nexusPedir("/api/feedback", dados, { metodo: "POST", auth: true });
+    return nexusPedir(caminhoComCenario("/api/feedback"), dados, { metodo: "POST", auth: true });
   },
   /* Lista do admin (só a conta de admin vê): id curto, data, tipo e texto. */
   feedbackAdmin: function () {
