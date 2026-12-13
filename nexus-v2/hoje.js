@@ -430,8 +430,9 @@ function modeloDe(missao, progresso, sequencia) {
     modo: String(missao.mode || "solo"),
     /* Para o aviso «a dupla acabou» (Parte 3): o id do par agora, se houver. */
     parId: Number(missao.partner_id) || 0,
-    /* For?a do h?bito (Parte 4): n?mero do servidor ou null. 0 ? valor v?lido. */
-    brio: progresso && typeof progresso.brio === "number" ? progresso.brio : null,
+    /* Força do hábito (Parte 4): o brio vem do /streak (é a resposta da sequência),
+       não do /checkins/:id. Número ou null; 0 é valor válido. */
+    brio: sequencia && typeof sequencia.brio === "number" ? sequencia.brio : null,
     /* Duo ou Rival com par ativo: o bloco mostra a linha da dupla ou do Rival. */
     parAtivo: !!(window.NexusChat && NexusChat.temPar(missao)),
     category: typeof missao.category === "string" ? missao.category : "",
@@ -533,9 +534,9 @@ function pintarRegua(modelo, idRegua, idDia) {
   });
 }
 
-/* For?a do h?bito (Parte 4): barra fina + palavra. Sem n?mero na tela nem no
-   aria; a barra n?o anima. Esconde na crise (CSS), no dia dif?cil, na
-   recupera??o, com brio ausente ou quando a API falhou (modelo sem brio). */
+/* Força do hábito (Parte 4): barra fina + palavra. Sem número na tela nem no
+   aria; a barra não anima. Esconde na crise (CSS), no dia difícil, na
+   recuperação, com brio ausente ou quando a API falhou (modelo sem brio). */
 function pintarBrio(modelo) {
   var caixa = document.getElementById("brio-hoje");
   var B = window.NexusBrio;
@@ -547,7 +548,7 @@ function pintarBrio(modelo) {
   var palavra = B.nivel(modelo.brio);
   document.getElementById("brio-cheio").style.width = B.limitar(modelo.brio) + "%";
   document.getElementById("brio-nivel").textContent = palavra;
-  document.getElementById("brio-barra").setAttribute("aria-label", palavra);
+  document.getElementById("brio-barra").setAttribute("aria-label", B.TEXTOS.rotulo + ": " + palavra);
   caixa.hidden = false;
 }
 

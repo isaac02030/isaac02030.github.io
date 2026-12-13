@@ -590,7 +590,25 @@ body:has(.tela-hoje) {
   .com-aviso-dupla .aviso-dupla {
     margin-top: 0;
   }
+  .brio-hoje {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 4px;
+  }
+  .brio-barra {
+    width: 100%;
+  }
+  .brio-rotulo,
+  .brio-nivel {
+    font-size: 14px;
+  }
 }
+
+/* No claro, o trilho mais leve (mantém 3:1 com o fundo). */
+[data-theme="light"] .brio-barra {
+  background: #8D877D;
+}
+
 /* Força do hábito (brio, Parte 4): barra fina + palavra, sem % e sem vermelho. */
 .brio-hoje {
   display: flex;

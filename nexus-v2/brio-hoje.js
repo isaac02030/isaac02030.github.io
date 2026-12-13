@@ -1,5 +1,6 @@
 /* Força do hábito (brio) no Hoje: Parte 4 da lista de 13/12.
-   - O brio vem do servidor em GET /api/checkins/:missionId (0 a 100).
+   - O brio vem do servidor em GET /api/checkins/:missionId/streak (0 a 100).
+     O /checkins/:missionId não devolve brio (só progress, day e local_date).
    - Mostra uma barra fina e a palavra do nível: sem porcentagem, sem vermelho.
    - Esconde na crise, no dia difícil, na recuperação, com brio ausente ou
      quando a API falhou.

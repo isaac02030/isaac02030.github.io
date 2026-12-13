@@ -28,6 +28,9 @@ var hojeJs = ler("hoje.js");
 var css = ler("hoje.css");
 var sw = ler("sw.js");
 
+if (!/sequencia && typeof sequencia\.brio === "number"/.test(hojeJs)) falhas.push("o Hoje não lê o brio do /streak");
+if (/progresso\s*&&\s*typeof progresso\.brio/.test(hojeJs)) falhas.push("o brio não pode vir do /checkins/:id (só o /streak devolve brio)");
+if (hojeJs.indexOf('B.TEXTOS.rotulo + ": " + palavra') === -1) falhas.push("o aria-label leva o rótulo e a palavra do nível");
 if (!/id="brio-hoje"/.test(html)) falhas.push("falta a caixa do brio no Hoje");
 if (!/id="brio-barra"[^>]*role="img"/.test(html)) falhas.push("a barra precisa de role=img");
 if (!/id="brio-nivel"/.test(html)) falhas.push("falta a palavra do nível");
