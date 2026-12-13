@@ -906,6 +906,8 @@ function confirmarAbandono() {
     abandonando = false;
     definirConfirmando(false);
     if (sucessoAbandono(resultado)) {
+      /* Quem sai não precisa do aviso «a dupla acabou» no Hoje (Parte 3). */
+      if (window.NexusAvisoDupla) NexusAvisoDupla.marcarVista(modelo.id);
       limparCache();
       mostrarEncerrada(modelo.temPar, modelo.nomePar);
       return;

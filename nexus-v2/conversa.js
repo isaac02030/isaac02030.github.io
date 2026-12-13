@@ -685,6 +685,8 @@ async function confirmarBloqueio() {
   if (resultado.sessaoEncerrada) return;
   /* Só depois do servidor: a pessoa vê «Pessoa bloqueada.» na Missão. */
   if (resultado.ok && resultado.dados && resultado.dados.blocked === true) {
+    /* Quem bloqueia não precisa do aviso «a dupla acabou» no Hoje (Parte 3). */
+    if (window.NexusAvisoDupla) NexusAvisoDupla.marcarVista(missaoId);
     try {
       sessionStorage.setItem("nexus_v2_aviso_missao", "bloqueio");
     } catch (erro) {}
