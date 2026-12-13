@@ -430,6 +430,8 @@ function modeloDe(missao, progresso, sequencia) {
     modo: String(missao.mode || "solo"),
     /* Para o aviso «a dupla acabou» (Parte 3): o id do par agora, se houver. */
     parId: Number(missao.partner_id) || 0,
+    /* For?a do h?bito (Parte 4): n?mero do servidor ou null. 0 ? valor v?lido. */
+    brio: progresso && typeof progresso.brio === "number" ? progresso.brio : null,
     /* Duo ou Rival com par ativo: o bloco mostra a linha da dupla ou do Rival. */
     parAtivo: !!(window.NexusChat && NexusChat.temPar(missao)),
     category: typeof missao.category === "string" ? missao.category : "",
@@ -529,6 +531,24 @@ function pintarRegua(modelo, idRegua, idDia) {
     ehLivre: NexusRegistro.livreDe(modelo),
     hojeFeito: modelo.hojeFeito === true
   });
+}
+
+/* For?a do h?bito (Parte 4): barra fina + palavra. Sem n?mero na tela nem no
+   aria; a barra n?o anima. Esconde na crise (CSS), no dia dif?cil, na
+   recupera??o, com brio ausente ou quando a API falhou (modelo sem brio). */
+function pintarBrio(modelo) {
+  var caixa = document.getElementById("brio-hoje");
+  var B = window.NexusBrio;
+  if (!caixa || !B) return;
+  if (!B.deveMostrar({ brio: modelo ? modelo.brio : null, diaDificil: hojeEhDificil(modelo), recuperacao: !!(modelo && modelo.recuperacao) })) {
+    caixa.hidden = true;
+    return;
+  }
+  var palavra = B.nivel(modelo.brio);
+  document.getElementById("brio-cheio").style.width = B.limitar(modelo.brio) + "%";
+  document.getElementById("brio-nivel").textContent = palavra;
+  document.getElementById("brio-barra").setAttribute("aria-label", palavra);
+  caixa.hidden = false;
 }
 
 function hojeEhDificil(modelo) {
@@ -747,6 +767,7 @@ function pintarRecuperacao(modelo, semRede) {
 function pintarDia(modelo, semRede) {
   pintarAvisoDeVolta();
   pintarRegua(modelo, "regua", "dia-numero");
+  pintarBrio(modelo);
   document.getElementById("titulo-missao").textContent = modelo.titulo;
   if (window.NexusDias) NexusDias.pintarComecouEm(document.getElementById("inicio-missao"), modelo.inicio);
   var blocoMinimo = document.getElementById("bloco-minimo");

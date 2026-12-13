@@ -591,3 +591,37 @@ body:has(.tela-hoje) {
     margin-top: 0;
   }
 }
+/* Força do hábito (brio, Parte 4): barra fina + palavra, sem % e sem vermelho. */
+.brio-hoje {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  margin: 0 0 var(--space-4);
+}
+
+.brio-rotulo,
+.brio-nivel {
+  margin: 0;
+  font: var(--text-label);
+}
+
+.brio-barra {
+  flex: 1;
+  height: 6px;
+  border-radius: 999px;
+  background: var(--border);
+  overflow: hidden;
+}
+
+.brio-cheio {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--accent);
+  /* Sem transição de propósito: a barra não anima (nem para descer). */
+}
+
+/* Crise na conversa: a barra some. */
+#vista-dia:has(.assistente.crise) .brio-hoje {
+  display: none;
+}
