@@ -327,6 +327,8 @@ async function sairDaConta() {
   if (cancelar) cancelar.disabled = true;
   await nexusCancelarAvisos(true);
   limparSessao();
+  /* O rascunho do onboarding também sai (Argos, 13/12). */
+  try { sessionStorage.removeItem("nexus_v2_onboarding"); } catch (erroRascunho) {}
   location.replace("./" + buscaTema());
 }
 
