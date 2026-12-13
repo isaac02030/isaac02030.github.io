@@ -60,7 +60,7 @@ var api = ler("api.js");
 var sw = ler("sw.js");
 var mock = ler("dev/mock-api.js");
 
-if (sw.indexOf('CACHE = "nexus-v2-v85"') === -1) falhas.push("o cache não está em nexus-v2-v85");
+if (sw.indexOf('CACHE = "nexus-v2-v86"') === -1) falhas.push("o cache não está em nexus-v2-v86");
 
 var fuso = corpoDaFuncao(api, "fusoDoAparelho");
 if (!fuso) falhas.push("api.js não tem fusoDoAparelho");

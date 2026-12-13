@@ -652,3 +652,10 @@ body:has(.tela-hoje) {
     font-size: 14px;
   }
 }
+/* «Quando e onde» do contrato (Parte 5): linha curta, calma, sem negrito. */
+.combinado {
+  margin: var(--space-3) 0 0;
+  color: var(--text-muted, inherit);
+  font: var(--text-body);
+  overflow-wrap: anywhere;
+}

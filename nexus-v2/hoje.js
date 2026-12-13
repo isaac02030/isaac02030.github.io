@@ -430,6 +430,8 @@ function modeloDe(missao, progresso, sequencia) {
     modo: String(missao.mode || "solo"),
     /* Para o aviso «a dupla acabou» (Parte 3): o id do par agora, se houver. */
     parId: Number(missao.partner_id) || 0,
+    /* «Quando e onde» do contrato (Parte 5): só o dono recebe do servidor. */
+    combinado: typeof missao.commitment_window === "string" ? missao.commitment_window.trim() : "",
     /* Força do hábito (Parte 4): o brio vem do /streak (é a resposta da sequência),
        não do /checkins/:id. Número ou null; 0 é valor válido. */
     brio: sequencia && typeof sequencia.brio === "number" ? sequencia.brio : null,
@@ -487,6 +489,7 @@ function guardarCache(modelo) {
       parNome: modelo.parNome,
       modo: modelo.modo,
       parId: modelo.parId,
+      combinado: modelo.combinado,
       esperando: modelo.esperando,
       status: modelo.status || "",
       apelidoPar: apelidoSeguro(modelo.apelidoPar)
@@ -782,6 +785,14 @@ function pintarDia(modelo, semRede) {
     minimo.textContent = "";
   }
   pintarEstado(modelo);
+
+  /* «Quando e onde» (Parte 5): linha curta, só se existir. */
+  var combinado = document.getElementById("combinado");
+  if (combinado) {
+    var onde = typeof modelo.combinado === "string" ? modelo.combinado.trim() : "";
+    combinado.hidden = !onde;
+    combinado.textContent = onde ? "Seu combinado: " + onde : "";
+  }
 
   var proximo = document.getElementById("linha-proximo");
   var nomeProximo = livre ? NexusDias.proximoNome(modelo.diasSemana, modelo.semanaDia1, modelo.dia, modelo.duracao) : "";

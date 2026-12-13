@@ -122,6 +122,9 @@ function modeloBase(missao) {
     duracao: quando ? quando.duracao : null,
     minimo: campoTexto(missao, "daily_minimum"),
     porque: campoTexto(missao, "why_it_matters"),
+    /* “Quando e onde” (Parte 5): o servidor só manda ao dono. */
+    combinado: campoTexto(missao, "commitment_window"),
+    souParceiro: !!(window.NexusChat && NexusChat.souParceiroNaMissaoDoOutro && NexusChat.souParceiroNaMissaoDoOutro(missao || {})),
     diasSemana: NexusDias.daMissao(missao && missao.mission_weekdays),
     semanaDia1: missao && missao.started_at ? NexusDias.diaDaSemana(missao.started_at) : null,
     diaLivre: false,
@@ -166,7 +169,7 @@ function diaDaMissao(missao) {
   else dia = diaPorBloco(missao.started_at);
   if (dia == null) return null;
   /* Depois do fechamento o servidor segue contando os dias. A tela para
-     na duração: «Dia 30 de 30», nunca «Dia 242 de 30». */
+     na duração: “Dia 30 de 30”, nunca “Dia 242 de 30”. */
   if (dia > duracaoInteira) dia = duracaoInteira;
   return { dia: dia, duracao: duracaoInteira };
 }
@@ -499,7 +502,7 @@ function textoContagem(n) {
   if (n.dificeis) partes.push(n.dificeis + " " + (n.dificeis === 1 ? "difícil" : "difíceis"));
   if (n.livres) partes.push(n.livres + " " + (n.livres === 1 ? "livre" : "livres"));
   if (n.faltas) partes.push(n.faltas + " sem registro");
-  /* Vírgula, nunca «·» (auditoria de 30/11, item 11). */
+  /* Vírgula, nunca “·” (auditoria de 30/11, item 11). */
   return partes.join(", ");
 }
 
@@ -689,6 +692,7 @@ function pintar(modelo) {
   if (modelo.diaLivre === true) mostrarLinha("minimo", NexusDias.TEXTOS.hojeLivre);
   else mostrarLinha("minimo", modelo.minimo ? "O mínimo de hoje: " + modelo.minimo : "");
   mostrarLinha("porque", modelo.porque ? "Porque: " + modelo.porque : "");
+  pintarJanela(modelo);
   document.getElementById("frase-solo").hidden = modelo.fraseSolo !== true;
   pintarDiasDaSemana(modelo);
   pintarRastro(modelo);
@@ -730,9 +734,9 @@ function pintar(modelo) {
   document.getElementById("aviso-copia").textContent = "";
 }
 
-/* Chat do Duo/Rival: «Abrir a conversa» só com par ativo. «2 novas» conta,
+/* Chat do Duo/Rival: “Abrir a conversa” só com par ativo. “2 novas” conta,
    neste aparelho, as mensagens da outra pessoa depois da última vez que a
-   conversa foi aberta (não é «visto»: nada disso vai ao servidor). */
+   conversa foi aberta (não é “visto”: nada disso vai ao servidor). */
 var cicloConversa = 0;
 async function pintarConversa(modelo, missao) {
   var meu = ++cicloConversa;
@@ -761,7 +765,7 @@ async function pintarConversa(modelo, missao) {
   }
 }
 
-/* Grande Irmão do Duo: «Perguntar ao Grande Irmão» logo abaixo da conversa,
+/* Grande Irmão do Duo: “Perguntar ao Grande Irmão” logo abaixo da conversa,
    só no Duo com par ativo (no Rival, não) e com o Grande Irmão ligado. */
 function pintarLinkGiDuo(modelo, missao) {
   var link = document.getElementById("link-gi-duo");
@@ -782,7 +786,7 @@ function textoNotasAbandono(modelo) {
   return G.comNome(G.TEXTOS.sairNotas, modelo.nomePar);
 }
 
-/* «Pessoa bloqueada.»: a conversa já confirmou com o servidor antes de vir para cá. */
+/* “Pessoa bloqueada.”: a conversa já confirmou com o servidor antes de vir para cá. */
 function avisoDeBloqueio() {
   var marca = "";
   try {
@@ -906,7 +910,7 @@ function confirmarAbandono() {
     abandonando = false;
     definirConfirmando(false);
     if (sucessoAbandono(resultado)) {
-      /* Quem sai não precisa do aviso «a dupla acabou» no Hoje (Parte 3). */
+      /* Quem sai não precisa do aviso “a dupla acabou” no Hoje (Parte 3). */
       if (window.NexusAvisoDupla) NexusAvisoDupla.marcarVista(modelo.id);
       limparCache();
       mostrarEncerrada(modelo.temPar, modelo.nomePar);
@@ -1151,9 +1155,110 @@ function aplicarTextosDosDias() {
   });
 }
 
+/* “Quando e onde” (Parte 5): ver e editar na Missão. Só o dono vê o bloco;
+   o servidor não manda o campo ao parceiro. */
+var janelaSalvando = false;
+
+function pintarJanela(modelo) {
+  var bloco = document.getElementById("janela-missao");
+  if (!bloco) return;
+  var dono = !modelo.souParceiro;
+  bloco.hidden = !dono;
+  if (!dono) return;
+  var escrito = typeof modelo.combinado === "string" ? modelo.combinado.trim() : "";
+  var linha = document.getElementById("janela-texto");
+  linha.hidden = !escrito;
+  linha.textContent = escrito;
+}
+
+function atualizarContadorJanela() {
+  var campo = document.getElementById("campo-janela");
+  var contador = document.getElementById("janela-contador");
+  if (!campo || !contador) return;
+  var n = campo.value.length;
+  contador.textContent = n + " de 120";
+  contador.classList.toggle("no-limite", n >= 120);
+}
+
+function abrirJanela() {
+  var form = document.getElementById("form-janela");
+  var botao = document.getElementById("btn-editar-janela");
+  var campo = document.getElementById("campo-janela");
+  var modelo = modeloAtual || {};
+  campo.value = typeof modelo.combinado === "string" ? modelo.combinado : "";
+  atualizarContadorJanela();
+  document.getElementById("janela-alerta").hidden = true;
+  document.getElementById("janela-ok").hidden = true;
+  form.hidden = false;
+  botao.setAttribute("aria-expanded", "true");
+  campo.focus();
+}
+
+function fecharJanela() {
+  document.getElementById("form-janela").hidden = true;
+  var botao = document.getElementById("btn-editar-janela");
+  botao.setAttribute("aria-expanded", "false");
+  botao.focus();
+}
+
+function guardarJanela(evento) {
+  evento.preventDefault();
+  if (janelaSalvando) return;
+  var modelo = modeloAtual;
+  if (!modelo) return;
+  var campo = document.getElementById("campo-janela");
+  var botao = document.getElementById("btn-guardar-janela");
+  var alerta = document.getElementById("janela-alerta");
+  var ok = document.getElementById("janela-ok");
+  alerta.hidden = true;
+  ok.hidden = true;
+  if (semRedeAgora()) {
+    alerta.hidden = false;
+    alerta.textContent = "Sem internet. O “quando e onde” não foi guardado.";
+    return;
+  }
+  janelaSalvando = true;
+  botao.disabled = true;
+  botao.setAttribute("aria-busy", "true");
+  NexusApi.guardarJanela(modelo.id, campo.value.trim()).then(function (resultado) {
+    janelaSalvando = false;
+    botao.disabled = false;
+    botao.setAttribute("aria-busy", "false");
+    if (resultado.sessaoEncerrada) return;
+    if (resultado.ok && resultado.dados && resultado.dados.saved === true) {
+      modelo.combinado = typeof resultado.dados.commitment_window === "string" ? resultado.dados.commitment_window : "";
+      pintarJanela(modelo);
+      document.getElementById("form-janela").hidden = true;
+      document.getElementById("btn-editar-janela").setAttribute("aria-expanded", "false");
+      ok.hidden = false;
+      ok.textContent = resultado.dados.message || "Quando e onde guardado.";
+      ok.focus();
+      return;
+    }
+    alerta.hidden = false;
+    if (resultado.ok && resultado.dados && resultado.dados.crisis === true) {
+      alerta.textContent = resultado.dados.message || "";
+    } else if (resultado.semRede) {
+      alerta.textContent = "Sem internet. O “quando e onde” não foi guardado.";
+    } else {
+      alerta.textContent = (resultado.dados && resultado.dados.error) || "Não deu para guardar agora. Tente de novo.";
+    }
+  }).catch(function () {
+    janelaSalvando = false;
+    botao.disabled = false;
+    botao.setAttribute("aria-busy", "false");
+    alerta.hidden = false;
+    alerta.textContent = "Não deu para guardar agora. Tente de novo.";
+  });
+}
+
 function iniciar() {
   aplicarTextosDosDias();
   if (window.NexusChat) window.NexusChat.aplicar(document);
+  document.getElementById("btn-editar-janela").addEventListener("click", abrirJanela);
+  document.getElementById("btn-cancelar-janela").addEventListener("click", fecharJanela);
+  document.getElementById("form-janela").addEventListener("submit", guardarJanela);
+  document.getElementById("campo-janela").addEventListener("input", atualizarContadorJanela);
   avisoDeBloqueio();
   window.NEXUS_CENARIO = cenarioDaPagina();
   NexusAbas.montar("missao");

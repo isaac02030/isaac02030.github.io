@@ -857,6 +857,13 @@ var NexusApi = {
   guardarContexto: function (missaoId, texto) {
     return nexusPedir(caminhoComCenario("/api/missions/" + encodeURIComponent(missaoId) + "/context"), { context: texto }, { metodo: "PATCH", auth: true });
   },
+  /* PATCH /api/missions/:id/commitment-window com { commitment_window } (vazio
+     apaga). «Quando e onde»: opcional, até 120, só o dono vê e edita. 200
+     { saved, commitment_window }; 200 com crisis: true (nada gravado); 400;
+     404 missão de outra pessoa ou rota ainda sem o servidor. */
+  guardarJanela: function (missaoId, texto) {
+    return nexusPedir(caminhoComCenario("/api/missions/" + encodeURIComponent(missaoId) + "/commitment-window"), { commitment_window: texto }, { metodo: "PATCH", auth: true });
+  },
   chaveVapid: function () {
     return nexusPedir("/api/notifications/vapid-key", null, { metodo: "GET" });
   },
