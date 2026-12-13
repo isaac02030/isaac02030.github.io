@@ -39,6 +39,11 @@ if (sw.indexOf('"./chips-nota.js"') === -1) falhas.push("o cache não guarda chi
 if (sw.indexOf('CACHE = "nexus-v2-v88"') === -1) falhas.push("o cache não está em nexus-v2-v88");
 if (js.indexOf("PROPOSTAS") === -1) falhas.push("as frases têm de estar marcadas como propostas");
 if (/innerHTML|outerHTML|insertAdjacentHTML/.test(semComentarios(js))) falhas.push("chips-nota.js: nada de innerHTML");
+var cssChips = ler("checkin.css");
+if (cssChips.indexOf('content: " ✓"') === -1) falhas.push("falta o ✓ do chip ativo no CSS");
+if (cssChips.indexOf("¹3") !== -1) falhas.push("o CSS do chip ativo voltou a ficar corrompido");
+if (!/id="chip-aviso"[^>]*aria-live="polite"/.test(html)) falhas.push("falta o aviso calmo com aria-live=polite");
+if (checkinJs.indexOf('aviso.textContent = "Não cabe na nota."') === -1) falhas.push("a recusa não avisa «Não cabe na nota.»");
 
 /* ---------- Casos ---------- */
 function casos(fonte) {

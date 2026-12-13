@@ -497,7 +497,13 @@ function usarChipDaNota(botao) {
   if (!campo || !C) return;
   var antes = campo.value;
   var depois = C.alternar(antes, chip);
-  if (depois === antes) return;
+  var aviso = document.getElementById("chip-aviso");
+  if (depois === antes) {
+    /* Recusa calma: não corta o texto nem finge que entrou. */
+    if (aviso) aviso.textContent = "Não cabe na nota.";
+    return;
+  }
+  if (aviso) aviso.textContent = "";
   campo.value = depois;
   botao.setAttribute("aria-pressed", C.contem(depois, chip) ? "true" : "false");
   campo.dispatchEvent(new Event("input"));
