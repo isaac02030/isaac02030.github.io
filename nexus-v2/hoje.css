@@ -590,18 +590,7 @@ body:has(.tela-hoje) {
   .com-aviso-dupla .aviso-dupla {
     margin-top: 0;
   }
-  .brio-hoje {
-    flex-direction: column;
-    align-items: stretch;
-    gap: 4px;
-  }
-  .brio-barra {
-    width: 100%;
-  }
-  .brio-rotulo,
-  .brio-nivel {
-    font-size: 14px;
-  }
+
 }
 
 /* No claro, o trilho mais leve (mantém 3:1 com o fundo). */
@@ -642,4 +631,24 @@ body:has(.tela-hoje) {
 /* Crise na conversa: a barra some. */
 #vista-dia:has(.assistente.crise) .brio-hoje {
   display: none;
+}
+/* Telas muito estreitas: empilha (rótulo, barra inteira, nível). Fica depois
+   das regras base para valer. */
+@media (max-width: 360px) {
+  .brio-hoje {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 4px;
+  }
+
+  .brio-barra {
+    flex: none;
+    width: 100%;
+    height: 6px;
+  }
+
+  .brio-rotulo,
+  .brio-nivel {
+    font-size: 14px;
+  }
 }
