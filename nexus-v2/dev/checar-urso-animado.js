@@ -27,7 +27,8 @@ var checkinCss = ler("checkin.css");
 var dia30Css = ler("dia-30.css");
 var criseHtml = ler("crise.html");
 
-quer(/id="vista-sucesso"[\s\S]*?id="urso-sucesso"/.test(checkinHtml), "falta o urso na tela de sucesso do check-in");
+quer(!/urso/i.test(checkinHtml), "checkin.html não leva urso (regra das telas de dados/consentimento): anima o desenho do sucesso");
+quer(/desenho\.classList\.add\("urso-anima"\)/.test(checkinJs), "o check-in não anima o desenho do sucesso");
 quer(/class="urso-dia30/.test(dia30Html), "falta o urso no Dia 30");
 
 [checkinCss, dia30Css].forEach(function (css, i) {
@@ -44,7 +45,7 @@ quer(checkinJs.indexOf("matchMedia(\"(prefers-reduced-motion: reduce)\")") !== -
 quer(/function podeAnimarUrsoDoCheckin\(\)/.test(checkinJs), "falta a regra de uma vez por check-in");
 quer(checkinJs.indexOf('"nexus_v2_urso_" + id + "_" + new Date().toDateString()') !== -1, "a chave não é por missão e dia");
 quer(/if \(localStorage\.getItem\(chave\)\) return false;/.test(checkinJs), "não confere se já animou");
-quer(checkinJs.indexOf('urso.classList.add("urso-anima")') !== -1, "o urso nunca recebe o movimento");
+quer(checkinJs.indexOf('urso.classList.add("urso-anima")') === -1, "o check-in não pode animar urso (só o desenho)");
 quer(dia30Js.indexOf('urso.classList.add("urso-anima")') !== -1, "o Dia 30 não anima");
 quer(!/urso-anima/.test(criseHtml), "a crise não pode ter urso animado");
 quer(!/urso-anima/.test(ler("crise.css")), "a ajuda da crise não pode ter urso animado");
