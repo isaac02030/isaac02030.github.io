@@ -70,7 +70,7 @@
             <h2 class="bloco-titulo" id="titulo-lembrete">
               <label for="horario">Horário do lembrete</label>
             </h2>
-            <input id="horario" name="reminder_time" type="time" lang="pt-BR" step="60" value="20:00" autocomplete="off" aria-describedby="lembrete-explicacao erro-horario">
+            <input id="horario" name="reminder_time" type="text" inputmode="numeric" maxlength="5" pattern="([01][0-9]|2[0-3]):[0-5][0-9]" value="20:00" placeholder="20:00" autocomplete="off" aria-describedby="lembrete-explicacao erro-horario">
             <p id="lembrete-explicacao" class="dica">O lembrete principal toca neste horário, e os outros dois do dia só tocam se você ainda não fez o check-in.</p>
             <p id="erro-horario" class="aviso-campo" role="alert" hidden></p>
           </div>

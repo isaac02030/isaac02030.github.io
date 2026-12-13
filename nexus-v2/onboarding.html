@@ -64,7 +64,7 @@
             <p class="passo" id="passo-indicador-1"><span class="sr-only">Passo </span>1 de 4</p>
           </div>
           <h1 class="titulo" id="titulo-1" tabindex="-1" aria-describedby="passo-indicador-1">O que você quer cumprir?</h1>
-          <p class="apoio" id="apoio-1">Escolha o caminho destes 30 dias.</p>
+          <p class="apoio" id="apoio-1">Escolha o caminho da sua missão.</p>
         </header>
 
         <form class="formulario" id="form-1" method="post" action="#passo-1" novalidate>
@@ -175,6 +175,16 @@
             </p>
           </div>
 
+          <fieldset class="duracoes" id="grupo-duracao" aria-describedby="duracao-dica">
+            <legend class="duracoes-legenda">Duração da missão</legend>
+            <div class="duracoes-grade">
+              <button type="button" class="duracao" data-duracao="7" aria-pressed="false">7 dias</button>
+              <button type="button" class="duracao" data-duracao="14" aria-pressed="false">14 dias</button>
+              <button type="button" class="duracao" data-duracao="30" aria-pressed="true">30 dias</button>
+            </div>
+            <p id="duracao-dica" class="dica">Só a missão de 30 dias conta para mérito e para criar comunidade.</p>
+          </fieldset>
+
           <div class="campo">
             <label for="porque">Por que isso importa para você?</label>
             <input id="porque" name="why_it_matters" type="text" maxlength="2000" autocomplete="off" aria-required="true" aria-describedby="erro-porque">
@@ -196,15 +206,6 @@
             <p id="janela-contador" class="contador">0 de 120</p>
           </div>
 
-          <fieldset class="duracoes" id="grupo-duracao" aria-describedby="duracao-dica">
-            <legend class="duracoes-legenda">Duração da missão</legend>
-            <div class="duracoes-grade">
-              <button type="button" class="duracao" data-duracao="7" aria-pressed="false">7 dias</button>
-              <button type="button" class="duracao" data-duracao="14" aria-pressed="false">14 dias</button>
-              <button type="button" class="duracao" data-duracao="30" aria-pressed="true">30 dias</button>
-            </div>
-            <p id="duracao-dica" class="dica">Só a missão de 30 dias conta para mérito e para criar comunidade.</p>
-          </fieldset>
 
           <button type="submit" class="btn btn-primario btn-luz">Continuar</button>
         </form>
@@ -257,7 +258,7 @@
 
           <div class="campo">
             <label for="horario">Horário do lembrete</label>
-            <input id="horario" name="reminder_time" type="time" lang="pt-BR" step="60" value="20:00" autocomplete="off" aria-describedby="erro-horario">
+            <input id="horario" name="reminder_time" type="text" inputmode="numeric" maxlength="5" pattern="([01][0-9]|2[0-3]):[0-5][0-9]" value="20:00" placeholder="20:00" autocomplete="off" aria-describedby="erro-horario">
             <p id="erro-horario" class="erro-campo" role="alert" hidden></p>
           </div>
 
