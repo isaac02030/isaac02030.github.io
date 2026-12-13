@@ -104,7 +104,7 @@
     }
     @media (max-width: 360px) {
       #comecar { grid-template-columns: minmax(0, 1fr); }
-      #comecar .urso-grande { order: 2; justify-self: start; width: min(148px, 55vw); margin-top: 8px; }
+      #comecar .urso-grande { order: -1; justify-self: start; width: min(148px, 55vw); margin: 0 0 8px; }
       .acoes { flex-direction: column; align-items: flex-start; }
       .botao { white-space: normal; text-align: center; }
     }
@@ -113,7 +113,9 @@
       .abas li { display: flex; justify-content: center; }
       .aba { justify-content: center; padding: 8px 4px; text-align: center; }
       .tela { padding-bottom: calc(196px + env(safe-area-inset-bottom)); }
-      /* Os pontos repetem a barra de abas em 2 linhas e cobriam o botão Entrar. */
+    }
+    @media (max-width: 280px) {
+      /* Os pontos repetem a barra de abas e cobriam o botão Entrar. */
       .js .pontos { display: none; }
     }
     @media (prefers-reduced-motion: reduce) { .js .tela.ativa { animation: none; } .botao, .aba, .ponto span { transition: none; } }
