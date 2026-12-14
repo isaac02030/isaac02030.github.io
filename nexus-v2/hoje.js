@@ -555,6 +555,34 @@ function pintarBrio(modelo) {
   caixa.hidden = false;
 }
 
+/* Lembrete de recomeço (Parte 6): linha calma com o botão que leva ao mesmo
+   Registrar o dia. Sem push e sem servidor; o estado vem do /streak. */
+function pintarRecomeco(modelo) {
+  var caixa = document.getElementById("recomeco");
+  var R = window.NexusRecomeco;
+  if (!caixa || !R) return;
+  /* Prioridade: a faixa da dupla fica sozinha na tela. */
+  var faixaDupla = document.getElementById("aviso-dupla-fim");
+  if (faixaDupla && !faixaDupla.hidden) {
+    caixa.hidden = true;
+    return;
+  }
+  if (!R.deveMostrar({
+    hojeFeito: modelo.hojeFeito === true,
+    diaLivre: modelo.diaLivre === true,
+    cicloEncerrado: modelo.cicloEncerrado === true,
+    diaDificil: hojeEhDificil(modelo),
+    recuperacao: modelo.recuperacao === true,
+    missedBefore: modelo.missedBefore
+  })) {
+    caixa.hidden = true;
+    return;
+  }
+  document.getElementById("recomeco-titulo").textContent = R.TEXTOS.titulo;
+  document.getElementById("recomeco-texto").textContent = R.TEXTOS.texto;
+  caixa.hidden = false;
+}
+
 function hojeEhDificil(modelo) {
   if (!modelo || !Array.isArray(modelo.dificeis)) return false;
   var dia = Number(modelo.dia);
@@ -847,6 +875,7 @@ function pintarDia(modelo, semRede) {
 
   esconderAlertaRegistro();
   pintarAcao(modelo, semRede);
+  pintarRecomeco(modelo);
   if (window.NexusAssistente) window.NexusAssistente.preparar(modelo, semRede, missoesDoDia);
   mostrarVista("dia");
   mostrarFaixaRede(!!semRede);
@@ -1187,6 +1216,9 @@ function mostrarAvisoDupla(cacheAntigo, missao) {
   document.getElementById("btn-entendi-dupla").textContent = A.TEXTOS.botao;
   missaoDoAvisoDupla = Number(missao.id) || 0;
   caixa.hidden = false;
+  /* Prioridade: com a faixa da dupla na tela, o recomeço não aparece. */
+  var recomeco = document.getElementById("recomeco");
+  if (recomeco) recomeco.hidden = true;
   /* Em tela estreita o urso decorativo sai para a faixa caber acima dos botões fixos. */
   document.body.classList.add("com-aviso-dupla");
 }
