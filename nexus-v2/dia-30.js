@@ -11,6 +11,26 @@
 var CHAVE_USUARIO = "nexus_v2_user";
 var CHAVE_CACHE = "nexus_v2_dia30";
 var CHAVE_HOJE = "nexus_v2_hoje";
+
+/* O urso do Dia 30 anima uma vez por missão. A chave só é gravada quando a
+   missão terminou e o urso está visível: no claro ele é so-escuro, e a vez
+   não é gasta. */
+function animarUrsoDoFim() {
+  var urso = document.querySelector(".urso-dia30");
+  if (!urso || !modeloAtual || modeloAtual.id == null) return;
+  var reduzido = false;
+  try { reduzido = window.matchMedia("(prefers-reduced-motion: reduce)").matches; } catch (erro) { reduzido = false; }
+  if (reduzido) return;
+  if (getComputedStyle(urso).display === "none") return;
+  try {
+    var chave = "nexus_v2_urso_fim_" + modeloAtual.id;
+    if (localStorage.getItem(chave)) return;
+    localStorage.setItem(chave, "1");
+  } catch (erro) { return; }
+  urso.classList.add("urso-anima");
+}
+
+document.addEventListener("DOMContentLoaded", animarUrsoDoFim);
 var CHAVE_ADIAR_FIM = "nexus_v2_adiar_fim";
 var MS_DIA = 24 * 60 * 60 * 1000;
 var TEXTO_ERRO_ABRIR = "Não foi possível abrir o fim do ciclo. Tente de novo.";
@@ -392,6 +412,7 @@ function textoDoRitmo(faltas) {
 
 function pintarFim(modelo) {
   modeloAtual = modelo;
+  animarUrsoDoFim();
   var n = pintarGrade(modelo);
   document.getElementById("titulo").textContent = textoDoTitulo(modelo.duracao);
   document.title = textoDaAba(modelo.duracao);

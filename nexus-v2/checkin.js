@@ -685,6 +685,21 @@ function validarNota() {
   return "";
 }
 
+/* Uma vez por check-in: a chave fica no aparelho com a missao e o dia.
+   Voltar a tela ou recarregar no mesmo dia nao repete. */
+function podeAnimarUrsoDoCheckin() {
+  try {
+    var id = missaoAtual && missaoAtual.id ? missaoAtual.id : Number(new URLSearchParams(location.search).get("missao")) || 0;
+    if (!id) return false;
+    var chave = "nexus_v2_urso_" + id + "_" + new Date().toDateString();
+    if (localStorage.getItem(chave)) return false;
+    localStorage.setItem(chave, "1");
+    return true;
+  } catch (erro) {
+    return false;
+  }
+}
+
 function mostrarSucesso() {
   limparRascunho();
   limparNota();
@@ -699,14 +714,21 @@ function mostrarSucesso() {
   } catch (erro) {
     reduzido = false;
   }
+  var animou = false;
   var daVolta = veioDaRecuperacao();
   var fraseVolta = daVolta || voltaPelaSequencia;
   var anunciarVolta = NexusAbas.abrirTelaIa() ? fraseVolta : daVolta;
   function anunciar() {
     var texto = document.createElement("span");
     texto.textContent = anunciarVolta ? TEXTO_VOLTOU : "Registro feito. Palavra cumprida hoje.";
+    var desenho = icone("M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM8 12.5l2.6 2.6L16.5 9");
+    /* Gesto curto no check-in feito (Parte 9): o desenho anima, uma vez. */
+    if (desenho && !reduzido && podeAnimarUrsoDoCheckin()) {
+      desenho.classList.add("sucesso-anima");
+      animou = true;
+    }
     caixa.replaceChildren(
-      icone("M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM8 12.5l2.6 2.6L16.5 9"),
+      desenho,
       texto
     );
   }
@@ -723,7 +745,8 @@ function mostrarSucesso() {
     location.replace(destinoDepoisDoRegistro());
   }
   function sairDepois() {
-    window.setTimeout(seguir, ESPERA_SUCESSO_MS);
+    /* Com o urso animando, espera o gesto acabar (1,2 s); sem ele, os 300 ms de sempre. */
+    window.setTimeout(seguir, animou ? 800 : ESPERA_SUCESSO_MS);
   }
   if (reduzido) {
     anunciar();
