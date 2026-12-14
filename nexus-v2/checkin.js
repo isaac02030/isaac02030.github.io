@@ -460,9 +460,53 @@ function pintarApoioDaNota() {
 
 function mostrarFormulario() {
   pintarApoioDaNota();
+  pintarChipsDaNota();
   mostrarVista("form");
   NexusAbas.focar(document.getElementById("titulo"));
   NexusAbas.concluirRolagem();
+}
+
+/* Diário rápido (Parte 7): chips só com o consentimento da nota («sim»).
+   Sem consentimento, nenhum chip fica no DOM. */
+function pintarChipsDaNota() {
+  var caixa = document.getElementById("chips-nota");
+  var C = window.NexusChipsNota;
+  if (!caixa || !C) return;
+  caixa.replaceChildren();
+  if (escolhaNota !== "yes") {
+    caixa.hidden = true;
+    return;
+  }
+  var modelo = document.getElementById("modelo-chips-nota");
+  if (modelo && modelo.content) caixa.appendChild(modelo.content.cloneNode(true));
+  caixa.hidden = false;
+  Array.prototype.forEach.call(caixa.querySelectorAll(".chip-nota"), function (botao) {
+    /* Ao repintar, quem já está na nota fica marcado como pressionado. */
+    var chip = botao.getAttribute("data-chip") || "";
+    botao.setAttribute("aria-pressed", C.contem(document.getElementById("nota").value, chip) ? "true" : "false");
+    botao.addEventListener("click", function () { usarChipDaNota(botao); });
+  });
+}
+
+/* Tocar de novo tira a linha do chip; outro chip só acrescenta. O chip
+   recusado (passaria de 280) não muda nada nem fica marcado. */
+function usarChipDaNota(botao) {
+  var campo = document.getElementById("nota");
+  var C = window.NexusChipsNota;
+  var chip = botao.getAttribute("data-chip") || "";
+  if (!campo || !C) return;
+  var antes = campo.value;
+  var depois = C.alternar(antes, chip);
+  var aviso = document.getElementById("chip-aviso");
+  if (depois === antes) {
+    /* Recusa calma: não corta o texto nem finge que entrou. */
+    if (aviso) aviso.textContent = "Não cabe na nota.";
+    return;
+  }
+  if (aviso) aviso.textContent = "";
+  campo.value = depois;
+  botao.setAttribute("aria-pressed", C.contem(depois, chip) ? "true" : "false");
+  campo.dispatchEvent(new Event("input"));
 }
 
 function mostrarPergunta() {
@@ -811,6 +855,15 @@ function iniciar() {
       else if (document.getElementById("nota-erro").textContent !== problema) definirErro(problema);
     }
     guardarNotaDoCampo();
+  });
+  /* Os chips acompanham o texto, mesmo escrito à mão. */
+  document.getElementById("nota").addEventListener("input", function () {
+    var C = window.NexusChipsNota;
+    var campo = document.getElementById("nota");
+    if (!C || !campo) return;
+    Array.prototype.forEach.call(document.querySelectorAll(".chip-nota"), function (botao) {
+      botao.setAttribute("aria-pressed", C.contem(campo.value, botao.getAttribute("data-chip") || "") ? "true" : "false");
+    });
   });
   document.getElementById("link-dificil").addEventListener("click", guardarNotaDoCampo);
   document.getElementById("voltar").addEventListener("click", guardarNotaDoCampo);

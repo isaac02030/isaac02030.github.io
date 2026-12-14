@@ -106,6 +106,15 @@
             <p id="nota-contador" class="contador">0 de 280</p>
             <p id="nota-limite-aviso" class="so-leitor" aria-live="polite"></p>
             <p id="nota-ajuda" class="dica"></p>
+            <!-- Diário rápido (Parte 7): chips de 1 toque que só preenchem a nota.
+                 Sem consentimento da nota, nenhum chip entra no DOM. PROPOSTAS. -->
+            <template id="modelo-chips-nota">
+              <button type="button" class="chip-nota" data-chip="Consegui começar" aria-pressed="false">Consegui começar</button>
+              <button type="button" class="chip-nota" data-chip="Pedi ajuda" aria-pressed="false">Pedi ajuda</button>
+              <button type="button" class="chip-nota" data-chip="Foi difícil, mas fiz" aria-pressed="false">Foi difícil, mas fiz</button>
+            </template>
+            <div class="chips-nota" id="chips-nota" hidden></div>
+            <p class="chip-aviso" id="chip-aviso" aria-live="polite"></p>
             <!-- Sempre verdadeira: vem da escolha lida no servidor; sem saber, não aparece. -->
             <p id="nota-guarda" class="dica" hidden></p>
           </div>
@@ -127,6 +136,7 @@
   <script src="api.js"></script>
   <script src="abas.js"></script>
   <script src="nota-limite.js"></script>
+  <script src="chips-nota.js"></script>
   <script src="dias-da-missao.js"></script>
   <script src="comunidade-textos.js"></script>
   <script src="titulo-novo.js"></script>

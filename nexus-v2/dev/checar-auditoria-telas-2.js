@@ -28,7 +28,7 @@ function quer(ok, msg) {
 
 /* ---------- 1. Textos e estrutura ---------- */
 var sw = ler("sw.js");
-quer(sw.indexOf('CACHE = "nexus-v2-v87"') !== -1, "o cache não está em nexus-v2-v87");
+quer(sw.indexOf('CACHE = "nexus-v2-v88"') !== -1, "o cache não está em nexus-v2-v88");
 
 var hoje = ler("hoje.html");
 var assistente = semComentarios(ler("assistente.js"));
