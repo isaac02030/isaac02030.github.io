@@ -309,7 +309,7 @@ function aplicarRascunho() {
   document.getElementById("janela").value = estado.commitment_window;
   atualizarContadorJanela();
   aplicarDuracao(estado.duration_days);
-  document.getElementById("horario").value = estado.reminder_time || (rascunhoExistia ? "" : HORA_PADRAO);
+  NexusHorario.montar(document, estado.reminder_time || (rascunhoExistia ? "" : HORA_PADRAO));
   aplicarDias(estado.mission_weekdays);
   marcarCartas();
   atualizarExemplo();
@@ -374,6 +374,9 @@ function atualizarPrevia() {
   preencherTrecho(document.getElementById("previa-porque"), document.getElementById("porque").value);
   /* A linha «Dias» é preenchida depois que a pessoa passa pelo passo 3. */
   preencherTrecho(document.getElementById("previa-dias"), estado.diasVistos ? NexusDias.resumo(diasMarcados()) : "");
+  /* Sem dias escolhidos ainda, a linha some em vez de ficar com «…». */
+  var linhaDias = document.getElementById("previa-dias");
+  if (linhaDias && linhaDias.parentElement) linhaDias.parentElement.hidden = !estado.diasVistos;
 }
 
 /* ---------- Passo 3: os dias ---------- */
@@ -723,7 +726,7 @@ var TEXTO_LIMITE_MISSOES = "Você já tem {n} missões ativas. Termine ou abando
 async function criarAMissao(opcoes) {
   var form = document.getElementById("form-4");
   if (form.dataset.ocupado === "sim") return;
-  var horario = document.getElementById("horario");
+  var horario = document.getElementById("horario-hora");
   var erroHorario = document.getElementById("erro-horario");
   var alerta = document.getElementById("alerta-4");
   var botao = document.getElementById("btn-comecar");
@@ -966,6 +969,13 @@ function iniciar() {
   limparErroAoDigitar(document.getElementById("porque"), document.getElementById("erro-porque"));
   limparErroAoDigitar(document.getElementById("minimo"), document.getElementById("erro-minimo"));
   limparErroAoDigitar(document.getElementById("horario"), document.getElementById("erro-horario"));
+  ["horario-hora", "horario-minuto"].forEach(function (id) {
+    document.getElementById(id).addEventListener("change", function () {
+      NexusHorario.ler(document);
+      definirErro(document.getElementById("horario-hora"), document.getElementById("erro-horario"), "");
+      lerCampos();
+    });
+  });
 
   atualizarBarra();
 

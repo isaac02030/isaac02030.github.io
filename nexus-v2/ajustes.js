@@ -125,7 +125,7 @@ function esconderAviso(el) {
 }
 
 function definirErro(texto) {
-  var campo = document.getElementById("horario");
+  var campo = document.getElementById("horario-hora");
   var aviso = document.getElementById("erro-horario");
   if (texto) {
     aviso.hidden = false;
@@ -161,8 +161,8 @@ async function aplicarHorarioGuardado() {
   } catch (erro) {
     hora = "";
   }
-  campo.value = hora || HORA_PADRAO;
-  var inicial = campo.value;
+  NexusHorario.montar(document, hora || HORA_PADRAO);
+  var inicial = document.getElementById("horario").value;
   if (semRedeAgora()) return;
   var resultado;
   try {
@@ -172,8 +172,8 @@ async function aplicarHorarioGuardado() {
   }
   if (!resultado || !resultado.ok || !resultado.dados) return;
   var servidor = normalizarHora(resultado.dados.reminder_time);
-  if (!servidor || campo.value !== inicial) return;
-  campo.value = servidor;
+  if (!servidor || document.getElementById("horario").value !== inicial) return;
+  NexusHorario.montar(document, servidor);
   guardarLembreteLocal(servidor);
 }
 
@@ -221,12 +221,13 @@ async function salvarHorario(evento) {
   var campo = document.getElementById("horario");
   var aviso = document.getElementById("aviso-lembrete");
   var botao = document.getElementById("btn-salvar");
+  NexusHorario.ler(document);
   var hora = normalizarHora(campo.value);
   esconderAviso(aviso);
   definirErro("");
   if (!hora) {
     definirErro(TEXTO_HORA);
-    campo.focus();
+    document.getElementById("horario-hora").focus();
     return;
   }
   if (semRedeAgora()) {
