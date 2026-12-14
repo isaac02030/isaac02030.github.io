@@ -119,7 +119,7 @@ var blocoMissao = regra(missaoCss, ".missao .inicio-missao");
   quer(ler(nome).indexOf("Começou em ") === -1, nome + " foi alterado com a data de início");
 });
 
-quer(ler("sw.js").indexOf('CACHE = "nexus-v2-v90"') !== -1, "o cache não está em nexus-v2-v90");
+quer(ler("sw.js").indexOf('CACHE = "nexus-v2-v91"') !== -1, "o cache não está em nexus-v2-v91");
 
 if (falhas.length) {
   console.error(falhas.join("\n"));

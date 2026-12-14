@@ -64,7 +64,7 @@
             <p class="passo" id="passo-indicador-1"><span class="sr-only">Passo </span>1 de 4</p>
           </div>
           <h1 class="titulo" id="titulo-1" tabindex="-1" aria-describedby="passo-indicador-1">O que você quer cumprir?</h1>
-          <p class="apoio" id="apoio-1">Escolha o caminho destes 30 dias.</p>
+          <p class="apoio" id="apoio-1">Escolha o caminho da sua missão.</p>
         </header>
 
         <form class="formulario" id="form-1" method="post" action="#passo-1" novalidate>
@@ -175,6 +175,16 @@
             </p>
           </div>
 
+          <fieldset class="duracoes" id="grupo-duracao" aria-describedby="duracao-dica">
+            <legend class="duracoes-legenda">Duração da missão</legend>
+            <div class="duracoes-grade">
+              <button type="button" class="duracao" data-duracao="7" aria-pressed="false">7 dias</button>
+              <button type="button" class="duracao" data-duracao="14" aria-pressed="false">14 dias</button>
+              <button type="button" class="duracao" data-duracao="30" aria-pressed="true">30 dias</button>
+            </div>
+            <p id="duracao-dica" class="dica">Só a missão de 30 dias conta para mérito e para criar comunidade.</p>
+          </fieldset>
+
           <div class="campo">
             <label for="porque">Por que isso importa para você?</label>
             <input id="porque" name="why_it_matters" type="text" maxlength="2000" autocomplete="off" aria-required="true" aria-describedby="erro-porque">
@@ -196,15 +206,6 @@
             <p id="janela-contador" class="contador">0 de 120</p>
           </div>
 
-          <fieldset class="duracoes" id="grupo-duracao" aria-describedby="duracao-dica">
-            <legend class="duracoes-legenda">Duração da missão</legend>
-            <div class="duracoes-grade">
-              <button type="button" class="duracao" data-duracao="7" aria-pressed="false">7 dias</button>
-              <button type="button" class="duracao" data-duracao="14" aria-pressed="false">14 dias</button>
-              <button type="button" class="duracao" data-duracao="30" aria-pressed="true">30 dias</button>
-            </div>
-            <p id="duracao-dica" class="dica">Só a missão de 30 dias conta para mérito e para criar comunidade.</p>
-          </fieldset>
 
           <button type="submit" class="btn btn-primario btn-luz">Continuar</button>
         </form>
@@ -256,8 +257,22 @@
           <div id="alerta-4" class="alerta" role="alert" hidden></div>
 
           <div class="campo">
-            <label for="horario">Horário do lembrete</label>
-            <input id="horario" name="reminder_time" type="time" lang="pt-BR" step="60" value="20:00" autocomplete="off" aria-describedby="erro-horario">
+            <label id="rotulo-horario" for="horario-hora">Horário do lembrete</label>
+            <div class="horario-escolha">
+              <select id="horario-hora" aria-labelledby="rotulo-horario" aria-describedby="erro-horario">
+                <option value="00">00</option><option value="01">01</option><option value="02">02</option><option value="03">03</option>
+                <option value="04">04</option><option value="05">05</option><option value="06">06</option><option value="07">07</option>
+                <option value="08">08</option><option value="09">09</option><option value="10">10</option><option value="11">11</option>
+                <option value="12">12</option><option value="13">13</option><option value="14">14</option><option value="15">15</option>
+                <option value="16">16</option><option value="17">17</option><option value="18">18</option><option value="19">19</option>
+                <option value="20">20</option><option value="21">21</option><option value="22">22</option><option value="23">23</option>
+              </select>
+              <span class="horario-dois-pontos" aria-hidden="true">:</span>
+              <select id="horario-minuto" aria-labelledby="rotulo-horario" aria-describedby="erro-horario">
+                <option value="00">00</option><option value="15">15</option><option value="30">30</option><option value="45">45</option>
+              </select>
+            </div>
+            <input id="horario" name="reminder_time" type="hidden" value="20:00">
             <p id="erro-horario" class="erro-campo" role="alert" hidden></p>
           </div>
 
@@ -302,6 +317,7 @@
   <script src="dados-textos.js"></script>
   <script src="api.js"></script>
   <script src="nota-limite.js"></script>
+  <script src="horario.js"></script>
   <script src="contexto.js"></script>
   <script src="dias-da-missao.js"></script>
   <script src="onboarding.js"></script>

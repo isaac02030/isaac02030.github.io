@@ -57,7 +57,7 @@ quer(ajustes.indexOf('href="feedback.html"') !== -1 && ajustes.indexOf("Mandar u
 quer(/enviarFeedback: function/.test(api) && /feedbackAdmin: function/.test(api) && /apagarFeedback: function/.test(api), "faltam as chamadas na api.js");
 quer(!/anthropic|assistant|grande-irmao/i.test(semComentarios(js) + semComentarios(pulsoJs)), "a área de feedback não fala com a IA");
 quer(sw.indexOf('"./feedback.js"') !== -1 && sw.indexOf('"./feedback.html"') !== -1 && sw.indexOf('"./feedback.css"') !== -1, "o cache não guarda a área de feedback");
-quer(sw.indexOf('CACHE = "nexus-v2-v90"') !== -1, "o cache não está em nexus-v2-v90");
+quer(sw.indexOf('CACHE = "nexus-v2-v91"') !== -1, "o cache não está em nexus-v2-v91");
 quer(/PROPOSTA/.test(html), "o aviso tem de estar marcado como proposta");
 
 if (falhas.length) {

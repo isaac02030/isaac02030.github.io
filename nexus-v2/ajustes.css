@@ -178,3 +178,28 @@
 .passos-iphone li + li {
   margin-top: var(--space-1);
 }
+
+/* Dois selects do horario (Parte 10). */
+.horario-escolha {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0 0 var(--space-2);
+}
+
+.horario-escolha select {
+  min-width: 0;
+  max-width: 100%;
+  min-height: var(--target);
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+}
+
+.horario-dois-pontos {
+  font: var(--text-label);
+}

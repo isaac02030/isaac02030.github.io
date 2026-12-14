@@ -17,6 +17,7 @@ var TITULO = "Um caderno para o que você combinou";
 var DESCRICAO = "Sem companhia fica fácil parar. Aqui seu combinado não fica sozinho.";
 var ALT = "O urso do Nexus em neon, sobre fundo preto.";
 var URL_ENTRADA = "https://nexusnew.lol/nexus-v2/";
+var URL_RAIZ = "https://nexusnew.lol/";
 var URL_CONVITE = "https://nexusnew.lol/nexus-v2/aceitar-convite.html";
 
 var COMUNS = [
@@ -110,7 +111,8 @@ function conferir(caminho, nome, url) {
   });
 }
 
-conferir(path.join(repo, "index.html"), "index.html", URL_ENTRADA);
+/* A raiz é a apresentação: og:url e canonical apontam para a raiz (Argos, 06/12). */
+conferir(path.join(repo, "index.html"), "index.html", URL_RAIZ);
 conferir(path.join(v2, "index.html"), "nexus-v2/index.html", URL_ENTRADA);
 conferir(path.join(v2, "comunidade.html"), "nexus-v2/comunidade.html", "");
 conferir(path.join(v2, "aceitar-convite.html"), "nexus-v2/aceitar-convite.html", URL_CONVITE);
