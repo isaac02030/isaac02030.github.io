@@ -89,7 +89,7 @@ function conferirPaginas(termos, privacidade) {
   if (GT.aceiteTexto.indexOf("Se um de vocês sair do Duo, as notas da dupla são apagadas para os dois.") === -1) erros.push("grande-irmao-duo-textos.js: falta a frase nova do aceite");
   [
     "toque em \u201C" + GT.desistir + "\u201D",
-    "A cada pergunta, sua ou do seu parceiro, o assistente recebe só essa pergunta e os campos do contrato da missão (os mesmos da lista acima); as notas da dupla, as notas do check-in e o resumo das conversas da missão Solo não são enviados.",
+    "A cada pergunta, sua ou do seu parceiro, o assistente recebe só essa pergunta e os campos do contrato da missão (os mesmos da lista acima, menos o quando e onde); as notas da dupla, as notas do check-in e o resumo das conversas da missão Solo não são enviados.",
     "Se só um aceitou, o outro não é obrigado a nada: quem não aceitou não faz perguntas ao Grande Irmão da dupla, mas vê, nas notas da dupla, as perguntas e as respostas de quem aceitou.",
     "Retirar apaga as suas perguntas e as respostas a elas das notas da dupla",
     "Notas da dupla (perguntas ao Grande Irmão e respostas, no Duo)",
@@ -152,7 +152,7 @@ if (/como contexto/.test(dadosTextos)) falhas.push("dados-textos.js: as notas se
 });
 if (!/\.rodape-legal \.linha-email a \{[^}]*display: inline;/.test(ler("legal.css"))) falhas.push("legal.css: o link do e-mail do rodapé é inline");
 if (!/@media \(prefers-reduced-motion: reduce\)[\s\S]*?\.spinner \{\s*animation: none;/.test(ler("base.css"))) falhas.push("base.css: o ícone de «Enviando…» para com movimento reduzido");
-if (ler("sw.js").indexOf('CACHE = "nexus-v2-v91"') === -1) falhas.push("o cache não está em nexus-v2-v91");
+if (ler("sw.js").indexOf('CACHE = "nexus-v2-v92"') === -1) falhas.push("o cache não está em nexus-v2-v92");
 
 if (falhas.length) {
   console.error("FALHOU:\n- " + falhas.join("\n- "));
