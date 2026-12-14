@@ -724,7 +724,7 @@ function mostrarSucesso() {
     var desenho = icone("M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM8 12.5l2.6 2.6L16.5 9");
     /* Gesto curto no check-in feito (Parte 9): o desenho anima, uma vez. */
     if (desenho && !reduzido && podeAnimarUrsoDoCheckin()) {
-      desenho.classList.add("urso-anima");
+      desenho.classList.add("sucesso-anima");
       animou = true;
     }
     caixa.replaceChildren(
@@ -746,7 +746,7 @@ function mostrarSucesso() {
   }
   function sairDepois() {
     /* Com o urso animando, espera o gesto acabar (1,2 s); sem ele, os 300 ms de sempre. */
-    window.setTimeout(seguir, animou ? 1200 : ESPERA_SUCESSO_MS);
+    window.setTimeout(seguir, animou ? 800 : ESPERA_SUCESSO_MS);
   }
   if (reduzido) {
     anunciar();
