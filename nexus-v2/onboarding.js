@@ -31,6 +31,7 @@ var estado = {
   context: "",
   why_it_matters: "",
   daily_minimum: "",
+  commitment_window: "",
   duration_days: DURACAO_PADRAO,
   mission_weekdays: NexusDias.TODOS.slice(),
   diasVistos: false,
@@ -122,6 +123,7 @@ function lerRascunho() {
     estado.context = textoLimpo(dados.context, 280);
     estado.why_it_matters = textoLimpo(dados.why_it_matters, 2000);
     estado.daily_minimum = textoLimpo(dados.daily_minimum, 120);
+    estado.commitment_window = textoLimpo(dados.commitment_window, 120);
     estado.duration_days = duracaoValida(dados.duration_days);
     estado.reminder_time = horario;
     if (Array.isArray(dados.mission_weekdays)) estado.mission_weekdays = NexusDias.limpar(dados.mission_weekdays);
@@ -183,6 +185,7 @@ function guardarRascunho() {
       context: estado.context,
       why_it_matters: estado.why_it_matters,
       daily_minimum: estado.daily_minimum,
+      commitment_window: estado.commitment_window,
       duration_days: estado.duration_days,
       mission_weekdays: estado.mission_weekdays,
       diasVistos: estado.diasVistos,
@@ -254,6 +257,16 @@ function categoriaEscolhida() {
   return categoriaValida(marcado.value);
 }
 
+function atualizarContadorJanela() {
+  var campo = document.getElementById("janela");
+  var contador = document.getElementById("janela-contador");
+  if (!campo || !contador) return;
+  var n = campo.value.length;
+  contador.hidden = n < 100;
+  contador.textContent = n >= 100 ? n + " de 120" : "";
+  contador.classList.toggle("no-limite", n >= 120);
+}
+
 function atualizarContadorAssunto() {
   var campo = document.getElementById("assunto");
   var contador = document.getElementById("assunto-contador");
@@ -274,6 +287,7 @@ function lerCampos() {
   estado.context = document.getElementById("contexto").value;
   estado.why_it_matters = document.getElementById("porque").value;
   estado.daily_minimum = document.getElementById("minimo").value;
+  estado.commitment_window = document.getElementById("janela").value;
   estado.duration_days = duracaoEscolhida();
   estado.mission_weekdays = diasMarcados();
   estado.reminder_time = normalizarHora(document.getElementById("horario").value);
@@ -292,6 +306,8 @@ function aplicarRascunho() {
   atualizarContadorContexto();
   document.getElementById("porque").value = estado.why_it_matters;
   document.getElementById("minimo").value = estado.daily_minimum;
+  document.getElementById("janela").value = estado.commitment_window;
+  atualizarContadorJanela();
   aplicarDuracao(estado.duration_days);
   document.getElementById("horario").value = estado.reminder_time || (rascunhoExistia ? "" : HORA_PADRAO);
   aplicarDias(estado.mission_weekdays);
@@ -752,6 +768,8 @@ async function criarAMissao(opcoes) {
       why_it_matters: estado.why_it_matters.trim(),
       proof_mode: prova
     };
+    var janela = estado.commitment_window.replace(/\s+/g, " ").trim();
+    if (janela) pedido.commitment_window = janela;
     if (conferido.campo) pedido.mission_weekdays = conferido.campo;
     if (estado.area === "mente" || estado.area === "corpo" || estado.area === "rotina") pedido.area = estado.area;
     var assunto = estado.subject.trim();
@@ -846,6 +864,7 @@ async function criarAMissao(opcoes) {
     indo = true;
     try {
       sessionStorage.removeItem(CHAVE_RASCUNHO);
+      localStorage.removeItem(CHAVE_RASCUNHO);
     } catch (erroLimpar) {
       /* A página seguinte abre mesmo assim. */
     }
@@ -930,6 +949,10 @@ function iniciar() {
     });
   });
 
+  document.getElementById("janela").addEventListener("input", function () {
+    lerCampos();
+    atualizarContadorJanela();
+  });
   document.getElementById("assunto").addEventListener("input", function () {
     lerCampos();
     atualizarContadorAssunto();
