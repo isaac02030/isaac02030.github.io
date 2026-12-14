@@ -23,7 +23,8 @@ var NexusHorario = (function () {
       var padrao = emPartes(HORA_PADRAO);
       hora.value = padrao.hora;
       minuto.value = padrao.minuto;
-      escondido.value = "";
+      /* O escondido acompanha o que aparece: nunca fica vazio com 20:00 na tela. */
+      escondido.value = padrao.hora + ":" + padrao.minuto;
       return;
     }
     hora.value = partes.hora;

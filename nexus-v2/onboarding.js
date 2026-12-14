@@ -291,6 +291,7 @@ function lerCampos() {
   estado.duration_days = duracaoEscolhida();
   estado.mission_weekdays = diasMarcados();
   estado.reminder_time = normalizarHora(document.getElementById("horario").value);
+  NexusHorario.ler(document);
   guardarRascunho();
 }
 

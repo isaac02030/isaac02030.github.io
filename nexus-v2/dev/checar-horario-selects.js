@@ -88,7 +88,7 @@ function casos(fonte) {
   H.montar(doc, "09:30");
   if (doc.els["horario-hora"].value !== "09" || doc.els["horario-minuto"].value !== "30" || doc.els["horario"].value !== "09:30") erros.push("montar 09:30");
   H.montar(doc, "lixo");
-  if (doc.els["horario"].value !== "") erros.push("valor inválido limpa o escondido");
+  if (doc.els["horario"].value !== "20:00") erros.push("valor inválido sincroniza o escondido com o que aparece");
 
   var doc2 = falsoDoc();
   H.montar(doc2, "10:07");
@@ -108,6 +108,7 @@ var mutantes = [
   ["aceita formato solto", js.replace("/^([01]\\d|2[0-3]):([0-5]\\d)$/", "/^(\\d{1,2}):(\\d{2})/")],
   ["perde minuto fora da lista", js.replace("    if (!existe) {\n      var opcao = doc.createElement(\"option\");\n      opcao.value = partes.minuto;\n      opcao.textContent = partes.minuto;\n      minuto.appendChild(opcao);\n    }\n", "")],
   ["não atualiza o escondido ao montar", js.replace("    minuto.value = partes.minuto;\n    escondido.value = partes.hora + \":\" + partes.minuto;", "    minuto.value = partes.minuto;")],
+  ["escondido vazio com 20:00 na tela", js.replace("      escondido.value = padrao.hora + \":\" + padrao.minuto;\n", "")],
   ["ler não junta", js.replace("    escondido.value = hora.value + \":\" + minuto.value;\n    return escondido.value;", "    return \"\";")]
 ];
 mutantes.forEach(function (m) {
