@@ -84,6 +84,12 @@
            Decorativo. Nunca nas telas de erro, crise, consentimento ou exclusão. -->
       <img class="urso-hoje so-escuro" id="urso-hoje" src="icons/urso-firme.svg" alt="" aria-hidden="true" width="76" height="85">
       <div id="aviso-volta" class="alerta" role="status" aria-live="polite" aria-atomic="true" hidden></div>
+      <!-- A dupla acabou (Parte 3): só no aparelho, calmo, sem vermelho. -->
+      <div id="aviso-dupla-fim" class="alerta aviso-dupla" role="status" aria-live="polite" aria-atomic="true" hidden>
+        <p class="aviso-dupla-titulo" id="aviso-dupla-titulo"></p>
+        <p class="aviso-dupla-texto" id="aviso-dupla-texto"></p>
+        <button type="button" class="btn btn-secundario" id="btn-entendi-dupla"></button>
+      </div>
       <p class="dia-numero" id="dia-numero"></p>
       <!-- Trilha de luz: um resumo só para o leitor de tela (role="img"). -->
       <ol class="trilha30" id="regua" role="img"></ol>
@@ -197,6 +203,7 @@
   <script src="trilha.js"></script>
   <script src="registro-dias.js"></script>
   <script src="chat-textos.js"></script>
+  <script src="aviso-dupla.js"></script>
   <script src="comunidade-textos.js"></script>
   <script src="titulo-novo.js"></script>
   <script>

@@ -428,6 +428,8 @@ function modeloDe(missao, progresso, sequencia) {
     id: missao.id,
     /* O Grande Irmão fala só no Solo; o Hoje já sabia o modo, só não passava. */
     modo: String(missao.mode || "solo"),
+    /* Para o aviso «a dupla acabou» (Parte 3): o id do par agora, se houver. */
+    parId: Number(missao.partner_id) || 0,
     /* Duo ou Rival com par ativo: o bloco mostra a linha da dupla ou do Rival. */
     parAtivo: !!(window.NexusChat && NexusChat.temPar(missao)),
     category: typeof missao.category === "string" ? missao.category : "",
@@ -480,6 +482,8 @@ function guardarCache(modelo) {
       dificeis: modelo.dificeis,
       restantes: modelo.restantes,
       parNome: modelo.parNome,
+      modo: modelo.modo,
+      parId: modelo.parId,
       esperando: modelo.esperando,
       status: modelo.status || "",
       apelidoPar: apelidoSeguro(modelo.apelidoPar)
@@ -1042,6 +1046,8 @@ function lerCacheVarias(aberta) {
 
 async function carregar() {
   var meu = ++ciclo;
+  /* Antes de guardar o novo: o aviso «a dupla acabou» compara com este. */
+  var cacheAntigo = lerCache();
   esconderVarias();
   mostrarVista("carregando");
   if (semRedeAgora()) {
@@ -1118,7 +1124,38 @@ async function carregar() {
   if (varias) guardarCacheVarias(doDia, aberta);
   else apagarCacheVarias();
   abrirModelo(aberta, false, varias ? doDia : null);
+  mostrarAvisoDupla(cacheAntigo, aberta.missaoBruta);
   pintarMensagemNova(aberta.missaoBruta, meu);
+}
+
+/* A dupla acabou (Parte 3): a missão guardada era Duo com par e agora vem sem
+   par. Só no aparelho. Quem saiu/continuou Solo/bloqueou já marcou como vista. */
+var missaoDoAvisoDupla = 0;
+
+function esconderAvisoDupla() {
+  var caixa = document.getElementById("aviso-dupla-fim");
+  if (caixa) caixa.hidden = true;
+  document.body.classList.remove("com-aviso-dupla");
+  missaoDoAvisoDupla = 0;
+}
+
+function mostrarAvisoDupla(cacheAntigo, missao) {
+  var A = window.NexusAvisoDupla;
+  var caixa = document.getElementById("aviso-dupla-fim");
+  if (!A || !caixa) return;
+  var idAgora = missao ? Number(missao.id) || 0 : 0;
+  if (!A.decidir(cacheAntigo, missao, A.vistasDoAparelho())) {
+    /* Só escondo se era de OUTRA missão: uma segunda leitura da mesma não apaga o aviso. */
+    if (missaoDoAvisoDupla && missaoDoAvisoDupla !== idAgora) esconderAvisoDupla();
+    return;
+  }
+  document.getElementById("aviso-dupla-titulo").textContent = A.TEXTOS.titulo;
+  document.getElementById("aviso-dupla-texto").textContent = A.TEXTOS.texto;
+  document.getElementById("btn-entendi-dupla").textContent = A.TEXTOS.botao;
+  missaoDoAvisoDupla = Number(missao.id) || 0;
+  caixa.hidden = false;
+  /* Em tela estreita o urso decorativo sai para a faixa caber acima dos botões fixos. */
+  document.body.classList.add("com-aviso-dupla");
 }
 
 /* Chat: «Mensagem nova de [apelido].» só quando a outra pessoa escreveu
@@ -1155,6 +1192,11 @@ function iniciar() {
   NexusAbas.montar("hoje");
   document.getElementById("btn-tentar").addEventListener("click", function () {
     carregar();
+  });
+  document.getElementById("btn-entendi-dupla").addEventListener("click", function () {
+    if (window.NexusAvisoDupla && missaoDoAvisoDupla > 0) NexusAvisoDupla.marcarVista(missaoDoAvisoDupla);
+    esconderAvisoDupla();
+    NexusAbas.focar(document.getElementById("titulo-hoje"));
   });
   NexusAbas.focar(document.getElementById("titulo-hoje"));
   atualizarBarra();
