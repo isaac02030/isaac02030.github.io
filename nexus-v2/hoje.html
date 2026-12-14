@@ -93,6 +93,12 @@
       <p class="dia-numero" id="dia-numero"></p>
       <!-- Trilha de luz: um resumo só para o leitor de tela (role="img"). -->
       <ol class="trilha30" id="regua" role="img"></ol>
+      <!-- Força do hábito (brio, Parte 4): calma, sem % e sem vermelho. -->
+      <div class="brio-hoje" id="brio-hoje" hidden>
+        <p class="brio-rotulo" id="brio-rotulo">Sua força no hábito</p>
+        <div class="brio-barra" id="brio-barra" role="img" aria-label=""><span class="brio-cheio" id="brio-cheio"></span></div>
+        <p class="brio-nivel" id="brio-nivel"></p>
+      </div>
       <article class="cartao-missao" aria-labelledby="titulo-missao">
         <div class="cabeca-missao">
           <h2 class="titulo-missao" id="titulo-missao" tabindex="-1"></h2>
@@ -204,6 +210,7 @@
   <script src="registro-dias.js"></script>
   <script src="chat-textos.js"></script>
   <script src="aviso-dupla.js"></script>
+  <script src="brio-hoje.js"></script>
   <script src="comunidade-textos.js"></script>
   <script src="titulo-novo.js"></script>
   <script>
