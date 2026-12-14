@@ -1,0 +1,58 @@
+/* Mandar uma opinião (Parte 8): o aviso acima do campo, os tipos e o texto. */
+
+/* Texto simples: não parece um campo (Clara, 13/12). */
+.aviso-feedback {
+  margin: 0 0 var(--space-4);
+  color: var(--text);
+  font: var(--text-body);
+}
+
+/* Campo com o fundo do tema também no escuro (Clara, 13/12). */
+#texto {
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+}
+
+.tipos {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin: 0 0 var(--space-4);
+  padding: 0;
+  border: 0;
+}
+
+.tipos-legenda {
+  width: 100%;
+  margin: 0 0 var(--space-2);
+  font: var(--text-label);
+}
+
+.tipo {
+  min-height: var(--target);
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--text);
+  font: var(--text-label);
+  cursor: pointer;
+}
+
+.tipo[aria-pressed="true"] {
+  border-color: var(--accent);
+  border-width: 2px;
+  color: var(--accent);
+  font-weight: 600;
+}
+
+/* Segundo sinal além da cor. */
+.tipo[aria-pressed="true"]::after {
+  content: " \2713";
+}
+
+.feedback-ok {
+  margin: var(--space-4) 0 0;
+  font: var(--text-label);
+}

@@ -864,6 +864,19 @@ var NexusApi = {
   guardarJanela: function (missaoId, texto) {
     return nexusPedir(caminhoComCenario("/api/missions/" + encodeURIComponent(missaoId) + "/commitment-window"), { commitment_window: texto }, { metodo: "PATCH", auth: true });
   },
+  /* Opinião (Parte 8): POST /api/feedback { texto, kind? }. 201 { saved, id,
+     message }; 200 com crisis: true (nada gravado); 400; 429 (5 por dia);
+     503 sem a migração. */
+  enviarFeedback: function (dados) {
+    return nexusPedir(caminhoComCenario("/api/feedback"), dados, { metodo: "POST", auth: true });
+  },
+  /* Lista do admin (só a conta de admin vê): id curto, data, tipo e texto. */
+  feedbackAdmin: function () {
+    return nexusPedir("/api/feedback/admin", null, { metodo: "GET", auth: true });
+  },
+  apagarFeedback: function (id) {
+    return nexusPedir("/api/feedback/admin/" + encodeURIComponent(id), null, { metodo: "DELETE", auth: true });
+  },
   chaveVapid: function () {
     return nexusPedir("/api/notifications/vapid-key", null, { metodo: "GET" });
   },
