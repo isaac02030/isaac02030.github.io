@@ -869,6 +869,9 @@ function pintarOntem() {
   if (titulo && titulo.textContent === "Registro de hoje") titulo.textContent = TITULO_REGISTRO;
   var rotulo = document.querySelector(".rotulo-minimo");
   if (rotulo) rotulo.textContent = "O mínimo do dia:";
+  /* O servidor recusa difficult junto com for_day (400): sem o link no modo ontem. */
+  var dificil = document.getElementById("link-dificil");
+  if (dificil) dificil.hidden = true;
   document.getElementById("ontem-parceiro").textContent = "Seu parceiro ou rival vê “registrado depois”. A hora não aparece.";
   /* No Solo não há parceiro nem rival: a linha fica escondida. */
   document.getElementById("ontem-parceiro").hidden = !(missaoAtual && /^(parceiro|duo|rival)$/.test(String(missaoAtual.mode || "").toLowerCase()));

@@ -123,6 +123,7 @@ async function noNavegador() {
       else quer(aviso, modo + ": o aviso do parceiro/rival não aparece");
       quer((await t.pagina.textContent("#titulo")).trim() === "Registro de ontem", modo + ": o título do formulário não diz ontem");
       quer(await t.pagina.isVisible("#ontem-data"), modo + ": a data de ontem não aparece");
+      quer(!(await t.pagina.isVisible("#link-dificil")), modo + ": o link «Hoje é dia difícil» aparece no modo ontem (o servidor recusa difficult com for_day)");
       if (modo === "solo" || modo === "parceiro") {
         await t.pagina.fill("#nota", "Li as cinco páginas.");
         await t.pagina.click("#btn-registrar");
@@ -147,6 +148,7 @@ async function noNavegador() {
     await p.waitForSelector("#vista-form:not([hidden])", { timeout: 10000 });
     quer(!(await p.isVisible("#linha-ontem")), "sem for_day: a linha de ontem aparece");
     quer((await p.textContent("#titulo")).trim() === "Registro de hoje", "sem for_day: o título deixou de dizer hoje");
+    quer(await p.isVisible("#link-dificil"), "sem for_day: o link «Hoje é dia difícil» sumiu");
     await c.close();
   } finally {
     await navegador.close();
