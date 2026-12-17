@@ -204,3 +204,9 @@
   }
 
 }
+
+/* Registrado depois (Parte 3): anel pontilhado no dia, além da cor. */
+.trilha30 .c.tardio i {
+  outline: 2px dotted var(--text);
+  outline-offset: 2px;
+}

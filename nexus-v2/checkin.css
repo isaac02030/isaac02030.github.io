@@ -209,3 +209,16 @@ textarea[aria-invalid="true"]:focus-visible {
     animation: none;
   }
 }
+/* Registrar ontem (Parte 3): confirmação com data e aviso do par. */
+.linha-ontem {
+  margin: 0 0 var(--space-4);
+}
+
+.linha-ontem[hidden] {
+  display: none;
+}
+
+.linha-ontem-data {
+  margin: 0;
+  font: var(--text-label);
+}

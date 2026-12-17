@@ -560,6 +560,8 @@ function missaoTerminou(missao) {
 
 function decidirMissao(missao, todayDone, semRede) {
   missaoAtual = missao;
+  /* Só agora se sabe o modo: o aviso do parceiro/rival depende dele. */
+  pintarOntem();
   if (!missao || missao.id == null) {
     mostrarBloqueio(TEXTO_INATIVA);
     return;
@@ -720,7 +722,7 @@ function mostrarSucesso() {
   var anunciarVolta = NexusAbas.abrirTelaIa() ? fraseVolta : daVolta;
   function anunciar() {
     var texto = document.createElement("span");
-    texto.textContent = anunciarVolta ? TEXTO_VOLTOU : "Registro feito. Palavra cumprida hoje.";
+    texto.textContent = ontemPedido() ? "Ontem registrado. Obrigado por voltar." : (anunciarVolta ? TEXTO_VOLTOU : "Registro feito. Palavra cumprida hoje.");
     var desenho = icone("M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM8 12.5l2.6 2.6L16.5 9");
     /* Gesto curto no check-in feito (Parte 9): o desenho anima, uma vez. */
     if (desenho && !reduzido && podeAnimarUrsoDoCheckin()) {
@@ -837,13 +839,47 @@ async function enviar(evento) {
     return;
   }
   definirCarregando(true);
-  var resultado = await NexusApi.registrarDia(missaoAtual.id, notaEscrita());
+  var resultado = await NexusApi.registrarDia(missaoAtual.id, notaEscrita(), ontemPedido() ? "yesterday" : "");
   if (saindo) return;
   definirCarregando(false);
   await tratarResposta(resultado);
 }
 
+/* Registrar ontem (Parte 3): ?for_day=yesterday na URL. */
+function ontemPedido() {
+  try { return new URLSearchParams(location.search).get("for_day") === "yesterday"; } catch (erro) { return false; }
+}
+
+/* Confirmação com a data por extenso e o aviso do parceiro/rival. */
+function pintarOntem() {
+  var linha = document.getElementById("linha-ontem");
+  if (!linha) return;
+  if (!ontemPedido()) {
+    linha.hidden = true;
+    return;
+  }
+  var ontem = new Date();
+  ontem.setDate(ontem.getDate() - 1);
+  var data = ontem.toLocaleDateString("pt-BR", { weekday: "long", day: "numeric", month: "long" });
+  document.getElementById("ontem-data").textContent = "Registrando ontem, " + data + ".";
+  /* mostrarVista() reescreve o título a cada troca de vista: muda a fonte. */
+  TITULO_REGISTRO = "Registro de ontem";
+  document.title = "Registro de ontem — Nexus";
+  var titulo = document.getElementById("titulo");
+  if (titulo && titulo.textContent === "Registro de hoje") titulo.textContent = TITULO_REGISTRO;
+  var rotulo = document.querySelector(".rotulo-minimo");
+  if (rotulo) rotulo.textContent = "O mínimo do dia:";
+  /* O servidor recusa difficult junto com for_day (400): sem o link no modo ontem. */
+  var dificil = document.getElementById("link-dificil");
+  if (dificil) dificil.hidden = true;
+  document.getElementById("ontem-parceiro").textContent = "Seu parceiro ou rival vê “registrado depois”. A hora não aparece.";
+  /* No Solo não há parceiro nem rival: a linha fica escondida. */
+  document.getElementById("ontem-parceiro").hidden = !(missaoAtual && /^(parceiro|duo|rival)$/.test(String(missaoAtual.mode || "").toLowerCase()));
+  linha.hidden = false;
+}
+
 function ligarLinks() {
+  pintarOntem();
   var extra = busca();
   document.getElementById("voltar").href = "hoje.html" + buscaHoje();
   document.getElementById("link-dificil").href = "dia-dificil.html" + extra;

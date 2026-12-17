@@ -100,6 +100,10 @@ var resumo = "Trilha dos 30 dias. Dia 14 é hoje. Feitos: 9. Difícil: 1. Dias l
 if (ol.atributos.role !== "img" || ol.atributos["aria-label"] !== resumo) falhas.push("resumo do leitor de tela: veio «" + ol.atributos["aria-label"] + "»");
 if (!/Hoje já foi registrado\.$/.test(olFeito.atributos["aria-label"])) falhas.push("depois do registro, o resumo diz «Hoje já foi registrado.»");
 if (ol.filhos.some(function (li) { return li.atributos["aria-hidden"] !== "true"; })) falhas.push("cada dia é aria-hidden (o leitor ouve só o resumo)");
+/* Registrado depois (Parte 3): marca no dia e no resumo, sem hora. */
+var olTardio = pintado({ duracao: 30, hoje: 14, feitos: [1, 2, 3, 4, 5, 6, 7, 8, 9, 13], dificeis: [], ehLivre: livresDe([]), hojeFeito: false, tardios: [5] });
+if (!olTardio.filhos.some(function (li) { return tem(li, "tardio"); })) falhas.push("o dia registrado depois não tem a marca");
+if (olTardio.atributos["aria-label"].indexOf("Registrado depois: 1.") === -1) falhas.push("o resumo não diz «Registrado depois»");
 var hojeJs = semComentarios(ler("hoje.js"));
 var pintarRegua = hojeJs.slice(hojeJs.indexOf("function pintarRegua"), hojeJs.indexOf("function hojeEhDificil"));
 if (/saltar|so-leitor/.test(pintarRegua)) falhas.push("negado: o Hoje não repete o resumo em texto escondido");

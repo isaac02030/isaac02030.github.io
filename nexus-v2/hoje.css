@@ -686,8 +686,32 @@ body:has(.tela-hoje) {
   align-self: flex-start;
 }
 
-/* Crise na conversa: somem a força do hábito e o recomeço. */
+/* Crise na conversa: somem a força do hábito, o recomeço e o cartão de ontem. */
 #vista-dia:has(.assistente.crise) .brio-hoje,
-#vista-dia:has(.assistente.crise) .recomeco {
+#vista-dia:has(.assistente.crise) .recomeco,
+#vista-dia:has(.assistente.crise) .cartao-ontem {
   display: none;
+}
+/* Registrar ontem (Parte 3): cartão calmo acima do registro. */
+.cartao-ontem {
+  margin: var(--space-3) 0 var(--space-4);
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+}
+
+.cartao-ontem[hidden] {
+  display: none;
+}
+
+.cartao-ontem-titulo {
+  margin: 0 0 var(--space-2);
+  font: var(--text-label);
+}
+
+.cartao-ontem-acoes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
 }

@@ -38,7 +38,8 @@
         day: dia,
         completed: item.completed === true,
         note: typeof item.note === "string" ? item.note : "",
-        difficult: item.difficult === true || item.is_difficult === true
+        difficult: item.difficult === true || item.is_difficult === true,
+        loggedLate: item.logged_late === true
       });
     });
     return saida;
@@ -97,7 +98,16 @@
     return veio ? dias : null;
   }
 
-  function diasFeitos(meus, dia, hojeFeito) {
+  /* Dias registrados depois (Parte 3): só a marca, nunca a hora. */
+function diasTardios(meus) {
+  var lista = [];
+  (meus || []).forEach(function (item) {
+    if (item && item.completed === true && item.loggedLate === true && lista.indexOf(item.day) === -1) lista.push(item.day);
+  });
+  return lista;
+}
+
+function diasFeitos(meus, dia, hojeFeito) {
     var lista = [];
     (meus || []).forEach(function (item) {
       if (item.completed === true) lista.push(item.day);
@@ -118,6 +128,7 @@
   window.NexusRegistro = {
     checkinsMeus: checkinsMeus,
     diasFeitos: diasFeitos,
+  diasTardios: diasTardios,
     lerDiasDificeis: lerDiasDificeis,
     livreDe: livreDe
   };

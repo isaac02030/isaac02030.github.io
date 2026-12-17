@@ -450,6 +450,7 @@ function modeloDe(missao, progresso, sequencia) {
     hojeFeito: hojeFeito,
     nota: hojeFeito ? notaDeHoje(meus, dia) : "",
     feitos: NexusRegistro.diasFeitos(meus, dia, hojeFeito),
+    tardios: NexusRegistro.diasTardios(meus),
     dificeis: NexusRegistro.lerDiasDificeis(sequencia, missao, meus),
     apelidoPar: apelidoParaEscrever(missao),
     restantes: lerRestantes(sequencia, missao),
@@ -484,6 +485,7 @@ function guardarCache(modelo) {
       hojeFeito: modelo.hojeFeito,
       nota: modelo.nota,
       feitos: modelo.feitos,
+      tardios: Array.isArray(modelo.tardios) ? modelo.tardios : [],
       dificeis: modelo.dificeis,
       restantes: modelo.restantes,
       parNome: modelo.parNome,
@@ -533,7 +535,8 @@ function pintarRegua(modelo, idRegua, idDia) {
     feitos: modelo.feitos || [],
     dificeis: dificeis,
     ehLivre: NexusRegistro.livreDe(modelo),
-    hojeFeito: modelo.hojeFeito === true
+    hojeFeito: modelo.hojeFeito === true,
+    tardios: Array.isArray(modelo.tardios) ? modelo.tardios : []
   });
 }
 
@@ -814,6 +817,20 @@ function pintarDia(modelo, semRede) {
   }
   pintarEstado(modelo);
 
+  /* Registrar ontem (Parte 3): só se ontem era dia da missão e ficou sem
+     registro, até as 12h, e hoje ainda não feito. O servidor decide de novo. */
+  var cartaoOntem = document.getElementById("cartao-ontem");
+  if (cartaoOntem) {
+    var mostrarOntem = podeRegistrarOntem(modelo);
+    cartaoOntem.hidden = !mostrarOntem;
+    if (mostrarOntem) {
+      var extraOntem = NexusAbas.busca(["tema", "cenario", "rede"]);
+      var comMissaoOntem = (extraOntem ? extraOntem + "&" : "?") + "missao=" + encodeURIComponent(modelo.id) + "&for_day=yesterday";
+      document.getElementById("btn-registrar-ontem").href = "checkin.html" + comMissaoOntem;
+      document.getElementById("btn-nao-ontem").href = "recuperacao.html" + comMissaoOntem;
+    }
+  }
+
   /* «Quando e onde» (Parte 5): linha curta, só se existir. */
   var combinado = document.getElementById("combinado");
   if (combinado) {
@@ -887,9 +904,21 @@ function pintarDia(modelo, semRede) {
    usa esta lista para «Trocar missão». */
 var missoesDoDia = null;
 
+/* Registrar ontem (Parte 3): até as 12h, com ontem sem registro e hoje ainda
+   aberto. Nesse caso o cartão toma o lugar da tela de recuperação (que volta
+   depois das 12h). O servidor valida de novo. */
+function podeRegistrarOntem(modelo) {
+  if (!modelo) return false;
+  if (modelo.missedYesterday !== true) return false;
+  if (modelo.hojeFeito === true || modelo.diaLivre === true) return false;
+  var faltas = typeof modelo.missedBefore === "number" ? modelo.missedBefore : 0;
+  if (faltas > 1) return false;
+  return new Date().getHours() < 12;
+}
+
 function abrirModelo(modelo, semRede, varias) {
   missoesDoDia = Array.isArray(varias) && varias.length >= 2 ? varias : null;
-  if (modelo.recuperacao && modelo.diaLivre !== true) {
+  if (modelo.recuperacao && modelo.diaLivre !== true && !podeRegistrarOntem(modelo)) {
     pintarRecuperacao(modelo, semRede);
   } else {
     limparOrigemRecuperacao();
