@@ -837,13 +837,35 @@ async function enviar(evento) {
     return;
   }
   definirCarregando(true);
-  var resultado = await NexusApi.registrarDia(missaoAtual.id, notaEscrita());
+  var resultado = await NexusApi.registrarDia(missaoAtual.id, notaEscrita(), ontemPedido() ? "yesterday" : "");
   if (saindo) return;
   definirCarregando(false);
   await tratarResposta(resultado);
 }
 
+/* Registrar ontem (Parte 3): ?for_day=yesterday na URL. */
+function ontemPedido() {
+  try { return new URLSearchParams(location.search).get("for_day") === "yesterday"; } catch (erro) { return false; }
+}
+
+/* Confirmação com a data por extenso e o aviso do parceiro/rival. */
+function pintarOntem() {
+  var linha = document.getElementById("linha-ontem");
+  if (!linha) return;
+  if (!ontemPedido()) {
+    linha.hidden = true;
+    return;
+  }
+  var ontem = new Date();
+  ontem.setDate(ontem.getDate() - 1);
+  var data = ontem.toLocaleDateString("pt-BR", { weekday: "long", day: "numeric", month: "long" });
+  document.getElementById("ontem-data").textContent = "Registrando ontem, " + data + ".";
+  document.getElementById("ontem-parceiro").textContent = "Seu parceiro ou rival vê “registrado depois”. A hora não aparece.";
+  linha.hidden = false;
+}
+
 function ligarLinks() {
+  pintarOntem();
   var extra = busca();
   document.getElementById("voltar").href = "hoje.html" + buscaHoje();
   document.getElementById("link-dificil").href = "dia-dificil.html" + extra;

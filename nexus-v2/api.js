@@ -807,11 +807,14 @@ var NexusApi = {
   /* POST /api/checkins. O corpo é só mission_id e note.
      A resposta traz day, already_done, checkin e message.
      O check-in não manda difficult. */
-  registrarDia: function (id, nota) {
-    return nexusPedir(caminhoComCenario("/api/checkins"), {
+  registrarDia: function (id, nota, forDay) {
+    var corpo = {
       mission_id: id,
       note: nota
-    }, { metodo: "POST", auth: true });
+    };
+    /* Registrar ontem (Parte 3): só a palavra "yesterday". */
+    if (forDay === "yesterday") corpo.for_day = "yesterday";
+    return nexusPedir(caminhoComCenario("/api/checkins"), corpo, { metodo: "POST", auth: true });
   },
   /* O mesmo POST, com difficult: true. O nome do campo é difficult.
      A tela só trata como salvo um 2xx em que checkin.difficult é true. */

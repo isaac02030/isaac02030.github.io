@@ -814,6 +814,21 @@ function pintarDia(modelo, semRede) {
   }
   pintarEstado(modelo);
 
+  /* Registrar ontem (Parte 3): só se ontem era dia da missão e ficou sem
+     registro, até as 12h, e hoje ainda não feito. O servidor decide de novo. */
+  var cartaoOntem = document.getElementById("cartao-ontem");
+  if (cartaoOntem) {
+    var antesDoMeioDia = new Date().getHours() < 12;
+    var mostrarOntem = modelo.missedYesterday === true && modelo.hojeFeito !== true && modelo.diaLivre !== true && antesDoMeioDia;
+    cartaoOntem.hidden = !mostrarOntem;
+    if (mostrarOntem) {
+      var extraOntem = NexusAbas.busca(["tema", "cenario", "rede"]);
+      var comMissaoOntem = (extraOntem ? extraOntem + "&" : "?") + "missao=" + encodeURIComponent(modelo.id) + "&for_day=yesterday";
+      document.getElementById("btn-registrar-ontem").href = "checkin.html" + comMissaoOntem;
+      document.getElementById("btn-nao-ontem").href = "recuperacao.html" + comMissaoOntem;
+    }
+  }
+
   /* «Quando e onde» (Parte 5): linha curta, só se existir. */
   var combinado = document.getElementById("combinado");
   if (combinado) {

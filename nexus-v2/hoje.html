@@ -84,6 +84,14 @@
            Decorativo. Nunca nas telas de erro, crise, consentimento ou exclusão. -->
       <img class="urso-hoje so-escuro" id="urso-hoje" src="icons/urso-firme.svg" alt="" aria-hidden="true" width="76" height="85">
       <div id="aviso-volta" class="alerta" role="status" aria-live="polite" aria-atomic="true" hidden></div>
+      <!-- Registrar ontem (Parte 3): até as 12h, uma vez, só ontem. -->
+      <div id="cartao-ontem" class="cartao-ontem" role="status" hidden>
+        <p class="cartao-ontem-titulo" id="cartao-ontem-titulo">Ontem ficou sem registro. Você fez?</p>
+        <div class="cartao-ontem-acoes">
+          <a class="btn btn-secundario" id="btn-registrar-ontem" href="checkin.html">Sim, registrar ontem</a>
+          <a class="btn btn-texto" id="btn-nao-ontem" href="recuperacao.html">Não fiz</a>
+        </div>
+      </div>
       <!-- A dupla acabou (Parte 3): só no aparelho, calmo, sem vermelho. -->
       <div id="aviso-dupla-fim" class="alerta aviso-dupla" role="status" aria-live="polite" aria-atomic="true" hidden>
         <p class="aviso-dupla-titulo" id="aviso-dupla-titulo"></p>
