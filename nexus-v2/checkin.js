@@ -720,7 +720,7 @@ function mostrarSucesso() {
   var anunciarVolta = NexusAbas.abrirTelaIa() ? fraseVolta : daVolta;
   function anunciar() {
     var texto = document.createElement("span");
-    texto.textContent = anunciarVolta ? TEXTO_VOLTOU : "Registro feito. Palavra cumprida hoje.";
+    texto.textContent = ontemPedido() ? "Ontem registrado. Obrigado por voltar." : (anunciarVolta ? TEXTO_VOLTOU : "Registro feito. Palavra cumprida hoje.");
     var desenho = icone("M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM8 12.5l2.6 2.6L16.5 9");
     /* Gesto curto no check-in feito (Parte 9): o desenho anima, uma vez. */
     if (desenho && !reduzido && podeAnimarUrsoDoCheckin()) {
@@ -860,7 +860,11 @@ function pintarOntem() {
   ontem.setDate(ontem.getDate() - 1);
   var data = ontem.toLocaleDateString("pt-BR", { weekday: "long", day: "numeric", month: "long" });
   document.getElementById("ontem-data").textContent = "Registrando ontem, " + data + ".";
+  var titulo = document.getElementById("titulo");
+  if (titulo) titulo.textContent = "Registro de ontem";
   document.getElementById("ontem-parceiro").textContent = "Seu parceiro ou rival vê “registrado depois”. A hora não aparece.";
+  /* No Solo não há parceiro nem rival: a linha fica escondida. */
+  document.getElementById("ontem-parceiro").hidden = !(missaoAtual && /^(parceiro|duo|rival)$/.test(String(missaoAtual.mode || "").toLowerCase()));
   linha.hidden = false;
 }
 
