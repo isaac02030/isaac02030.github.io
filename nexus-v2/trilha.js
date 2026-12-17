@@ -71,6 +71,8 @@
     partes.push(plural(n.d, "Difícil", "Difíceis") + ": " + n.d + ".");
     if (n.l > 0) partes.push(plural(n.l, "Dia livre", "Dias livres") + ": " + n.l + ".");
     partes.push("Sem registro: " + n.x + ".");
+    var tardios = Array.isArray(dados.tardios) ? dados.tardios.filter(function (d) { return Number(d) <= hoje; }).length : 0;
+    if (tardios > 0) partes.push("Registrado depois: " + tardios + ".");
     if (!fim) {
       var deHoje = estados(dados)[hoje - 1];
       if (deHoje && deHoje.estado === "l") partes.push("Hoje é dia livre.");
@@ -106,6 +108,8 @@
       li.className = "c s-" + item.estado;
       li.setAttribute("aria-hidden", "true");
       if (item.hoje) li.classList.add("e-hoje");
+      /* Registrado depois (Parte 3): marca discreta, com texto no resumo. */
+      if (Array.isArray(dados.tardios) && dados.tardios.indexOf(item.dia) !== -1) li.classList.add("tardio");
       /* Posição no degradê aqua → ciano: do Dia 1 até hoje. */
       var t = Math.min(100, Math.max(0, Math.round(((item.dia - 1) / (ate - 1)) * 100)));
       li.style.setProperty("--t", t + "%");

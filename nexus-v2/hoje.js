@@ -450,6 +450,7 @@ function modeloDe(missao, progresso, sequencia) {
     hojeFeito: hojeFeito,
     nota: hojeFeito ? notaDeHoje(meus, dia) : "",
     feitos: NexusRegistro.diasFeitos(meus, dia, hojeFeito),
+    tardios: NexusRegistro.diasTardios(meus),
     dificeis: NexusRegistro.lerDiasDificeis(sequencia, missao, meus),
     apelidoPar: apelidoParaEscrever(missao),
     restantes: lerRestantes(sequencia, missao),
@@ -484,6 +485,7 @@ function guardarCache(modelo) {
       hojeFeito: modelo.hojeFeito,
       nota: modelo.nota,
       feitos: modelo.feitos,
+      tardios: Array.isArray(modelo.tardios) ? modelo.tardios : [],
       dificeis: modelo.dificeis,
       restantes: modelo.restantes,
       parNome: modelo.parNome,
@@ -533,7 +535,8 @@ function pintarRegua(modelo, idRegua, idDia) {
     feitos: modelo.feitos || [],
     dificeis: dificeis,
     ehLivre: NexusRegistro.livreDe(modelo),
-    hojeFeito: modelo.hojeFeito === true
+    hojeFeito: modelo.hojeFeito === true,
+    tardios: Array.isArray(modelo.tardios) ? modelo.tardios : []
   });
 }
 
