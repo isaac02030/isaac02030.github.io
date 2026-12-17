@@ -560,6 +560,8 @@ function missaoTerminou(missao) {
 
 function decidirMissao(missao, todayDone, semRede) {
   missaoAtual = missao;
+  /* Só agora se sabe o modo: o aviso do parceiro/rival depende dele. */
+  pintarOntem();
   if (!missao || missao.id == null) {
     mostrarBloqueio(TEXTO_INATIVA);
     return;
@@ -860,8 +862,13 @@ function pintarOntem() {
   ontem.setDate(ontem.getDate() - 1);
   var data = ontem.toLocaleDateString("pt-BR", { weekday: "long", day: "numeric", month: "long" });
   document.getElementById("ontem-data").textContent = "Registrando ontem, " + data + ".";
+  /* mostrarVista() reescreve o título a cada troca de vista: muda a fonte. */
+  TITULO_REGISTRO = "Registro de ontem";
+  document.title = "Registro de ontem — Nexus";
   var titulo = document.getElementById("titulo");
-  if (titulo) titulo.textContent = "Registro de ontem";
+  if (titulo && titulo.textContent === "Registro de hoje") titulo.textContent = TITULO_REGISTRO;
+  var rotulo = document.querySelector(".rotulo-minimo");
+  if (rotulo) rotulo.textContent = "O mínimo do dia:";
   document.getElementById("ontem-parceiro").textContent = "Seu parceiro ou rival vê “registrado depois”. A hora não aparece.";
   /* No Solo não há parceiro nem rival: a linha fica escondida. */
   document.getElementById("ontem-parceiro").hidden = !(missaoAtual && /^(parceiro|duo|rival)$/.test(String(missaoAtual.mode || "").toLowerCase()));
