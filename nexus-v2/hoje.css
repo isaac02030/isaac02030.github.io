@@ -686,9 +686,10 @@ body:has(.tela-hoje) {
   align-self: flex-start;
 }
 
-/* Crise na conversa: somem a força do hábito e o recomeço. */
+/* Crise na conversa: somem a força do hábito, o recomeço e o cartão de ontem. */
 #vista-dia:has(.assistente.crise) .brio-hoje,
-#vista-dia:has(.assistente.crise) .recomeco {
+#vista-dia:has(.assistente.crise) .recomeco,
+#vista-dia:has(.assistente.crise) .cartao-ontem {
   display: none;
 }
 /* Registrar ontem (Parte 3): cartão calmo acima do registro. */
