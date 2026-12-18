@@ -132,6 +132,35 @@
           </ul>
         </section>
 
+        <!-- Missão de parar (Parte 5, tela 5-C): consentimento separado para o
+             «quando der vontade» e a marca «passei do limite». Retirar apaga os
+             dois; os dias continuam registrados. Só aparece com a migração 026. -->
+        <section class="secao secao-parar" id="secao-parar" aria-labelledby="titulo-parar" hidden>
+          <h2 class="secao-titulo" id="titulo-parar" data-texto-parar="dadosTitulo"></h2>
+          <p class="secao-texto" id="parar-estado"></p>
+          <div id="aviso-parar" class="alerta" role="status" hidden></div>
+          <div id="parar-sim" hidden>
+            <p class="dica dica-forte" id="parar-apaga" data-texto-parar="consentRetirar"></p>
+            <button type="button" class="btn btn-secundario" id="btn-desligar-parar" aria-busy="false" aria-describedby="parar-apaga" data-texto-parar="dadosDesligar"></button>
+          </div>
+          <form id="parar-nao" method="post" action="#autorizar" novalidate hidden>
+            <div class="cartao-consent">
+            <div class="bloco-parar-textos" id="parar-textos">
+              <p class="secao-texto consent-aviso" data-texto-parar="consentSaude"></p>
+              <p class="secao-texto" data-texto-parar="consentOque"></p>
+              <p class="secao-texto" data-texto-parar="consentQuem"></p>
+              <p class="secao-texto" data-texto-parar="consentTempo"></p>
+              <p class="secao-texto" data-texto-parar="consentRetirar"></p>
+            </div>
+            <div class="caixa-aceite">
+              <input id="parar-caixa" name="health_consent" type="checkbox" autocomplete="off" aria-describedby="parar-textos">
+              <label for="parar-caixa" data-texto-parar="consentRotulo"></label>
+            </div>
+            </div>
+            <button type="submit" class="btn btn-secundario" id="btn-autorizar-parar" aria-disabled="true" aria-busy="false" data-texto-parar="dadosGuardar"></button>
+          </form>
+        </section>
+
         <section class="secao" aria-labelledby="titulo-falar">
           <h2 class="secao-titulo" id="titulo-falar" data-texto-dados="falarTitulo"></h2>
           <!-- O endereço vem de dados-textos.js (contatoEmail), visível e copiável, com link mailto:. -->
@@ -160,6 +189,18 @@
     </div>
   </dialog>
 
+  <!-- Desligar o plano e a marca apaga os dois: confirmação com o foco em Cancelar (Argos/Clara, 18/12). -->
+  <dialog class="dialogo" id="dialogo-desligar-parar" aria-labelledby="desligar-parar-titulo" aria-describedby="desligar-parar-texto">
+    <div class="formulario">
+      <h2 class="dialogo-titulo" id="desligar-parar-titulo" data-texto-parar="dadosConfirmarTitulo"></h2>
+      <p class="secao-texto" id="desligar-parar-texto" data-texto-parar="dadosConfirmarTexto"></p>
+      <div class="dialogo-botoes">
+        <button type="button" class="btn btn-primario" id="btn-cancelar-desligar-parar" autofocus data-texto-dados="cancelar"></button>
+        <button type="button" class="btn btn-perigo" id="btn-confirmar-desligar-parar" data-texto-parar="dadosDesligar"></button>
+      </div>
+    </div>
+  </dialog>
+
   <dialog class="dialogo" id="dialogo-excluir" aria-labelledby="dialogo-titulo" aria-describedby="dialogo-texto dialogo-duo">
     <form class="formulario" id="form-excluir" method="post" action="#excluir" novalidate>
       <h2 class="dialogo-titulo" id="dialogo-titulo" data-texto-dados="dialogoTitulo"></h2>
@@ -182,6 +223,7 @@
   <script src="dados-textos.js"></script>
   <script src="api.js"></script>
   <script src="abas.js"></script>
+  <script src="parar.js"></script>
   <script src="meus-dados.js"></script>
 </body>
 </html>

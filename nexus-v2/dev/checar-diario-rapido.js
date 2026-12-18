@@ -36,7 +36,7 @@ if (!/escolhaNota !== "yes"/.test(checkinJs)) falhas.push("os chips dependem do 
 if (!/botao\.setAttribute\("aria-pressed", C\.contem\(document\.getElementById\("nota"\)\.value, chip\)/.test(checkinJs)) falhas.push("ao repintar, quem já está na nota não fica marcado");
 if (/campo\.focus\(\);\s*\n\}\s*\n\s*function mostrarPergunta/.test(checkinJs)) falhas.push("o chip não pode abrir o teclado (focus)");
 if (sw.indexOf('"./chips-nota.js"') === -1) falhas.push("o cache não guarda chips-nota.js");
-if (sw.indexOf('CACHE = "nexus-v2-v95"') === -1) falhas.push("o cache não está em nexus-v2-v95");
+if (sw.indexOf('CACHE = "nexus-v2-v96"') === -1) falhas.push("o cache não está em nexus-v2-v96");
 if (js.indexOf("PROPOSTAS") === -1) falhas.push("as frases têm de estar marcadas como propostas");
 if (/innerHTML|outerHTML|insertAdjacentHTML/.test(semComentarios(js))) falhas.push("chips-nota.js: nada de innerHTML");
 var cssChips = ler("checkin.css");
@@ -80,7 +80,7 @@ var mutantes = [
   ["sempre acrescenta", js.replace("      if (todas[i].trim() === chip) { pos = i; break; }", "      if (false) { pos = i; break; }")],
   ["corta no limite em vez de recusar", js.replace("    if (novo.length > LIMITE) return atual;\n    return novo;", "    return novo.slice(0, LIMITE);")],
   ["conta substring como chip", js.replace('return linhas(texto).some(function (linha) { return linha.trim() === chip; });', 'return String(texto || "").indexOf(chip) !== -1;')],
-  ["aceita chip desconhecido", js.replace("    if (CHIPS.indexOf(chip) === -1) return atual;\n", "")]
+  ["aceita chip desconhecido", js.replace("    if (!conhecido(chip)) return atual;\n", "")]
 ];
 mutantes.forEach(function (m) {
   if (m[1] === js) falhas.push("caso negado não mudou nada (ajuste a checagem): " + m[0]);

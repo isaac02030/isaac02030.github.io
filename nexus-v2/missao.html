@@ -175,6 +175,26 @@
           <p class="aviso-vivo" id="aviso-copia" role="status" aria-live="polite" aria-atomic="true"></p>
         </div>
 
+        <!-- Missão de parar (Parte 5): troca única, só o dono, nunca no Rival.
+             Os dias continuam. No Duo, avisa antes que o parceiro vê. PROPOSTAS. -->
+        <section class="contexto-missao troca-missao" id="troca-missao" aria-labelledby="troca-titulo" hidden>
+          <p class="contexto-texto" id="troca-ja" hidden data-texto-parar="jaDeParar"></p>
+          <button type="button" class="btn btn-texto contexto-editar" id="btn-abrir-troca" aria-expanded="false" aria-controls="form-troca" data-texto-parar="trocaTitulo"></button>
+          <form class="contexto-form" id="form-troca" novalidate hidden>
+            <h2 class="contexto-titulo" id="troca-titulo" tabindex="-1" data-texto-parar="trocaTitulo"></h2>
+            <p class="contexto-texto" data-texto-parar="trocaTexto"></p>
+            <p class="contexto-texto" id="troca-duo" hidden data-texto-parar="trocaDuo"></p>
+            <label for="campo-limite" data-texto-parar="trocaLimiteRotulo"></label>
+            <input id="campo-limite" type="text" maxlength="120" autocomplete="off" aria-required="true" aria-describedby="limite-dica erro-limite">
+            <p class="dica" id="limite-dica" data-texto-parar="trocaLimiteDica"></p>
+            <p class="contexto-erro" id="erro-limite" role="alert" hidden></p>
+            <div id="alerta-troca" class="alerta" role="alert" hidden></div>
+            <button type="submit" class="btn btn-secundario" id="btn-trocar" aria-busy="false" data-texto-parar="trocaBotao"></button>
+            <button type="button" class="btn btn-texto" id="btn-cancelar-troca" data-texto-parar="trocaCancelar"></button>
+          </form>
+          <p class="contexto-ok" id="troca-ok" role="status" tabindex="-1" hidden></p>
+        </section>
+
         <div class="fim" id="fim">
           <button type="button" class="btn btn-texto abandonar" id="btn-abandonar">Abandonar missão</button>
           <div class="confirma" id="confirma" role="region" aria-labelledby="texto-abandono" hidden>
@@ -215,6 +235,8 @@
   </script>
   <script src="nota-limite.js"></script>
   <script src="contexto.js"></script>
+  <script src="direcao.js"></script>
+  <script src="parar.js"></script>
   <script src="missao.js"></script>
 </body>
 </html>

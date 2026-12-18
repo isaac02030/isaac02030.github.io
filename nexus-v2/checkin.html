@@ -118,6 +118,12 @@
               <button type="button" class="chip-nota" data-chip="Pedi ajuda" aria-pressed="false">Pedi ajuda</button>
               <button type="button" class="chip-nota" data-chip="Foi difícil, mas fiz" aria-pressed="false">Foi difícil, mas fiz</button>
             </template>
+            <!-- Missão de parar (Parte 5): outros chips, mesmas regras. -->
+            <template id="modelo-chips-parar">
+              <button type="button" class="chip-nota" data-chip="Segurei a vontade" aria-pressed="false">Segurei a vontade</button>
+              <button type="button" class="chip-nota" data-chip="Pedi ajuda" aria-pressed="false">Pedi ajuda</button>
+              <button type="button" class="chip-nota" data-chip="Foi difícil, mas fiquei no limite" aria-pressed="false">Foi difícil, mas fiquei no limite</button>
+            </template>
             <div class="chips-nota" id="chips-nota" hidden></div>
             <p class="chip-aviso" id="chip-aviso" aria-live="polite"></p>
             <!-- Sempre verdadeira: vem da escolha lida no servidor; sem saber, não aparece. -->
@@ -126,6 +132,12 @@
           <div id="alerta" class="alerta" role="alert" hidden></div>
           <button type="submit" class="btn btn-primario btn-luz" id="btn-registrar" data-texto="Registrar o dia" data-carregando="Registrando…" aria-busy="false">
             <span class="btn-rotulo">Registrar o dia</span>
+            <span class="spinner" hidden aria-hidden="true"></span>
+          </button>
+          <!-- Missão de parar (Parte 5): só com o sim da tela 5-C e fora do Rival.
+               O dia conta e a sequência não zera. A nota é opcional aqui. -->
+          <button type="button" class="btn btn-secundario" id="btn-recaida" aria-busy="false" hidden>
+            <span class="btn-rotulo" data-texto-parar="btnPassou"></span>
             <span class="spinner" hidden aria-hidden="true"></span>
           </button>
         </form>
@@ -145,6 +157,8 @@
   <script src="dias-da-missao.js"></script>
   <script src="comunidade-textos.js"></script>
   <script src="titulo-novo.js"></script>
+  <script src="direcao.js"></script>
+  <script src="parar.js"></script>
   <script src="checkin.js"></script>
 </body>
 </html>

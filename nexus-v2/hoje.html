@@ -93,6 +93,25 @@
         </div>
       </div>
       <!-- A dupla acabou (Parte 3): só no aparelho, calmo, sem vermelho. -->
+      <!-- Missão de parar (Parte 5). Convite da troca única: só se a frase da
+           missão Solo parece de parar (direcao.js, no aparelho). Cartão do Duo:
+           a missão virou de parar (uma vez por troca, neste aparelho).
+           Aviso do sim da 5-C que não foi guardado no onboarding. PROPOSTAS. -->
+      <div id="cartao-troca" class="cartao-ontem cartao-troca" role="status" hidden>
+        <p class="cartao-ontem-titulo" data-texto-parar="conviteTitulo"></p>
+        <p class="cartao-troca-texto" data-texto-parar="conviteTexto"></p>
+        <div class="cartao-ontem-acoes">
+          <a class="btn btn-secundario" id="btn-ver-troca" href="missao.html" data-texto-parar="conviteBotao"></a>
+          <button type="button" class="btn btn-texto" id="btn-fechar-troca">Agora não</button>
+        </div>
+      </div>
+      <div id="cartao-duo-troca" class="cartao-ontem cartao-troca" role="status" hidden>
+        <p class="cartao-ontem-titulo" data-texto-parar="duoCartao"></p>
+        <div class="cartao-ontem-acoes">
+          <button type="button" class="btn btn-secundario" id="btn-entendi-troca" data-texto-parar="duoEntendi"></button>
+        </div>
+      </div>
+      <p id="aviso-parar" class="alerta alerta-neutro" role="status" hidden></p>
       <div id="aviso-dupla-fim" class="alerta aviso-dupla" role="status" aria-live="polite" aria-atomic="true" hidden>
         <p class="aviso-dupla-titulo" id="aviso-dupla-titulo"></p>
         <p class="aviso-dupla-texto" id="aviso-dupla-texto"></p>
@@ -118,7 +137,7 @@
           <p class="inicio-missao" id="inicio-missao" hidden></p>
         </div>
         <div id="bloco-minimo">
-          <p class="rotulo-minimo">O mínimo de hoje:</p>
+          <p class="rotulo-minimo" id="rotulo-minimo">O mínimo de hoje:</p>
           <p class="minimo" id="minimo"></p>
         </div>
         <!-- «Quando e onde» do contrato (Parte 5): só aparece se a pessoa escreveu. -->
@@ -229,6 +248,8 @@
   <script src="recomeco-hoje.js"></script>
   <script src="comunidade-textos.js"></script>
   <script src="titulo-novo.js"></script>
+  <script src="direcao.js"></script>
+  <script src="parar.js"></script>
   <script>
     (function () {
       var host = location.hostname;

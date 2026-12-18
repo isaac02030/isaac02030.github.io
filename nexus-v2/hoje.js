@@ -456,8 +456,74 @@ function modeloDe(missao, progresso, sequencia) {
     restantes: lerRestantes(sequencia, missao),
     parNome: mostrarPar ? nomePar : "",
     esperando: esperandoPar(missao),
-    status: typeof missao.status === "string" ? missao.status : ""
+    status: typeof missao.status === "string" ? missao.status : "",
+    /* Missão de parar (Parte 5): só o que as regras de parar.js leem. Não
+       entra no cache do aparelho (sem rede, os cartões não aparecem). */
+    parar: {
+      id: missao.id,
+      title: typeof missao.title === "string" ? missao.title : "",
+      status: missao.status,
+      mode: missao.mode,
+      partner_id: missao.partner_id,
+      match_preference: missao.match_preference,
+      direction: missao.direction,
+      direction_switched_at: missao.direction_switched_at
+    }
   };
+}
+
+var CHAVE_CONVITE_FECHADO = "nexus_v2_convite_parar_fechado";
+
+function conviteFechado(id) {
+  try {
+    var mapa = JSON.parse(localStorage.getItem(CHAVE_CONVITE_FECHADO) || "{}");
+    return !!(mapa && mapa[String(id)]);
+  } catch (erro) {
+    return false;
+  }
+}
+
+function fecharConvite(id) {
+  try {
+    var mapa = JSON.parse(localStorage.getItem(CHAVE_CONVITE_FECHADO) || "{}");
+    if (!mapa || typeof mapa !== "object" || Array.isArray(mapa)) mapa = {};
+    mapa[String(id)] = true;
+    localStorage.setItem(CHAVE_CONVITE_FECHADO, JSON.stringify(mapa));
+  } catch (erro) { /* segue */ }
+}
+
+/* Parte 5: limite no lugar do mínimo, convite da troca (Solo, frase de
+   parar, ainda não trocou, nunca Rival), cartão do Duo e o aviso do sim da
+   5-C que falhou no onboarding (uma vez). */
+var ultimoModeloParar = null;
+function pintarParar(modelo) {
+  var P = window.NexusParar;
+  var m = modelo && modelo.parar;
+  ultimoModeloParar = m || null;
+  var rotulo = document.getElementById("rotulo-minimo");
+  if (rotulo) rotulo.textContent = P && m && P.ehDeParar(m) ? P.TEXTOS.rotuloLimiteHoje : "O mínimo de hoje:";
+  var convite = document.getElementById("cartao-troca");
+  var duo = document.getElementById("cartao-duo-troca");
+  var mostrarConvite = !!(P && m && P.podeConvidar(m) && !conviteFechado(m.id) && modelo.cicloEncerrado !== true);
+  convite.hidden = !mostrarConvite;
+  if (mostrarConvite) {
+    var extra = NexusAbas.busca(["tema", "cenario", "rede"]);
+    document.getElementById("btn-ver-troca").href = "missao.html" + (extra ? extra + "&" : "?") + "missao=" + encodeURIComponent(m.id) + "&trocar=parar";
+  }
+  duo.hidden = !(P && m && P.deveAvisarDuo(m));
+  var aviso = document.getElementById("aviso-parar");
+  var guardado = "";
+  try {
+    guardado = sessionStorage.getItem("nexus_v2_aviso_parar") || "";
+    sessionStorage.removeItem("nexus_v2_aviso_parar");
+  } catch (erro) { guardado = ""; }
+  if (guardado && P && guardado === P.TEXTOS.consentFalhou) {
+    aviso.textContent = guardado;
+    aviso.hidden = false;
+  } else if (guardado || !aviso.textContent) {
+    aviso.hidden = true;
+    aviso.textContent = "";
+  }
 }
 
 function guardarCache(modelo) {
@@ -830,6 +896,8 @@ function pintarDia(modelo, semRede) {
       document.getElementById("btn-nao-ontem").href = "recuperacao.html" + comMissaoOntem;
     }
   }
+
+  pintarParar(modelo);
 
   /* «Quando e onde» (Parte 5): linha curta, só se existir. */
   var combinado = document.getElementById("combinado");
@@ -1290,6 +1358,20 @@ function iniciar() {
   document.getElementById("btn-entendi-dupla").addEventListener("click", function () {
     if (window.NexusAvisoDupla && missaoDoAvisoDupla > 0) NexusAvisoDupla.marcarVista(missaoDoAvisoDupla);
     esconderAvisoDupla();
+    NexusAbas.focar(document.getElementById("titulo-hoje"));
+  });
+  if (window.NexusParar) NexusParar.aplicar(document);
+  /* Parte 5: os botões dos cartões leem o modelo que está na tela. */
+  document.getElementById("btn-fechar-troca").addEventListener("click", function () {
+    var m = ultimoModeloParar;
+    if (m) fecharConvite(m.id);
+    document.getElementById("cartao-troca").hidden = true;
+    NexusAbas.focar(document.getElementById("titulo-hoje"));
+  });
+  document.getElementById("btn-entendi-troca").addEventListener("click", function () {
+    var m = ultimoModeloParar;
+    if (m && window.NexusParar) NexusParar.marcarTrocaVista(m);
+    document.getElementById("cartao-duo-troca").hidden = true;
     NexusAbas.focar(document.getElementById("titulo-hoje"));
   });
   NexusAbas.focar(document.getElementById("titulo-hoje"));

@@ -606,3 +606,69 @@ body:has(.tela-comeco) {
 .horario-dois-pontos {
   font: var(--text-label);
 }
+
+/* Missão de parar (Parte 5): bloco do consentimento 5-C. Sóbrio, sem luz,
+   sem cor de alarme: mesma linha visual da tela 5-B (Grande Irmão da dupla). */
+.bloco-parar {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  min-width: 0;
+}
+
+.bloco-parar[hidden] {
+  display: none;
+}
+
+.cartao-consent {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  margin: 0;
+  padding: var(--space-4);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  min-width: 0;
+}
+
+.cartao-consent legend {
+  float: left;
+  width: 100%;
+}
+
+.cartao-consent legend + * {
+  clear: both;
+}
+
+/* «Isso pode revelar algo sobre sua saúde.» em negrito (Clara, 18/12). */
+.bloco-parar-textos p.consent-aviso {
+  font-weight: 600;
+}
+
+.bloco-parar-titulo {
+  padding: 0;
+  margin-bottom: var(--space-2);
+  font: var(--text-label);
+  color: var(--text);
+}
+
+.bloco-parar-textos {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.bloco-parar-textos p {
+  margin: 0;
+  font: var(--text-body);
+  color: var(--text);
+  overflow-wrap: break-word;
+}
+
+/* A 200% (cerca de 195 px), o cartão do 5-C perde menos largura. */
+@media (max-width: 260px) {
+  .cartao-consent {
+    padding: var(--space-3) var(--space-2);
+  }
+}

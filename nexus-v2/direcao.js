@@ -4,6 +4,10 @@
 
    - pareceParar(frase): true quando a frase soa como «parar / fazer menos».
      A Parte 5 usa a mesma regra para decidir se mostra o convite.
+   - pareceSaude(frase): true quando a frase fala de fumo, álcool, drogas,
+     aposta ou remédio (Parte 5). Só decide se a tela mostra o aviso «é um
+     compromisso diário, não um tratamento». NÃO decide consentimento: toda
+     missão «menos» pede o consentimento da tela 5-C (parecer do Pirro).
    - sugerirArea(frase): "mente", "corpo" ou "rotina". Sem pista,
      "rotina" (o padrão decidido).
    - guardar(id, valor) e daMissao(missao): a direção fica neste aparelho
@@ -86,6 +90,20 @@
     return /(^| )menos( |$)/.test(semPeloMenos);
   }
 
+  /* Palavras de saúde e dependência (sem acento). Lista curta de propósito:
+     na dúvida, o aviso aparece de qualquer jeito em toda missão de parar
+     com estas palavras; nunca muda o que é guardado. */
+  var SAUDE = ["fum*", "cigarr*", "tabaco", "nicotina", "vape*", "vaper", "pod", "narguile*", "alcool*",
+    "beber", "bebida*", "cerveja*", "vinho*", "drink*", "porre", "droga*", "maconha", "cocaina",
+    "baseado*", "aposta*", "apostar", "bet", "bets", "cassino*", "jogo", "jogos", "remedio*",
+    "calmante*", "comprimido*", "vicio*", "viciad*", "dependencia", "compulsa*"];
+
+  function pareceSaude(frase) {
+    return palavras(frase).some(function (p) {
+      return SAUDE.some(function (regra) { return bate(p, regra); });
+    });
+  }
+
   function valida(valor) {
     return VALORES.indexOf(valor) === -1 ? "" : valor;
   }
@@ -128,6 +146,7 @@
     pistaDeArea: pistaDeArea,
     sugerirArea: sugerirArea,
     pareceParar: pareceParar,
+    pareceSaude: pareceSaude,
     valida: valida,
     guardar: guardar,
     daMissao: daMissao
