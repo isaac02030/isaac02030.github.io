@@ -44,7 +44,7 @@ quer(!/--danger/.test(css.slice(css.indexOf(".aviso-dupla"))), "o estilo do avis
   quer(ler(pagina).indexOf('<script src="aviso-dupla.js"></script>') !== -1, pagina + " não carrega aviso-dupla.js");
 });
 quer(sw.indexOf('"./aviso-dupla.js"') !== -1, "o cache do service worker não guarda aviso-dupla.js");
-quer(sw.indexOf('CACHE = "nexus-v2-v94"') !== -1, "o cache não está em nexus-v2-v94");
+quer(sw.indexOf('CACHE = "nexus-v2-v95"') !== -1, "o cache não está em nexus-v2-v95");
 quer(js.indexOf("PROPOSTAS") !== -1, "as frases têm de estar marcadas como propostas");
 ["A dupla terminou.", "Sua missão continua no modo Solo. As notas do Grande Irmão da dupla foram apagadas para os dois.", "Entendi"].forEach(function (frase) {
   quer(js.indexOf('"' + frase + '"') !== -1, "falta a frase proposta: " + frase);

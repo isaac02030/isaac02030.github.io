@@ -1,5 +1,8 @@
 /* Começo da missão, em quatro passos.
    Os passos 1, 2 e 3 não falam com o servidor.
+   Parte 4 (18/12): o passo 1 tem a direção (começar/fazer mais × parar/fazer
+   menos) e o passo 2 a Área, as duas sugeridas pela frase em direcao.js, no
+   aparelho e sem IA. A área sempre vai; a direção fica só no aparelho.
    O passo 3 escolhe os dias da missão (de 3 a 7; textos em dias-da-missao.js).
    O passo 4 cria a missão e, se a pessoa aceitou, liga o aviso.
    Com os 7 dias marcados, mission_weekdays não vai no pedido: a missão sem
@@ -26,7 +29,10 @@ var estado = {
   passo: 1,
   category: "",
   title: "",
-  area: "",
+  area: "rotina",
+  areaTocada: false,
+  direcao: "mais",
+  direcaoTocada: false,
   subject: "",
   context: "",
   why_it_matters: "",
@@ -118,7 +124,10 @@ function lerRascunho() {
     var horario = normalizarHora(dados.reminder_time);
     estado.category = categoria;
     estado.title = textoLimpo(dados.title, 255);
-    estado.area = areaValida(dados.area);
+    estado.area = areaValida(dados.area) || NexusDirecao.AREA_PADRAO;
+    estado.areaTocada = dados.areaTocada === true;
+    estado.direcao = NexusDirecao.valida(dados.direcao) || "mais";
+    estado.direcaoTocada = dados.direcaoTocada === true;
     estado.subject = textoLimpo(dados.subject, 60);
     estado.context = textoLimpo(dados.context, 280);
     estado.why_it_matters = textoLimpo(dados.why_it_matters, 2000);
@@ -152,6 +161,10 @@ function apagarContratoDoAparelho() {
   estado.why_it_matters = "";
   estado.daily_minimum = "";
   estado.category = "";
+  estado.area = "rotina";
+  estado.areaTocada = false;
+  estado.direcao = "mais";
+  estado.direcaoTocada = false;
   estado.passo = 1;
   rascunhoExistia = false;
   Array.prototype.forEach.call(document.querySelectorAll("form"), function (form) {
@@ -181,6 +194,9 @@ function guardarRascunho() {
       category: estado.category,
       title: estado.title,
       area: estado.area,
+      areaTocada: estado.areaTocada,
+      direcao: estado.direcao,
+      direcaoTocada: estado.direcaoTocada,
       subject: estado.subject,
       context: estado.context,
       why_it_matters: estado.why_it_matters,
@@ -244,11 +260,56 @@ function areaEscolhida() {
   return areaValida(botao.getAttribute("data-area"));
 }
 
+/* Sempre uma área marcada: valor fora da lista vira Rotina (o padrão). */
 function aplicarArea(valor) {
-  var escolhida = areaValida(valor);
+  var escolhida = areaValida(valor) || NexusDirecao.AREA_PADRAO;
   document.querySelectorAll(".area").forEach(function (botao) {
     botao.setAttribute("aria-pressed", botao.getAttribute("data-area") === escolhida ? "true" : "false");
   });
+}
+
+/* ---------- Direção e área sugerida (Parte 4) ---------- */
+
+var TEXTO_AREA_SUGERIDA = "Sugerida pela sua frase. Toque em outra para trocar.";
+var TEXTO_AREA_PADRAO = "Sem pista na frase, fica Rotina. Toque em outra para trocar.";
+var TEXTO_AREA_TOCADA = "Toque em outra para trocar.";
+
+function direcaoEscolhida() {
+  var botao = document.querySelector('.direcao[aria-pressed="true"]');
+  return (botao && NexusDirecao.valida(botao.getAttribute("data-direcao"))) || "mais";
+}
+
+function aplicarDirecao(valor) {
+  var escolhida = NexusDirecao.valida(valor) || "mais";
+  document.querySelectorAll(".direcao").forEach(function (botao) {
+    botao.setAttribute("aria-pressed", botao.getAttribute("data-direcao") === escolhida ? "true" : "false");
+  });
+}
+
+/* Enquanto a pessoa não tocou na direção, ela acompanha a frase. Quando a
+   frase troca a marcada, o leitor de tela ouve «Marcado: …» uma vez (só na
+   troca, não a cada tecla; ao abrir a página, calado). */
+function sugerirDirecao(evento) {
+  if (estado.direcaoTocada) return;
+  var antes = direcaoEscolhida();
+  var nova = NexusDirecao.pareceParar(document.getElementById("objetivo").value) ? "menos" : "mais";
+  if (nova === antes) return;
+  aplicarDirecao(nova);
+  var aviso = document.getElementById("direcao-aviso");
+  var botao = document.querySelector('.direcao[data-direcao="' + nova + '"]');
+  if (aviso && botao && evento) aviso.textContent = "Marcado: " + botao.textContent.trim();
+}
+
+/* Ao chegar no passo 2: sem toque na área, ela vem da frase. */
+function sugerirArea() {
+  var dica = document.getElementById("area-dica");
+  if (estado.areaTocada) {
+    if (dica) dica.textContent = TEXTO_AREA_TOCADA;
+    return;
+  }
+  var pista = NexusDirecao.pistaDeArea(document.getElementById("objetivo").value);
+  aplicarArea(pista || NexusDirecao.AREA_PADRAO);
+  if (dica) dica.textContent = pista ? TEXTO_AREA_SUGERIDA : TEXTO_AREA_PADRAO;
 }
 
 function categoriaEscolhida() {
@@ -282,7 +343,8 @@ var atualizarContadorContexto = function () {};
 function lerCampos() {
   estado.category = categoriaEscolhida();
   estado.title = document.getElementById("objetivo").value;
-  estado.area = areaEscolhida();
+  estado.area = areaEscolhida() || NexusDirecao.AREA_PADRAO;
+  estado.direcao = direcaoEscolhida();
   estado.subject = document.getElementById("assunto").value;
   estado.context = document.getElementById("contexto").value;
   estado.why_it_matters = document.getElementById("porque").value;
@@ -301,6 +363,9 @@ function aplicarRascunho() {
   });
   document.getElementById("objetivo").value = estado.title;
   aplicarArea(estado.area);
+  aplicarDirecao(estado.direcao);
+  sugerirDirecao();
+  sugerirArea();
   document.getElementById("assunto").value = estado.subject;
   atualizarContadorAssunto();
   document.getElementById("contexto").value = estado.context;
@@ -628,6 +693,7 @@ function enviarPasso1(evento) {
     mostrarAviso(alerta, "rede", TEXTO_SEM_REDE);
     return;
   }
+  sugerirArea();
   mostrarPasso(2, true);
 }
 
@@ -775,7 +841,8 @@ async function criarAMissao(opcoes) {
     var janela = estado.commitment_window.replace(/\s+/g, " ").trim();
     if (janela) pedido.commitment_window = janela;
     if (conferido.campo) pedido.mission_weekdays = conferido.campo;
-    if (estado.area === "mente" || estado.area === "corpo" || estado.area === "rotina") pedido.area = estado.area;
+    /* A área sempre vai (Parte 4): a sugerida pela frase, a trocada ou Rotina. */
+    pedido.area = areaValida(estado.area) || NexusDirecao.AREA_PADRAO;
     var assunto = estado.subject.trim();
     if (assunto) pedido.subject = assunto;
     var contexto = estado.context.replace(/\s+/g, " ").trim();
@@ -865,6 +932,8 @@ async function criarAMissao(opcoes) {
         /* A rota ainda pode não existir. O horário fica neste aparelho. */
       }
     }
+    /* A direção fica neste aparelho até o servidor ter o campo (Parte 5). */
+    NexusDirecao.guardar(resultado.dados.mission.id, estado.direcao);
     indo = true;
     try {
       sessionStorage.removeItem(CHAVE_RASCUNHO);
@@ -933,13 +1002,26 @@ function iniciar() {
     });
   });
 
+  /* A área não desmarca: tocar de novo na marcada não muda nada. */
   document.querySelectorAll(".area").forEach(function (botao) {
     botao.addEventListener("click", function () {
-      var valor = botao.getAttribute("aria-pressed") === "true" ? "" : botao.getAttribute("data-area");
-      aplicarArea(valor);
+      estado.areaTocada = true;
+      aplicarArea(botao.getAttribute("data-area"));
+      sugerirArea();
       lerCampos();
     });
   });
+
+  document.querySelectorAll(".direcao").forEach(function (botao) {
+    botao.addEventListener("click", function () {
+      estado.direcaoTocada = true;
+      document.getElementById("direcao-aviso").textContent = "";
+      aplicarDirecao(botao.getAttribute("data-direcao"));
+      lerCampos();
+    });
+  });
+
+  document.getElementById("objetivo").addEventListener("input", sugerirDirecao);
 
   document.querySelectorAll('input[name="categoria"]').forEach(function (radio) {
     radio.addEventListener("change", function () {

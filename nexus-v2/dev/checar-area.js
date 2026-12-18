@@ -1,5 +1,8 @@
 /* Confere a área e o assunto na criação da missão.
-   Os dois são opcionais. area só vai com mente, corpo ou rotina.
+   Parte 4 (18/12): a Área saiu do passo 1 e vai para o passo 2, sempre com
+   uma marcada (sugerida pela frase, padrão Rotina), e sempre vai no pedido.
+   O servidor continua aceitando missão sem área (missões antigas).
+   O assunto é opcional. area só vai com mente, corpo ou rotina.
    subject só vai quando sobra texto depois do trim, no máximo 60.
    Rode na raiz do repositório: node nexus-v2/dev/checar-area.js
 
@@ -38,21 +41,23 @@ if (!objetivo || objetivo[0] !== '<input id="objetivo" name="title" type="text" 
 
 var grupo = html.slice(html.indexOf('id="grupo-area"'), html.indexOf("</fieldset>", html.indexOf('id="grupo-area"')));
 if (grupo.indexOf('id="grupo-area"') === -1) falhas.push("falta o grupo da área");
-if (!/role="radiogroup"/.test(grupo)) falhas.push("o grupo da área precisa de role=radiogroup");
-if (!/<legend class="areas-legenda">Área \(opcional\)<\/legend>/.test(grupo)) falhas.push("falta a legenda «Área (opcional)»");
+if (!/<legend class="areas-legenda">Área da missão<\/legend>/.test(grupo)) falhas.push("falta a legenda «Área da missão»");
 AREAS.forEach(function (valor, i) {
   var rotulo = ["Mente", "Corpo", "Rotina"][i];
-  var botao = '<button type="button" class="area" data-area="' + valor + '" aria-pressed="false">' + rotulo + "</button>";
-  if (grupo.indexOf(botao) === -1) falhas.push("falta o botão " + rotulo + " com aria-pressed=false");
+  var marcado = valor === "rotina" ? "true" : "false";
+  var botao = '<button type="button" class="area" data-area="' + valor + '" aria-pressed="' + marcado + '">' + rotulo + "</button>";
+  if (grupo.indexOf(botao) === -1) falhas.push("falta o botão " + rotulo + " com aria-pressed=" + marcado);
 });
 if ((grupo.match(/data-area="/g) || []).length !== 3) falhas.push("a área só pode ter os 3 valores");
-if (/checked|aria-pressed="true"/.test(grupo)) falhas.push("nenhuma área pode vir marcada");
+if ((grupo.match(/aria-pressed="true"/g) || []).length !== 1) falhas.push("só Rotina vem marcada (padrão)");
 if (/<input[^>]*name="area"/.test(html)) falhas.push("a área não pode ir num campo escondido");
 
 var iAreaHtml = html.indexOf('id="grupo-area"');
 var iAssunto = html.indexOf('id="assunto"');
 var iPasso2 = html.indexOf('id="passo-2"');
-if (!(iAreaHtml !== -1 && iAssunto > iAreaHtml && iAssunto < iPasso2)) falhas.push("o assunto fica no passo 1, junto da área");
+var iPasso3 = html.indexOf('id="passo-3"');
+if (!(iAssunto !== -1 && iAssunto < iPasso2)) falhas.push("o assunto fica no passo 1");
+if (!(iAreaHtml > iPasso2 && iAreaHtml < iPasso3)) falhas.push("a área fica no passo 2 (saiu do passo 1)");
 if (html.indexOf('<label for="assunto">Assunto</label>') === -1) falhas.push("falta o rótulo Assunto");
 if (html.indexOf('<p id="assunto-dica" class="dica">Ex.: filosofia</p>') === -1) falhas.push("falta a dica Ex.: filosofia");
 if (!/<input id="assunto" name="subject" type="text" maxlength="60" autocomplete="off" aria-describedby="assunto-dica assunto-contador">/.test(html)) {
@@ -62,17 +67,17 @@ if (html.indexOf('<p id="assunto-contador" class="contador">0 de 60</p>') === -1
 if (/id="assunto-contador"[^>]*aria-live|id="assunto-contador"[^>]*role=/.test(html)) falhas.push("o contador do assunto não pode falar a cada tecla");
 
 var criar = js.slice(js.indexOf("async function criarAMissao"), js.indexOf("function limparErroAoDigitar"));
-if (criar.indexOf('pedido.area = estado.area') === -1) falhas.push("criar a missão precisa poder mandar a área");
-if (!/if \(estado\.area === "mente" \|\| estado\.area === "corpo" \|\| estado\.area === "rotina"\) pedido\.area = estado\.area;/.test(criar)) {
-  falhas.push("area só vai quando o valor é mente, corpo ou rotina");
+if (criar.indexOf("pedido.area = areaValida(estado.area) || NexusDirecao.AREA_PADRAO;") === -1) {
+  falhas.push("a área sempre vai: a escolhida, se for válida, senão Rotina");
 }
+if (!/function areaValida\(valor\) \{\n  return AREAS\.indexOf\(valor\) === -1 \? "" : valor;/.test(js)) falhas.push("areaValida só aceita mente, corpo ou rotina");
 var pedido = criar.slice(criar.indexOf("var pedido = {"), criar.indexOf("};", criar.indexOf("var pedido = {")));
 if (/area\s*:/.test(pedido) || /subject\s*:/.test(pedido)) falhas.push("o pedido não pode trazer area nem subject já no objeto");
 if (!/var assunto = estado\.subject\.trim\(\);\s*if \(assunto\) pedido\.subject = assunto;/.test(criar)) {
   falhas.push("subject só vai quando sobra texto depois do trim");
 }
 if (criar.indexOf("innerHTML") !== -1) falhas.push("o assunto não pode usar innerHTML");
-var iArea = criar.indexOf('pedido.area = estado.area');
+var iArea = criar.indexOf("pedido.area = areaValida(estado.area)");
 var iEnvio = criar.indexOf("NexusApi.criarMissao(");
 if (!(iArea !== -1 && iEnvio !== -1 && iArea < iEnvio)) falhas.push("a área entra no pedido antes do envio");
 var blocoSemDias = criar.slice(criar.indexOf("if (opcoes && opcoes.semDias)"), criar.indexOf("var conferido = NexusDias.pedido"));
@@ -81,8 +86,8 @@ var iCodigo = criar.indexOf('codigo === "area_unavailable"');
 var i503Dias = criar.indexOf("resultado.status === 503 && conferido.campo");
 if (iCodigo === -1 || i503Dias === -1 || iCodigo > i503Dias) falhas.push("o 503 da área precisa ser tratado antes do 503 dos dias, sem reenviar sem a área");
 if (criar.indexOf('mostrarAviso(alerta, "neutro", TEXTO_FALHA_MISSAO)') === -1) falhas.push("400 e 503 da área usam a frase que já existe, no aviso neutro");
-if (js.indexOf('var valor = botao.getAttribute("aria-pressed") === "true" ? "" : botao.getAttribute("data-area")') === -1) {
-  falhas.push("tocar de novo na área escolhida precisa desmarcar, sem texto novo");
+if (js.indexOf('aplicarArea(botao.getAttribute("data-area"));') === -1 || /aria-pressed"\) === "true" \? ""/.test(js)) {
+  falhas.push("tocar na área marca aquela; tocar de novo não desmarca (sempre uma marcada)");
 }
 
 if (!/if \(dados\.area === "mente" \|\| dados\.area === "corpo" \|\| dados\.area === "rotina"\) corpo\.area = dados\.area;/.test(api)) {
@@ -105,7 +110,7 @@ if (/#2DF2D0|#3DD8FF|var\(--glow-|var\(--grad\)/.test(css.slice(css.indexOf(".ar
   falhas.push("a área não ganha luz própria");
 }
 
-if (ler("sw.js").indexOf('CACHE = "nexus-v2-v94"') === -1) falhas.push("o cache não está em nexus-v2-v94");
+if (ler("sw.js").indexOf('CACHE = "nexus-v2-v95"') === -1) falhas.push("o cache não está em nexus-v2-v95");
 
 function pedir(metodo, caminho, corpo, cabecalhos) {
   return new Promise(function (resolve, reject) {
@@ -241,7 +246,7 @@ provarMock().then(function () {
     console.error(falhas.join("\n"));
     process.exit(1);
   }
-  console.log("ok: área e assunto opcionais; subject só até 60 e só quando preenchido");
+  console.log("ok: área no passo 2 e sempre enviada pelo site (o servidor aceita sem); subject só até 60 e só quando preenchido");
 }).catch(function (erro) {
   console.error(erro && erro.message ? erro.message : erro);
   process.exit(1);

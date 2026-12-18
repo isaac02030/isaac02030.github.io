@@ -105,20 +105,17 @@
             <p id="erro-objetivo" class="erro-campo" hidden></p>
           </div>
 
-          <fieldset class="areas" id="grupo-area" role="radiogroup">
-            <legend class="areas-legenda">Área (opcional)</legend>
-            <div class="areas-grade">
-              <button type="button" class="area" data-area="mente" aria-pressed="false">Mente</button>
-              <button type="button" class="area" data-area="corpo" aria-pressed="false">Corpo</button>
-              <button type="button" class="area" data-area="rotina" aria-pressed="false">Rotina</button>
-            </div>
-            <!-- Fora dos botões: a 200% a legenda inteira cabe e nada parte. -->
-            <div class="areas-exemplos" id="areas-exemplos">
-              <p class="areas-exemplo"><span class="areas-exemplo-nome">Mente:</span> Estudo, idiomas, leitura</p>
-              <p class="areas-exemplo"><span class="areas-exemplo-nome">Corpo:</span> Treino, corrida, alimentação</p>
-              <p class="areas-exemplo"><span class="areas-exemplo-nome">Rotina:</span> Sono, organização, dinheiro e outros hábitos</p>
+          <!-- Direção (Parte 4): sugerida pela frase, no aparelho, sem IA.
+               A pessoa confirma ou troca. Sempre uma marcada. -->
+          <fieldset class="direcoes" id="grupo-direcao">
+            <legend class="direcoes-legenda">A missão é para</legend>
+            <div class="direcoes-grade">
+              <button type="button" class="direcao" data-direcao="mais" aria-pressed="true">Começar ou fazer mais</button>
+              <button type="button" class="direcao" data-direcao="menos" aria-pressed="false">Parar ou fazer menos</button>
             </div>
           </fieldset>
+          <!-- Fala só quando a frase troca a direção sozinha (Clara, 18/12). -->
+          <p class="sr-only" id="direcao-aviso" aria-live="polite"></p>
 
           <div class="campo">
             <label for="assunto">Assunto</label>
@@ -205,6 +202,26 @@
             <p id="janela-dica" class="dica">Ex.: Terças às 20h, na biblioteca. Só você vê.</p>
             <p id="janela-contador" class="contador">0 de 120</p>
           </div>
+
+          <!-- Área (Parte 4): saiu do passo 1. Vem sugerida pela frase do
+               objetivo (direcao.js, no aparelho, sem IA); sem pista, Rotina.
+               Sempre uma marcada: é ela que liga a missão às comunidades. -->
+          <fieldset class="areas" id="grupo-area" aria-describedby="area-dica">
+            <legend class="areas-legenda">Área da missão</legend>
+            <p id="area-dica" class="dica"></p>
+            <div class="areas-grade">
+              <button type="button" class="area" data-area="mente" aria-pressed="false">Mente</button>
+              <button type="button" class="area" data-area="corpo" aria-pressed="false">Corpo</button>
+              <button type="button" class="area" data-area="rotina" aria-pressed="true">Rotina</button>
+            </div>
+            <!-- Fora dos botões: a 200% a legenda inteira cabe e nada parte. -->
+            <div class="areas-exemplos" id="areas-exemplos">
+              <p class="areas-exemplo"><span class="areas-exemplo-nome">Mente:</span> Estudo, idiomas, leitura</p>
+              <p class="areas-exemplo"><span class="areas-exemplo-nome">Corpo:</span> Treino, corrida, alimentação</p>
+              <p class="areas-exemplo"><span class="areas-exemplo-nome">Rotina:</span> Sono, organização, dinheiro e outros hábitos</p>
+            </div>
+          </fieldset>
+
 
 
           <button type="submit" class="btn btn-primario btn-luz">Continuar</button>
@@ -320,6 +337,7 @@
   <script src="horario.js"></script>
   <script src="contexto.js"></script>
   <script src="dias-da-missao.js"></script>
+  <script src="direcao.js"></script>
   <script src="onboarding.js"></script>
 </body>
 </html>

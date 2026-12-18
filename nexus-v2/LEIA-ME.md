@@ -50,8 +50,8 @@ O link "Esqueci a senha" fica escondido porque essa rota ainda não existe. Depo
 
 São 3 passos na mesma página. O que a pessoa escreve fica neste aparelho (`sessionStorage`) enquanto ela volta e avança.
 
-1. Escolhe Estudo ou Academia e escreve o objetivo. O exemplo fica numa ajuda embaixo do rótulo, não dentro do campo. Nada é enviado.
-2. Escreve por que importa e o mínimo do dia. O cartão de cima tem três linhas (o objetivo, o mínimo e o porquê) e muda enquanto ela digita. Nada é enviado.
+1. Escolhe Estudo, Academia ou Outro objetivo e escreve o objetivo. O exemplo fica numa ajuda embaixo do rótulo, não dentro do campo. Logo abaixo, «A missão é para»: «Começar ou fazer mais» ou «Parar ou fazer menos». Enquanto ela não toca, a escolha acompanha a frase (`direcao.js`, regras de palavras no aparelho, sem IA). Nada é enviado.
+2. Escreve por que importa e o mínimo do dia. No fim do passo fica a «Área da missão», já marcada pela frase (sem pista, Rotina); ela troca com um toque. A área sempre vai no pedido. A direção não vai ao servidor: fica neste aparelho (`nexus_v2_direcao`, mapa id da missão → `mais`/`menos`) depois que a missão é criada, e some ao sair da conta. O cartão de cima tem três linhas (o objetivo, o mínimo e o porquê) e muda enquanto ela digita. Nada é enviado.
 3. O horário já vem 20:00 e ela pode mudar. Pode ativar o aviso ou pular. No iPhone, se o app não estiver na Tela de Início, aparece um recado de como instalar. "Começar a missão" cria a missão.
 
 No mock, para ver os estados do começo:
