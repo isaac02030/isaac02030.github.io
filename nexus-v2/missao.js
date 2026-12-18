@@ -1156,6 +1156,9 @@ function pintarTroca(missao, modelo) {
   var secao = document.getElementById("troca-missao");
   var pode = !!(P && P.podeTrocar(missao, modelo.souParceiro));
   var jaParar = !!(P && P.ehDeParar(missao)) && !P.ehRival(missao);
+  /* Missão de parar não entra no Rival (17/12): sem o botão do convite.
+     O servidor também nega (409 rival_no_stop). */
+  document.getElementById("btn-rival").hidden = !!(P && P.ehDeParar(missao));
   secao.hidden = !(pode || jaParar);
   document.getElementById("troca-ja").hidden = !jaParar;
   trocaPode = pode;

@@ -366,7 +366,16 @@ async function noNavegador() {
     quer(!("urge_plan" in (t1[0] ? t1[0].corpo : {})), "M1: a troca não manda o plano");
     quer((await m1.pagina.textContent("#troca-ok")).trim() === "Pronto. Agora é uma missão de parar, e seus dias continuam.", "M1: frase do sucesso da troca");
     quer(!(await m1.pagina.isVisible("#btn-abrir-troca")), "M1: depois de trocar, o botão da troca some (uma vez só)");
+    quer(!(await m1.pagina.isVisible("#btn-rival")), "M1 (negado): depois de virar missão de parar, sem «Convidar para Rival»");
     await m1.contexto.close();
+
+    /* M1b: missão de fazer mais mostra «Convidar para Rival» (controle). */
+    var m1b = await abrir("missao.html", { saude: null, missao: { title: "Ler 10 páginas", direction: "mais" } }, "?missao=7");
+    await m1b.pagina.waitForSelector("#vista-missao:not([hidden])", { timeout: 10000 });
+    await m1b.pagina.waitForTimeout(200);
+    var rivalMais = await m1b.pagina.evaluate(function () { var b = document.getElementById("btn-rival"); return !!b && !b.hidden; });
+    quer(rivalMais, "M1b: na missão de fazer mais, o convite Rival continua");
+    await m1b.contexto.close();
 
     /* M2: Duo (dono): avisa antes; segunda troca (409) mostra a frase do servidor. */
     var m2 = await abrir("missao.html", { saude: null, troca: "409", missao: { mode: "parceiro", partner_id: 8, partner_name: "bia" } }, "?missao=7");
