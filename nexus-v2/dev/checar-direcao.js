@@ -5,6 +5,9 @@
       a direção acompanha a frase até a pessoa tocar; a área vem da frase,
       Rotina sem pista, e a troca manual vale; a missão sempre leva area e
       não leva direction; a direção só fica no aparelho depois de criar.
+   Também: o aviso para leitor de tela fala só quando a frase troca a
+   direção sozinha (uma vez, nunca depois do toque); a marcada tem ✓, peso
+   700 e, no escuro, preenchimento próprio.
    Casos negados: valor de direção fora da lista, id vazio, crise no contrato
    e erro do servidor não guardam direção; «pelo menos» não é «parar».
    Rode na raiz do repositório: node nexus-v2/dev/checar-direcao.js */
@@ -126,7 +129,7 @@ async function noNavegador() {
   var navegador = await chromium.launch();
 
   /* resposta: "ok" (201 com missão 42), "crise" (200 crisis) ou "erro" (500). */
-  async function abrir(resposta) {
+  async function abrir(resposta, tema) {
     var contexto = await navegador.newContext({ viewport: { width: 390, height: 844 }, serviceWorkers: "block" });
     await contexto.addInitScript(function () {
       try { localStorage.setItem("nexus_v2_token", "token-de-teste"); } catch (e) {}
@@ -145,7 +148,7 @@ async function noNavegador() {
       await route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(corpo) });
     });
     var pagina = await contexto.newPage();
-    await pagina.goto("http://127.0.0.1:" + porta + "/nexus-v2/onboarding.html", { waitUntil: "networkidle" });
+    await pagina.goto("http://127.0.0.1:" + porta + "/nexus-v2/onboarding.html" + (tema ? "?tema=" + tema : ""), { waitUntil: "networkidle" });
     await pagina.waitForSelector("#passo-1:not([hidden])", { timeout: 10000 });
     return { contexto: contexto, pagina: pagina, pedidos: pedidos };
   }
@@ -167,8 +170,35 @@ async function noNavegador() {
     /* A: frase de parar, nada tocado → menos; área com pista → rotina sugerida. */
     var a = await abrir("ok");
     await a.pagina.click('label.carta:has(input[value="outro"])');
-    await a.pagina.fill("#objetivo", "Parar de ver vídeos curtos");
+    quer((await a.pagina.textContent("#direcao-aviso")) === "", "A: ao abrir, o aviso da direção fica calado");
+    quer((await a.pagina.getAttribute("#direcao-aviso", "aria-live")) === "polite", "A: o aviso da direção precisa de aria-live=polite");
+    /* Conta quantas vezes o aviso muda enquanto a pessoa digita letra a letra. */
+    await a.pagina.evaluate(function () {
+      window.__falas = [];
+      new MutationObserver(function () { window.__falas.push(document.getElementById("direcao-aviso").textContent); })
+        .observe(document.getElementById("direcao-aviso"), { childList: true, characterData: true, subtree: true });
+    });
+    await a.pagina.click("#objetivo");
+    await a.pagina.keyboard.type("Parar de ver vídeos curtos");
     quer((await marcada(a.pagina, ".direcao")) === "menos", "A: frase de parar devia marcar «Parar ou fazer menos»");
+    var falasA = await a.pagina.evaluate(function () { return window.__falas; });
+    quer(falasA.length === 1 && falasA[0] === "Marcado: Parar ou fazer menos", "A: o leitor de tela devia ouvir «Marcado: Parar ou fazer menos» uma vez só (ouviu " + JSON.stringify(falasA) + ")");
+    /* Estado selecionado: um só aria-pressed=true por grupo, ✓ e peso 700. */
+    var sel = await a.pagina.evaluate(function () {
+      var marcadas = document.querySelectorAll('.direcao[aria-pressed="true"]');
+      var b = marcadas[0];
+      var outro = document.querySelector('.direcao[aria-pressed="false"]');
+      return {
+        n: marcadas.length,
+        antes: getComputedStyle(b, "::before").content,
+        peso: getComputedStyle(b).fontWeight,
+        antesOutro: getComputedStyle(outro, "::before").content,
+        pesoOutro: getComputedStyle(outro).fontWeight
+      };
+    });
+    quer(sel.n === 1, "A: só uma direção pode estar marcada");
+    quer(sel.antes.indexOf("✓") !== -1 && sel.peso === "700", "A: a direção marcada precisa de ✓ e peso 700 (veio " + sel.antes + ", " + sel.peso + ")");
+    quer(sel.antesOutro.indexOf("✓") === -1 && sel.pesoOutro !== "700", "A: a direção não marcada não pode ter ✓ nem peso 700");
     await a.pagina.click("#form-1 button[type=submit]");
     await a.pagina.waitForSelector("#passo-2:not([hidden])");
     quer((await marcada(a.pagina, ".area")) === "rotina", "A: área sugerida devia ser Rotina");
@@ -185,10 +215,15 @@ async function noNavegador() {
     /* B: pessoa toca na direção e na área; a frase depois não desfaz a escolha. */
     var b = await abrir("ok");
     await b.pagina.click('label.carta:has(input[value="fitness"])');
-    await b.pagina.fill("#objetivo", "Treinar");
+    await b.pagina.fill("#objetivo", "Parar de treinar tarde");
+    quer((await b.pagina.textContent("#direcao-aviso")) === "Marcado: Parar ou fazer menos", "B: a troca sozinha devia avisar");
     await b.pagina.click('.direcao[data-direcao="menos"]');
     await b.pagina.fill("#objetivo", "Treinar cinco vezes por semana");
     quer((await marcada(b.pagina, ".direcao")) === "menos", "B: a direção tocada não pode voltar sozinha");
+    quer((await b.pagina.textContent("#direcao-aviso")) === "", "B: depois do toque o aviso da direção fica calado");
+    await b.pagina.fill("#objetivo", "Parar de treinar tarde");
+    await b.pagina.fill("#objetivo", "Treinar cedo");
+    quer((await b.pagina.textContent("#direcao-aviso")) === "", "B: depois do toque, mudar a frase não pode falar");
     await b.pagina.click("#form-1 button[type=submit]");
     await b.pagina.waitForSelector("#passo-2:not([hidden])");
     quer((await marcada(b.pagina, ".area")) === "corpo", "B: «Treinar» devia sugerir Corpo");
@@ -222,6 +257,50 @@ async function noNavegador() {
     var guardadoC = await c.pagina.evaluate(function () { return localStorage.getItem("nexus_v2_direcao"); });
     quer(guardadoC === null, "C: crise no contrato não pode guardar direção");
     await c.contexto.close();
+
+    /* E: no escuro, a marcada tem preenchimento próprio (não só a borda) e ✓. */
+    var e = await abrir("ok", "escuro");
+    await e.pagina.click('label.carta:has(input[value="outro"])');
+    await e.pagina.fill("#objetivo", "Ler antes de dormir");
+    await e.pagina.click("#form-1 button[type=submit]");
+    await e.pagina.waitForSelector("#passo-2:not([hidden])");
+    await e.pagina.waitForTimeout(300);
+    var escuro = await e.pagina.evaluate(function () {
+      function info(sel) {
+        var el = document.querySelector(sel);
+        var cs = getComputedStyle(el);
+        return { fundo: cs.backgroundColor, antes: getComputedStyle(el, "::before").content, peso: cs.fontWeight };
+      }
+      var sonda = document.createElement("div");
+      sonda.style.background = "var(--surface)";
+      document.body.appendChild(sonda);
+      var superficie = getComputedStyle(sonda).backgroundColor;
+      sonda.remove();
+      return {
+        superficie: superficie,
+        tema: document.documentElement.getAttribute("data-theme"),
+        area: info('.area[aria-pressed="true"]'), areaOutra: info('.area[aria-pressed="false"]'),
+        n: document.querySelectorAll('.area[aria-pressed="true"]').length
+      };
+    });
+    quer(escuro.tema === "dark", "E: a página não abriu no escuro");
+    quer(escuro.n === 1, "E: só uma área pode estar marcada");
+    quer(escuro.area.fundo !== escuro.superficie, "E: no escuro a área marcada não pode ficar só com a cor da superfície (só a borda muda)");
+    quer(escuro.area.fundo !== escuro.areaOutra.fundo, "E: no escuro a área marcada precisa de preenchimento diferente da não marcada (as duas " + escuro.area.fundo + ")");
+    quer(escuro.area.antes.indexOf("✓") !== -1 && escuro.area.peso === "700", "E: a área marcada precisa de ✓ e peso 700 no escuro");
+    quer(escuro.areaOutra.antes.indexOf("✓") === -1, "E: a área não marcada não pode ter ✓");
+    await e.pagina.click('#passo-2 [data-voltar="1"]');
+    var dirEscuro = await e.pagina.evaluate(function () {
+      var sonda = document.createElement("div");
+      sonda.style.background = "var(--surface)";
+      document.body.appendChild(sonda);
+      var superficie = getComputedStyle(sonda).backgroundColor;
+      sonda.remove();
+      return [getComputedStyle(document.querySelector('.direcao[aria-pressed="true"]')).backgroundColor,
+        getComputedStyle(document.querySelector('.direcao[aria-pressed="false"]')).backgroundColor, superficie];
+    });
+    quer(dirEscuro[0] !== dirEscuro[1] && dirEscuro[0] !== dirEscuro[2], "E: no escuro a direção marcada precisa de preenchimento próprio");
+    await e.contexto.close();
 
     /* D: negado, erro do servidor não guarda direção e a tela fica. */
     var d = await abrir("erro");

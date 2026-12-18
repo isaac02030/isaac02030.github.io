@@ -286,10 +286,18 @@ function aplicarDirecao(valor) {
   });
 }
 
-/* Enquanto a pessoa não tocou na direção, ela acompanha a frase. */
-function sugerirDirecao() {
+/* Enquanto a pessoa não tocou na direção, ela acompanha a frase. Quando a
+   frase troca a marcada, o leitor de tela ouve «Marcado: …» uma vez (só na
+   troca, não a cada tecla; ao abrir a página, calado). */
+function sugerirDirecao(evento) {
   if (estado.direcaoTocada) return;
-  aplicarDirecao(NexusDirecao.pareceParar(document.getElementById("objetivo").value) ? "menos" : "mais");
+  var antes = direcaoEscolhida();
+  var nova = NexusDirecao.pareceParar(document.getElementById("objetivo").value) ? "menos" : "mais";
+  if (nova === antes) return;
+  aplicarDirecao(nova);
+  var aviso = document.getElementById("direcao-aviso");
+  var botao = document.querySelector('.direcao[data-direcao="' + nova + '"]');
+  if (aviso && botao && evento) aviso.textContent = "Marcado: " + botao.textContent.trim();
 }
 
 /* Ao chegar no passo 2: sem toque na área, ela vem da frase. */
@@ -1007,6 +1015,7 @@ function iniciar() {
   document.querySelectorAll(".direcao").forEach(function (botao) {
     botao.addEventListener("click", function () {
       estado.direcaoTocada = true;
+      document.getElementById("direcao-aviso").textContent = "";
       aplicarDirecao(botao.getAttribute("data-direcao"));
       lerCampos();
     });

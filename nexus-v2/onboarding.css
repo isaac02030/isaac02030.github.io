@@ -178,6 +178,7 @@ body:has(.tela-comeco) {
   border-color: var(--accent);
   background: var(--sel-fundo);
   color: var(--sel-texto);
+  font-weight: 700;
 }
 
 /* Exemplos das áreas: bloco próprio, fora dos botões. A 200% a coluna única
@@ -245,6 +246,29 @@ body:has(.tela-comeco) {
   border-color: var(--accent);
   background: var(--sel-fundo);
   color: var(--sel-texto);
+  font-weight: 700;
+}
+
+/* Segundo sinal além da cor (Clara, 18/12), na direção e na área: ✓ antes do
+   rótulo e peso 700, em claro e escuro. O ✓ não entra no nome acessível
+   (aria-pressed já diz «pressionado»). No escuro, o --sel-fundo é a própria
+   superfície: ganha um preenchimento sutil de menta (15%), sem luz. */
+.direcao[aria-pressed="true"]::before,
+.area[aria-pressed="true"]::before {
+  content: "✓\00a0";
+  content: "✓\00a0" / "";
+}
+
+[data-theme="dark"] .direcao[aria-pressed="true"],
+[data-theme="dark"] .area[aria-pressed="true"] {
+  background: color-mix(in srgb, var(--accent) 15%, var(--surface));
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .direcao[aria-pressed="true"],
+  :root:not([data-theme="light"]) .area[aria-pressed="true"] {
+    background: color-mix(in srgb, var(--accent) 15%, var(--surface));
+  }
 }
 
 /* Duração da missão (7, 14 ou 30 dias): o mesmo visual das áreas, mas
