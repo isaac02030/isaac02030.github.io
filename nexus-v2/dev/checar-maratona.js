@@ -39,7 +39,7 @@ var sw = ler("sw.js");
 var jsSemComentarios = semComentarios(js);
 
 /* ---------- Estrutura e cache ---------- */
-if (sw.indexOf('CACHE = "nexus-v2-v94"') === -1) falhas.push("o cache não está em nexus-v2-v94");
+if (sw.indexOf('CACHE = "nexus-v2-v95"') === -1) falhas.push("o cache não está em nexus-v2-v95");
 NOVOS.forEach(function (nome) {
   if (sw.indexOf('"./' + nome + '"') === -1) falhas.push("sw.js sem " + nome);
 });

@@ -133,7 +133,7 @@ ordem.forEach(function (peca) {
 if (!/<fieldset class="dias" id="grupo-dias"[^>]*>\s*<legend[^>]*data-texto-dias="titulo"/.test(html)) falhas.push("o grupo dos dias precisa de fieldset com legend");
 if (!/id="contador-dias"[^>]*aria-live="polite"/.test(html)) falhas.push("o contador precisa de aria-live polite");
 if (!/id="erro-dias"[^>]*role="alert"/.test(html)) falhas.push("o aviso dos dias precisa de role=alert");
-if (html.indexOf('<script src="dias-da-missao.js"></script>\n  <script src="onboarding.js">') === -1) falhas.push("onboarding.html precisa carregar dias-da-missao.js antes de onboarding.js");
+if (!/<script src="dias-da-missao\.js"><\/script>\n  (<script src="direcao\.js"><\/script>\n  )?<script src="onboarding\.js">/.test(html)) falhas.push("onboarding.html precisa carregar dias-da-missao.js antes de onboarding.js");
 
 if (jsLimpo.indexOf('caixa.type = "checkbox"') === -1) falhas.push("os dias precisam ser input type=checkbox nativos");
 if (jsLimpo.indexOf('caixa.setAttribute("aria-label", NexusDias.LONGOS[i])') === -1) falhas.push("cada dia precisa do nome inteiro para o leitor de tela");
@@ -211,7 +211,7 @@ if (!/if \(modelo\.diaLivre === true\) mostrarLinha\("minimo", NexusDias\.TEXTOS
 });
 
 var sw = ler("sw.js");
-if (sw.indexOf('CACHE = "nexus-v2-v94"') === -1) falhas.push("o cache não está em nexus-v2-v94");
+if (sw.indexOf('CACHE = "nexus-v2-v95"') === -1) falhas.push("o cache não está em nexus-v2-v95");
 if (sw.indexOf('"./dias-da-missao.js"') === -1) falhas.push("o cache não guarda dias-da-missao.js");
 if (sw.indexOf('"./registro-dias.js"') === -1) falhas.push("o cache não guarda registro-dias.js");
 ["hoje.html", "missao.html"].forEach(function (nome) {

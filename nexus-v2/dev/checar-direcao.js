@@ -1,0 +1,252 @@
+/* Parte 4 (18/12): direção da missão e área sugerida no onboarding.
+   1. Regras de direcao.js (no aparelho, sem IA): frase → área e «parar».
+   2. Passo 1 sem a Área e com a direção; Área no passo 2, sempre marcada.
+   3. No navegador (API simulada por page.route, nenhum servidor real):
+      a direção acompanha a frase até a pessoa tocar; a área vem da frase,
+      Rotina sem pista, e a troca manual vale; a missão sempre leva area e
+      não leva direction; a direção só fica no aparelho depois de criar.
+   Casos negados: valor de direção fora da lista, id vazio, crise no contrato
+   e erro do servidor não guardam direção; «pelo menos» não é «parar».
+   Rode na raiz do repositório: node nexus-v2/dev/checar-direcao.js */
+
+var fs = require("fs");
+var path = require("path");
+var vm = require("vm");
+
+var raiz = path.join(__dirname, "..");
+var falhas = [];
+
+function ler(nome) {
+  return fs.readFileSync(path.join(raiz, nome), "utf8").replace(/\r\n/g, "\n");
+}
+function quer(condicao, mensagem) {
+  if (!condicao) falhas.push(mensagem);
+}
+function semComentarios(t) {
+  return t.replace(/<!--[\s\S]*?-->/g, "").replace(/\/\*[\s\S]*?\*\//g, "");
+}
+
+/* ---------- 1. Regras ---------- */
+function carregar() {
+  var guardado = {};
+  var caixa = {
+    window: {},
+    localStorage: {
+      getItem: function (k) { return Object.prototype.hasOwnProperty.call(guardado, k) ? guardado[k] : null; },
+      setItem: function (k, v) { guardado[k] = String(v); }
+    }
+  };
+  vm.runInNewContext(ler("direcao.js"), caixa);
+  return { D: caixa.window.NexusDirecao, guardado: guardado };
+}
+
+var r = carregar();
+var D = r.D;
+quer(D && typeof D.sugerirArea === "function" && typeof D.pareceParar === "function", "direcao.js não expõe NexusDirecao");
+if (D) {
+  [
+    ["Praticar inglês todos os dias", "mente", false],
+    ["Treinar cinco vezes por semana", "corpo", false],
+    ["Parar de ver vídeos curtos", "rotina", true],
+    ["Ler antes de dormir", "mente", false],
+    ["Dormir sem celular", "rotina", false],
+    ["Meditar dez minutos por dia", "mente", false],
+    ["Não fumar depois do almoço", "corpo", true],
+    ["Gastar menos com delivery", "rotina", true],
+    ["Reduzir o açúcar", "corpo", true],
+    ["Deixar de rolar o Instagram", "rotina", true],
+    ["Ler pelo menos 10 páginas", "mente", false],
+    ["Estudar ao menos meia hora", "mente", false],
+    ["Lançar meu app", "rotina", false],
+    ["", "rotina", false]
+  ].forEach(function (c) {
+    quer(D.sugerirArea(c[0]) === c[1], "«" + c[0] + "» devia sugerir " + c[1] + " (veio " + D.sugerirArea(c[0]) + ")");
+    quer(D.pareceParar(c[0]) === c[2], "«" + c[0] + "» parar devia ser " + c[2]);
+  });
+  quer(D.pistaDeArea("Lançar meu app") === "", "sem palavra conhecida, a pista é vazia (a tela diz «fica Rotina»)");
+  quer(D.pistaDeArea(null) === "" && D.pareceParar(undefined) === false, "valor que não é texto não quebra");
+
+  /* Guardar: só "mais"/"menos" e só com id. */
+  quer(D.guardar(5, "talvez") === false, "direção fora da lista não pode ser guardada");
+  quer(D.guardar("", "menos") === false && D.guardar(null, "menos") === false, "sem id da missão nada é guardado");
+  quer(!r.guardado.nexus_v2_direcao, "um pedido negado gravou algo no aparelho");
+  quer(D.guardar(5, "menos") === true, "guardar a direção da missão 5 devia dar certo");
+  quer(D.daMissao({ id: 5 }) === "menos", "a direção guardada devia voltar");
+  quer(D.daMissao({ id: 6 }) === "", "outra missão não pode herdar a direção");
+  quer(D.daMissao({ id: 5, direction: "mais" }) === "mais", "a direção do servidor vale mais do que a cópia local");
+  quer(D.daMissao({ id: 5, direction: "parar" }) === "menos", "direção inválida do servidor é ignorada");
+  quer(D.daMissao(null) === "", "sem missão, sem direção");
+}
+
+/* ---------- 2. Estrutura ---------- */
+var html = ler("onboarding.html");
+var js = semComentarios(ler("onboarding.js"));
+var sw = ler("sw.js");
+var passo1 = html.slice(html.indexOf('id="passo-1"'), html.indexOf('id="passo-2"'));
+var passo2 = html.slice(html.indexOf('id="passo-2"'), html.indexOf('id="passo-3"'));
+quer(passo1.indexOf('id="grupo-area"') === -1 && passo1.indexOf('data-area="') === -1, "a Área ainda está no passo 1");
+quer(passo1.indexOf('id="grupo-direcao"') !== -1, "falta a direção no passo 1");
+quer(/<legend class="direcoes-legenda">A missão é para<\/legend>/.test(passo1), "falta a legenda da direção");
+quer(passo1.indexOf('data-direcao="mais" aria-pressed="true">Começar ou fazer mais</button>') !== -1, "falta «Começar ou fazer mais» marcado por padrão");
+quer(passo1.indexOf('data-direcao="menos" aria-pressed="false">Parar ou fazer menos</button>') !== -1, "falta «Parar ou fazer menos»");
+quer(passo2.indexOf('id="grupo-area"') !== -1, "a Área devia estar no passo 2");
+quer(passo2.indexOf('data-area="rotina" aria-pressed="true">Rotina</button>') !== -1, "Rotina devia vir marcada por padrão");
+quer(html.indexOf('<script src="direcao.js"></script>\n  <script src="onboarding.js"></script>') !== -1, "direcao.js precisa carregar antes do onboarding.js");
+quer(!/direction/.test(js), "a direção não vai ao servidor nesta parte");
+quer(!/fetch\(|XMLHttpRequest|sendBeacon/.test(semComentarios(ler("direcao.js"))), "direcao.js não pode mandar nada para fora");
+quer(!/innerHTML|outerHTML|insertAdjacentHTML/.test(js), "texto sempre por textContent");
+quer(sw.indexOf('CACHE = "nexus-v2-v95"') !== -1, "o cache não está em nexus-v2-v95");
+quer(sw.indexOf('"./direcao.js",') !== -1, "direcao.js precisa estar no cache do service worker");
+
+/* ---------- 3. No navegador ---------- */
+async function noNavegador() {
+  var http = require("http");
+  var chromium;
+  try {
+    chromium = require("playwright").chromium;
+  } catch (erro) {
+    falhas.push("playwright não encontrado: a parte no navegador não rodou");
+    return;
+  }
+  var repo = path.join(raiz, "..");
+  var tipos = { ".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".css": "text/css", ".json": "application/json", ".svg": "image/svg+xml", ".png": "image/png", ".woff2": "font/woff2", ".webmanifest": "application/manifest+json" };
+  var servidor = http.createServer(function (req, res) {
+    var caminho = decodeURIComponent(req.url.split("?")[0]);
+    var arquivo = path.normalize(path.join(repo, caminho));
+    if (arquivo.indexOf(repo) !== 0 || !fs.existsSync(arquivo) || fs.statSync(arquivo).isDirectory()) {
+      res.writeHead(404);
+      res.end();
+      return;
+    }
+    res.writeHead(200, { "Content-Type": tipos[path.extname(arquivo)] || "application/octet-stream" });
+    fs.createReadStream(arquivo).pipe(res);
+  });
+  await new Promise(function (ok) { servidor.listen(0, "127.0.0.1", ok); });
+  var porta = servidor.address().port;
+  var navegador = await chromium.launch();
+
+  /* resposta: "ok" (201 com missão 42), "crise" (200 crisis) ou "erro" (500). */
+  async function abrir(resposta) {
+    var contexto = await navegador.newContext({ viewport: { width: 390, height: 844 }, serviceWorkers: "block" });
+    await contexto.addInitScript(function () {
+      try { localStorage.setItem("nexus_v2_token", "token-de-teste"); } catch (e) {}
+    });
+    var pedidos = [];
+    await contexto.route("http://localhost:3000/**", async function (route) {
+      var req = route.request();
+      var url = new URL(req.url());
+      if (url.pathname === "/api/missions" && req.method() === "POST") {
+        pedidos.push(JSON.parse(req.postData() || "{}"));
+        if (resposta === "crise") return route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ saved: false, crisis: true, crisis_level: "alto", message: "x" }) });
+        if (resposta === "erro") return route.fulfill({ status: 500, contentType: "application/json", body: JSON.stringify({ error: "falha" }) });
+        return route.fulfill({ status: 201, contentType: "application/json", body: JSON.stringify({ mission: { id: 42, status: "active" } }) });
+      }
+      var corpo = url.pathname === "/api/missions" ? [] : {};
+      await route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(corpo) });
+    });
+    var pagina = await contexto.newPage();
+    await pagina.goto("http://127.0.0.1:" + porta + "/nexus-v2/onboarding.html", { waitUntil: "networkidle" });
+    await pagina.waitForSelector("#passo-1:not([hidden])", { timeout: 10000 });
+    return { contexto: contexto, pagina: pagina, pedidos: pedidos };
+  }
+
+  async function marcada(pagina, seletor) {
+    return pagina.$eval(seletor + '[aria-pressed="true"]', function (b) { return b.getAttribute("data-direcao") || b.getAttribute("data-area"); }).catch(function () { return ""; });
+  }
+
+  async function ate4(pagina) {
+    await pagina.fill("#porque", "Quero mais tempo");
+    await pagina.fill("#minimo", "Cinco minutos");
+    await pagina.click("#form-2 button[type=submit]");
+    await pagina.waitForSelector("#passo-3:not([hidden])");
+    await pagina.click("#form-3 button[type=submit]");
+    await pagina.waitForSelector("#passo-4:not([hidden])");
+  }
+
+  try {
+    /* A: frase de parar, nada tocado → menos; área com pista → rotina sugerida. */
+    var a = await abrir("ok");
+    await a.pagina.click('label.carta:has(input[value="outro"])');
+    await a.pagina.fill("#objetivo", "Parar de ver vídeos curtos");
+    quer((await marcada(a.pagina, ".direcao")) === "menos", "A: frase de parar devia marcar «Parar ou fazer menos»");
+    await a.pagina.click("#form-1 button[type=submit]");
+    await a.pagina.waitForSelector("#passo-2:not([hidden])");
+    quer((await marcada(a.pagina, ".area")) === "rotina", "A: área sugerida devia ser Rotina");
+    quer((await a.pagina.textContent("#area-dica")).trim() === "Sugerida pela sua frase. Toque em outra para trocar.", "A: a dica devia dizer que veio da frase");
+    await ate4(a.pagina);
+    await a.pagina.click("#btn-comecar");
+    await a.pagina.waitForURL(/hoje\.html/, { timeout: 10000 });
+    quer(a.pedidos.length === 1 && a.pedidos[0].area === "rotina", "A: a missão devia levar area rotina");
+    quer(a.pedidos.length === 1 && !("direction" in a.pedidos[0]) && !("direcao" in a.pedidos[0]), "A: a direção não pode ir ao servidor");
+    var guardadoA = await a.pagina.evaluate(function () { return localStorage.getItem("nexus_v2_direcao"); });
+    quer(guardadoA === '{"42":"menos"}', "A: a direção «menos» devia ficar no aparelho para a missão 42 (veio " + guardadoA + ")");
+    await a.contexto.close();
+
+    /* B: pessoa toca na direção e na área; a frase depois não desfaz a escolha. */
+    var b = await abrir("ok");
+    await b.pagina.click('label.carta:has(input[value="fitness"])');
+    await b.pagina.fill("#objetivo", "Treinar");
+    await b.pagina.click('.direcao[data-direcao="menos"]');
+    await b.pagina.fill("#objetivo", "Treinar cinco vezes por semana");
+    quer((await marcada(b.pagina, ".direcao")) === "menos", "B: a direção tocada não pode voltar sozinha");
+    await b.pagina.click("#form-1 button[type=submit]");
+    await b.pagina.waitForSelector("#passo-2:not([hidden])");
+    quer((await marcada(b.pagina, ".area")) === "corpo", "B: «Treinar» devia sugerir Corpo");
+    await b.pagina.click('.area[data-area="mente"]');
+    await b.pagina.click('.area[data-area="mente"]');
+    quer((await marcada(b.pagina, ".area")) === "mente", "B: tocar de novo na área marcada não pode desmarcar");
+    quer((await b.pagina.textContent("#area-dica")).trim() === "Toque em outra para trocar.", "B: depois do toque a dica não diz mais «sugerida»");
+    await b.pagina.click('#passo-2 [data-voltar="1"]');
+    await b.pagina.fill("#objetivo", "Dormir antes da meia-noite");
+    await b.pagina.click("#form-1 button[type=submit]");
+    await b.pagina.waitForSelector("#passo-2:not([hidden])");
+    quer((await marcada(b.pagina, ".area")) === "mente", "B: a área trocada à mão não pode ser desfeita pela frase");
+    await ate4(b.pagina);
+    await b.pagina.click("#btn-comecar");
+    await b.pagina.waitForURL(/hoje\.html/, { timeout: 10000 });
+    quer(b.pedidos.length === 1 && b.pedidos[0].area === "mente", "B: a missão devia levar a área escolhida (mente)");
+    await b.contexto.close();
+
+    /* C: sem pista → Rotina com a dica do padrão. Negado: crise não guarda direção. */
+    var c = await abrir("crise");
+    await c.pagina.click('label.carta:has(input[value="outro"])');
+    await c.pagina.fill("#objetivo", "Lançar meu app");
+    quer((await marcada(c.pagina, ".direcao")) === "mais", "C: frase neutra fica em «Começar ou fazer mais»");
+    await c.pagina.click("#form-1 button[type=submit]");
+    await c.pagina.waitForSelector("#passo-2:not([hidden])");
+    quer((await marcada(c.pagina, ".area")) === "rotina", "C: sem pista, Rotina");
+    quer((await c.pagina.textContent("#area-dica")).trim() === "Sem pista na frase, fica Rotina. Toque em outra para trocar.", "C: falta a dica do padrão");
+    await ate4(c.pagina);
+    await c.pagina.click("#btn-comecar");
+    await c.pagina.waitForURL(/crise\.html/, { timeout: 10000 });
+    var guardadoC = await c.pagina.evaluate(function () { return localStorage.getItem("nexus_v2_direcao"); });
+    quer(guardadoC === null, "C: crise no contrato não pode guardar direção");
+    await c.contexto.close();
+
+    /* D: negado, erro do servidor não guarda direção e a tela fica. */
+    var d = await abrir("erro");
+    await d.pagina.click('label.carta:has(input[value="outro"])');
+    await d.pagina.fill("#objetivo", "Parar de roer unha");
+    await d.pagina.click("#form-1 button[type=submit]");
+    await d.pagina.waitForSelector("#passo-2:not([hidden])");
+    await ate4(d.pagina);
+    await d.pagina.click("#btn-comecar");
+    await d.pagina.waitForSelector("#alerta-4:not([hidden])", { timeout: 10000 });
+    var guardadoD = await d.pagina.evaluate(function () { return localStorage.getItem("nexus_v2_direcao"); });
+    quer(guardadoD === null, "D: erro do servidor não pode guardar direção");
+    await d.contexto.close();
+  } finally {
+    await navegador.close();
+    servidor.close();
+  }
+}
+
+noNavegador().catch(function (erro) {
+  falhas.push("navegador: " + (erro && erro.message ? erro.message.split("\n")[0] : erro));
+}).then(function () {
+  if (falhas.length) {
+    console.error("FALHOU:\n- " + falhas.join("\n- "));
+    process.exit(1);
+  }
+  console.log("ok: direção e área sugerida no aparelho (sem IA), área sempre enviada, direção só guardada depois de criar a missão");
+});

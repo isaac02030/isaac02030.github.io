@@ -135,7 +135,7 @@ body:has(.tela-comeco) {
   outline-offset: 2px;
 }
 
-/* Área da missão: opcional, nenhuma marcada. O mesmo recorte dos dias
+/* Área da missão (passo 2): sempre uma marcada, sugerida pela frase. O mesmo recorte dos dias
    (fundo escuro e borda aqua no escuro; cheio no claro), sem luz extra. */
 .areas {
   display: flex;
@@ -199,6 +199,52 @@ body:has(.tela-comeco) {
 
 .areas-exemplo-nome {
   color: var(--text);
+}
+
+/* Direção da missão (Parte 4): começar/fazer mais × parar/fazer menos.
+   O mesmo recorte das áreas e da duração, sempre com uma marcada. */
+.direcoes {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+}
+
+.direcoes-legenda {
+  padding: 0;
+  font: var(--text-label);
+  color: var(--text);
+}
+
+.direcoes-grade {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-2);
+}
+
+.direcao {
+  width: 100%;
+  min-width: 0;
+  min-height: 48px;
+  padding: var(--space-2);
+  border: 2px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--surface-2);
+  color: var(--text);
+  font: var(--text-label);
+  text-align: center;
+  overflow-wrap: break-word;
+  cursor: pointer;
+  transition: background-color var(--dur-fast) var(--ease), border-color var(--dur-fast) var(--ease), color var(--dur-fast) var(--ease);
+}
+
+.direcao[aria-pressed="true"] {
+  border-color: var(--accent);
+  background: var(--sel-fundo);
+  color: var(--sel-texto);
 }
 
 /* Duração da missão (7, 14 ou 30 dias): o mesmo visual das áreas, mas
@@ -340,6 +386,9 @@ body:has(.tela-comeco) {
   /* A 200% os nomes Mente, Corpo e Rotina não cabem em três colunas.
      Empilham inteiros, com largura total e pelo menos 44 px de altura. */
   .areas-grade {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .direcoes-grade {
     grid-template-columns: minmax(0, 1fr);
   }
   .area {
