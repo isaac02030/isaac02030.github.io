@@ -556,7 +556,8 @@ function pintarChipsDaNota() {
     caixa.hidden = true;
     return;
   }
-  var modelo = document.getElementById("modelo-chips-nota");
+  var deParar = !!(window.NexusParar && missaoAtual && NexusParar.ehDeParar(missaoAtual));
+  var modelo = document.getElementById(deParar ? "modelo-chips-parar" : "modelo-chips-nota");
   if (modelo && modelo.content) caixa.appendChild(modelo.content.cloneNode(true));
   caixa.hidden = false;
   Array.prototype.forEach.call(caixa.querySelectorAll(".chip-nota"), function (botao) {

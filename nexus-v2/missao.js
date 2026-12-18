@@ -1149,6 +1149,8 @@ function pedidoDeTroca() {
   try { return new URLSearchParams(location.search).get("trocar") === "parar"; } catch (erro) { return false; }
 }
 
+var trocaPode = false;
+
 function pintarTroca(missao, modelo) {
   var P = window.NexusParar;
   var secao = document.getElementById("troca-missao");
@@ -1156,7 +1158,9 @@ function pintarTroca(missao, modelo) {
   var jaParar = !!(P && P.ehDeParar(missao)) && !P.ehRival(missao);
   secao.hidden = !(pode || jaParar);
   document.getElementById("troca-ja").hidden = !jaParar;
-  document.getElementById("btn-abrir-troca").hidden = !pode;
+  trocaPode = pode;
+  /* Com o formulário aberto, o link some (Clara, 18/12): o título já diz o mesmo. */
+  document.getElementById("btn-abrir-troca").hidden = !pode || !document.getElementById("form-troca").hidden;
   var modo = String(missao && missao.mode || "").toLowerCase();
   document.getElementById("troca-duo").hidden = !(modo === "parceiro" || modo === "duo");
   if (!pode) fecharTroca(false);
@@ -1166,7 +1170,9 @@ function pintarTroca(missao, modelo) {
 function abrirTroca() {
   var form = document.getElementById("form-troca");
   form.hidden = false;
-  document.getElementById("btn-abrir-troca").setAttribute("aria-expanded", "true");
+  var abrir = document.getElementById("btn-abrir-troca");
+  abrir.setAttribute("aria-expanded", "true");
+  abrir.hidden = true;
   document.getElementById("troca-ok").hidden = true;
   var titulo = document.getElementById("troca-titulo");
   try { titulo.focus({ preventScroll: false }); } catch (erro) { titulo.focus(); }
@@ -1174,7 +1180,10 @@ function abrirTroca() {
 
 function fecharTroca(devolverFoco) {
   document.getElementById("form-troca").hidden = true;
-  document.getElementById("btn-abrir-troca").setAttribute("aria-expanded", "false");
+  var abrir = document.getElementById("btn-abrir-troca");
+  abrir.setAttribute("aria-expanded", "false");
+  abrir.hidden = !trocaPode;
+  limparErroLimite();
   var alerta = document.getElementById("alerta-troca");
   alerta.hidden = true;
   alerta.replaceChildren();
@@ -1182,6 +1191,13 @@ function fecharTroca(devolverFoco) {
     var botao = document.getElementById("btn-abrir-troca");
     if (!botao.hidden) botao.focus();
   }
+}
+
+function limparErroLimite() {
+  var erro = document.getElementById("erro-limite");
+  erro.hidden = true;
+  erro.textContent = "";
+  document.getElementById("campo-limite").removeAttribute("aria-invalid");
 }
 
 function definirTrocando(ligado) {
@@ -1197,6 +1213,18 @@ async function enviarTroca(evento) {
   if (form.dataset.ocupado === "sim" || !missaoAtual) return;
   var alerta = document.getElementById("alerta-troca");
   alerta.hidden = true;
+  /* O limite é obrigatório na troca («0» vale): o mínimo antigo não vira limite. */
+  var campoLimite = document.getElementById("campo-limite");
+  var limite = campoLimite.value.replace(/\s+/g, " ").trim();
+  if (!limite) {
+    var erroLimite = document.getElementById("erro-limite");
+    erroLimite.textContent = NexusParar.TEXTOS.erroLimite;
+    erroLimite.hidden = false;
+    campoLimite.setAttribute("aria-invalid", "true");
+    campoLimite.focus();
+    return;
+  }
+  limparErroLimite();
   if (semRedeAgora()) {
     mostrarAviso(alerta, "rede", NexusParar.TEXTOS.trocaSemRede);
     return;
@@ -1205,7 +1233,7 @@ async function enviarTroca(evento) {
   definirTrocando(true);
   var resultado;
   try {
-    resultado = await NexusApi.trocarParaParar(missaoAtual.id, { daily_minimum: document.getElementById("campo-limite").value });
+    resultado = await NexusApi.trocarParaParar(missaoAtual.id, { daily_minimum: limite });
   } finally {
     form.dataset.ocupado = "";
     definirTrocando(false);

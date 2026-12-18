@@ -80,7 +80,7 @@ var mutantes = [
   ["sempre acrescenta", js.replace("      if (todas[i].trim() === chip) { pos = i; break; }", "      if (false) { pos = i; break; }")],
   ["corta no limite em vez de recusar", js.replace("    if (novo.length > LIMITE) return atual;\n    return novo;", "    return novo.slice(0, LIMITE);")],
   ["conta substring como chip", js.replace('return linhas(texto).some(function (linha) { return linha.trim() === chip; });', 'return String(texto || "").indexOf(chip) !== -1;')],
-  ["aceita chip desconhecido", js.replace("    if (CHIPS.indexOf(chip) === -1) return atual;\n", "")]
+  ["aceita chip desconhecido", js.replace("    if (!conhecido(chip)) return atual;\n", "")]
 ];
 mutantes.forEach(function (m) {
   if (m[1] === js) falhas.push("caso negado não mudou nada (ajuste a checagem): " + m[0]);

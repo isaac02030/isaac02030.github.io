@@ -202,10 +202,12 @@
                da nota, ANTES do «quando der vontade». Caixa desmarcada. Sem ela,
                a missão de parar funciona sem o plano e sem a marca de recaída.
                Tela sóbria (consentimento): sem luz. -->
-          <fieldset class="bloco-parar" id="bloco-parar" hidden>
+          <div class="bloco-parar" id="bloco-parar" hidden>
+          <!-- O 5-C num cartão com borda (Clara, 18/12): visivelmente separado. -->
+          <fieldset class="cartao-consent" id="cartao-consent">
             <legend class="bloco-parar-titulo" data-texto-parar="consentTitulo"></legend>
             <div class="bloco-parar-textos" id="consent-textos">
-              <p data-texto-parar="consentSaude"></p>
+              <p class="consent-aviso" data-texto-parar="consentSaude"></p>
               <p data-texto-parar="consentOque"></p>
               <p data-texto-parar="consentQuem"></p>
               <p data-texto-parar="consentTempo"></p>
@@ -217,6 +219,7 @@
               <label for="saude-caixa" data-texto-parar="consentRotulo"></label>
             </div>
             <p id="consent-ja" class="dica" hidden data-texto-parar="consentJaDado"></p>
+          </fieldset>
             <div class="campo" id="campo-vontade" hidden>
               <label for="vontade" data-texto-parar="rotuloVontade"></label>
               <textarea id="vontade" name="urge_plan" rows="2" maxlength="200" autocomplete="off" aria-describedby="vontade-dica vontade-contador"></textarea>
@@ -224,7 +227,7 @@
               <p id="vontade-contador" class="contador">0 de 200</p>
             </div>
             <p class="dica" id="aviso-duo-tipo" data-texto-parar="avisoDuoTipo"></p>
-          </fieldset>
+          </div>
 
           <!-- «Quando e onde» (Parte 5): opcional, texto livre, nunca GPS. Só a pessoa vê. -->
           <div class="campo">

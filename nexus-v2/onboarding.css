@@ -613,11 +613,37 @@ body:has(.tela-comeco) {
   display: flex;
   flex-direction: column;
   gap: var(--space-3);
-  margin: 0;
-  padding: var(--space-4) 0 0;
-  border: 0;
-  border-top: 1px solid var(--border);
   min-width: 0;
+}
+
+.bloco-parar[hidden] {
+  display: none;
+}
+
+.cartao-consent {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  margin: 0;
+  padding: var(--space-4);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  min-width: 0;
+}
+
+.cartao-consent legend {
+  float: left;
+  width: 100%;
+}
+
+.cartao-consent legend + * {
+  clear: both;
+}
+
+/* «Isso pode revelar algo sobre sua saúde.» em negrito (Clara, 18/12). */
+.bloco-parar-textos p.consent-aviso {
+  font-weight: 600;
 }
 
 .bloco-parar-titulo {
@@ -638,4 +664,11 @@ body:has(.tela-comeco) {
   font: var(--text-body);
   color: var(--text);
   overflow-wrap: break-word;
+}
+
+/* A 200% (cerca de 195 px), o cartão do 5-C perde menos largura. */
+@media (max-width: 260px) {
+  .cartao-consent {
+    padding: var(--space-3) var(--space-2);
+  }
 }

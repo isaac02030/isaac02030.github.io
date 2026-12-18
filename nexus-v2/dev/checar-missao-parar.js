@@ -106,6 +106,9 @@ var onb = ler("onboarding.html");
 quer(/<input id="saude-caixa"[^>]*type="checkbox"/.test(onb) && !/id="saude-caixa"[^>]*checked/.test(onb), "a caixa da 5-C precisa vir desmarcada");
 quer(onb.indexOf('id="bloco-parar"') < onb.indexOf('id="vontade"'), "o consentimento vem antes do «quando der vontade»");
 var onbJs = ler("onboarding.js");
+var priv = ler("privacidade.html");
+quer(/retirar qualquer consentimento<\/strong> \(o da nota, o das notas da dupla, o do plano e da marca de limite da missão de parar, o dos avisos\)/.test(priv), "Privacidade: o consentimento do plano e da marca precisa estar entre os que dá para retirar");
+quer(/Versão beta-4 · em vigor desde 11\/12\/2026/.test(priv), "Privacidade publicada continua beta-4 (a 4.1 espera o Isaac)");
 quer(!/vontade[^\n]*guardarRascunho|rascunho[^\n]*urge_plan/.test(onbJs), "o «quando der vontade» não vai para o rascunho do aparelho");
 
 /* ---------- 3. No navegador ---------- */
@@ -217,6 +220,14 @@ async function noNavegador() {
     quer(await o1.pagina.isVisible("#aviso-tratamento"), "O1: «Parar de fumar» devia mostrar o aviso «não é um tratamento»");
     quer(await o1.pagina.isVisible("#bloco-parar"), "O1: o bloco da 5-C devia aparecer na missão de parar");
     quer(!(await o1.pagina.isChecked("#saude-caixa")), "O1: a caixa da 5-C precisa vir desmarcada");
+    var cartao1 = await o1.pagina.evaluate(function () {
+      var c = document.getElementById("cartao-consent");
+      if (!c) return null;
+      var st = getComputedStyle(c);
+      return { dentro: !!c.closest("#bloco-parar"), borda: parseFloat(st.borderTopWidth) || 0, caixa: !!c.querySelector("#saude-caixa"), vontadeFora: !c.querySelector("#vontade") };
+    });
+    quer(cartao1 && cartao1.dentro && cartao1.borda > 0 && cartao1.caixa, "O1: o 5-C precisa estar num cartão com borda, com a caixa dentro");
+    quer(cartao1 && cartao1.vontadeFora, "O1: o «quando der vontade» fica fora do cartão do consentimento");
     quer(!(await o1.pagina.isVisible("#vontade")), "O1: sem a caixa, o «quando der vontade» não aparece");
     quer(await o1.pagina.isVisible("#aviso-duo-tipo"), "O1: falta o aviso de que o parceiro do Duo vê o tipo da missão");
     /* marcou, escreveu e desmarcou: o texto não pode ir. */
@@ -295,12 +306,22 @@ async function noNavegador() {
     var c2t = await abrir("checkin.html", { saude: "yes", missao: { direction: "menos" } });
     await c2t.pagina.waitForSelector("#vista-form:not([hidden])", { timeout: 10000 });
     quer(await c2t.pagina.isVisible("#btn-recaida"), "C2: com o sim, aparece «Passei do limite hoje»");
+    var chips2 = await c2t.pagina.$$eval(".chip-nota", function (bs) { return bs.map(function (b) { return b.textContent.trim(); }); });
+    quer(JSON.stringify(chips2) === JSON.stringify(["Segurei a vontade", "Pedi ajuda", "Foi difícil, mas fiquei no limite"]), "C2: na missão de parar, os chips são os da Clara (veio " + JSON.stringify(chips2) + ")");
     await c2t.pagina.click("#btn-recaida");
     await c2t.pagina.waitForSelector("#vista-sucesso:not([hidden])", { timeout: 10000 });
     var env2 = pedidos(c2t.log, "POST", "/api/checkins");
     quer(env2.length === 1 && env2[0].corpo.relapse === true && !("difficult" in env2[0].corpo), "C2: a recaída devia ir com relapse: true");
-    quer(/A recaída não zera seus dias/.test(await c2t.pagina.textContent("#sucesso")), "C2: a frase de sucesso da recaída não apareceu");
+    quer(/Passar do limite não zera seus dias/.test(await c2t.pagina.textContent("#sucesso")), "C2: a frase de sucesso («Passar do limite não zera seus dias») não apareceu");
     await c2t.contexto.close();
+
+    /* C2b: missão de fazer mais: chips de sempre, sem recaída (caso negado). */
+    var c2m = await abrir("checkin.html", { saude: "yes", missao: { direction: "mais", title: "Ler 10 páginas" } });
+    await c2m.pagina.waitForSelector("#vista-form:not([hidden])", { timeout: 10000 });
+    var chipsM = await c2m.pagina.$$eval(".chip-nota", function (bs) { return bs.map(function (b) { return b.textContent.trim(); }); });
+    quer(JSON.stringify(chipsM) === JSON.stringify(["Consegui começar", "Pedi ajuda", "Foi difícil, mas fiz"]), "C2b: na missão de fazer mais, ficam os chips de sempre");
+    quer(!(await c2m.pagina.isVisible("#btn-recaida")), "C2b (negado): fora da missão de parar, sem «Passei do limite hoje»");
+    await c2m.contexto.close();
 
     /* C3: Rival (em par e esperando par): sem o botão, mesmo com o sim. */
     var rivais = [{ mode: "rival", partner_id: 8, partner_name: "bia" }, { mode: "solo", match_preference: "rival" }];
@@ -325,6 +346,18 @@ async function noNavegador() {
     var m1 = await abrir("missao.html", { saude: null }, "?missao=7&trocar=parar");
     await m1.pagina.waitForSelector("#form-troca:not([hidden])", { timeout: 10000 });
     quer(!(await m1.pagina.isVisible("#troca-duo")), "M1: no Solo não há aviso do parceiro");
+    quer(!(await m1.pagina.isVisible("#btn-abrir-troca")), "M1: com o formulário aberto, o link «Transformar» some");
+    quer(!/mínimo de antes/.test(await m1.pagina.textContent("#form-troca")), "M1: «fica o mínimo de antes» não pode aparecer");
+    /* Limite vazio: nada é enviado, o erro aparece e o campo ganha o foco. */
+    await m1.pagina.click("#btn-trocar");
+    await m1.pagina.waitForTimeout(200);
+    quer(pedidos(m1.log, "POST", "/api/missions/7/direction").length === 0, "M1 (negado): limite vazio não envia a troca");
+    quer(await m1.pagina.isVisible("#erro-limite") && (await m1.pagina.getAttribute("#erro-limite", "role")) === "alert", "M1: limite vazio mostra o erro com role=alert");
+    quer((await m1.pagina.evaluate(function () { return document.activeElement && document.activeElement.id; })) === "campo-limite", "M1: limite vazio leva o foco ao campo");
+    /* Cancelar devolve o link; abrir de novo. */
+    await m1.pagina.click("#btn-cancelar-troca");
+    quer(await m1.pagina.isVisible("#btn-abrir-troca") && !(await m1.pagina.isVisible("#erro-limite")), "M1: cancelar devolve o link e limpa o erro");
+    await m1.pagina.click("#btn-abrir-troca");
     await m1.pagina.fill("#campo-limite", "0 vídeos por dia");
     await m1.pagina.click("#btn-trocar");
     await m1.pagina.waitForSelector("#troca-ok:not([hidden])", { timeout: 10000 });
@@ -340,6 +373,13 @@ async function noNavegador() {
     await m2.pagina.waitForSelector("#btn-abrir-troca:not([hidden])", { timeout: 10000 });
     await m2.pagina.click("#btn-abrir-troca");
     quer(await m2.pagina.isVisible("#troca-duo"), "M2: no Duo, avisar antes que o parceiro vê a troca");
+    quer(pedidos(m2.log, "POST", "/api/missions/7/direction").length === 0, "M2: o aviso do Duo aparece ANTES de qualquer envio");
+    var ordemDuo = await m2.pagina.evaluate(function () {
+      var aviso = document.getElementById("troca-duo"), botao = document.getElementById("btn-trocar");
+      return !!(aviso.compareDocumentPosition(botao) & Node.DOCUMENT_POSITION_FOLLOWING);
+    });
+    quer(ordemDuo, "M2: o aviso do Duo vem antes do botão «Transformar»");
+    await m2.pagina.fill("#campo-limite", "0");
     await m2.pagina.click("#btn-trocar");
     await m2.pagina.waitForSelector("#alerta-troca:not([hidden])", { timeout: 10000 });
     quer(/já foi trocada uma vez/.test(await m2.pagina.textContent("#alerta-troca")), "M2 (negado): a segunda troca devia mostrar a frase do servidor");
@@ -394,6 +434,13 @@ async function noNavegador() {
     var d1 = await abrir("meus-dados.html", { saude: "yes" });
     await d1.pagina.waitForSelector("#secao-parar:not([hidden])", { timeout: 10000 });
     await d1.pagina.click("#btn-desligar-parar");
+    quer(await d1.pagina.isVisible("#dialogo-desligar-parar"), "D1: «Desligar e apagar» pede confirmação");
+    quer((await d1.pagina.evaluate(function () { return document.activeElement && document.activeElement.id; })) === "btn-cancelar-desligar-parar", "D1: o foco começa em «Cancelar»");
+    await d1.pagina.click("#btn-cancelar-desligar-parar");
+    await d1.pagina.waitForTimeout(150);
+    quer(pedidos(d1.log, "DELETE", "/api/users/me/health-consent").length === 0, "D1 (negado): cancelar não apaga nada");
+    await d1.pagina.click("#btn-desligar-parar");
+    await d1.pagina.click("#btn-confirmar-desligar-parar");
     await d1.pagina.waitForSelector("#aviso-parar:not([hidden])", { timeout: 10000 });
     quer(pedidos(d1.log, "DELETE", "/api/users/me/health-consent").length === 1, "D1: desligar devia chamar DELETE");
     quer(/não autorizou/.test(await d1.pagina.textContent("#parar-estado")), "D1: depois de desligar, o estado diz que não autorizou");

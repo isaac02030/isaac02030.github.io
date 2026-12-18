@@ -210,7 +210,27 @@ function ocupadoParar(botao, ligado, chaveTexto, chaveCarregando) {
   botao.textContent = NexusParar.TEXTOS[ligado ? chaveCarregando : chaveTexto];
 }
 
-async function desligarParar() {
+/* «Desligar e apagar» pede confirmação, como desligar as notas. */
+function pedirParaDesligarParar() {
+  var botao = document.getElementById("btn-desligar-parar");
+  if (botao.disabled) return;
+  var dialogo = document.getElementById("dialogo-desligar-parar");
+  if (typeof dialogo.showModal === "function") dialogo.showModal();
+  else dialogo.setAttribute("open", "");
+  document.getElementById("btn-cancelar-desligar-parar").focus();
+}
+
+function fecharDialogoParar(confirmou) {
+  var dialogo = document.getElementById("dialogo-desligar-parar");
+  if (typeof dialogo.close === "function") dialogo.close();
+  else dialogo.removeAttribute("open");
+  if (confirmou) desligarParar(true);
+  else document.getElementById("btn-desligar-parar").focus();
+}
+
+async function desligarParar(confirmado) {
+  /* Proteção: só passa pela confirmação. */
+  if (confirmado !== true) return;
   var botao = document.getElementById("btn-desligar-parar");
   if (botao.disabled) return;
   var aviso = document.getElementById("aviso-parar");
@@ -452,7 +472,13 @@ function iniciar() {
   document.getElementById("btn-tentar").addEventListener("click", carregar);
   if (window.NexusParar) NexusParar.aplicar(document);
   document.getElementById("parar-estado").setAttribute("tabindex", "-1");
-  document.getElementById("btn-desligar-parar").addEventListener("click", desligarParar);
+  document.getElementById("btn-desligar-parar").addEventListener("click", pedirParaDesligarParar);
+  document.getElementById("btn-cancelar-desligar-parar").addEventListener("click", function () { fecharDialogoParar(false); });
+  document.getElementById("btn-confirmar-desligar-parar").addEventListener("click", function () { fecharDialogoParar(true); });
+  document.getElementById("dialogo-desligar-parar").addEventListener("cancel", function (evento) {
+    evento.preventDefault();
+    fecharDialogoParar(false);
+  });
   document.getElementById("parar-nao").addEventListener("submit", autorizarParar);
   document.getElementById("parar-caixa").addEventListener("change", function () {
     document.getElementById("btn-autorizar-parar").setAttribute("aria-disabled", this.checked ? "false" : "true");

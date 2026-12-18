@@ -144,8 +144,9 @@
             <button type="button" class="btn btn-secundario" id="btn-desligar-parar" aria-busy="false" aria-describedby="parar-apaga" data-texto-parar="dadosDesligar"></button>
           </div>
           <form id="parar-nao" method="post" action="#autorizar" novalidate hidden>
+            <div class="cartao-consent">
             <div class="bloco-parar-textos" id="parar-textos">
-              <p class="secao-texto" data-texto-parar="consentSaude"></p>
+              <p class="secao-texto consent-aviso" data-texto-parar="consentSaude"></p>
               <p class="secao-texto" data-texto-parar="consentOque"></p>
               <p class="secao-texto" data-texto-parar="consentQuem"></p>
               <p class="secao-texto" data-texto-parar="consentTempo"></p>
@@ -154,6 +155,7 @@
             <div class="caixa-aceite">
               <input id="parar-caixa" name="health_consent" type="checkbox" autocomplete="off" aria-describedby="parar-textos">
               <label for="parar-caixa" data-texto-parar="consentRotulo"></label>
+            </div>
             </div>
             <button type="submit" class="btn btn-secundario" id="btn-autorizar-parar" aria-disabled="true" aria-busy="false" data-texto-parar="dadosGuardar"></button>
           </form>
@@ -183,6 +185,18 @@
       <div class="dialogo-botoes">
         <button type="button" class="btn btn-primario" id="btn-cancelar-desligar" autofocus data-texto-dados="cancelar"></button>
         <button type="button" class="btn btn-perigo" id="btn-confirmar-desligar" data-texto-dados="desligarConfirmar"></button>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- Desligar o plano e a marca apaga os dois: confirmação com o foco em Cancelar (Argos/Clara, 18/12). -->
+  <dialog class="dialogo" id="dialogo-desligar-parar" aria-labelledby="desligar-parar-titulo" aria-describedby="desligar-parar-texto">
+    <div class="formulario">
+      <h2 class="dialogo-titulo" id="desligar-parar-titulo" data-texto-parar="dadosConfirmarTitulo"></h2>
+      <p class="secao-texto" id="desligar-parar-texto" data-texto-parar="dadosConfirmarTexto"></p>
+      <div class="dialogo-botoes">
+        <button type="button" class="btn btn-primario" id="btn-cancelar-desligar-parar" autofocus data-texto-dados="cancelar"></button>
+        <button type="button" class="btn btn-perigo" id="btn-confirmar-desligar-parar" data-texto-parar="dadosDesligar"></button>
       </div>
     </div>
   </dialog>

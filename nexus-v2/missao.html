@@ -185,8 +185,9 @@
             <p class="contexto-texto" data-texto-parar="trocaTexto"></p>
             <p class="contexto-texto" id="troca-duo" hidden data-texto-parar="trocaDuo"></p>
             <label for="campo-limite" data-texto-parar="trocaLimiteRotulo"></label>
-            <input id="campo-limite" type="text" maxlength="120" autocomplete="off" aria-describedby="limite-dica">
+            <input id="campo-limite" type="text" maxlength="120" autocomplete="off" aria-required="true" aria-describedby="limite-dica erro-limite">
             <p class="dica" id="limite-dica" data-texto-parar="trocaLimiteDica"></p>
+            <p class="contexto-erro" id="erro-limite" role="alert" hidden></p>
             <div id="alerta-troca" class="alerta" role="alert" hidden></div>
             <button type="submit" class="btn btn-secundario" id="btn-trocar" aria-busy="false" data-texto-parar="trocaBotao"></button>
             <button type="button" class="btn btn-texto" id="btn-cancelar-troca" data-texto-parar="trocaCancelar"></button>

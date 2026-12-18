@@ -299,6 +299,22 @@
   margin: 0;
 }
 
+/* O 5-C num cartão com borda (Clara, 18/12). */
+.secao-parar .cartao-consent {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+}
+
+/* «Isso pode revelar algo sobre sua saúde.» em negrito (Clara, 18/12). */
+.bloco-parar-textos p.consent-aviso {
+  font-weight: 600;
+}
+
 /* «Guardar escolha» sem a caixa marcada: o mesmo desenho da 5-B. */
 #btn-autorizar-parar[aria-disabled="true"],
 #btn-autorizar-parar[aria-disabled="true"]:hover {
@@ -307,4 +323,11 @@
   color: var(--text-muted);
   box-shadow: none;
   cursor: not-allowed;
+}
+
+/* A 200% (cerca de 195 px), o cartão do 5-C perde menos largura. */
+@media (max-width: 260px) {
+  .secao-parar .cartao-consent {
+    padding: var(--space-3) var(--space-2);
+  }
 }
