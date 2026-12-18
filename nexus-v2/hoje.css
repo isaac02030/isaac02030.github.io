@@ -715,3 +715,14 @@ body:has(.tela-hoje) {
   flex-wrap: wrap;
   gap: var(--space-2);
 }
+/* Missão de parar (Parte 5): convite da troca e cartão do Duo, no molde do
+   cartão de «ontem». Sem luz e sem cor de alarme. */
+.cartao-troca-texto {
+  margin: 0 0 var(--space-3);
+  font: var(--text-body);
+  color: var(--text);
+}
+
+#vista-dia:has(.assistente.crise) .cartao-troca {
+  display: none;
+}

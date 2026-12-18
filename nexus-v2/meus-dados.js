@@ -173,6 +173,91 @@ async function carregar() {
   pintarInterruptor("lembretes", estado.lembretes, false);
   pintarInterruptor("mensagens", estado.mensagens, false);
   mostrarVista("dados");
+  carregarParar();
+}
+
+/* ---------- Missão de parar (Parte 5, tela 5-C) ---------- */
+var escolhaParar = "desconhecida";
+
+function pintarParar() {
+  var P = window.NexusParar;
+  var secao = document.getElementById("secao-parar");
+  if (!P || escolhaParar === "desconhecida" || escolhaParar === "indisponivel") {
+    secao.hidden = true;
+    return;
+  }
+  secao.hidden = false;
+  var sim = escolhaParar === "yes";
+  document.getElementById("parar-estado").textContent = P.TEXTOS[sim ? "dadosSim" : "dadosNao"];
+  document.getElementById("parar-sim").hidden = !sim;
+  document.getElementById("parar-nao").hidden = sim;
+  var caixa = document.getElementById("parar-caixa");
+  if (sim) caixa.checked = false;
+  document.getElementById("btn-autorizar-parar").setAttribute("aria-disabled", caixa.checked ? "false" : "true");
+}
+
+async function carregarParar() {
+  if (!NexusApi.escolhaDeSaude || !window.NexusParar) return;
+  var resposta = await NexusApi.escolhaDeSaude();
+  if (resposta && resposta.sessaoEncerrada) return;
+  escolhaParar = NexusParar.lerEscolha(resposta);
+  pintarParar();
+}
+
+function ocupadoParar(botao, ligado, chaveTexto, chaveCarregando) {
+  botao.disabled = ligado;
+  botao.setAttribute("aria-busy", ligado ? "true" : "false");
+  botao.textContent = NexusParar.TEXTOS[ligado ? chaveCarregando : chaveTexto];
+}
+
+async function desligarParar() {
+  var botao = document.getElementById("btn-desligar-parar");
+  if (botao.disabled) return;
+  var aviso = document.getElementById("aviso-parar");
+  esconderAviso(aviso);
+  if (semRedeAgora()) {
+    mostrarAviso(aviso, "falha", D.texto("carregarSemRede"));
+    return;
+  }
+  ocupadoParar(botao, true, "dadosDesligar", "dadosDesligando");
+  var resultado = await NexusApi.retirarSaude();
+  ocupadoParar(botao, false, "dadosDesligar", "dadosDesligando");
+  if (resultado && resultado.ok) {
+    escolhaParar = "no";
+    pintarParar();
+    mostrarAviso(aviso, "ok", NexusParar.TEXTOS.dadosDesligado);
+    document.getElementById("parar-estado").focus();
+    return;
+  }
+  mostrarAviso(aviso, "falha", NexusParar.TEXTOS.dadosErro);
+}
+
+async function autorizarParar(evento) {
+  evento.preventDefault();
+  var botao = document.getElementById("btn-autorizar-parar");
+  var caixa = document.getElementById("parar-caixa");
+  var aviso = document.getElementById("aviso-parar");
+  esconderAviso(aviso);
+  /* Sem a caixa marcada, nada é enviado: a caixa ganha o foco. */
+  if (!caixa.checked) {
+    caixa.focus();
+    return;
+  }
+  if (botao.disabled) return;
+  if (semRedeAgora()) {
+    mostrarAviso(aviso, "falha", D.texto("carregarSemRede"));
+    return;
+  }
+  ocupadoParar(botao, true, "dadosGuardar", "dadosGuardando");
+  var resultado = await NexusApi.autorizarSaude();
+  ocupadoParar(botao, false, "dadosGuardar", "dadosGuardando");
+  if (resultado && resultado.ok) {
+    escolhaParar = "yes";
+    pintarParar();
+    mostrarAviso(aviso, "ok", NexusParar.TEXTOS.dadosLigado);
+    return;
+  }
+  mostrarAviso(aviso, "falha", NexusParar.TEXTOS.dadosErro);
 }
 
 /* Desligar as notas apaga as já guardadas: antes, a confirmação (revisão da
@@ -365,6 +450,13 @@ function iniciar() {
     link.href = link.getAttribute("href").split("?")[0] + buscaTema();
   });
   document.getElementById("btn-tentar").addEventListener("click", carregar);
+  if (window.NexusParar) NexusParar.aplicar(document);
+  document.getElementById("parar-estado").setAttribute("tabindex", "-1");
+  document.getElementById("btn-desligar-parar").addEventListener("click", desligarParar);
+  document.getElementById("parar-nao").addEventListener("submit", autorizarParar);
+  document.getElementById("parar-caixa").addEventListener("change", function () {
+    document.getElementById("btn-autorizar-parar").setAttribute("aria-disabled", this.checked ? "false" : "true");
+  });
   document.getElementById("sw-notas").addEventListener("click", function () { tocarInterruptor("notas"); });
   document.getElementById("sw-lembretes").addEventListener("click", function () { tocarInterruptor("lembretes"); });
   document.getElementById("sw-mensagens").addEventListener("click", function () { tocarInterruptor("mensagens"); });

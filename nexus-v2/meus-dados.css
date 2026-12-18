@@ -280,3 +280,31 @@
     width: 100%;
   }
 }
+
+/* Missão de parar (Parte 5, tela 5-C): mesmo ritmo das outras seções. */
+.secao-parar #parar-nao,
+.secao-parar #parar-sim,
+.secao-parar .bloco-parar-textos {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.secao-parar #parar-nao[hidden],
+.secao-parar #parar-sim[hidden] {
+  display: none;
+}
+
+.secao-parar .bloco-parar-textos p {
+  margin: 0;
+}
+
+/* «Guardar escolha» sem a caixa marcada: o mesmo desenho da 5-B. */
+#btn-autorizar-parar[aria-disabled="true"],
+#btn-autorizar-parar[aria-disabled="true"]:hover {
+  background: transparent;
+  border: 1px dashed var(--border);
+  color: var(--text-muted);
+  box-shadow: none;
+  cursor: not-allowed;
+}

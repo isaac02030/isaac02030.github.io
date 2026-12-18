@@ -44,6 +44,12 @@ var estado = {
   reminder_time: ""
 };
 
+/* Missão de parar (Parte 5). O «quando der vontade» fica só na memória da
+   página (nunca no rascunho do aparelho): é dado que pode revelar saúde.
+   saude: escolha da tela 5-C lida no servidor ("yes", "no", "indisponivel"
+   ou "desconhecida"); só é pedida quando a direção é «menos». */
+var parar = { saude: "desconhecida", lendo: false, lida: false };
+
 function iconeAviso(tipo) {
   var svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
   svg.setAttribute("viewBox", "0 0 24 24");
@@ -667,6 +673,61 @@ function travarPasso4(ligado) {
   if (aviso && !aviso.hidden) aviso.disabled = ligado;
 }
 
+/* Parte 5: a pergunta do mínimo vira a do limite na missão de parar, o
+   aviso «não é um tratamento» aparece quando a frase fala de saúde ou
+   dependência, e o bloco da 5-C só existe na missão de parar. */
+function aplicarDirecaoNoContrato() {
+  var menos = direcaoEscolhida() === "menos";
+  var T = window.NexusParar ? NexusParar.TEXTOS : null;
+  if (T) {
+    document.getElementById("minimo-rotulo").textContent = menos ? T.rotuloLimite : T.rotuloMinimo;
+    document.getElementById("minimo-dica").textContent = menos ? T.dicaLimite : T.dicaMinimo;
+    document.getElementById("previa-minimo-rotulo").textContent = menos ? T.previaLimite : T.previaMinimo;
+  }
+  var titulo = document.getElementById("objetivo").value;
+  document.getElementById("aviso-tratamento").hidden = !(window.NexusDirecao && NexusDirecao.pareceSaude(titulo));
+  var bloco = document.getElementById("bloco-parar");
+  /* Antes da migração 026 o servidor não guarda o plano: o bloco não aparece. */
+  bloco.hidden = !menos || parar.saude === "indisponivel";
+  pintarConsentimento();
+  if (menos && !parar.lida && !parar.lendo) lerEscolhaDeSaude();
+}
+
+function pintarConsentimento() {
+  var jaDado = parar.saude === "yes";
+  var caixa = document.getElementById("saude-caixa");
+  document.getElementById("caixa-saude").hidden = jaDado;
+  document.getElementById("consent-ja").hidden = !jaDado;
+  document.getElementById("campo-vontade").hidden = !(jaDado || caixa.checked);
+}
+
+async function lerEscolhaDeSaude() {
+  if (!window.NexusApi || !NexusApi.escolhaDeSaude) return;
+  parar.lendo = true;
+  try {
+    var resposta = await NexusApi.escolhaDeSaude();
+    parar.saude = window.NexusParar ? NexusParar.lerEscolha(resposta) : "desconhecida";
+    parar.lida = parar.saude !== "desconhecida";
+  } catch (erro) {
+    parar.saude = "desconhecida";
+  } finally {
+    parar.lendo = false;
+  }
+  aplicarDirecaoNoContrato();
+}
+
+function atualizarContadorVontade() {
+  var campo = document.getElementById("vontade");
+  document.getElementById("vontade-contador").textContent = Array.from(campo.value).length + " de 200";
+}
+
+/* O plano só vai com o sim (já dado ou marcado agora) e só na missão de parar. */
+function vontadeParaEnviar() {
+  if (estado.direcao !== "menos") return "";
+  if (parar.saude !== "yes" && !document.getElementById("saude-caixa").checked) return "";
+  return document.getElementById("vontade").value.replace(/\s+/g, " ").trim();
+}
+
 function enviarPasso1(evento) {
   evento.preventDefault();
   var objetivo = document.getElementById("objetivo");
@@ -694,6 +755,7 @@ function enviarPasso1(evento) {
     return;
   }
   sugerirArea();
+  aplicarDirecaoNoContrato();
   mostrarPasso(2, true);
 }
 
@@ -707,7 +769,8 @@ function enviarPasso2(evento) {
   esconderAviso(alerta);
   lerCampos();
   var textoPorque = estado.why_it_matters.trim() ? "" : "Diga por que isso importa para você.";
-  var textoMinimo = estado.daily_minimum.trim() ? "" : "Escreva o mínimo de cada dia.";
+  var textoMinimo = estado.daily_minimum.trim() ? ""
+    : (estado.direcao === "menos" && window.NexusParar ? NexusParar.TEXTOS.erroLimite : "Escreva o mínimo de cada dia.");
   definirErro(porque, erroPorque, textoPorque);
   definirErro(minimo, erroMinimo, textoMinimo);
   if (textoPorque || textoMinimo) {
@@ -848,7 +911,33 @@ async function criarAMissao(opcoes) {
     var contexto = estado.context.replace(/\s+/g, " ").trim();
     if (contexto) pedido.context = contexto;
     pedido.duration_days = duracaoValida(estado.duration_days);
+    /* Direção (Parte 5): sempre vai. O plano só com o sim da 5-C: se a caixa
+       foi marcada agora, o sim é guardado ANTES; se falhar, a missão nasce
+       sem o plano e a tela avisa depois. */
+    pedido.direction = NexusDirecao.valida(estado.direcao) || "mais";
+    var avisoSaude = "";
+    if (pedido.direction === "menos" && parar.saude !== "yes" && parar.saude !== "indisponivel" && document.getElementById("saude-caixa").checked) {
+      var sim = await NexusApi.autorizarSaude();
+      if (sim && sim.ok) parar.saude = "yes";
+      else avisoSaude = NexusParar.TEXTOS.consentFalhou;
+    }
+    var vontade = parar.saude === "yes" ? vontadeParaEnviar() : "";
+    if (vontade) pedido.urge_plan = vontade;
     var resultado = await NexusApi.criarMissao(pedido);
+    /* Servidor sem a missão de parar ainda (503 direction_unavailable, antes
+       da 026): cria sem a direção e sem o plano. A direção fica só neste
+       aparelho (como na Parte 4). */
+    if (!resultado.ok && resultado.status === 503 && resultado.dados && resultado.dados.code === "direction_unavailable") {
+      delete pedido.direction;
+      delete pedido.urge_plan;
+      resultado = await NexusApi.criarMissao(pedido);
+    }
+    /* Sem o sim no servidor (403): cria sem o plano. Nada do plano fica. */
+    if (!resultado.ok && resultado.status === 403 && resultado.dados && resultado.dados.code === "health_consent_required") {
+      delete pedido.urge_plan;
+      avisoSaude = NexusParar.TEXTOS.consentFalhou;
+      resultado = await NexusApi.criarMissao(pedido);
+    }
     /* Servidor sem o contexto ainda (503 context_unavailable, antes da 021):
        cria a missão sem ele. O contexto pode ser escrito depois na Missão. */
     if (!resultado.ok && resultado.status === 503 && pedido.context && resultado.dados && resultado.dados.code === "context_unavailable") {
@@ -932,8 +1021,12 @@ async function criarAMissao(opcoes) {
         /* A rota ainda pode não existir. O horário fica neste aparelho. */
       }
     }
-    /* A direção fica neste aparelho até o servidor ter o campo (Parte 5). */
+    /* A direção também fica neste aparelho (servidor antes da 026, Parte 4). */
     NexusDirecao.guardar(resultado.dados.mission.id, estado.direcao);
+    /* Falhou o sim da 5-C: o Hoje mostra o aviso uma vez. */
+    if (avisoSaude) {
+      try { sessionStorage.setItem("nexus_v2_aviso_parar", avisoSaude); } catch (erroAviso) {}
+    }
     indo = true;
     try {
       sessionStorage.removeItem(CHAVE_RASCUNHO);
@@ -1018,10 +1111,15 @@ function iniciar() {
       document.getElementById("direcao-aviso").textContent = "";
       aplicarDirecao(botao.getAttribute("data-direcao"));
       lerCampos();
+      aplicarDirecaoNoContrato();
     });
   });
 
   document.getElementById("objetivo").addEventListener("input", sugerirDirecao);
+  if (window.NexusParar) NexusParar.aplicar(document);
+  document.getElementById("saude-caixa").addEventListener("change", pintarConsentimento);
+  document.getElementById("vontade").addEventListener("input", atualizarContadorVontade);
+  aplicarDirecaoNoContrato();
 
   document.querySelectorAll('input[name="categoria"]').forEach(function (radio) {
     radio.addEventListener("change", function () {

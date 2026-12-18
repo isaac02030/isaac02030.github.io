@@ -124,6 +124,8 @@ function modeloBase(missao) {
     porque: campoTexto(missao, "why_it_matters"),
     /* “Quando e onde” (Parte 5): o servidor só manda ao dono. */
     combinado: campoTexto(missao, "commitment_window"),
+    /* Missão de parar (Parte 5): direction do servidor ou a cópia local. */
+    deParar: !!(window.NexusParar && NexusParar.ehDeParar(missao || {})),
     souParceiro: !!(window.NexusChat && NexusChat.souParceiroNaMissaoDoOutro && NexusChat.souParceiroNaMissaoDoOutro(missao || {})),
     diasSemana: NexusDias.daMissao(missao && missao.mission_weekdays),
     semanaDia1: missao && missao.started_at ? NexusDias.diaDaSemana(missao.started_at) : null,
@@ -690,7 +692,7 @@ function pintar(modelo) {
   mostrarLinha("dia-numero", modelo.dia && modelo.duracao ? "Dia " + modelo.dia + " de " + modelo.duracao : "");
   /* Num dia livre (today_is_mission_day false) não há mínimo de hoje: vale a frase aprovada. */
   if (modelo.diaLivre === true) mostrarLinha("minimo", NexusDias.TEXTOS.hojeLivre);
-  else mostrarLinha("minimo", modelo.minimo ? "O mínimo de hoje: " + modelo.minimo : "");
+  else mostrarLinha("minimo", modelo.minimo ? (modelo.deParar ? "O seu limite de hoje: " : "O mínimo de hoje: ") + modelo.minimo : "");
   mostrarLinha("porque", modelo.porque ? "Porque: " + modelo.porque : "");
   pintarJanela(modelo);
   document.getElementById("frase-solo").hidden = modelo.fraseSolo !== true;
@@ -1139,6 +1141,110 @@ async function carregar() {
   guardarCache(base);
   abrirModelo(base);
   pintarConversa(base, missao);
+  pintarTroca(missao, base);
+}
+
+/* ---------- Troca única para «missão de parar» (Parte 5) ---------- */
+function pedidoDeTroca() {
+  try { return new URLSearchParams(location.search).get("trocar") === "parar"; } catch (erro) { return false; }
+}
+
+function pintarTroca(missao, modelo) {
+  var P = window.NexusParar;
+  var secao = document.getElementById("troca-missao");
+  var pode = !!(P && P.podeTrocar(missao, modelo.souParceiro));
+  var jaParar = !!(P && P.ehDeParar(missao)) && !P.ehRival(missao);
+  secao.hidden = !(pode || jaParar);
+  document.getElementById("troca-ja").hidden = !jaParar;
+  document.getElementById("btn-abrir-troca").hidden = !pode;
+  var modo = String(missao && missao.mode || "").toLowerCase();
+  document.getElementById("troca-duo").hidden = !(modo === "parceiro" || modo === "duo");
+  if (!pode) fecharTroca(false);
+  else if (pedidoDeTroca()) abrirTroca();
+}
+
+function abrirTroca() {
+  var form = document.getElementById("form-troca");
+  form.hidden = false;
+  document.getElementById("btn-abrir-troca").setAttribute("aria-expanded", "true");
+  document.getElementById("troca-ok").hidden = true;
+  var titulo = document.getElementById("troca-titulo");
+  try { titulo.focus({ preventScroll: false }); } catch (erro) { titulo.focus(); }
+}
+
+function fecharTroca(devolverFoco) {
+  document.getElementById("form-troca").hidden = true;
+  document.getElementById("btn-abrir-troca").setAttribute("aria-expanded", "false");
+  var alerta = document.getElementById("alerta-troca");
+  alerta.hidden = true;
+  alerta.replaceChildren();
+  if (devolverFoco) {
+    var botao = document.getElementById("btn-abrir-troca");
+    if (!botao.hidden) botao.focus();
+  }
+}
+
+function definirTrocando(ligado) {
+  var botao = document.getElementById("btn-trocar");
+  botao.disabled = ligado;
+  botao.setAttribute("aria-busy", ligado ? "true" : "false");
+  botao.textContent = NexusParar.TEXTOS[ligado ? "trocaCarregando" : "trocaBotao"];
+}
+
+async function enviarTroca(evento) {
+  evento.preventDefault();
+  var form = document.getElementById("form-troca");
+  if (form.dataset.ocupado === "sim" || !missaoAtual) return;
+  var alerta = document.getElementById("alerta-troca");
+  alerta.hidden = true;
+  if (semRedeAgora()) {
+    mostrarAviso(alerta, "rede", NexusParar.TEXTOS.trocaSemRede);
+    return;
+  }
+  form.dataset.ocupado = "sim";
+  definirTrocando(true);
+  var resultado;
+  try {
+    resultado = await NexusApi.trocarParaParar(missaoAtual.id, { daily_minimum: document.getElementById("campo-limite").value });
+  } finally {
+    form.dataset.ocupado = "";
+    definirTrocando(false);
+  }
+  if (!resultado || resultado.semRede) {
+    mostrarAviso(alerta, "rede", NexusParar.TEXTOS.trocaSemRede);
+    return;
+  }
+  var dados = resultado.dados || {};
+  /* Crise no limite: nada trocado; a ajuda abre como no contrato. */
+  if (resultado.ok && dados.crisis === true) {
+    location.replace("crise.html" + NexusAbas.busca(["tema"]));
+    return;
+  }
+  if (resultado.ok && dados.saved === true && dados.mission) {
+    missaoAtual = Object.assign({}, missaoAtual, dados.mission);
+    if (window.NexusDirecao) NexusDirecao.guardar(missaoAtual.id, "menos");
+    /* Quem trocou não recebe o próprio cartão do Duo. */
+    NexusParar.marcarTrocaVista(missaoAtual);
+    if (modeloAtual) {
+      modeloAtual.deParar = true;
+      if (typeof dados.mission.daily_minimum === "string") modeloAtual.minimo = dados.mission.daily_minimum;
+      pintar(modeloAtual);
+    }
+    fecharTroca(false);
+    pintarTroca(missaoAtual, modeloAtual || modeloBase(missaoAtual));
+    var ok = document.getElementById("troca-ok");
+    ok.textContent = NexusParar.TEXTOS.trocaFeita;
+    ok.hidden = false;
+    try { ok.focus(); } catch (erroFoco) { /* segue */ }
+    return;
+  }
+  /* 409 (já trocou, Rival, não ativa), 404, 400: a frase calma do servidor. */
+  var erro = typeof resultado.erro === "string" && resultado.erro ? resultado.erro : NexusParar.TEXTOS.trocaFalha;
+  var conhecido = [400, 403, 404, 409].indexOf(resultado.status) !== -1;
+  mostrarAviso(alerta, "neutro", conhecido ? erro : NexusParar.TEXTOS.trocaFalha);
+  if (resultado.status === 409 && (dados.code === "already_switched" || dados.code === "rival_no_switch" || dados.code === "already_stop")) {
+    document.getElementById("btn-trocar").hidden = true;
+  }
 }
 
 function atualizarBarra() {
@@ -1279,6 +1385,13 @@ function iniciar() {
     var chave = el.getAttribute("data-texto-convite");
     if (window.NexusConvite && Object.prototype.hasOwnProperty.call(window.NexusConvite.TEXTOS, chave)) el.textContent = window.NexusConvite.TEXTOS[chave];
   });
+  if (window.NexusParar) NexusParar.aplicar(document);
+  document.getElementById("btn-abrir-troca").addEventListener("click", function () {
+    if (document.getElementById("form-troca").hidden) abrirTroca();
+    else fecharTroca(true);
+  });
+  document.getElementById("btn-cancelar-troca").addEventListener("click", function () { fecharTroca(true); });
+  document.getElementById("form-troca").addEventListener("submit", enviarTroca);
   document.getElementById("btn-abandonar").addEventListener("click", abrirConfirmacao);
   document.getElementById("btn-continuar").addEventListener("click", avancarConfirmacao);
   document.getElementById("btn-confirmar").addEventListener("click", confirmarAbandono);

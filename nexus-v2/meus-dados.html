@@ -132,6 +132,33 @@
           </ul>
         </section>
 
+        <!-- Missão de parar (Parte 5, tela 5-C): consentimento separado para o
+             «quando der vontade» e a marca «passei do limite». Retirar apaga os
+             dois; os dias continuam registrados. Só aparece com a migração 026. -->
+        <section class="secao secao-parar" id="secao-parar" aria-labelledby="titulo-parar" hidden>
+          <h2 class="secao-titulo" id="titulo-parar" data-texto-parar="dadosTitulo"></h2>
+          <p class="secao-texto" id="parar-estado"></p>
+          <div id="aviso-parar" class="alerta" role="status" hidden></div>
+          <div id="parar-sim" hidden>
+            <p class="dica dica-forte" id="parar-apaga" data-texto-parar="consentRetirar"></p>
+            <button type="button" class="btn btn-secundario" id="btn-desligar-parar" aria-busy="false" aria-describedby="parar-apaga" data-texto-parar="dadosDesligar"></button>
+          </div>
+          <form id="parar-nao" method="post" action="#autorizar" novalidate hidden>
+            <div class="bloco-parar-textos" id="parar-textos">
+              <p class="secao-texto" data-texto-parar="consentSaude"></p>
+              <p class="secao-texto" data-texto-parar="consentOque"></p>
+              <p class="secao-texto" data-texto-parar="consentQuem"></p>
+              <p class="secao-texto" data-texto-parar="consentTempo"></p>
+              <p class="secao-texto" data-texto-parar="consentRetirar"></p>
+            </div>
+            <div class="caixa-aceite">
+              <input id="parar-caixa" name="health_consent" type="checkbox" autocomplete="off" aria-describedby="parar-textos">
+              <label for="parar-caixa" data-texto-parar="consentRotulo"></label>
+            </div>
+            <button type="submit" class="btn btn-secundario" id="btn-autorizar-parar" aria-disabled="true" aria-busy="false" data-texto-parar="dadosGuardar"></button>
+          </form>
+        </section>
+
         <section class="secao" aria-labelledby="titulo-falar">
           <h2 class="secao-titulo" id="titulo-falar" data-texto-dados="falarTitulo"></h2>
           <!-- O endereço vem de dados-textos.js (contatoEmail), visível e copiável, com link mailto:. -->
@@ -182,6 +209,7 @@
   <script src="dados-textos.js"></script>
   <script src="api.js"></script>
   <script src="abas.js"></script>
+  <script src="parar.js"></script>
   <script src="meus-dados.js"></script>
 </body>
 </html>

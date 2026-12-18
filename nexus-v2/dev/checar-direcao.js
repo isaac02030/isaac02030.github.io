@@ -3,8 +3,8 @@
    2. Passo 1 sem a Área e com a direção; Área no passo 2, sempre marcada.
    3. No navegador (API simulada por page.route, nenhum servidor real):
       a direção acompanha a frase até a pessoa tocar; a área vem da frase,
-      Rotina sem pista, e a troca manual vale; a missão sempre leva area e
-      não leva direction; a direção só fica no aparelho depois de criar.
+      Rotina sem pista, e a troca manual vale; a missão sempre leva area e,
+      desde a Parte 5, direction; a cópia local só fica depois de criar.
    Também: o aviso para leitor de tela fala só quando a frase troca a
    direção sozinha (uma vez, nunca depois do toque); a marcada tem ✓, peso
    700 e, no escuro, preenchimento próprio.
@@ -94,11 +94,11 @@ quer(passo1.indexOf('data-direcao="mais" aria-pressed="true">Começar ou fazer m
 quer(passo1.indexOf('data-direcao="menos" aria-pressed="false">Parar ou fazer menos</button>') !== -1, "falta «Parar ou fazer menos»");
 quer(passo2.indexOf('id="grupo-area"') !== -1, "a Área devia estar no passo 2");
 quer(passo2.indexOf('data-area="rotina" aria-pressed="true">Rotina</button>') !== -1, "Rotina devia vir marcada por padrão");
-quer(html.indexOf('<script src="direcao.js"></script>\n  <script src="onboarding.js"></script>') !== -1, "direcao.js precisa carregar antes do onboarding.js");
-quer(!/direction/.test(js), "a direção não vai ao servidor nesta parte");
+quer(html.indexOf('<script src="direcao.js"></script>\n  <script src="parar.js"></script>\n  <script src="onboarding.js"></script>') !== -1, "direcao.js precisa carregar antes do onboarding.js");
+quer(/pedido\.direction = /.test(js), "Parte 5: a direção vai ao servidor junto com a missão");
 quer(!/fetch\(|XMLHttpRequest|sendBeacon/.test(semComentarios(ler("direcao.js"))), "direcao.js não pode mandar nada para fora");
 quer(!/innerHTML|outerHTML|insertAdjacentHTML/.test(js), "texto sempre por textContent");
-quer(sw.indexOf('CACHE = "nexus-v2-v95"') !== -1, "o cache não está em nexus-v2-v95");
+quer(sw.indexOf('CACHE = "nexus-v2-v96"') !== -1, "o cache não está em nexus-v2-v96");
 quer(sw.indexOf('"./direcao.js",') !== -1, "direcao.js precisa estar no cache do service worker");
 
 /* ---------- 3. No navegador ---------- */
@@ -207,7 +207,9 @@ async function noNavegador() {
     await a.pagina.click("#btn-comecar");
     await a.pagina.waitForURL(/hoje\.html/, { timeout: 10000 });
     quer(a.pedidos.length === 1 && a.pedidos[0].area === "rotina", "A: a missão devia levar area rotina");
-    quer(a.pedidos.length === 1 && !("direction" in a.pedidos[0]) && !("direcao" in a.pedidos[0]), "A: a direção não pode ir ao servidor");
+    /* Parte 5 (18/12): a direção agora vai ao servidor (campo direction). */
+    quer(a.pedidos.length === 1 && a.pedidos[0].direction === "menos" && !("direcao" in a.pedidos[0]), "A: a missão devia levar direction «menos» (e nunca o nome local «direcao»)");
+    quer(a.pedidos.length === 1 && !("urge_plan" in a.pedidos[0]), "A: sem o sim da 5-C, o «quando der vontade» não vai");
     var guardadoA = await a.pagina.evaluate(function () { return localStorage.getItem("nexus_v2_direcao"); });
     quer(guardadoA === '{"42":"menos"}', "A: a direção «menos» devia ficar no aparelho para a missão 42 (veio " + guardadoA + ")");
     await a.contexto.close();
@@ -240,6 +242,7 @@ async function noNavegador() {
     await b.pagina.click("#btn-comecar");
     await b.pagina.waitForURL(/hoje\.html/, { timeout: 10000 });
     quer(b.pedidos.length === 1 && b.pedidos[0].area === "mente", "B: a missão devia levar a área escolhida (mente)");
+    quer(b.pedidos.length === 1 && b.pedidos[0].direction === "menos", "B: a direção tocada (menos) devia ir ao servidor");
     await b.contexto.close();
 
     /* C: sem pista → Rotina com a dica do padrão. Negado: crise não guarda direção. */

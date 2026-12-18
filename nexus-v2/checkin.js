@@ -63,6 +63,9 @@ var ciclo = 0;
 var missaoAtual = null;
 var saindo = false;
 var rascunhoFechado = false;
+/* Missão de parar (Parte 5): escolha da tela 5-C e frase de sucesso da recaída. */
+var escolhaSaude = "desconhecida";
+var sucessoRecaida = false;
 
 function cenarioDaPagina() {
   try {
@@ -427,6 +430,7 @@ function preencherForma(missao, semRede) {
     escreveu.hidden = true;
     escreveu.textContent = "";
   }
+  pintarParar(missao);
   var regra = regraDaNota(missao);
   var ajuda = document.getElementById("nota-ajuda");
   ajuda.textContent = regra.ajuda;
@@ -441,6 +445,81 @@ function preencherForma(missao, semRede) {
     return;
   }
   mostrarFormulario();
+}
+
+/* Missão de parar: o limite no lugar do mínimo, «Fiquei no limite» no botão
+   principal e «Passei do limite hoje» só com o sim da 5-C (fora do Rival e
+   fora do registro de ontem, que o servidor recusa). */
+function pintarParar(missao) {
+  var P = window.NexusParar;
+  var deParar = !!(P && P.ehDeParar(missao));
+  var botao = document.getElementById("btn-registrar");
+  var rotulo = document.querySelector(".rotulo-minimo");
+  if (deParar) {
+    if (rotulo && !ontemPedido()) rotulo.textContent = P.TEXTOS.rotuloLimiteHoje;
+    document.getElementById("pergunta").textContent = P.TEXTOS.perguntaParar;
+    botao.setAttribute("data-texto", P.TEXTOS.btnNoLimite);
+    botao.querySelector(".btn-rotulo").textContent = P.TEXTOS.btnNoLimite;
+  }
+  var recaida = document.getElementById("btn-recaida");
+  recaida.hidden = !(P && P.podeMarcarRecaida(missao, escolhaSaude) && !ontemPedido());
+}
+
+function definirRecaidaCarregando(ligado) {
+  var botao = document.getElementById("btn-recaida");
+  var rotulo = botao.querySelector(".btn-rotulo");
+  botao.disabled = ligado;
+  botao.setAttribute("aria-busy", ligado ? "true" : "false");
+  rotulo.textContent = NexusParar.TEXTOS[ligado ? "btnPassouCarregando" : "btnPassou"];
+  botao.querySelector(".spinner").hidden = !ligado;
+  document.getElementById("btn-registrar").disabled = ligado;
+}
+
+async function mandarRecaida() {
+  if (saindo) return;
+  var alerta = document.getElementById("alerta");
+  esconderAviso(alerta);
+  if (semRedeAgora()) {
+    mostrarAviso(alerta, "rede", TEXTO_SEM_REDE);
+    return;
+  }
+  var nota = notaEscrita();
+  if (nota && window.NexusNota && NexusNota.passou(nota)) {
+    definirErro(TEXTO_LONGA);
+    document.getElementById("nota").focus();
+    return;
+  }
+  definirErro("");
+  if (!missaoAtual || missaoAtual.id == null) {
+    mostrarBloqueio(TEXTO_INATIVA);
+    return;
+  }
+  definirRecaidaCarregando(true);
+  var resultado = await NexusApi.registrarRecaida(missaoAtual.id, nota);
+  if (saindo) return;
+  definirRecaidaCarregando(false);
+  if (!resultado || resultado.semRede) {
+    mostrarAviso(alerta, "rede", TEXTO_SEM_REDE);
+    return;
+  }
+  var dados = resultado.dados || {};
+  if (respostaIndicaCrise(dados)) {
+    irParaCrise(dados);
+    return;
+  }
+  if (resultado.ok) {
+    if (dados.note_saved !== true) nexusEsquecerNotasLocais();
+    sucessoRecaida = true;
+    mostrarSucesso();
+    return;
+  }
+  /* 403 sem o sim, 400 (Rival, não é de parar): a frase calma do servidor. */
+  var erro = typeof resultado.erro === "string" && resultado.erro ? resultado.erro : NexusParar.TEXTOS.falhaRecaida;
+  if (resultado.status === 403) {
+    escolhaSaude = "no";
+    document.getElementById("btn-recaida").hidden = true;
+  }
+  mostrarAviso(alerta, "neutro", resultado.status === 403 || resultado.status === 400 ? erro : NexusParar.TEXTOS.falhaRecaida);
 }
 
 function pintarApoioDaNota() {
@@ -661,6 +740,14 @@ async function carregar() {
     mostrarFalha("falha", TEXTO_FALHA);
     return;
   }
+  /* Missão de parar: a escolha da 5-C decide se o botão da recaída aparece.
+     Falha aqui não impede o registro comum. */
+  escolhaSaude = "desconhecida";
+  if (window.NexusParar && NexusParar.ehDeParar(missao) && NexusApi.escolhaDeSaude) {
+    var saude = await NexusApi.escolhaDeSaude();
+    if (meu !== ciclo) return;
+    escolhaSaude = NexusParar.lerEscolha(saude);
+  }
   var sequencia = respostas[1].dados || {};
   voltaPelaSequencia = sequenciaIndicaVolta(sequencia);
   /* Dia livre (dias-da-missao.js): a mesma frase do servidor, sem erro e sem formulário. */
@@ -722,7 +809,8 @@ function mostrarSucesso() {
   var anunciarVolta = NexusAbas.abrirTelaIa() ? fraseVolta : daVolta;
   function anunciar() {
     var texto = document.createElement("span");
-    texto.textContent = ontemPedido() ? "Ontem registrado. Obrigado por voltar." : (anunciarVolta ? TEXTO_VOLTOU : "Registro feito. Palavra cumprida hoje.");
+    texto.textContent = sucessoRecaida ? NexusParar.TEXTOS.sucessoRecaida
+      : ontemPedido() ? "Ontem registrado. Obrigado por voltar." : (anunciarVolta ? TEXTO_VOLTOU : "Registro feito. Palavra cumprida hoje.");
     var desenho = icone("M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM8 12.5l2.6 2.6L16.5 9");
     /* Gesto curto no check-in feito (Parte 9): o desenho anima, uma vez. */
     if (desenho && !reduzido && podeAnimarUrsoDoCheckin()) {
@@ -902,6 +990,8 @@ function iniciar() {
   document.getElementById("btn-guardar-notas").addEventListener("click", responderSim);
   document.getElementById("btn-nao-guardar").addEventListener("click", responderNao);
   document.getElementById("form-nota").addEventListener("submit", enviar);
+  if (window.NexusParar) NexusParar.aplicar(document);
+  document.getElementById("btn-recaida").addEventListener("click", mandarRecaida);
   document.getElementById("btn-tentar").addEventListener("click", function () {
     carregar();
   });

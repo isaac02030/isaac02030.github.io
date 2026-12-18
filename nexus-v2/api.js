@@ -641,6 +641,30 @@ var NexusApi = {
   naoGuardarNotas: function () {
     return nexusPedir("/api/users/me/note-consent", null, { metodo: "DELETE", auth: true });
   },
+  /* Missão de parar (Parte 5, tela 5-C): consentimento separado para guardar
+     o «quando der vontade» e a marca «passei do limite». GET devolve
+     { health_consent: "yes" | null, decided_at, version, available }.
+     POST só com { consent: true }; DELETE retira e apaga o plano e as marcas
+     (plans_deleted, relapse_marks_deleted). Antes da migração 026: GET com
+     available false; POST e DELETE 503. */
+  escolhaDeSaude: function () {
+    return nexusPedir("/api/users/me/health-consent", null, { metodo: "GET", auth: true });
+  },
+  autorizarSaude: function () {
+    return nexusPedir("/api/users/me/health-consent", { consent: true }, { metodo: "POST", auth: true });
+  },
+  retirarSaude: function () {
+    return nexusPedir("/api/users/me/health-consent", null, { metodo: "DELETE", auth: true });
+  },
+  /* Troca única (Parte 5): POST /api/missions/:id/direction com
+     { direction: "menos", daily_minimum? }. 200 { saved, mission }; 200 com
+     crisis: true (nada trocado); 409 com code already_switched, already_stop,
+     rival_no_switch ou mission_not_active; 404 (não é o dono); 503 antes da 026. */
+  trocarParaParar: function (missaoId, dados) {
+    var corpo = { direction: "menos" };
+    if (dados && typeof dados.daily_minimum === "string" && dados.daily_minimum.trim()) corpo.daily_minimum = dados.daily_minimum.trim();
+    return nexusPedir("/api/missions/" + encodeURIComponent(missaoId) + "/direction", corpo, { metodo: "POST", auth: true });
+  },
   /* Lembretes e novidades (PR 29). GET { reminders: { choice, decided_at },
      news: {...} }; PUT só com true/false de verdade. O site só mexe nos
      lembretes: o interruptor de novidades fica escondido (decisão de 22/11). */
@@ -816,6 +840,14 @@ var NexusApi = {
     if (forDay === "yesterday") corpo.for_day = "yesterday";
     return nexusPedir(caminhoComCenario("/api/checkins"), corpo, { metodo: "POST", auth: true });
   },
+  /* Recaída na missão de parar (Parte 5): o mesmo POST com relapse: true.
+     O dia conta e a sequência não zera. Sem o consentimento da tela 5-C:
+     403 health_consent_required (nada gravado). A nota é opcional. */
+  registrarRecaida: function (id, nota) {
+    var corpo = { mission_id: id, relapse: true };
+    if (typeof nota === "string" && nota.trim()) corpo.note = nota.trim();
+    return nexusPedir(caminhoComCenario("/api/checkins"), corpo, { metodo: "POST", auth: true });
+  },
   /* O mesmo POST, com difficult: true. O nome do campo é difficult.
      A tela só trata como salvo um 2xx em que checkin.difficult é true. */
   registrarDiaDificil: function (id, nota) {
@@ -851,6 +883,10 @@ var NexusApi = {
     if (typeof dados.subject === "string" && dados.subject.trim()) corpo.subject = dados.subject.trim();
     /* Contexto opcional (decisão de 01/12, migração 021): até 280. Vazio fica de fora. */
     if (typeof dados.context === "string" && dados.context.trim()) corpo.context = dados.context.trim();
+    /* Direção (Parte 5): só "mais" ou "menos". O «quando der vontade» só vai
+       na missão de parar e só depois do consentimento da tela 5-C. */
+    if (dados.direction === "mais" || dados.direction === "menos") corpo.direction = dados.direction;
+    if (corpo.direction === "menos" && typeof dados.urge_plan === "string" && dados.urge_plan.trim()) corpo.urge_plan = dados.urge_plan.trim();
     return nexusPedir("/api/missions", corpo, { metodo: "POST", auth: true });
   },
   /* PATCH /api/missions/:id/context com { context } (vazio apaga). 200

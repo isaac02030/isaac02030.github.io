@@ -606,3 +606,36 @@ body:has(.tela-comeco) {
 .horario-dois-pontos {
   font: var(--text-label);
 }
+
+/* Missão de parar (Parte 5): bloco do consentimento 5-C. Sóbrio, sem luz,
+   sem cor de alarme: mesma linha visual da tela 5-B (Grande Irmão da dupla). */
+.bloco-parar {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  margin: 0;
+  padding: var(--space-4) 0 0;
+  border: 0;
+  border-top: 1px solid var(--border);
+  min-width: 0;
+}
+
+.bloco-parar-titulo {
+  padding: 0;
+  margin-bottom: var(--space-2);
+  font: var(--text-label);
+  color: var(--text);
+}
+
+.bloco-parar-textos {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.bloco-parar-textos p {
+  margin: 0;
+  font: var(--text-body);
+  color: var(--text);
+  overflow-wrap: break-word;
+}
