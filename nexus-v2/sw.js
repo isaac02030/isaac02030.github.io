@@ -1,7 +1,7 @@
 /* Service worker simples do v2.
    Só guarda os arquivos desta pasta. Não mexe no cache do app antigo
    e não guarda pedidos da API (login, cadastro e missão precisam da rede). */
-var CACHE = "nexus-v2-v96";
+var CACHE = "nexus-v2-v97";
 var ARQUIVOS = [
   "./",
   "./index.html",
@@ -120,6 +120,8 @@ var ARQUIVOS = [
   "./icons/urso-contente-32.svg",
   "./icons/icon-192.png",
   "./icons/icon-512.png",
+  "./icons/maskable-192.png",
+  "./icons/maskable-512.png",
   "./icons/urso-firme.svg",
   "./icons/urso-contente.svg",
   "./icons/urso-contente-claro.svg",

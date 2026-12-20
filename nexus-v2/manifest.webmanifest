@@ -4,12 +4,12 @@
   "description": "Sem companhia fica fácil parar. Aqui seu combinado não fica sozinho.",
   "lang": "pt-BR",
   "dir": "ltr",
-  "id": "./",
+  "id": "/nexus-v2/",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
   "background_color": "#000000",
-  "theme_color": "#000000",
+  "theme_color": "#0B5F52",
   "icons": [
     {
       "src": "icons/icon-192.png",
@@ -22,6 +22,18 @@
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "any"
+    },
+    {
+      "src": "icons/maskable-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "maskable"
+    },
+    {
+      "src": "icons/maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
     },
     {
       "src": "icons/favicon-32.png",
