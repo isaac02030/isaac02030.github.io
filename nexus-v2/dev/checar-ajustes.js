@@ -49,7 +49,8 @@ var passosIphone = '<p data-texto-dados="iphoneIntro"></p>';
 });
 var dadosTextos = ler("dados-textos.js");
 if (dadosTextos.indexOf('iphonePasso3: "Toque em “Adicionar à Tela de Início”."') === -1 || dadosTextos.indexOf("iOS 16.4") === -1) falhas.push("faltam os textos do iPhone em dados-textos.js");
-if (html.indexOf("Horário do lembrete") === -1) falhas.push("falta o horário do lembrete");
+if (html.indexOf("Avisos automáticos, até 3 por dia") === -1) falhas.push("falta a linha dos avisos automáticos");
+if (/id="horario-hora"|id="form-lembrete"/.test(html)) falhas.push("a escolha de horário saiu dos Ajustes (N1)");
 if (html.indexOf("Sair da conta?") === -1) falhas.push("falta a pergunta Sair da conta?");
 if (html.indexOf(">Conta<") === -1) falhas.push("o bloco da saída deve se chamar Conta");
 if (html.indexOf(">Sair<") === -1 || html.indexOf(">Cancelar<") === -1) {
@@ -77,8 +78,7 @@ if (js.indexOf(textoOff) === -1) falhas.push("falta o erro de salvar sem rede");
 if (js.indexOf("Horário salvo.") === -1) falhas.push("falta a confirmação de horário salvo");
 if (js.indexOf("NexusApi.saveReminderTime") === -1) falhas.push("a tela não usa saveReminderTime");
 if (js.indexOf("NexusApi.lerReminderTime") === -1) falhas.push("Ajustes não busca o horário salvo na conta");
-if (!/async function aplicarHorarioGuardado\(/.test(js)) falhas.push("a leitura do horário precisa ser assíncrona");
-if (js.indexOf("aplicarHorarioGuardado();") === -1) falhas.push("Ajustes não aplica o horário ao abrir");
+
 if (js.indexOf("if (!NexusAbas.emDev())") !== -1) {
   falhas.push("a tela ainda recusa salvar o horário fora do desenvolvimento");
 }
@@ -111,7 +111,7 @@ if (api.indexOf("function lerReminderTime") === -1) {
   falhas.push("api.js não lê GET /api/users/me/reminder");
 }
 
-if (sw.indexOf('CACHE = "nexus-v2-v98"') === -1) falhas.push("o cache não está em nexus-v2-v98");
+if (sw.indexOf('CACHE = "nexus-v2-v99"') === -1) falhas.push("o cache não está em nexus-v2-v99");
 if (sw.indexOf("./ajustes.css") === -1 || sw.indexOf("./ajustes.js") === -1) {
   falhas.push("o cache não inclui os arquivos novos de Ajustes");
 }

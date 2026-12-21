@@ -476,13 +476,8 @@ function iniciar() {
   window.NEXUS_CENARIO = cenarioDaPagina();
   var link = document.getElementById("link-ajuda");
   if (link) link.href = "crise.html" + NexusAbas.busca(["tema", "cenario", "rede"]);
-  aplicarHorarioGuardado();
   atualizarNotaIphone();
 
-  document.getElementById("form-lembrete").addEventListener("submit", salvarHorario);
-  document.getElementById("horario").addEventListener("input", function () {
-    if (document.getElementById("horario").getAttribute("aria-invalid") === "true") definirErro("");
-  });
   document.getElementById("form-idade").addEventListener("submit", confirmarIdade);
   document.getElementById("nascimento").addEventListener("input", function () {
     if (document.getElementById("nascimento").getAttribute("aria-invalid") === "true") erroIdade("");

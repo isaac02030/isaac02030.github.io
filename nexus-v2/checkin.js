@@ -790,6 +790,34 @@ function podeAnimarUrsoDoCheckin() {
   }
 }
 
+/* Pedir a permissão de aviso só depois do 1.º check-in, explicando o motivo
+   (N1, 21/12). Uma vez só: depois de perguntar, não insiste. */
+function talvezPedirAviso() {
+  if (!("Notification" in window) || typeof Notification.requestPermission !== "function") return;
+  if (Notification.permission !== "default") return;
+  try { if (localStorage.getItem("nexus_v2_aviso_perguntado")) return; } catch (erro) { return; }
+  var caixa = document.getElementById("sucesso");
+  if (!caixa || document.getElementById("sucesso-aviso")) return;
+  var bloco = document.createElement("div");
+  bloco.className = "sucesso-aviso";
+  bloco.id = "sucesso-aviso";
+  var texto = document.createElement("p");
+  texto.textContent = "Quer que o Nexus avise você antes do fim do dia? No máximo 3 vezes.";
+  var botao = document.createElement("button");
+  botao.type = "button";
+  botao.className = "btn btn-secundario";
+  botao.textContent = "Permitir avisos";
+  botao.addEventListener("click", function () {
+    try { localStorage.setItem("nexus_v2_aviso_perguntado", "1"); } catch (erro) {}
+    try {
+      Notification.requestPermission().then(function () { bloco.remove(); });
+    } catch (erro) { bloco.remove(); }
+  });
+  bloco.appendChild(texto);
+  bloco.appendChild(botao);
+  caixa.appendChild(bloco);
+}
+
 function mostrarSucesso() {
   limparRascunho();
   limparNota();
@@ -822,6 +850,7 @@ function mostrarSucesso() {
       desenho,
       texto
     );
+    talvezPedirAviso();
   }
   function seguir() {
     if (saindo) return;

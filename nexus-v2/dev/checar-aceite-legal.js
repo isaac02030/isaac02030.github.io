@@ -166,7 +166,8 @@ if (RESPONSAVEL && ler("privacidade.html").indexOf("<p>" + RESPONSAVEL + " (pess
   if ((html.match(/<h1[\s>]/g) || []).length !== 1) falhas.push(nome + ": precisa de um h1 só");
   if (/api\.js|login\.js|nexus_v2_token/.test(html)) falhas.push(nome + ": a página não pode depender de login");
   if (/<form|type="checkbox"|<button/.test(html)) falhas.push(nome + ": a página de leitura não tem botão de aceitar");
-  if (/https?:\/\//.test(html)) falhas.push(nome + ": não carrega nada de fora");
+  /* Um link (a href) não carrega nada; recursos de fora é que não entram. */
+if (/<(script|img|iframe|link)[^>]+(src|href)=["]https?:|@import|url\(["]?https?:/i.test(html)) falhas.push(nome + ": não carrega nada de fora");
   var enderecos = html.match(/[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[a-z]{2,}/g) || [];
   if (!enderecos.length || enderecos.some(function (e) { return e !== CONTATO; })) falhas.push(nome + ": o único e-mail é o de privacidade (dados-textos.js)");
   if (html.indexOf('<a href="mailto:' + CONTATO + '">' + CONTATO + "</a>") === -1) falhas.push(nome + ": o e-mail de privacidade é um link mailto:");

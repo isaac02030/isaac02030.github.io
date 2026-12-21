@@ -358,8 +358,6 @@ function lerCampos() {
   estado.commitment_window = document.getElementById("janela").value;
   estado.duration_days = duracaoEscolhida();
   estado.mission_weekdays = diasMarcados();
-  estado.reminder_time = normalizarHora(document.getElementById("horario").value);
-  NexusHorario.ler(document);
   guardarRascunho();
 }
 
@@ -381,7 +379,6 @@ function aplicarRascunho() {
   document.getElementById("janela").value = estado.commitment_window;
   atualizarContadorJanela();
   aplicarDuracao(estado.duration_days);
-  NexusHorario.montar(document, estado.reminder_time || (rascunhoExistia ? "" : HORA_PADRAO));
   aplicarDias(estado.mission_weekdays);
   marcarCartas();
   atualizarExemplo();
@@ -570,7 +567,6 @@ function mostrarPasso(numero, moverFoco) {
   document.title = tituloDoPasso(numero);
   if (numero === 4) {
     fecharIndisponivel();
-    aplicarAviso();
   }
   window.scrollTo(0, 0);
   if (!moverFoco) return;
@@ -582,54 +578,7 @@ function mostrarPasso(numero, moverFoco) {
   }
 }
 
-function aplicarAviso() {
-  var permissao = "Notification" in window ? Notification.permission : "ausente";
-  var ok = document.getElementById("aviso-ok");
-  var recusa = document.getElementById("aviso-recusado");
-  var botao = document.getElementById("btn-aviso");
-  /* Sem a caixa marcada, nada de pedido nem de aviso sobre permissão. */
-  var quer = document.getElementById("quero-lembretes").checked;
-  if (!quer) {
-    ok.hidden = true;
-    botao.hidden = true;
-    recusa.hidden = true;
-    recusa.textContent = "";
-    return;
-  }
-  ok.hidden = permissao !== "granted";
-  botao.hidden = permissao === "granted";
-  if (permissao === "denied") {
-    recusa.hidden = false;
-    recusa.textContent = "O aviso não foi permitido. Você ainda pode começar a missão.";
-    return;
-  }
-  if (permissao === "ausente") {
-    recusa.hidden = false;
-    recusa.textContent = "Este navegador não pediu o aviso. Você ainda pode começar a missão.";
-    return;
-  }
-  recusa.hidden = true;
-  recusa.textContent = "";
-}
 
-function pedirAviso() {
-  if (!("Notification" in window) || typeof Notification.requestPermission !== "function") {
-    aplicarAviso();
-    return;
-  }
-  var pedido;
-  try {
-    pedido = Notification.requestPermission();
-  } catch (erro) {
-    aplicarAviso();
-    return;
-  }
-  Promise.resolve(pedido).then(function () {
-    aplicarAviso();
-  }).catch(function () {
-    aplicarAviso();
-  });
-}
 
 function fusoHorario() {
   try {
@@ -669,8 +618,6 @@ function travarPasso4(ligado) {
   document.querySelectorAll("[data-voltar]").forEach(function (botao) {
     botao.disabled = ligado;
   });
-  var aviso = document.getElementById("btn-aviso");
-  if (aviso && !aviso.hidden) aviso.disabled = ligado;
 }
 
 /* Parte 5: a pergunta do mínimo vira a do limite na missão de parar, o
@@ -856,8 +803,6 @@ var TEXTO_LIMITE_MISSOES = "Você já tem {n} missões ativas. Termine ou abando
 async function criarAMissao(opcoes) {
   var form = document.getElementById("form-4");
   if (form.dataset.ocupado === "sim") return;
-  var horario = document.getElementById("horario-hora");
-  var erroHorario = document.getElementById("erro-horario");
   var alerta = document.getElementById("alerta-4");
   var botao = document.getElementById("btn-comecar");
   esconderAviso(alerta);
@@ -880,7 +825,6 @@ async function criarAMissao(opcoes) {
   /* Inscrição do aparelho só com a caixa marcada (sem ela, nada de aviso). */
   var querAviso = document.getElementById("quero-lembretes").checked && "Notification" in window && Notification.permission === "granted";
   var textoHora = querAviso && !estado.reminder_time ? "Escolha o horário do lembrete." : "";
-  definirErro(horario, erroHorario, textoHora);
 
   if (navigator.onLine === false) {
     mostrarAviso(alerta, "rede", TEXTO_SEM_REDE_MISSAO);
@@ -1086,8 +1030,6 @@ function iniciar() {
     lerCampos();
   });
   if (window.NexusDados) NexusDados.aplicar(document);
-  document.getElementById("btn-aviso").addEventListener("click", pedirAviso);
-  document.getElementById("quero-lembretes").addEventListener("change", aplicarAviso);
 
   document.querySelectorAll("[data-voltar]").forEach(function (botao) {
     botao.addEventListener("click", function () {
@@ -1149,14 +1091,6 @@ function iniciar() {
   limparErroAoDigitar(document.getElementById("objetivo"), document.getElementById("erro-objetivo"));
   limparErroAoDigitar(document.getElementById("porque"), document.getElementById("erro-porque"));
   limparErroAoDigitar(document.getElementById("minimo"), document.getElementById("erro-minimo"));
-  limparErroAoDigitar(document.getElementById("horario"), document.getElementById("erro-horario"));
-  ["horario-hora", "horario-minuto"].forEach(function (id) {
-    document.getElementById(id).addEventListener("change", function () {
-      NexusHorario.ler(document);
-      definirErro(document.getElementById("horario-hora"), document.getElementById("erro-horario"), "");
-      lerCampos();
-    });
-  });
 
   atualizarBarra();
 

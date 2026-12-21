@@ -186,8 +186,9 @@ if (!/estadoAviso === "pendente"/.test(mdJs) || !/D\.texto\("ligadoSemPermissao"
 })();
 if (!/nexusLembrarEscolhaNota\("no"\);\s*chave = resultado\.dados\.notes_deleted/.test(mdJs)) falhas.push("depois de desligar, as cópias locais da nota saem");
 /* Começo da missão: um caminho só. */
-if (!/id="btn-aviso" hidden data-texto-dados="permitirAvisos"/.test(ob)) falhas.push("o pedido de permissão começa escondido e se chama «Permitir avisos neste aparelho»");
-if (!/var quer = document\.getElementById\("quero-lembretes"\)\.checked;\s*if \(!quer\) \{/.test(obJs)) falhas.push("sem a caixa marcada, nada de pedido de permissão");
+/* N1 (21/12): a permissão de aviso só é pedida depois do 1.º check-in, explicada. */
+if (/id="btn-aviso"/.test(ob)) falhas.push("o onboarding não pede mais a permissão de aviso (N1)");
+if (!/function talvezPedirAviso\(\)/.test(ler("checkin.js"))) falhas.push("falta o pedido de aviso depois do check-in");
 if (!/var querAviso = document\.getElementById\("quero-lembretes"\)\.checked &&/.test(obJs)) falhas.push("a inscrição do aparelho só com a caixa marcada");
 if (/te lembramos/.test(ob + obJs)) falhas.push("o título usa «você»: «Quando lembramos você?»");
 
