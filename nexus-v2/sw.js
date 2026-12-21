@@ -1,7 +1,7 @@
 /* Service worker simples do v2.
    Só guarda os arquivos desta pasta. Não mexe no cache do app antigo
    e não guarda pedidos da API (login, cadastro e missão precisam da rede). */
-var CACHE = "nexus-v2-v97";
+var CACHE = "nexus-v2-v98";
 var ARQUIVOS = [
   "./",
   "./index.html",
@@ -98,6 +98,7 @@ var ARQUIVOS = [
   "./legal-textos.js",
   "./termos.html",
   "./privacidade.html",
+  "./excluir-conta.html",
   "./legal.css",
   "./legal-pagina.js",
   "./dados-textos.js",
