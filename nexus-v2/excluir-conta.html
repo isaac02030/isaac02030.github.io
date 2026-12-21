@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Excluir sua conta — Nexus</title>
+  <meta id="cor-da-barra" name="theme-color" content="#0B5F52">
+  <meta name="color-scheme" content="light dark">
+  <!-- Página pública (sem login) para a Play Store: como apagar a conta no app
+       ou pedir por e-mail, o que é apagado e o que pode ficar. Mesmo visual do v2. -->
+  <script>
+    (function () {
+      var tema = "";
+      try {
+        var pedido = new URLSearchParams(location.search).get("tema");
+        if (pedido === "claro" || pedido === "escuro" || pedido === "sistema") tema = pedido;
+        else tema = localStorage.getItem("nexus_v2_tema") || "escuro";
+      } catch (erroTema) {
+        tema = "";
+      }
+      if (tema === "claro") document.documentElement.setAttribute("data-theme", "light");
+      else document.documentElement.setAttribute("data-theme", "dark");
+      var escuro = tema !== "claro";
+      var meta = document.getElementById("cor-da-barra");
+      if (meta) meta.setAttribute("content", escuro ? "#000000" : "#0B5F52");
+    })();
+  </script>
+  <link rel="preload" href="fonts/Figtree-Variable.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="tokens.css">
+  <link rel="stylesheet" href="base.css">
+  <link rel="stylesheet" href="meus-dados.css">
+  <link rel="icon" href="icons/favicon-32.png" type="image/png" sizes="32x32">
+  <link rel="icon" href="icons/favicon-16.png" type="image/png" sizes="16x16">
+  <link rel="icon" href="icons/logo-32.svg" type="image/svg+xml" sizes="32x32">
+</head>
+<body>
+  <main class="pagina" id="conteudo">
+    <div class="cartao meus-dados excluida excluir-conta">
+      <h1 class="titulo" id="titulo" tabindex="-1">Excluir sua conta</h1>
+
+      <h2>No app</h2>
+      <p class="secao-texto">Abra <strong>Meus dados</strong> e toque em <strong>Excluir minha conta</strong>. Pedimos sua senha de novo e uma confirmação. A exclusão é na hora: não há prazo de espera nem volta.</p>
+
+      <h2>Sem o app</h2>
+      <p class="secao-texto">E-mail: <a class="link-ler" href="mailto:nexusatendimento10@gmail.com">nexusatendimento10@gmail.com</a> (respondemos em até 15 dias).</p>
+
+      <h2>O que é apagado</h2>
+      <ul class="lista-apagado">
+        <li>Conta e e-mail.</li>
+        <li>Missões e contratos.</li>
+        <li>Check-ins e notas.</li>
+        <li>As notas e os aceites do Grande Irmão da dupla.</li>
+        <li>Mensagens do chat, bloqueios e denúncias.</li>
+        <li>Avisos no celular e o registro dos avisos enviados.</li>
+        <li>Posts e comentários da comunidade.</li>
+        <li>As opiniões que você mandou.</li>
+      </ul>
+
+      <h2>O que pode ficar</h2>
+      <p class="secao-texto">Cópias de segurança: não prometemos prazo até existir uma rotina. A cópia que a Anthropic recebeu nas respostas já enviadas segue o prazo dela. No Duo, o que seu parceiro já viu não se desfaz.</p>
+
+      <a class="link-ler" id="link-politica" href="privacidade.html">Ler a Política de Privacidade</a>
+      <a class="btn btn-primario" id="link-inicio" href="index.html">Voltar ao início</a>
+    </div>
+  </main>
+</body>
+</html>
