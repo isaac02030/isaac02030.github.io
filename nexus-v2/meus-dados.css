@@ -333,24 +333,29 @@
 }
 
 /* Página pública de exclusão (E1): h2 menor que o h1, com o ritmo do v2. */
-.excluida h2 {
+.excluir-conta h2 {
   margin: var(--space-4) 0 var(--space-2);
   font: var(--text-label);
 }
 
-.excluida .titulo {
+.excluir-conta .titulo {
   margin-bottom: var(--space-3);
 }
 
-.excluida .secao-texto {
+.excluir-conta .secao-texto {
   margin: 0 0 var(--space-3);
 }
 
-.excluida .lista-apagado {
+.excluir-conta .lista-apagado {
   margin: 0 0 var(--space-3);
   padding-left: var(--space-5);
 }
 
-.excluida .lista-apagado li {
+.excluir-conta .lista-apagado li {
   margin-bottom: var(--space-1);
+}
+/* O link do e-mail fica na mesma linha de ?Escreva para? (s? nesta p?gina). */
+.excluir-conta .secao-texto .link-ler {
+  display: inline;
+  min-height: 0;
 }
