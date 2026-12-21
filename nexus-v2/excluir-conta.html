@@ -38,32 +38,30 @@
     <div class="cartao meus-dados excluida">
       <h1 class="titulo" id="titulo" tabindex="-1">Excluir sua conta</h1>
 
-      <h2 class="bloco-titulo">No app</h2>
+      <h2>No app</h2>
       <p class="secao-texto">Abra <strong>Meus dados</strong> e toque em <strong>Excluir minha conta</strong>. Pedimos sua senha de novo e uma confirmação. A exclusão é na hora: não há prazo de espera nem volta.</p>
 
-      <h2 class="bloco-titulo">Sem o app</h2>
-      <p class="secao-texto">Escreva para <a class="link-ler" id="link-email" href="mailto:">o e-mail de privacidade</a> a pedir a exclusão da conta. Respondemos em até 15 dias.</p>
+      <h2>Sem o app</h2>
+      <p class="secao-texto">Escreva para <a class="link-ler" href="mailto:nexusatendimento10@gmail.com">nexusatendimento10@gmail.com</a> para pedir a exclusão da conta. Respondemos em até 15 dias.</p>
 
-      <h2 class="bloco-titulo">O que é apagado</h2>
-      <p class="secao-texto">Conta e e-mail, missões e contratos, check-ins e notas, notas e aceites do Grande Irmão da dupla, contexto do assistente, plano de vontade e marca de limite, mensagens, bloqueios, denúncias, inscrições de push, avisos, posts e comentários da comunidade e as opiniões que você mandou.</p>
+      <h2>O que é apagado</h2>
+      <ul class="lista-apagado">
+        <li>Conta e e-mail.</li>
+        <li>Missões e contratos.</li>
+        <li>Check-ins e notas.</li>
+        <li>As notas e os aceites do Grande Irmão da dupla.</li>
+        <li>Mensagens do chat, bloqueios e denúncias.</li>
+        <li>Avisos no celular e o registro dos avisos enviados.</li>
+        <li>Posts e comentários da comunidade.</li>
+        <li>As opiniões que você mandou.</li>
+      </ul>
 
-      <h2 class="bloco-titulo">O que pode ficar</h2>
-      <p class="secao-texto">Cópias de segurança (backup): não prometemos prazo até existir uma rotina. A cópia que a Anthropic recebeu nas respostas já enviadas segue o prazo dela. No Duo, o que seu parceiro já viu não se desfaz.</p>
+      <h2>O que pode ficar</h2>
+      <p class="secao-texto">Cópias de segurança: não prometemos prazo até existir uma rotina. A cópia que a Anthropic recebeu nas respostas já enviadas segue o prazo dela. No Duo, o que seu parceiro já viu não se desfaz.</p>
 
       <a class="link-ler" id="link-politica" href="privacidade.html">Ler a Política de Privacidade</a>
       <a class="btn btn-primario" id="link-inicio" href="index.html">Voltar ao início</a>
     </div>
   </main>
-  <script src="dados-textos.js"></script>
-  <script>
-    (function () {
-      var T = window.NexusDados && window.NexusDados.TEXTOS ? window.NexusDados.TEXTOS : null;
-      var email = T && typeof T.contatoEmail === "string" ? T.contatoEmail : "";
-      var link = document.getElementById("link-email");
-      if (!link || !email) return;
-      link.href = "mailto:" + email;
-      link.textContent = "o e-mail de privacidade";
-    })();
-  </script>
 </body>
 </html>

@@ -331,3 +331,26 @@
     padding: var(--space-3) var(--space-2);
   }
 }
+
+/* Página pública de exclusão (E1): h2 menor que o h1, com o ritmo do v2. */
+.excluida h2 {
+  margin: var(--space-4) 0 var(--space-2);
+  font: var(--text-label);
+}
+
+.excluida .titulo {
+  margin-bottom: var(--space-3);
+}
+
+.excluida .secao-texto {
+  margin: 0 0 var(--space-3);
+}
+
+.excluida .lista-apagado {
+  margin: 0 0 var(--space-3);
+  padding-left: var(--space-5);
+}
+
+.excluida .lista-apagado li {
+  margin-bottom: var(--space-1);
+}
