@@ -188,7 +188,7 @@ if (!/nexusLembrarEscolhaNota\("no"\);\s*chave = resultado\.dados\.notes_deleted
 /* Começo da missão: um caminho só. */
 /* N1 (21/12): a permissão de aviso só é pedida depois do 1.º check-in, explicada. */
 if (/id="btn-aviso"/.test(ob)) falhas.push("o onboarding não pede mais a permissão de aviso (N1)");
-if (!/function talvezPedirAviso\(\)/.test(ler("checkin.js"))) falhas.push("falta o pedido de aviso depois do check-in");
+if (!/function talvezPedirAviso\(seguir\)/.test(ler("checkin.js"))) falhas.push("falta o pedido de aviso depois do check-in");
 if (!/var querAviso = document\.getElementById\("quero-lembretes"\)\.checked &&/.test(obJs)) falhas.push("a inscrição do aparelho só com a caixa marcada");
 if (/te lembramos/.test(ob + obJs)) falhas.push("o título usa «você»: «Quando lembramos você?»");
 

@@ -222,3 +222,44 @@ textarea[aria-invalid="true"]:focus-visible {
   margin: 0;
   font: var(--text-label);
 }
+/* N1 (21/12): pedido de aviso depois do registro, uma vez só. Sem cartão nem
+   cor de destaque: um fio separa do sucesso e as duas respostas têm o mesmo
+   peso (Clara: «Agora não» tão fácil quanto o sim). */
+.pedido-aviso {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  margin-top: var(--space-5);
+  padding-top: var(--space-5);
+  border-top: 1px solid var(--border);
+}
+
+.pedido-aviso[hidden] {
+  display: none;
+}
+
+.pedido-aviso-titulo {
+  margin: 0;
+  font: var(--text-label);
+  color: var(--text);
+}
+
+.pedido-aviso-texto,
+.pedido-aviso-resultado {
+  margin: 0;
+  font: var(--text-body);
+  color: var(--text-muted);
+}
+
+.pedido-aviso-resultado {
+  color: var(--text);
+}
+
+.pedido-aviso-resultado:empty {
+  display: none;
+}
+
+.pedido-aviso .btn {
+  width: 100%;
+  min-height: 48px;
+}

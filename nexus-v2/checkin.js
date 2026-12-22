@@ -790,32 +790,99 @@ function podeAnimarUrsoDoCheckin() {
   }
 }
 
-/* Pedir a permissão de aviso só depois do 1.º check-in, explicando o motivo
-   (N1, 21/12). Uma vez só: depois de perguntar, não insiste. */
-function talvezPedirAviso() {
-  if (!("Notification" in window) || typeof Notification.requestPermission !== "function") return;
-  if (Notification.permission !== "default") return;
-  try { if (localStorage.getItem("nexus_v2_aviso_perguntado")) return; } catch (erro) { return; }
-  var caixa = document.getElementById("sucesso");
-  if (!caixa || document.getElementById("sucesso-aviso")) return;
-  var bloco = document.createElement("div");
-  bloco.className = "sucesso-aviso";
-  bloco.id = "sucesso-aviso";
-  var texto = document.createElement("p");
-  texto.textContent = "Quer que o Nexus avise você antes do fim do dia? No máximo 3 vezes.";
-  var botao = document.createElement("button");
-  botao.type = "button";
-  botao.className = "btn btn-secundario";
-  botao.textContent = "Permitir avisos";
-  botao.addEventListener("click", function () {
-    try { localStorage.setItem("nexus_v2_aviso_perguntado", "1"); } catch (erro) {}
+/* N1 (decisão do Isaac, 21/12): a permissão de aviso só é pedida depois de
+   um registro feito, explicando o motivo, e UMA vez só. A marca
+   nexus_v2_aviso_perguntado é gravada assim que o pedido aparece: quem recusa,
+   toca em «Agora não», fecha o navegador ou só ignora não é perguntado de novo
+   (dá para ligar em Ajustes). Nunca depois de uma recaída da missão de parar.
+   Enquanto o pedido está na tela, a página não sai sozinha para o Hoje. */
+var CHAVE_AVISO_PERGUNTADO = "nexus_v2_aviso_perguntado";
+var LIMITE_LIGAR_AVISO_MS = 8000;
+var TEXTO_AVISO_LIGADO = "Pronto. Os avisos estão ligados neste aparelho. Dá para desligar em Ajustes.";
+var TEXTO_AVISO_RECUSADO = "Tudo bem, sem avisos. Se mudar de ideia, é só ir a Ajustes.";
+var TEXTO_AVISO_FALHOU = "A permissão foi dada, mas não deu para ligar os avisos agora. Tente de novo em Ajustes.";
+
+function avisoJaPerguntado() {
+  try {
+    return !!localStorage.getItem(CHAVE_AVISO_PERGUNTADO);
+  } catch (erro) {
+    /* Sem armazenamento não dá para garantir «uma vez só»: não pergunta. */
+    return true;
+  }
+}
+
+function marcarAvisoPerguntado() {
+  try { localStorage.setItem(CHAVE_AVISO_PERGUNTADO, "1"); } catch (erro) {}
+}
+
+function podePedirAviso() {
+  if (sucessoRecaida) return false;
+  if (typeof nexusEstadoDoAviso !== "function" || nexusEstadoDoAviso() !== "pendente") return false;
+  if (typeof Notification.requestPermission !== "function") return false;
+  return !avisoJaPerguntado();
+}
+
+/* Liga de verdade: inscreve o aparelho (POST /api/notifications/subscribe) e
+   grava a escolha (PUT notification-preferences { reminders: true }). Só conta
+   como ligado se as duas partes deram certo. */
+async function ligarAvisos() {
+  try {
+    var inscrito = await nexusComLimite(nexusInscreverAvisos(), LIMITE_LIGAR_AVISO_MS);
+    if (!inscrito) return false;
+    var escolha = await nexusComLimite(NexusApi.mudarLembretes(true), LIMITE_LIGAR_AVISO_MS);
+    return !!(escolha && escolha.ok && escolha.dados && escolha.dados.reminders && escolha.dados.reminders.choice === "yes");
+  } catch (erro) {
+    return false;
+  }
+}
+
+function mostrarResultadoDoAviso(texto, seguir) {
+  document.getElementById("pedido-aviso-respostas").hidden = true;
+  document.getElementById("pedido-aviso-resultado").textContent = texto;
+  var continuar = document.getElementById("btn-aviso-seguir");
+  continuar.hidden = false;
+  continuar.addEventListener("click", seguir, { once: true });
+  NexusAbas.focar(continuar);
+}
+
+function carregandoAviso(botao, ligado) {
+  var rotulo = botao.querySelector(".btn-rotulo");
+  var spinner = botao.querySelector(".spinner");
+  botao.disabled = ligado;
+  botao.setAttribute("aria-busy", ligado ? "true" : "false");
+  if (rotulo) rotulo.textContent = ligado ? botao.getAttribute("data-carregando") : botao.getAttribute("data-texto");
+  if (spinner) spinner.hidden = !ligado;
+}
+
+/* Devolve true quando o pedido apareceu (a página espera a resposta). */
+function talvezPedirAviso(seguir) {
+  var bloco = document.getElementById("pedido-aviso");
+  if (!bloco || !podePedirAviso()) return false;
+  marcarAvisoPerguntado();
+  var sim = document.getElementById("btn-aviso-sim");
+  var nao = document.getElementById("btn-aviso-nao");
+  bloco.hidden = false;
+  sim.addEventListener("click", async function () {
+    if (sim.disabled) return;
+    carregandoAviso(sim, true);
+    nao.disabled = true;
     try {
-      Notification.requestPermission().then(function () { bloco.remove(); });
-    } catch (erro) { bloco.remove(); }
+      await Promise.resolve(Notification.requestPermission());
+    } catch (erro) {
+      /* O estado abaixo diz o que o aparelho permitiu. */
+    }
+    var texto = TEXTO_AVISO_RECUSADO;
+    if (nexusEstadoDoAviso() === "permitido") texto = (await ligarAvisos()) ? TEXTO_AVISO_LIGADO : TEXTO_AVISO_FALHOU;
+    carregandoAviso(sim, false);
+    mostrarResultadoDoAviso(texto, seguir);
   });
-  bloco.appendChild(texto);
-  bloco.appendChild(botao);
-  caixa.appendChild(bloco);
+  nao.addEventListener("click", function () {
+    if (nao.disabled) return;
+    sim.disabled = true;
+    nao.disabled = true;
+    seguir();
+  });
+  return true;
 }
 
 function mostrarSucesso() {
@@ -836,6 +903,7 @@ function mostrarSucesso() {
   var daVolta = veioDaRecuperacao();
   var fraseVolta = daVolta || voltaPelaSequencia;
   var anunciarVolta = NexusAbas.abrirTelaIa() ? fraseVolta : daVolta;
+  var esperandoAviso = false;
   function anunciar() {
     var texto = document.createElement("span");
     texto.textContent = sucessoRecaida ? NexusParar.TEXTOS.sucessoRecaida
@@ -850,7 +918,7 @@ function mostrarSucesso() {
       desenho,
       texto
     );
-    talvezPedirAviso();
+    esperandoAviso = talvezPedirAviso(seguir);
   }
   function seguir() {
     if (saindo) return;
@@ -865,6 +933,8 @@ function mostrarSucesso() {
     location.replace(destinoDepoisDoRegistro());
   }
   function sairDepois() {
+    /* Com o pedido de aviso na tela, quem decide a hora de sair é a pessoa. */
+    if (esperandoAviso) return;
     /* Com o urso animando, espera o gesto acabar (1,2 s); sem ele, os 300 ms de sempre. */
     window.setTimeout(seguir, animou ? 800 : ESPERA_SUCESSO_MS);
   }
