@@ -31,6 +31,8 @@ var ARQUIVOS = [
   "./grande-irmao.js",
   "./assistente.css",
   "./assistente.js",
+  "./denuncia-ia.css",
+  "./denuncia-ia.js",
   "./contexto.js",
   "./minhas-missoes.html",
   "./minhas-missoes.css",

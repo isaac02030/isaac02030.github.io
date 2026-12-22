@@ -934,6 +934,14 @@ var NexusApi = {
   enviarFeedback: function (dados) {
     return nexusPedir(caminhoComCenario("/api/feedback"), dados, { metodo: "POST", auth: true });
   },
+  /* Denúncia de resposta da IA (E2, PR 90 do servidor): POST
+     /api/feedback/ai-report { answer, reason }. Só a resposta e o motivo:
+     nunca a pergunta, a missão ou o parceiro. 201 { saved, message } ou
+     { saved, crisis, message } (grava só o motivo); 400; 429 (10 por dia);
+     503 sem a tabela. */
+  denunciarRespostaIa: function (resposta, motivo) {
+    return nexusPedir(caminhoComCenario("/api/feedback/ai-report"), { answer: resposta, reason: motivo }, { metodo: "POST", auth: true });
+  },
   /* Lista do admin (só a conta de admin vê): id curto, data, tipo e texto. */
   feedbackAdmin: function () {
     return nexusPedir("/api/feedback/admin", null, { metodo: "GET", auth: true });

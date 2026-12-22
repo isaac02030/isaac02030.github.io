@@ -291,11 +291,26 @@ function definirEnviando(ligar) {
   campo.readOnly = ligar;
 }
 
+/* Denúncia (E2): só em resposta de verdade da IA (source "ai"). */
+function esconderDenuncia() {
+  var lugar = el("denunciar-gi");
+  lugar.replaceChildren();
+  lugar.hidden = true;
+}
+
+function mostrarDenuncia(texto) {
+  var lugar = el("denunciar-gi");
+  if (!window.NexusDenunciaIa) return;
+  lugar.replaceChildren(NexusDenunciaIa.botao(texto, "resposta-gi"));
+  lugar.hidden = false;
+}
+
 function mostrarCrise(dados) {
   var campo = el("campo-pergunta");
   campo.value = "";
   mostrarTroca("");
   avisar("alerta-pergunta", "");
+  esconderDenuncia();
   var texto = dados && typeof dados.message === "string" && dados.message ? dados.message : A.TEXTO_CRISE;
   el("resposta-gi").textContent = texto;
   el("form-pergunta").hidden = true;
@@ -333,6 +348,7 @@ async function enviar(evento) {
   el("ajuda-gi").hidden = true;
   el("nao-gravou-gi").hidden = true;
   el("nao-gravou-gi").textContent = "";
+  esconderDenuncia();
   mostrarTroca(texto);
   var resposta = el("resposta-gi");
   resposta.textContent = A.TEXTOS.respondendo;
@@ -352,6 +368,7 @@ function falhou(texto) {
   /* A pergunta volta ao campo (só na página) e nada entra nas notas. */
   mostrarTroca("");
   el("resposta-gi").textContent = "";
+  esconderDenuncia();
   avisar("alerta-pergunta", texto);
 }
 
@@ -392,6 +409,7 @@ function tratarResposta(r, texto) {
   if (!textoResposta) return falhou(A.TEXTOS.semResposta);
   campo.value = "";
   resposta.textContent = textoResposta;
+  if (dados.source === "ai") mostrarDenuncia(textoResposta);
   if (dados.saved === true && dados.note) {
     acrescentarNoTopo(dados.note);
     return;
@@ -479,6 +497,7 @@ async function apagarEParar() {
     mostrarVista("gi");
     mostrarTroca("");
     el("resposta-gi").textContent = "";
+    esconderDenuncia();
     el("nao-gravou-gi").hidden = true;
     avisar("alerta-pergunta", "");
     mostrarAceite("");
@@ -540,10 +559,14 @@ function itemDaNota(nota) {
   pergunta.textContent = typeof nota.question === "string" ? nota.question : "";
   var resposta = document.createElement("p");
   resposta.className = "nota-resposta";
-  resposta.textContent = typeof nota.answer === "string" ? nota.answer : "";
+  resposta.id = "nota-resposta-" + String(nota.id);
+  var textoResposta = typeof nota.answer === "string" ? nota.answer : "";
+  resposta.textContent = textoResposta;
   item.appendChild(topo);
   item.appendChild(pergunta);
   item.appendChild(resposta);
+  /* As notas só guardam resposta da IA (a reserva e a crise nunca entram). */
+  if (textoResposta.trim() && window.NexusDenunciaIa) item.appendChild(NexusDenunciaIa.botao(textoResposta, resposta.id));
   return item;
 }
 
