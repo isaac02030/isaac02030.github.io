@@ -13,6 +13,9 @@
       confirmando, liga pedindo permissão e inscrevendo, desliga sem pedir,
       erro com role=alert, carregamento falho deixa o interruptor parado,
       bloqueado no navegador mostra a ajuda.
+   Também: o fuso vai à conta (GET /api/users/me/reminder com X-Timezone)
+   depois da inscrição, uma vez por conta, e nunca o horário (Argos, 22/12);
+   «Permitir neste aparelho» e a pergunta que some depois de respondida (Clara).
    4. Mutantes (trocam um trecho do arquivo servido): cada um tem de reprovar.
    Rode na raiz do repositório: node nexus-v2/dev/checar-aviso-n1.js */
 
@@ -56,6 +59,8 @@ quer(ob.indexOf("O aparelho só pede a permissão depois do seu primeiro registr
 quer(!/requestPermission/.test(semComentarios(obJs)), "o onboarding não pede permissão (N1: só depois do 1.º registro)");
 quer(ck.indexOf(">Agora não</button>") !== -1 && ck.indexOf('<span class="btn-rotulo">Permitir avisos</span>') !== -1, "o pedido do check-in precisa de «Permitir avisos» e «Agora não»");
 quer(ck.indexOf("Até 3 por dia, nunca de noite. Dá para desligar em Ajustes.") !== -1, "o pedido não diz «até 3 por dia» nem que dá para desligar");
+/* Argos, 22/12: no modo da regra o servidor não confere se hoje já foi registrado. */
+quer(!/se você ainda não tiver registrado/.test(ck + ob + aj), "o texto promete «se você ainda não tiver registrado», e o servidor não garante");
 quer(ck.indexOf("No máximo 3 vezes") === -1 && ckJs.indexOf("No máximo 3 vezes") === -1, "sobrou o texto ambíguo «No máximo 3 vezes»");
 quer(/if \(sucessoRecaida\) return false;/.test(ckJs), "o pedido não pode aparecer depois de uma recaída");
 quer(!/innerHTML|outerHTML|insertAdjacentHTML/.test(semComentarios(ckJs + ajJs)), "texto sempre por textContent");
@@ -87,7 +92,10 @@ function servirCom(mutante) {
 
 /* Aparelho simulado: Notification e o service worker com pushManager. */
 function aparelhoFalso(cfg) {
-  var estado = { perm: cfg.perm, pedidos: 0, inscricoes: 0 };
+  /* A resposta do navegador vale para o aparelho: sobrevive à troca de página. */
+  var permGuardada = null;
+  try { permGuardada = localStorage.getItem("__perm_teste"); } catch (e) {}
+  var estado = { perm: permGuardada || cfg.perm, pedidos: 0, inscricoes: 0 };
   window.__aparelho = estado;
   try {
     if (cfg.marca) localStorage.setItem("nexus_v2_aviso_perguntado", "1");
@@ -100,6 +108,7 @@ function aparelhoFalso(cfg) {
     /* Conta também no aparelho: sobrevive à troca de página. */
     try { localStorage.setItem("__pedidos_teste", String(Number(localStorage.getItem("__pedidos_teste") || 0) + 1)); } catch (e) {}
     estado.perm = cfg.resposta;
+    try { localStorage.setItem("__perm_teste", cfg.resposta); } catch (e) {}
     return new Promise(function (ok) { setTimeout(function () { ok(cfg.resposta); }, 20); });
   };
   Object.defineProperty(window, "Notification", { value: N, configurable: true, writable: true });
@@ -135,7 +144,7 @@ async function rodar(chromium, mutante) {
   async function contexto(cfg) {
     var ctx = await navegador.newContext({ viewport: { width: 390, height: 844 }, serviceWorkers: "block", colorScheme: "light" });
     await ctx.addInitScript(aparelhoFalso, { perm: cfg.perm, resposta: cfg.resposta || "granted", marca: !!cfg.marca });
-    var api = { subscribe: [], put: [], escolha: cfg.escolha || null };
+    var api = { subscribe: [], put: [], fuso: [], horario: [], escolha: cfg.escolha || null };
     var missao = { id: 7, status: "active", mode: "solo", partner_id: null, category: "", proof_mode: "", daily_minimum: "Ler 5 páginas", why_it_matters: "Teste", started_at: antes, duration_days: 30 };
     await ctx.route("http://localhost:3000/**", async function (route) {
       var req = route.request();
@@ -150,7 +159,16 @@ async function rodar(chromium, mutante) {
       else if (url.pathname === "/api/notifications/vapid-key") corpo = { publicKey: CHAVE_VAPID };
       else if (url.pathname === "/api/notifications/subscribe" && req.method() === "POST") {
         api.subscribe.push(req.postData() || "");
-        corpo = { saved: true };
+        if (cfg.subFalha) { status = 500; corpo = { error: "falha" }; }
+        else corpo = { saved: true };
+      } else if (url.pathname === "/api/users/me/reminder" && req.method() === "GET") {
+        /* O servidor grava o fuso do X-Timezone quando a conta não tem nenhum. */
+        var fusoAparelho = req.headers()["x-timezone"] || "";
+        api.fuso.push(fusoAparelho);
+        corpo = { reminder_time: null, timezone: fusoAparelho || null };
+      } else if (url.pathname === "/api/users/me/reminder") {
+        api.horario.push(req.method());
+        corpo = { reminder_time: "20:00", timezone: "Europe/Lisbon" };
       } else if (url.pathname === "/api/users/me/notification-preferences" && req.method() === "GET") {
         if (cfg.getFalha) { status = 500; corpo = { error: "falha" }; }
         else corpo = { reminders: { choice: api.escolha, decided_at: null }, news: null, messages: null };
@@ -198,6 +216,8 @@ async function rodar(chromium, mutante) {
     var t = await contexto({ perm: "default", resposta: "granted" });
     var p = await registrar(t);
     quer(await p.isVisible("#pedido-aviso"), "check-in: o pedido não aparece depois do 1.º registro", lista);
+    quer((await p.evaluate(function () { return document.activeElement && document.activeElement.id; })) === "pedido-aviso-titulo", "check-in: o foco não vai à pergunta (leitor de tela)", lista);
+    quer(/sucesso/.test((await p.getAttribute("#pedido-aviso-titulo", "aria-describedby")) || ""), "check-in: a pergunta não descreve o «Registro feito»", lista);
     quer((await aparelho(p)).marca === "1", "check-in: a marca «já perguntado» não é gravada quando o pedido aparece", lista);
     await p.waitForTimeout(1500);
     quer(/checkin\.html/.test(p.url()), "check-in: a página saiu sozinha com o pedido na tela", lista);
@@ -210,6 +230,8 @@ async function rodar(chromium, mutante) {
       quer(t.api.put.length === 1 && t.api.put[0].reminders === true, "check-in: depois do «Permitir» a escolha não foi ligada (PUT reminders: true)", lista);
       quer(/Os avisos estão ligados/.test(await p.textContent("#pedido-aviso-resultado")), "check-in: a tela não confirma que os avisos ligaram", lista);
       quer(await p.isVisible("#btn-aviso-seguir"), "check-in: falta «Continuar» depois da resposta", lista);
+      quer(!(await p.isVisible("#pedido-aviso-titulo")) && !(await p.isVisible("#pedido-aviso-texto")), "check-in: a pergunta continua na tela depois de respondida", lista);
+      quer(t.api.fuso.length === 1 && t.api.fuso[0].length > 0, "check-in: depois do «Permitir» o fuso não foi gravado (GET /api/users/me/reminder com X-Timezone)", lista);
       if (await p.isVisible("#btn-aviso-seguir")) {
         await p.click("#btn-aviso-seguir");
         quer(await foiParaHoje(p), "check-in: «Continuar» não leva ao Hoje", lista);
@@ -218,6 +240,8 @@ async function rodar(chromium, mutante) {
     /* Negado: no mesmo aparelho, o 2.º registro não pergunta de novo. */
     var p2 = await registrar(t);
     quer(!(await p2.isVisible("#pedido-aviso")), "check-in: perguntou de novo no 2.º registro", lista);
+    quer(t.api.fuso.length === 1, "check-in: o fuso é pedido de novo a cada página (devia ser uma vez por conta)", lista);
+    quer(t.api.horario.length === 0, "check-in: o site voltou a mexer no horário (PUT /api/users/me/reminder)", lista);
     await t.ctx.close();
 
     /* 2b. Agora não. */
@@ -230,6 +254,7 @@ async function rodar(chromium, mutante) {
       quer(b.pedidos === 0, "check-in: «Agora não» pediu permissão ao navegador", lista);
       quer(b.inscricoes === 0 && t.api.subscribe.length === 0 && t.api.put.length === 0, "check-in: «Agora não» inscreveu ou ligou os avisos", lista);
       quer(b.marca === "1", "check-in: «Agora não» não grava a marca", lista);
+      quer(t.api.fuso.length === 0, "check-in: «Agora não» mexeu no fuso da conta", lista);
     } else quer(false, "check-in: falta o botão «Agora não»", lista);
     await t.ctx.close();
 
@@ -248,7 +273,7 @@ async function rodar(chromium, mutante) {
     if (await p.isVisible("#btn-aviso-sim")) {
       await p.click("#btn-aviso-sim");
       try { await p.waitForSelector("#btn-aviso-seguir:not([hidden])", { timeout: 6000 }); } catch (e) {}
-      quer(t.api.subscribe.length === 0 && t.api.put.length === 0, "check-in: recusou no navegador e mesmo assim inscreveu ou ligou", lista);
+      quer(t.api.subscribe.length === 0 && t.api.put.length === 0 && t.api.fuso.length === 0, "check-in: recusou no navegador e mesmo assim inscreveu, ligou ou gravou o fuso", lista);
       quer(/sem avisos/.test(await p.textContent("#pedido-aviso-resultado")), "check-in: a recusa não tem resposta calma", lista);
     }
     await t.ctx.close();
@@ -286,7 +311,7 @@ async function rodar(chromium, mutante) {
       return pg.evaluate(function () {
         var b = document.getElementById("sw-avisos");
         var aviso = document.getElementById("aviso-avisos");
-        return { checado: b.getAttribute("aria-checked"), desabilitado: b.disabled, estado: document.getElementById("avisos-estado").textContent, aviso: aviso.hidden ? "" : aviso.textContent, papel: aviso.getAttribute("role"), bloqueado: !document.getElementById("avisos-bloqueados").hidden };
+        return { checado: b.getAttribute("aria-checked"), desabilitado: b.disabled, estado: document.getElementById("avisos-estado").textContent, aviso: aviso.hidden ? "" : aviso.textContent, papel: aviso.getAttribute("role"), bloqueado: !document.getElementById("avisos-bloqueados").hidden, ajuda: document.getElementById("avisos-bloqueados").textContent, permitir: !document.getElementById("btn-permitir-aparelho").hidden };
       });
     }
     /* 3a. Desligado → ligar pede permissão, inscreve e grava. */
@@ -301,6 +326,8 @@ async function rodar(chromium, mutante) {
     quer(j.t.api.put.length === 1 && j.t.api.put[0].reminders === true, "Ajustes: ligar não mandou reminders: true", lista);
     quer(ap.pedidos === 1 && j.t.api.subscribe.length === 1, "Ajustes: ligar não pediu permissão nem inscreveu o aparelho", lista);
     quer(ap.marca === "1", "Ajustes: mexer no interruptor não conta como «já perguntado»", lista);
+    quer(j.t.api.fuso.length === 1 && j.t.api.horario.length === 0, "Ajustes: ligar não gravou o fuso (ou mexeu no horário)", lista);
+    quer(!e2.permitir, "Ajustes: «Permitir neste aparelho» aparece com o aparelho já inscrito", lista);
     quer(/ligados/.test(e2.aviso) && e2.papel === "status", "Ajustes: falta a confirmação calma depois de ligar", lista);
     await j.t.ctx.close();
     /* 3b. Ligado → desligar não pede permissão. */
@@ -331,7 +358,31 @@ async function rodar(chromium, mutante) {
     /* 3f. Bloqueado no navegador: estado e ajuda. */
     j = await ajustes({ perm: "denied", escolha: "yes" });
     var e5 = await estadoSw(j.p);
-    quer(/bloqueou/.test(e5.estado) && e5.bloqueado, "Ajustes: bloqueado no navegador não mostra o estado e a ajuda", lista);
+    quer(e5.estado === "Ligado, mas bloqueado neste aparelho" && e5.bloqueado && /libere os avisos do Nexus/.test(e5.ajuda), "Ajustes: bloqueado no navegador não mostra o estado e a ajuda", lista);
+    quer(!/bloque/.test(e5.ajuda), "Ajustes bloqueado: a ajuda repete a frase do estado", lista);
+    quer(!e5.permitir, "Ajustes bloqueado: «Permitir neste aparelho» não serve (o navegador não pergunta de novo)", lista);
+    await j.t.ctx.close();
+    /* 3g. Negado (Argos): a escolha salva, mas a inscrição falhou → nunca «ligados neste aparelho». */
+    j = await ajustes({ perm: "default", resposta: "granted", escolha: "no", subFalha: true });
+    await j.p.click("#sw-avisos");
+    await j.p.waitForTimeout(600);
+    var e6 = await estadoSw(j.p);
+    quer(!/ligados neste aparelho/.test(e6.aviso) && /não deu para ligar os avisos neste aparelho/.test(e6.aviso) && e6.papel === "alert", "Ajustes: diz «ligados» com a inscrição falhando", lista);
+    quer(e6.permitir, "Ajustes: depois da inscrição falhar, falta «Permitir neste aparelho» para tentar de novo", lista);
+    await j.t.ctx.close();
+    /* 3h. Clara: ligado e sem permissão → «Permitir neste aparelho» sem mexer na escolha. */
+    j = await ajustes({ perm: "default", resposta: "granted", escolha: "yes" });
+    var e7 = await estadoSw(j.p);
+    quer(e7.permitir && e7.checado === "true", "Ajustes: ligado sem permissão não mostra «Permitir neste aparelho»", lista);
+    if (e7.permitir) {
+      await j.p.click("#btn-permitir-aparelho");
+      await j.p.waitForTimeout(600);
+      var e8 = await estadoSw(j.p);
+      var ap8 = await aparelho(j.p);
+      quer(ap8.pedidos === 1 && j.t.api.subscribe.length === 1 && j.t.api.fuso.length === 1, "Ajustes: «Permitir neste aparelho» não pediu, não inscreveu ou não gravou o fuso", lista);
+      quer(j.t.api.put.length === 0 && e8.checado === "true", "Ajustes: «Permitir neste aparelho» mexeu na escolha", lista);
+      quer(!e8.permitir && e8.estado === "Ligado", "Ajustes: depois de permitir, o botão não some", lista);
+    }
     await j.t.ctx.close();
   } finally {
     await navegador.close();
@@ -347,6 +398,11 @@ var MUTANTES = [
   { nome: "«Agora não» também pede ao navegador", arquivo: "checkin.js", trocar: function (s) { return s.replace("    nao.disabled = true;\n    seguir();", "    nao.disabled = true;\n    Notification.requestPermission();\n    seguir();"); } },
   { nome: "o interruptor muda sem confirmação", arquivo: "ajustes.js", trocar: function (s) { return s.replace("  if (!confirmou) {\n    pintarAvisos();", "  if (false) {\n    pintarAvisos();"); } },
   { nome: "o interruptor usável antes de ler a escolha", arquivo: "ajustes.js", trocar: function (s) { return s.replace("botao.disabled = !avisos.lido;", "botao.disabled = false;"); } },
+  { nome: "sem gravar o fuso depois da inscrição", arquivo: "api.js", trocar: function (s) { return s.replace("  if (!resultado.ok) return false;\n  await nexusGravarFuso();", "  if (!resultado.ok) return false;"); } },
+  { nome: "fuso pedido em toda página (sem a marca)", arquivo: "api.js", trocar: function (s) { return s.replace("if (localStorage.getItem(NEXUS_CHAVE_FUSO) === fuso) return true;", "if (false) return true;"); } },
+  { nome: "Ajustes diz «ligados» mesmo com a inscrição falhando", arquivo: "ajustes.js", trocar: function (s) { return s.replace('if (queroLigar && aparelho === "falhou") {', "if (false) {"); } },
+  { nome: "a pergunta fica na tela depois de respondida", arquivo: "checkin.js", trocar: function (s) { return s.replace('  document.getElementById("pedido-aviso-titulo").hidden = true;\n', ""); } },
+  { nome: "sem foco na pergunta", arquivo: "checkin.js", trocar: function (s) { return s.replace('  NexusAbas.focar(document.getElementById("pedido-aviso-titulo"));\n', ""); } },
   { nome: "checkin.js do head antigo do PR (5314e2f)", arquivo: "checkin.js", trocar: function (s) {
     try { return execSync("git show 5314e2f:nexus-v2/checkin.js", { cwd: repo, encoding: "utf8" }); } catch (e) { return s.replace("function talvezPedirAviso(seguir) {", "function talvezPedirAviso(seguir) { return false;"); }
   } }
@@ -363,15 +419,22 @@ var MUTANTES = [
     var doNavegador = await rodar(chromium, null);
     falhas = falhas.concat(doNavegador);
     if (!doNavegador.length) {
-      for (var i = 0; i < MUTANTES.length; i++) {
-        var m = MUTANTES[i];
+      /* Em lotes de 4 em paralelo (cada um com o seu navegador e a sua porta),
+         para a checagem caber em menos de 300 s. */
+      var validos = MUTANTES.filter(function (m) {
         var original = ler(m.arquivo);
         if (m.trocar(original) === original) {
           falhas.push("mutante sem efeito (o trecho mudou): " + m.nome);
-          continue;
+          return false;
         }
-        var resultado = await rodar(chromium, m);
-        if (!resultado.length) falhas.push("mutante passou (a checagem não pega): " + m.nome);
+        return true;
+      });
+      for (var i = 0; i < validos.length; i += 4) {
+        var lote = validos.slice(i, i + 4);
+        var resultados = await Promise.all(lote.map(function (m) { return rodar(chromium, m); }));
+        resultados.forEach(function (resultado, k) {
+          if (!resultado.length) falhas.push("mutante passou (a checagem não pega): " + lote[k].nome);
+        });
       }
     }
   }
