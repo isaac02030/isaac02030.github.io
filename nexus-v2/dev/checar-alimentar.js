@@ -41,7 +41,7 @@ var FRASES = {
 var CONTATOS = ["tel:112", "tel:1411", "tel:+351808242424", "tel:+351213544545", "tel:+351912802669", "tel:+351963524660", "tel:192", "tel:188"];
 
 /* ---------- 1. Textos, contatos e tela sóbria ---------- */
-quer(ler("sw.js").indexOf('CACHE = "nexus-v2-v99"') !== -1, "o cache não está em nexus-v2-v99");
+quer(ler("sw.js").indexOf('CACHE = "nexus-v2-v100"') !== -1, "o cache não está em nexus-v2-v100");
 function carregarTextos(fonte) {
   var caixa = { window: {}, document: { querySelectorAll: function () { return []; } } };
   vm.runInNewContext(fonte, caixa);
@@ -204,6 +204,8 @@ async function casosDoNavegador() {
         try {
           if (t && !sessionStorage.getItem("__ini")) {
             localStorage.setItem("nexus_v2_token", t);
+            /* Comunidade fora do beta (abas.js): esta checagem testa as telas da comunidade, que continuam no código; a chave de localhost liga de novo. */
+            localStorage.setItem("nexus_v2_dev_comunidade", "1");
             sessionStorage.setItem("__ini", "1");
           }
         } catch (e) {}

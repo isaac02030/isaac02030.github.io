@@ -42,7 +42,7 @@ function trecho(fonte, de, ate) {
 }
 
 /* ---------- 0. Estrutura ---------- */
-quer(ler("sw.js").indexOf('CACHE = "nexus-v2-v99"') !== -1, "o cache não está em nexus-v2-v99");
+quer(ler("sw.js").indexOf('CACHE = "nexus-v2-v100"') !== -1, "o cache não está em nexus-v2-v100");
 var dia30Js = ler("dia-30.js");
 var dia30Html = ler("dia-30.html");
 var ajustesHtml = ler("ajustes.html");
@@ -316,6 +316,8 @@ async function casosDoNavegador() {
           try {
             if (t && !sessionStorage.getItem("__ini")) {
               localStorage.setItem("nexus_v2_token", t);
+              /* Comunidade fora do beta (abas.js): esta checagem testa as telas da comunidade, que continuam no código; a chave de localhost liga de novo. */
+              localStorage.setItem("nexus_v2_dev_comunidade", "1");
               sessionStorage.setItem("__ini", "1");
             }
           } catch (e) {}

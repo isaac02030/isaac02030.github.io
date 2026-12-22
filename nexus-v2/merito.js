@@ -141,7 +141,7 @@
         if (c && c.slug === slug && typeof c.name === "string" && c.name) nome = c.name;
       });
       pintarRanking(nome, r[1]);
-      document.getElementById("link-voltar").href = B.link("comunidade.html", { c: slug });
+      if (NexusAbas.comunidadeAtiva()) document.getElementById("link-voltar").href = B.link("comunidade.html", { c: slug });
     }
     mostrarVista("merito");
     focarTitulo();
@@ -153,7 +153,8 @@
     C.aplicar(document);
     document.title = T.meritoTitulo + " — Nexus";
     document.getElementById("btn-agora-nao").href = "hoje.html" + B.busca();
-    document.getElementById("link-voltar").href = B.link("comunidades.html");
+    /* Comunidade fora do beta (abas.js): «Voltar» leva ao Hoje. */
+    document.getElementById("link-voltar").href = NexusAbas.comunidadeAtiva() ? B.link("comunidades.html") : "hoje.html" + B.busca();
     document.getElementById("btn-tentar").addEventListener("click", carregar);
     NexusAbas.montar("comunidade");
     if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(function () {});
