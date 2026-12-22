@@ -7,6 +7,8 @@ var CHAVE_AVISO_PERGUNTADO = "nexus_v2_aviso_perguntado";
 var LIMITE_INSCRICAO_MS = 8000;
 var TEXTO_AVISOS_LIGADOS = "Pronto. Os avisos estão ligados neste aparelho.";
 var TEXTO_AVISOS_CARREGANDO = "Carregando…";
+var TEXTO_INSCRICAO_FALHOU = "A escolha ficou salva, mas não deu para ligar os avisos neste aparelho agora. Toque em “Permitir neste aparelho” para tentar de novo.";
+var TEXTO_SEM_REDE_APARELHO = "Sem internet. Tente de novo quando a conexão voltar.";
 var TEXTO_OFF = "Não foi possível salvar agora. Tente de novo quando houver rede.";
 var TEXTO_FALHA = "Não foi possível salvar agora. Tente de novo.";
 
@@ -153,7 +155,7 @@ function atualizarNotaIphone() {
    decidida) e inscreve o aparelho. Desligar não cancela a inscrição: os
    avisos de mensagem usam a mesma. Mexer aqui conta como «já perguntado»:
    o check-in não pergunta de novo. */
-var avisos = { lido: false, ligado: false, ocupado: false };
+var avisos = { lido: false, ligado: false, ocupado: false, inscricaoFalhou: false };
 
 function textoDados(chave) {
   return window.NexusDados ? NexusDados.texto(chave) : "";
@@ -176,6 +178,51 @@ function pintarAvisos() {
   estadoEl.textContent = texto;
   document.getElementById("avisos-bloqueados").hidden = !(avisos.lido && aparelho === "bloqueado");
   document.getElementById("avisos-sem-suporte").hidden = !(avisos.lido && avisos.ligado && aparelho === "sem-suporte" && ehIOS());
+  var permitir = document.getElementById("btn-permitir-aparelho");
+  if (permitir) permitir.hidden = !(avisos.lido && avisos.ligado && !avisos.ocupado && (aparelho === "pendente" || (aparelho === "permitido" && avisos.inscricaoFalhou)));
+}
+
+/* Pede a permissão (se ainda não decidida) e inscreve o aparelho. Devolve
+   "inscrito", "falhou" (permitido, mas a inscrição não deu) ou
+   "sem-permissao". O pedido do navegador vem do toque (iPhone exige). */
+async function permitirNoAparelho() {
+  try {
+    if (nexusEstadoDoAviso() === "pendente" && typeof Notification.requestPermission === "function") {
+      await Promise.resolve(Notification.requestPermission());
+    }
+  } catch (erroPedido) {
+    /* O estado abaixo diz o que o aparelho permitiu. */
+  }
+  if (nexusEstadoDoAviso() !== "permitido") return "sem-permissao";
+  var inscrito = false;
+  try {
+    inscrito = await nexusComLimite(nexusInscreverAvisos(), LIMITE_INSCRICAO_MS);
+  } catch (erroInscricao) {
+    inscrito = false;
+  }
+  avisos.inscricaoFalhou = !inscrito;
+  return inscrito ? "inscrito" : "falhou";
+}
+
+/* «Permitir neste aparelho»: não muda a escolha da conta. */
+async function permitirAparelho() {
+  var botao = document.getElementById("btn-permitir-aparelho");
+  var aviso = document.getElementById("aviso-avisos");
+  if (!botao || botao.disabled) return;
+  esconderAviso(aviso);
+  if (semRedeAgora()) {
+    mostrarAviso(aviso, "rede", TEXTO_SEM_REDE_APARELHO);
+    evitarCorte();
+    return;
+  }
+  definirCarregando(botao, true);
+  var resultado = await permitirNoAparelho();
+  definirCarregando(botao, false);
+  pintarAvisos();
+  if (resultado === "inscrito") mostrarAviso(aviso, "ok", TEXTO_AVISOS_LIGADOS);
+  else if (resultado === "falhou") mostrarAviso(aviso, "falha", TEXTO_INSCRICAO_FALHOU);
+  evitarCorte();
+  focar(document.getElementById("sw-avisos"));
 }
 
 async function carregarAvisos() {
@@ -218,17 +265,8 @@ async function alternarAvisos() {
   try { localStorage.setItem(CHAVE_AVISO_PERGUNTADO, "1"); } catch (erroMarca) {}
   avisos.ocupado = true;
   pintarAvisos();
-  if (queroLigar) {
-    /* O pedido do navegador vem do toque da pessoa (iPhone exige isso). */
-    try {
-      if (nexusEstadoDoAviso() === "pendente" && typeof Notification.requestPermission === "function") {
-        await Promise.resolve(Notification.requestPermission());
-      }
-      if (nexusEstadoDoAviso() === "permitido") await nexusComLimite(nexusInscreverAvisos(), LIMITE_INSCRICAO_MS);
-    } catch (erroAparelho) {
-      /* O estado em texto diz o que o aparelho permitiu. */
-    }
-  }
+  var aparelho = "";
+  if (queroLigar) aparelho = await permitirNoAparelho();
   var resultado;
   try {
     resultado = await NexusApi.mudarLembretes(queroLigar);
@@ -246,8 +284,14 @@ async function alternarAvisos() {
   }
   avisos.ligado = queroLigar;
   pintarAvisos();
+  /* Argos, 22/12: só diz «ligados neste aparelho» com a inscrição feita. */
+  if (queroLigar && aparelho === "falhou") {
+    mostrarAviso(aviso, "falha", TEXTO_INSCRICAO_FALHOU);
+    evitarCorte();
+    return;
+  }
   var texto = textoDados("lembretesDesligou");
-  if (queroLigar) texto = nexusEstadoDoAviso() === "permitido" ? TEXTO_AVISOS_LIGADOS : textoDados("lembretesLigou");
+  if (queroLigar) texto = aparelho === "inscrito" ? TEXTO_AVISOS_LIGADOS : textoDados("lembretesLigou");
   mostrarAviso(aviso, "ok", texto);
   evitarCorte();
 }
@@ -485,6 +529,7 @@ function iniciar() {
 
   if (window.NexusDados) NexusDados.aplicar(document);
   document.getElementById("sw-avisos").addEventListener("click", alternarAvisos);
+  document.getElementById("btn-permitir-aparelho").addEventListener("click", permitirAparelho);
   window.addEventListener("online", carregarAvisos);
   pintarAvisos();
   carregarAvisos();

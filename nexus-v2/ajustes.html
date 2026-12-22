@@ -79,6 +79,12 @@
         <p class="dica" id="lembrete-explicacao">Avisos automáticos, até 3 por dia, nunca de noite. Você não escolhe horário: o Nexus se guia pela hora em que você costuma registrar.</p>
         <p class="dica" id="avisos-bloqueados" data-texto-dados="lembretesBloqueados" hidden></p>
         <p class="dica" id="avisos-sem-suporte" data-texto-dados="lembretesSemSuporte" hidden></p>
+        <!-- Clara, 22/12: escolha ligada e aparelho ainda sem permissão (ou inscrição
+             que falhou). Pede a permissão e inscreve, sem mexer na escolha. -->
+        <button type="button" class="btn btn-secundario btn-bloco" id="btn-permitir-aparelho" data-texto="Permitir neste aparelho" data-carregando="Pedindo…" aria-busy="false" hidden>
+          <span class="btn-rotulo">Permitir neste aparelho</span>
+          <span class="spinner" hidden aria-hidden="true"></span>
+        </button>
         <div id="aviso-avisos" class="alerta" role="status" hidden></div>
       </section>
 
