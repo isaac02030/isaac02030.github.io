@@ -1,17 +1,22 @@
-/* Comunidade fora do beta (beta = Solo, Duo e Rival; decisão do Isaac de
-   22/12, memoria/decisoes/2026-12-22-loja-frases-comunidade.md no conselho).
-   1. Leitura: o interruptor NEXUS_COMUNIDADE_ATIVA está false; o atalho de
-      volta só vale em localhost; as 4 páginas da comunidade param antes de
-      pedir algo; nada do código da comunidade foi apagado.
-   2. No navegador, com o mock: a barra tem Hoje, Missões e Ajustes (sem
-      Comunidade) no Hoje, na Missão e em Ajustes; entrar direto em cada página
-      da comunidade (com e sem .html) volta ao Hoje sem pedir nada à API da
-      comunidade; o Dia 30 não mostra «Ver as comunidades»; o Mérito volta ao
-      Hoje; o onboarding não mostra «…para criar comunidade»; Ajustes mantém a
-      «Confirmação de idade» (o portão 18+ vale também no convite de Duo e
-      Rival), com a frase «O Duo e o Rival são só para maiores de 18 anos.». Reversível: com
-      a chave de localhost, a aba e as páginas voltam.
-   Mutantes no arquivo servido têm de reprovar.
+/* Interruptor da Comunidade (abas.js), nos dois estados.
+   A Comunidade fica no beta (Isaac em 22/12, memoria/decisoes/
+   2026-12-22-comunidade-fica.md no conselho): ligado é o normal.
+   1. Leitura: NEXUS_COMUNIDADE_ATIVA está true; o atalho de localhost só vale
+      em localhost; as 4 páginas da comunidade param antes de pedir algo quando
+      desligada; nada do código da comunidade foi apagado.
+   2. Ligado (o arquivo como está): barra Hoje, Missões, Comunidade e Ajustes;
+      as páginas da comunidade abrem (com e sem .html); Dia 30 com «Ver as
+      comunidades»; Mérito volta à comunidade; dica do contrato à vista;
+      Ajustes com «A comunidade, o Duo e o Rival são só para maiores de 18
+      anos.».
+   3. Desligado (o servidor de teste troca true por false no abas.js servido):
+      barra sem Comunidade; entrar direto em cada página da comunidade (com e
+      sem .html) volta ao Hoje sem pedir nada à API da comunidade; sem o link
+      do Dia 30; Mérito volta ao Hoje; sem a dica do onboarding; Ajustes mantém
+      a «Confirmação de idade» (o portão 18+ vale também no convite de Duo e
+      Rival) com «O Duo e o Rival são só para maiores de 18 anos.»; a chave de
+      localhost liga de novo.
+   Mutantes no arquivo servido têm de reprovar, nos dois estados.
    Com --prints <pasta>, guarda prints (390 px, claro e escuro).
    Rode na raiz do repositório: node nexus-v2/dev/checar-sem-comunidade.js */
 
@@ -40,7 +45,7 @@ var PAGINAS = ["comunidades.html", "comunidade.html?c=leitura", "criar-comunidad
 
 /* ---------- 1. Leitura ---------- */
 var abas = ler("abas.js");
-quer(/\nvar NEXUS_COMUNIDADE_ATIVA = false;\n/.test(abas), "o interruptor da Comunidade não está desligado");
+quer(/\nvar NEXUS_COMUNIDADE_ATIVA = true;\n/.test(abas), "o interruptor da Comunidade não está ligado (a Comunidade fica no beta)");
 quer(/function comunidadeAtiva\(\) \{\n  if \(NEXUS_COMUNIDADE_ATIVA === true\) return true;\n  if \(!emDesenvolvimento\(\)\) return false;/.test(abas), "o atalho da Comunidade vale fora de localhost");
 quer(abas.indexOf('if (aba.id === "comunidade" && !comunidadeAtiva()) return;') !== -1, "a barra não esconde a aba Comunidade");
 quer(abas.indexOf('id: "comunidade",') !== -1, "a aba Comunidade foi apagada (era para só esconder)");
@@ -53,12 +58,16 @@ quer(abas.indexOf('id: "comunidade",') !== -1, "a aba Comunidade foi apagada (er
 ["comunidades.html", "comunidade.html", "criar-comunidade.html", "maratona.html", "comunidades.js", "comunidade.js", "comunidade-textos.js"].forEach(function (a) {
   quer(fs.existsSync(path.join(raiz, a)), "apagou " + a + " (era para só esconder)");
 });
-quer(ler("sw.js").indexOf('CACHE = "nexus-v2-v101"') !== -1, "o cache não está em nexus-v2-v101");
+quer(ler("sw.js").indexOf('CACHE = "nexus-v2-v102"') !== -1, "o cache não está em nexus-v2-v102");
 
 /* ---------- 2. Navegador ---------- */
 var TIPOS = { ".html": "text/html; charset=utf-8", ".css": "text/css; charset=utf-8", ".js": "application/javascript; charset=utf-8", ".svg": "image/svg+xml", ".woff2": "font/woff2", ".png": "image/png", ".webmanifest": "application/manifest+json" };
 var mutacao = null;
 var mutacaoAplicada = false;
+/* Estado desligado: o abas.js servido troca o interruptor para false. */
+var desligada = false;
+var INTERRUPTOR = "var NEXUS_COMUNIDADE_ATIVA = true;";
+var SEM_INTERRUPTOR = "estado desligado: interruptor não achado no abas.js servido";
 function servirSite() {
   var servidor = http.createServer(function (req, res) {
     var caminho = decodeURIComponent((req.url || "/").split("?")[0]);
@@ -72,6 +81,11 @@ function servirSite() {
       if (erro) {
         res.writeHead(404);
         return res.end();
+      }
+      if (desligada && caminho === "/nexus-v2/abas.js") {
+        var base = dados.toString("utf8");
+        if (base.indexOf(INTERRUPTOR) === -1 && falhas.indexOf(SEM_INTERRUPTOR) === -1) falhas.push(SEM_INTERRUPTOR);
+        dados = Buffer.from(base.replace(INTERRUPTOR, "var NEXUS_COMUNIDADE_ATIVA = false;"), "utf8");
       }
       if (mutacao && caminho === "/nexus-v2/" + mutacao.arquivo) {
         var texto = dados.toString("utf8");
@@ -170,6 +184,11 @@ async function print(t, nome) {
   await t.pagina.screenshot({ path: path.join(PASTA_PRINTS, nome + ".png") });
 }
 
+var FRASE_DUO = "O Duo e o Rival são só para maiores de 18 anos.";
+var FRASE_TODOS = "A comunidade, o Duo e o Rival são só para maiores de 18 anos.";
+var RESTO_IDADE = " Contas antigas podem confirmar aqui. A data serve só para conferir a idade e não é guardada.";
+
+/* ---------- Desligado (abas.js servido com false) ---------- */
 var CASOS = {};
 CASOS.barra = async function (escuro) {
   var e = [];
@@ -239,14 +258,11 @@ CASOS.onboarding = async function () {
   await on.contexto.close();
   return e;
 };
-/* Ajustes: a «Confirmação de idade» só serve à comunidade (portão 18+ só nas rotas dela). */
 CASOS.idade = async function (escuro) {
   /* O portão 18+ do servidor vale também para convite de Duo e Rival
      (routes/invites.js): o bloco fica, só muda a primeira frase. */
   var e = [];
-  var FRASE_DUO = "O Duo e o Rival são só para maiores de 18 anos.";
-  var FRASE_COMUNIDADE = "A comunidade é só para maiores de 18 anos.";
-  var RESTO = " Contas antigas podem confirmar aqui. A data serve só para conferir a idade e não é guardada.";
+  var RESTO = RESTO_IDADE;
   function estado() {
     var b = document.getElementById("bloco-idade");
     var d = b ? b.querySelector(".dica") : null;
@@ -281,7 +297,7 @@ CASOS.idade = async function (escuro) {
     await on.pagina.waitForTimeout(300);
     var eon = await on.pagina.evaluate(estado);
     if (eon.hidden) e.push("ajustes: «Confirmação de idade» some com a Comunidade ligada");
-    if (eon.dica !== FRASE_COMUNIDADE + RESTO) e.push("ajustes: a frase da comunidade não volta com a chave ligada (" + eon.dica + ")");
+    if (eon.dica !== FRASE_TODOS + RESTO) e.push("ajustes: a frase com a comunidade não volta com a chave ligada (" + eon.dica + ")");
     await on.contexto.close();
   }
   return e;
@@ -297,6 +313,97 @@ CASOS.reversivel = async function () {
   await c.contexto.close();
   return e;
 };
+
+/* ---------- Ligado (o normal) ---------- */
+var LIGADO = {};
+LIGADO.barraLigada = async function (escuro) {
+  var e = [];
+  var telas = [["hoje.html", "hoje"], ["minhas-missoes.html", "missoes"], ["comunidades.html", "comunidades"], ["ajustes.html", "ajustes"]];
+  for (var i = 0; i < telas.length; i++) {
+    var t = await abrir(telas[i][0], { escuro: escuro });
+    var r = await rotulosDasAbas(t);
+    if (r !== "Hoje,Missões,Comunidade,Ajustes") e.push("ligado, barra em " + telas[i][0] + ": " + r);
+    if (telas[i][0] === "comunidades.html") {
+      if (!/\/nexus-v2\/comunidades\.html/.test(t.pagina.url())) e.push("ligado: comunidades.html não abriu (" + t.pagina.url() + ")");
+      if (!t.pedidos.some(function (p) { return /\/api\/communities\b/.test(p.url); })) e.push("ligado: a lista de comunidades não pediu à API");
+      var marcada = await t.pagina.evaluate(function () { var a = document.querySelector('#abas .aba[aria-current="page"]'); return a ? a.textContent.trim() : ""; });
+      if (marcada !== "Comunidade") e.push("ligado: a aba Comunidade não fica marcada na lista (" + marcada + ")");
+    }
+    await print(t, "ligado-" + telas[i][1] + (escuro ? "-escuro" : ""));
+    if (t.erros.length) e.push("ligado, " + telas[i][0] + ": erro de script " + t.erros.join("; "));
+    await t.contexto.close();
+  }
+  return e;
+};
+LIGADO.entradaLigada = async function () {
+  var e = [];
+  for (var i = 0; i < PAGINAS.length; i++) {
+    var t = await abrir(PAGINAS[i]);
+    var url = t.pagina.url();
+    if (/\/nexus-v2\/hoje\.html/.test(url)) e.push("ligado, " + PAGINAS[i] + ": voltou ao Hoje");
+    if (t.erros.length) e.push("ligado, " + PAGINAS[i] + ": erro de script " + t.erros.join("; "));
+    await t.contexto.close();
+  }
+  return e;
+};
+LIGADO.dia30Ligado = async function () {
+  var e = [];
+  var t = await abrir("dia-30.html", { email: "fim-30@exemplo.com" });
+  var vis = await t.pagina.evaluate(function () {
+    var l = document.getElementById("link-comunidades");
+    return !!l && !l.hidden && l.getClientRects().length > 0;
+  });
+  if (!vis) e.push("ligado, dia 30: «Ver as comunidades» não aparece");
+  await t.contexto.close();
+  return e;
+};
+LIGADO.meritoLigado = async function () {
+  var e = [];
+  var t = await abrir("merito.html");
+  var href = await t.pagina.evaluate(function () { var l = document.getElementById("link-voltar"); return l ? l.getAttribute("href") : ""; });
+  if (!/^comunidades\.html/.test(href)) e.push("ligado, mérito: «Voltar» vai para " + href);
+  await t.contexto.close();
+  return e;
+};
+LIGADO.onboardingLigado = async function () {
+  var e = [];
+  var t = await abrir("onboarding.html", { email: "vazio@exemplo.com" });
+  var dica = await t.pagina.evaluate(function () {
+    var d = document.getElementById("duracao-dica");
+    return { hidden: d ? d.hidden : true, texto: d ? d.textContent : "", desc: document.getElementById("grupo-duracao").getAttribute("aria-describedby") };
+  });
+  if (dica.hidden || dica.texto !== "Só a missão de 30 dias conta para mérito e para criar comunidade.") e.push("ligado, onboarding: a dica do contrato não aparece");
+  if (dica.desc !== "duracao-dica") e.push("ligado, onboarding: a duração perdeu a descrição da dica");
+  await t.contexto.close();
+  return e;
+};
+LIGADO.idadeLigada = async function (escuro) {
+  var e = [];
+  var t = await abrir("ajustes.html", { email: "sem-idade@exemplo.com", escuro: escuro });
+  await t.pagina.waitForTimeout(300);
+  var est = await t.pagina.evaluate(function () {
+    var b = document.getElementById("bloco-idade");
+    return { hidden: b ? b.hidden : true, dica: b ? b.querySelector(".dica").textContent : "" };
+  });
+  if (est.hidden) e.push("ligado, ajustes: conta sem confirmação não vê «Confirmação de idade»");
+  if (est.dica !== FRASE_TODOS + RESTO_IDADE) e.push("ligado, ajustes: texto da idade errado (" + est.dica + ")");
+  if (!est.hidden) {
+    await t.pagina.evaluate(function () { document.getElementById("bloco-idade").scrollIntoView({ block: "center" }); });
+    await print(t, "ligado-ajustes-idade" + (escuro ? "-escuro" : ""));
+  }
+  await t.contexto.close();
+  return e;
+};
+
+var MUTANTES_LIGADO = [
+  { nome: "interruptor desligado", arquivo: "abas.js", de: "var NEXUS_COMUNIDADE_ATIVA = true;", para: "var NEXUS_COMUNIDADE_ATIVA = false;", casos: ["barraLigada"] },
+  { nome: "a barra sempre tira a Comunidade", arquivo: "abas.js", de: '    if (aba.id === "comunidade" && !comunidadeAtiva()) return;\n', para: '    if (aba.id === "comunidade") return;\n', casos: ["barraLigada"] },
+  { nome: "páginas sempre fecham", arquivo: "abas.js", de: "  if (comunidadeAtiva()) return false;\n  if (PAGINAS_DA_COMUNIDADE", para: "  if (PAGINAS_DA_COMUNIDADE", casos: ["entradaLigada"] },
+  { nome: "dia 30 sempre sem link", arquivo: "dia-30.js", de: 'document.getElementById("link-comunidades").hidden = !NexusAbas.comunidadeAtiva();', para: 'document.getElementById("link-comunidades").hidden = true;', casos: ["dia30Ligado"] },
+  { nome: "mérito sempre ao Hoje", arquivo: "merito.js", de: 'NexusAbas.comunidadeAtiva() ? B.link("comunidades.html") : "hoje.html" + B.busca()', para: '"hoje.html" + B.busca()', casos: ["meritoLigado"] },
+  { nome: "dica sempre escondida", arquivo: "onboarding.js", de: "  if (dicaDuracao && !(window.NexusAbas && NexusAbas.comunidadeAtiva())) {", para: "  if (dicaDuracao) {", casos: ["onboardingLigado"] },
+  { nome: "frase antiga da idade", arquivo: "ajustes.html", de: "A comunidade, o Duo e o Rival são só para maiores de 18 anos.", para: "A comunidade é só para maiores de 18 anos.", casos: ["idadeLigada"] }
+];
 
 var MUTANTES = [
   { nome: "interruptor ligado", arquivo: "abas.js", de: "var NEXUS_COMUNIDADE_ATIVA = false;", para: "var NEXUS_COMUNIDADE_ATIVA = true;", casos: ["barra"] },
@@ -320,7 +427,7 @@ async function rodarCasos(nomes, escuro) {
   var erros = [];
   for (var i = 0; i < nomes.length; i++) {
     try {
-      erros = erros.concat(await CASOS[nomes[i]](escuro));
+      erros = erros.concat(await (CASOS[nomes[i]] || LIGADO[nomes[i]])(escuro));
     } catch (erro) {
       erros.push(nomes[i] + ": " + erro.message.split("\n")[0]);
     }
@@ -340,13 +447,20 @@ async function casosDoNavegador() {
   if (process.env.NEXUS_CHROME) opcoesNav.executablePath = process.env.NEXUS_CHROME;
   navegador = await chromium.launch(opcoesNav);
   try {
+    desligada = false;
+    falhas = falhas.concat(await rodarCasos(Object.keys(LIGADO), false));
+    falhas = falhas.concat(await rodarCasos(["barraLigada", "idadeLigada"], true));
+    desligada = true;
     falhas = falhas.concat(await rodarCasos(Object.keys(CASOS), false));
     falhas = falhas.concat(await rodarCasos(["barra", "idade"], true));
     if (falhas.length) return;
     var guarda = PASTA_PRINTS;
     PASTA_PRINTS = "";
-    for (var m = 0; m < MUTANTES.length; m++) {
-      mutacao = MUTANTES[m];
+    var todos = MUTANTES_LIGADO.map(function (x) { return Object.assign({ desligada: false }, x); })
+      .concat(MUTANTES.map(function (x) { return Object.assign({ desligada: true }, x); }));
+    for (var m = 0; m < todos.length; m++) {
+      mutacao = todos[m];
+      desligada = mutacao.desligada;
       mutacaoAplicada = false;
       var erros = await rodarCasos(mutacao.casos, false);
       if (!mutacaoAplicada) falhas.push("mutante «" + mutacao.nome + "»: trecho não achado em " + mutacao.arquivo);
@@ -354,6 +468,7 @@ async function casosDoNavegador() {
       else reprovados += 1;
     }
     mutacao = null;
+    desligada = false;
     PASTA_PRINTS = guarda;
   } finally {
     await navegador.close();
@@ -374,5 +489,5 @@ esperarMock(50).then(casosDoNavegador).catch(function (erro) {
     console.error("FALHOU:\n- " + falhas.join("\n- "));
     process.exit(1);
   }
-  console.log("ok: Comunidade fora do beta (barra com Hoje, Missões e Ajustes; as 4 páginas, com e sem .html, voltam ao Hoje sem pedir à API da comunidade; Dia 30 e Mérito sem caminho para a comunidade; sem a dica do onboarding; Confirmação de idade com a frase do Duo e do Rival; reversível em localhost), " + reprovados + " mutantes reprovados, claro e escuro");
+  console.log("ok: interruptor da Comunidade nos dois estados. Ligado (o normal): barra com Hoje, Missões, Comunidade e Ajustes, páginas da comunidade abrem com e sem .html, Dia 30, Mérito, dica do contrato e idade com a comunidade, o Duo e o Rival. Desligado (barra com Hoje, Missões e Ajustes; as 4 páginas, com e sem .html, voltam ao Hoje sem pedir à API da comunidade; Dia 30 e Mérito sem caminho para a comunidade; sem a dica do onboarding; Confirmação de idade com a frase do Duo e do Rival; reversível em localhost), " + reprovados + " mutantes reprovados, claro e escuro");
 });
