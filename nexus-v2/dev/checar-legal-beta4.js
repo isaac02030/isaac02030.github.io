@@ -36,7 +36,8 @@ function conferirVersao(fonte) {
   var L = janela.NexusLegal || {};
   var erros = [];
   if (L.VERSAO_TERMOS !== "beta-4" || L.VERSAO_PRIVACIDADE !== "beta-4") erros.push("legal-textos.js: as versões são beta-4 (novo aceite)");
-  if (L.DATA_VERSAO !== "11/12/2026" || L.DATA_PRIVACIDADE !== "11/12/2026") erros.push("legal-textos.js: vale a partir de 11/12/2026");
+  /* A Privacidade teve um ajuste menor em 22/12/2026 (N1, avisos sem horário). */
+  if (L.DATA_VERSAO !== "11/12/2026" || L.DATA_PRIVACIDADE !== "22/12/2026") erros.push("legal-textos.js: o aceite vale a partir de 11/12/2026 e a Privacidade desde 22/12/2026");
   return erros;
 }
 var legal = ler("legal-textos.js");
@@ -54,7 +55,7 @@ function conferirPaginas(termos, privacidade) {
   var t = semMarcas(termos);
   var p = semMarcas(privacidade);
   /* Beta-4: os dois textos valem desde 11/12/2026. */
-  [["termos.html", t, "11/12/2026"], ["privacidade.html", p, "11/12/2026"]].forEach(function (par) {
+  [["termos.html", t, "11/12/2026"], ["privacidade.html", p, "22/12/2026"]].forEach(function (par) {
     if (/OpenAI/i.test(par[1])) erros.push(par[0] + ": a OpenAI saiu");
     if (/assistente [“"]?Nexus/.test(par[1])) erros.push(par[0] + ": o assistente se chama só Grande Irmão");
     if (!/Anthropic/.test(par[1])) erros.push(par[0] + ": nomeia a Anthropic");
