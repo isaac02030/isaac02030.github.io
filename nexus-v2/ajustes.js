@@ -515,7 +515,10 @@ function iniciar() {
   document.getElementById("nascimento").addEventListener("input", function () {
     if (document.getElementById("nascimento").getAttribute("aria-invalid") === "true") erroIdade("");
   });
-  verificarIdade();
+  /* Comunidade fora do beta (abas.js): o portão 18+ do servidor só vale nas
+     rotas da comunidade, então a «Confirmação de idade» some com ela. */
+  if (NexusAbas.comunidadeAtiva()) verificarIdade();
+  else document.getElementById("bloco-idade").hidden = true;
   document.getElementById("btn-baixar-chave").addEventListener("click", baixarChave);
   document.getElementById("btn-pedir-saida").addEventListener("click", pedirSaida);
   document.getElementById("btn-cancelar").addEventListener("click", cancelarSaida);
