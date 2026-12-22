@@ -48,19 +48,25 @@ var ESPERADOS = {
   bloquearOk: "Pronto. Você não vai mais ver o que essa pessoa publica, e ela não vai ver o que você publica. Para desfazer, vá em Ajustes, Pessoas bloqueadas.",
   bloquearSumiu: "Não encontramos este conteúdo. Ele pode ter sido removido.",
   bloquearMeu: "Este conteúdo é seu. Não dá para bloquear a si mesmo.",
-  bloquearPar: "Vocês estão numa missão juntos. Para bloquear, use «Bloquear» no chat da missão: isso encerra a dupla e o outro lado fica sabendo que acabou.",
+  bloquearPar: "Vocês estão numa missão juntos. Para bloquear, use “Bloquear” no chat da missão: isso encerra a dupla e o outro lado fica sabendo que acabou.",
   bloquearErro: "Não foi possível bloquear agora. Tente de novo.",
   bloquearSemRede: "Sem internet. O bloqueio não foi feito.",
   bloquearIndisponivel: "O bloqueio ainda não está disponível. Tente de novo mais tarde."
 };
-Object.keys(ESPERADOS).forEach(function (k) {
-  quer(textos.indexOf("    " + k + ": " + JSON.stringify(ESPERADOS[k])) !== -1, "texto " + k + " diferente do combinado");
-});
-/* As frases do chat e do servidor são as mesmas (sem inventar de novo). */
+/* As palavras do chat vêm de chat-textos.js (sem cópia); as outras ficam em
+   comunidade-textos.js. */
+var DO_CHAT = ["bloquear", "bloquearTitulo", "bloquearConfirmar", "bloqueando", "bloquearErro", "bloquearSemRede", "bloquearIndisponivel"];
 var chat = ler("chat-textos.js");
-["bloquear", "bloquearTitulo", "bloquearConfirmar", "bloqueando", "bloquearErro", "bloquearSemRede", "bloquearIndisponivel"].forEach(function (k) {
-  quer(chat.indexOf(JSON.stringify(ESPERADOS[k])) !== -1, "«" + ESPERADOS[k] + "» não é a frase do chat");
+Object.keys(ESPERADOS).forEach(function (k) {
+  var linha = "    " + k + ": " + JSON.stringify(ESPERADOS[k]);
+  if (DO_CHAT.indexOf(k) !== -1) {
+    quer(chat.indexOf(linha) !== -1, "«" + ESPERADOS[k] + "» não é a frase do chat");
+    quer(textos.indexOf("    " + k + ": ") === -1, k + ": copiado em comunidade-textos.js (use o do chat)");
+  } else {
+    quer(textos.indexOf(linha) !== -1, "texto " + k + " diferente do combinado");
+  }
 });
+quer(/<script src="comunidade-textos\.js"><\/script>\n  <script src="chat-textos\.js"><\/script>/.test(ler("comunidade.html")), "comunidade.html precisa carregar chat-textos.js");
 var comHtml = ler("comunidade.html");
 quer(/<dialog class="folha dialogo-sair dialogo-bloquear" id="dialogo-bloquear" aria-labelledby="titulo-bloquear" aria-describedby="texto-bloquear">/.test(comHtml), "a confirmação precisa ser um dialog com título e texto");
 quer(/id="alerta-bloquear" class="alerta" role="alert" hidden/.test(comHtml), "o erro do bloqueio precisa de role=alert");
@@ -331,7 +337,8 @@ async function falha(nome, esperado, extra) {
   await t.contexto.close();
   return e;
 }
-CASOS.par = function () { return falha("bloquear-par", ESPERADOS.bloquearPar, { print: "erro-par" }); };
+/* A frase do servidor chega como ele manda (com « »); a cópia local só troca as aspas. */
+CASOS.par = function () { return falha("bloquear-par", ESPERADOS.bloquearPar.replace("“Bloquear”", "«Bloquear»"), { print: "erro-par" }); };
 CASOS.indisponivel = function () { return falha("bloquear-503", "Ainda não dá para bloquear pessoas. Tente de novo mais tarde."); };
 CASOS.erro = function () { return falha("bloquear-erro", "Não foi possível bloquear agora. Tente de novo daqui a pouco."); };
 CASOS.semRota = function () { return falha("bloquear-sem-rota", ESPERADOS.bloquearIndisponivel); };
@@ -381,18 +388,18 @@ CASOS.comentario = async function (escuro) {
 };
 
 var MUTANTES = [
-  { nome: "Bloquear no próprio post", arquivo: "comunidade.js", de: "  if (bloquear) bloquear.hidden = meu;", para: "  if (bloquear) bloquear.hidden = false;", casos: ["menuDoPost"] },
+  { nome: "Bloquear no próprio post", arquivo: "comunidade.js", de: "  if (bloquear) bloquear.hidden = ehMeu(post);", para: "  if (bloquear) bloquear.hidden = false;", casos: ["menuDoPost"] },
   { nome: "sem confirmação", arquivo: "comunidade.js", de: '  document.getElementById("btn-bloquear-cancelar").focus();\n}', para: '  document.getElementById("btn-bloquear-cancelar").focus();\n  confirmarBloqueio();\n}', casos: ["bloqueiaPost"] },
   { nome: "foco em Bloquear", arquivo: "comunidade.js", de: '  document.getElementById("btn-bloquear-cancelar").focus();\n}', para: '  document.getElementById("btn-bloquear-confirmar").focus();\n}', casos: ["bloqueiaPost"] },
-  { nome: "toque duplo", arquivo: "comunidade.js", de: '  botao.disabled = ligado;\n  botao.setAttribute("aria-busy", ligado ? "true" : "false");\n  botao.querySelector(".btn-rotulo").textContent = ligado ? T.bloqueando', para: '  botao.disabled = false;\n  botao.querySelector(".btn-rotulo").textContent = ligado ? T.bloqueando', casos: ["bloqueiaPost"] },
+  { nome: "toque duplo", arquivo: "comunidade.js", de: '  botao.disabled = ligado;\n  botao.setAttribute("aria-busy", ligado ? "true" : "false");\n  botao.querySelector(".btn-rotulo").textContent = ligado ? TX.bloqueando', para: '  botao.disabled = false;\n  botao.querySelector(".btn-rotulo").textContent = ligado ? TX.bloqueando', casos: ["bloqueiaPost"] },
   { nome: "manda user_id", arquivo: "api.js", de: '"/block"), null, { metodo: "POST", auth: true });', para: '"/block"), { user_id: 1 }, { metodo: "POST", auth: true });', casos: ["bloqueiaPost"] },
   { nome: "não recarrega", arquivo: "comunidade.js", de: "async function recarregarComAviso(texto) {\n  await carregar();", para: "async function recarregarComAviso(texto) {", casos: ["bloqueiaPost"] },
   { nome: "frase local no lugar da do servidor", arquivo: "comunidade.js", de: 'typeof dados.message === "string" && dados.message ? dados.message : T.bloquearOk', para: '"Bloqueado."', casos: ["bloqueiaPost"] },
   { nome: "200 sem blocked conta", arquivo: "comunidade.js", de: "  if (resultado.ok && dados.blocked === true) {", para: "  if (resultado.ok) {", casos: ["vazio"] },
   { nome: "rota fora do ar parece sumiço", arquivo: "comunidade.js", de: '  if (resultado.status === 404 && codigo === "not_found") {', para: "  if (resultado.status === 404) {", casos: ["semRota"] },
-  { nome: "409 sem a frase do servidor", arquivo: "comunidade.js", de: '  if (resultado.status === 409) return mostrarAviso(alerta, "falha", resultado.erro || T.bloquearPar);', para: '  if (resultado.status === 409) return mostrarAviso(alerta, "falha", T.bloquearErro);', casos: ["par"] },
-  { nome: "503 genérico", arquivo: "comunidade.js", de: '  if (resultado.status === 503) return mostrarAviso(alerta, "falha", resultado.erro || T.bloquearIndisponivel);', para: '  if (resultado.status === 503) return mostrarAviso(alerta, "falha", T.bloquearErro);', casos: ["indisponivel"] },
-  { nome: "sem internet com frase de erro", arquivo: "comunidade.js", de: '  if (semRedeAgora()) return mostrarAviso(alerta, "rede", T.bloquearSemRede);\n  var alvo = alvoDoBloqueio;', para: '  if (semRedeAgora()) return mostrarAviso(alerta, "rede", T.bloquearErro);\n  var alvo = alvoDoBloqueio;', casos: ["semRede"] },
+  { nome: "409 sem a frase do servidor", arquivo: "comunidade.js", de: '  if (resultado.status === 409) return mostrarAviso(alerta, "falha", resultado.erro || T.bloquearPar);', para: '  if (resultado.status === 409) return mostrarAviso(alerta, "falha", TX.bloquearErro);', casos: ["par"] },
+  { nome: "503 genérico", arquivo: "comunidade.js", de: '  if (resultado.status === 503) return mostrarAviso(alerta, "falha", resultado.erro || TX.bloquearIndisponivel);', para: '  if (resultado.status === 503) return mostrarAviso(alerta, "falha", TX.bloquearErro);', casos: ["indisponivel"] },
+  { nome: "sem internet com frase de erro", arquivo: "comunidade.js", de: '  if (semRedeAgora()) return mostrarAviso(alerta, "rede", TX.bloquearSemRede);\n  var alvo = alvoDoBloqueio;', para: '  if (semRedeAgora()) return mostrarAviso(alerta, "rede", TX.bloquearErro);\n  var alvo = alvoDoBloqueio;', casos: ["semRede"] },
   { nome: "Compartilhar no comentário", arquivo: "comunidade.js", de: "  if (compartilhar) compartilhar.hidden = !!doComentario;", para: "  if (compartilhar) compartilhar.hidden = false;", casos: ["comentario"] },
   { nome: "comentário pela rota do post", arquivo: "comunidade.js", de: "      await NexusApi.bloquearComentario(slugAtual, alvo.post.id, alvo.comentario.id) :", para: "      await NexusApi.bloquearPost(slugAtual, alvo.post.id) :", casos: ["comentario"] },
   { nome: "pressão longa só denuncia", arquivo: "comunidade.js", de: '    var bloquear = item.querySelector(".btn-bloquear-comentario");\n    if (!bloquear) {', para: "    var bloquear = null;\n    if (!bloquear) {", casos: ["comentario"] }
