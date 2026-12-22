@@ -492,6 +492,21 @@ body:has(.tela-comunidade) {
   font-weight: 600;
 }
 
+/* «Bloquear esta pessoa»: na cor normal do texto, sem vermelho. */
+.folha-mais .btn-mais-bloquear {
+  color: var(--text);
+}
+
+.dialogo-bloquear .aviso-texto {
+  margin: var(--space-2) 0 0;
+}
+
+.aviso-bloqueio {
+  margin: 0 0 var(--space-3);
+  font: var(--text-small);
+  color: var(--text);
+}
+
 .folha-mais .btn-mais-fechar {
   justify-content: center;
   margin-top: var(--space-3);

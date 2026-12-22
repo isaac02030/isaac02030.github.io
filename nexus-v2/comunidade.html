@@ -103,6 +103,8 @@
         <span class="meta-membro" id="meta-membro"></span>
       </div>
       <div id="alerta-entrar" class="alerta" role="alert" hidden></div>
+      <!-- Depois de bloquear: a frase do servidor, só depois do 200. -->
+      <p class="aviso-bloqueio" id="aviso-bloqueio" role="status" tabindex="-1" hidden></p>
 
       <!-- Alimentação: regra em texto, sempre no topo. -->
       <p class="faixa-regras" id="faixa-alimentacao" data-texto-comunidade="faixaAlimentacao" hidden></p>
@@ -196,6 +198,18 @@
     </div>
   </dialog>
 
+  <!-- Bloquear (PR 91 do servidor): diz o que acontece antes. Mesmo desenho da
+       saída: dois botões iguais, sem vermelho; o foco começa em «Cancelar». -->
+  <dialog class="folha dialogo-sair dialogo-bloquear" id="dialogo-bloquear" aria-labelledby="titulo-bloquear" aria-describedby="texto-bloquear">
+    <h2 class="folha-titulo" id="titulo-bloquear" data-texto-comunidade="bloquearTitulo"></h2>
+    <p class="aviso-texto" id="texto-bloquear" data-texto-comunidade="bloquearTextoComunidade"></p>
+    <div id="alerta-bloquear" class="alerta" role="alert" hidden></div>
+    <div class="botoes">
+      <button type="button" class="btn btn-secundario" id="btn-bloquear-confirmar" aria-busy="false"><span class="btn-rotulo" data-texto-comunidade="bloquearConfirmar"></span></button>
+      <button type="button" class="btn btn-secundario" id="btn-bloquear-cancelar" data-texto-comunidade="cancelar"></button>
+    </div>
+  </dialog>
+
   <!-- Confirmação curta da saída: o foco começa em «Agora não». -->
   <dialog class="folha dialogo-sair" id="dialogo-sair" aria-labelledby="titulo-dialogo-sair">
     <h2 class="folha-titulo" id="titulo-dialogo-sair" data-texto-comunidade="sairTitulo"></h2>
@@ -212,6 +226,7 @@
     <div class="folha-mais-acoes">
       <button type="button" class="btn btn-mais-compartilhar" id="btn-mais-compartilhar" data-texto-comunidade="compartilhar"></button>
       <button type="button" class="btn btn-mais-denunciar" id="btn-mais-denunciar" data-texto-comunidade="denunciar"></button>
+      <button type="button" class="btn btn-mais-bloquear" id="btn-mais-bloquear" aria-haspopup="dialog" data-texto-comunidade="bloquear"></button>
     </div>
     <button type="button" class="btn btn-mais-fechar" id="btn-mais-fechar" data-texto-comunidade="agoraNao"></button>
   </dialog>
