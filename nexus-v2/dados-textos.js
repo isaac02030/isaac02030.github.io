@@ -40,7 +40,7 @@
     notasApoio: "As notas do registro diário ficam guardadas e, na missão Solo, o assistente Grande Irmão também as recebe. Desligado: o registro funciona igual e a nota não é guardada.",
     desligarApaga: "Desligar apaga as notas já guardadas.",
     lembretesRotulo: "Lembretes do registro diário",
-    lembretesApoio: "Avisos neste aparelho no horário que você escolheu.",
+    lembretesApoio: "Avisos neste aparelho, até 3 por dia, nunca de noite.",
     lembretesBloqueados: "O navegador bloqueou os avisos. Libere nas configurações do aparelho.",
     /* Estado real do aparelho com os lembretes ligados (revisão da Clara). */
     ligadoSemPermissao: "Ligado, mas este aparelho ainda não permitiu avisos.",

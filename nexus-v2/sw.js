@@ -60,7 +60,6 @@ var ARQUIVOS = [
   "./brio-hoje.js",
   "./recomeco-hoje.js",
   "./chips-nota.js",
-  "./horario.js",
   "./feedback.html",
   "./feedback.css",
   "./feedback.js",

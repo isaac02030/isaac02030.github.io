@@ -43,7 +43,8 @@ function conferirFluxo(fonte) {
   var crise = f.search(/if \(resultado\.ok && resultado\.dados && resultado\.dados\.crisis === true\) \{\s*indo = true;\s*apagarContratoDoAparelho\(\);\s*abrirAjudaDoContrato\(\);\s*return;\s*\}/);
   var sucesso = f.indexOf('location.href = "hoje.html"');
   var aviso = f.indexOf("inscreverSeAceito()");
-  var lembrete = f.indexOf("guardarLembreteLocal(");
+  /* N1 (21/12): o horário local saiu; o lembrete agora é só a escolha (PUT reminders). */
+  var lembrete = f.indexOf("NexusApi.mudarLembretes(true)");
   if (pedido === -1) erros.push("criarAMissao não chama a API");
   if (crise === -1) erros.push("crise: falta o ramo que apaga o contrato e abre a ajuda");
   if (crise !== -1 && (crise < pedido || crise > sucesso || crise > aviso || crise > lembrete)) erros.push("crise: o ramo tem de vir logo depois do pedido, antes do aviso, do lembrete e do Hoje");
