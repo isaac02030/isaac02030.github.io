@@ -4,7 +4,7 @@
       de erro novas do servidor escrita no site; uma luz só («Enviar para os
       dois»); aceite sem luz e com a caixa desmarcada; aviso acima do campo;
       sem innerHTML; nada da pergunta guardado no aparelho; ?cenario= e
-      ?rede=off só em localhost; cache nexus-v2-v100 com os arquivos novos.
+      ?rede=off só em localhost; cache nexus-v2-v101 com os arquivos novos.
    2. O assistente.js de verdade num DOM falso (Hoje): Duo com par, Duo à
       espera, Duo + Solo, Rival, Solo, sem internet, interruptor desligado.
       Mutantes têm de reprovar.
@@ -120,7 +120,8 @@ quer(/id="btn-continuar" aria-disabled="true"/.test(html), "«Continuar» nasce 
 quer(html.indexOf('id="aviso-dupla"') !== -1 && html.indexOf('id="aviso-dupla"') < html.indexOf('id="campo-pergunta"'), "o aviso dos dois não fica acima do campo");
 quer(/id="campo-pergunta"[^>]*aria-describedby="aviso-dupla limite-gi"/.test(html), "o campo não aponta para o aviso dos dois");
 quer(/id="campo-pergunta"[^>]*maxlength="500"/.test(html), "o campo não tem o teto de 500 do servidor");
-quer(/<a class="btn btn-texto assistente-ajuda" id="ajuda-gi" href="crise.html" hidden>Ver ajuda<\/a>/.test(html), "falta «Ver ajuda» (crise.html) escondido");
+/* «Ver ajuda» virou botão secundário de largura toda (Clara, 22/12). */
+quer(/<a class="btn btn-secundario assistente-ajuda" id="ajuda-gi" href="crise.html" hidden>Ver ajuda<\/a>/.test(html), "falta «Ver ajuda» (crise.html) escondido");
 quer(!/urso/i.test(html), "sem urso na tela da dupla");
 quer(/role="alert"/.test(html) && /id="alerta-pergunta" class="alerta alerta-neutro" role="alert"/.test(html), "o erro do envio não tem role=alert");
 quer(!/innerHTML|outerHTML|insertAdjacentHTML|document\.write/.test(js + semComentarios(textosFonte)), "texto só por textContent");
@@ -128,7 +129,7 @@ quer(!/localStorage|sessionStorage|indexedDB|caches\./.test(js), "grande-irmao-d
 quer(/window\.NEXUS_CENARIO = hostDeDesenvolvimento\(\) \? parametro\("cenario"\) : "";/.test(js), "?cenario= vale fora de localhost");
 quer(/var rede = hostDeDesenvolvimento\(\) \? parametro\("rede"\) : "";/.test(js), "?rede=off vale fora de localhost");
 var sw = ler("sw.js");
-quer(sw.indexOf('CACHE = "nexus-v2-v100"') !== -1, "o cache não está em nexus-v2-v100");
+quer(sw.indexOf('CACHE = "nexus-v2-v101"') !== -1, "o cache não está em nexus-v2-v101");
 ["grande-irmao-duo.html", "grande-irmao-duo.css", "grande-irmao-duo.js", "grande-irmao-duo-textos.js"].forEach(function (n) {
   quer(sw.indexOf('"./' + n + '"') !== -1, "sw.js não guarda " + n);
 });

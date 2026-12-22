@@ -43,6 +43,7 @@
   <link rel="stylesheet" href="hoje.css">
   <link rel="stylesheet" href="trilha.css">
   <link rel="stylesheet" href="assistente.css">
+  <link rel="stylesheet" href="denuncia-ia.css">
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icons/favicon-32.png" type="image/png" sizes="32x32">
   <link rel="icon" href="icons/favicon-16.png" type="image/png" sizes="16x16">
@@ -196,6 +197,8 @@
           <p class="assistente-feita" id="assistente-feita"></p>
         </div>
         <p class="assistente-resposta" id="assistente-resposta" aria-live="polite"></p>
+        <!-- E2: «Denunciar resposta», só em resposta de verdade da IA (denuncia-ia.js). -->
+        <div class="assistente-denunciar" id="assistente-denunciar" hidden></div>
         <form class="assistente-form" id="assistente-form" hidden>
           <label class="sr-only" for="assistente-pergunta">Escreva uma mensagem</label>
           <input class="assistente-campo" id="assistente-pergunta" name="pergunta" type="text" maxlength="500" autocomplete="off" placeholder="Pergunte sobre a sua missão de hoje." aria-describedby="assistente-explica" required>
@@ -219,7 +222,7 @@
         <p class="assistente-aviso" id="assistente-contexto-ok" role="status" hidden></p>
         <button class="btn btn-texto assistente-de-novo" id="assistente-de-novo" type="button" hidden></button>
         <p class="assistente-aviso" id="assistente-aviso" role="status" hidden></p>
-        <a class="btn btn-texto assistente-ajuda" id="assistente-ajuda" href="crise.html" hidden>Ver ajuda</a>
+        <a class="btn btn-secundario assistente-ajuda" id="assistente-ajuda" href="crise.html" hidden>Ver ajuda</a>
       </section>
       <!-- A comunidade agora é a 3.ª aba; não há mais atalho aqui. -->
       <!-- O botão principal fica colado acima da barra de abas, no alcance do polegar. -->
@@ -261,6 +264,7 @@
   <script src="nota-limite.js"></script>
   <script src="contexto.js"></script>
   <script src="grande-irmao-duo-textos.js"></script>
+  <script src="denuncia-ia.js"></script>
   <script src="assistente.js"></script>
   <script src="hoje.js"></script>
 </body>

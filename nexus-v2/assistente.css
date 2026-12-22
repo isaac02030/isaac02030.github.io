@@ -105,8 +105,12 @@
   min-height: var(--target);
 }
 
+/* Crise: «Ver ajuda» é botão secundário de largura toda (Clara, 22/12),
+   sem vermelho e sem luz, para não perder para os outros botões da tela. */
 .assistente-ajuda {
-  align-self: flex-start;
+  align-self: stretch;
+  box-sizing: border-box;
+  width: 100%;
   min-height: var(--target);
 }
 

@@ -41,6 +41,7 @@
   <link rel="stylesheet" href="base.css">
   <link rel="stylesheet" href="abas.css">
   <link rel="stylesheet" href="assistente.css">
+  <link rel="stylesheet" href="denuncia-ia.css">
   <link rel="stylesheet" href="grande-irmao-duo.css">
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icons/favicon-32.png" type="image/png" sizes="32x32">
@@ -113,9 +114,11 @@
           <p class="feita-gi" id="feita-gi"></p>
         </div>
         <p class="resposta-gi" id="resposta-gi" aria-live="polite"></p>
+        <!-- E2: «Denunciar resposta», só em resposta de verdade da IA (denuncia-ia.js). -->
+        <div class="assistente-denunciar" id="denunciar-gi" hidden></div>
         <!-- Nota não gravada: logo abaixo da resposta (frase aprovada em 11/12). -->
         <p class="assistente-aviso" id="nao-gravou-gi" role="status" hidden></p>
-        <a class="btn btn-texto assistente-ajuda" id="ajuda-gi" href="crise.html" hidden>Ver ajuda</a>
+        <a class="btn btn-secundario assistente-ajuda" id="ajuda-gi" href="crise.html" hidden>Ver ajuda</a>
       </div>
 
       <!-- Notas da dupla: só leitura, da mais nova para a mais antiga, 20 por vez.
@@ -161,6 +164,8 @@
   <script src="abas.js"></script>
   <script src="chat-textos.js"></script>
   <script src="grande-irmao-duo-textos.js"></script>
+  <script src="comunidade-textos.js"></script>
+  <script src="denuncia-ia.js"></script>
   <script src="assistente.js"></script>
   <script src="grande-irmao-duo.js"></script>
 </body>
