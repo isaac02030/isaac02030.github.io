@@ -94,7 +94,7 @@ if (D && P) {
 
 /* ---------- 2. Arquivos ---------- */
 var sw = ler("sw.js");
-quer(sw.indexOf('CACHE = "nexus-v2-v98"') !== -1, "o cache não está em nexus-v2-v98");
+quer(sw.indexOf('CACHE = "nexus-v2-v99"') !== -1, "o cache não está em nexus-v2-v99");
 quer(sw.indexOf('"./parar.js",') !== -1, "parar.js precisa estar no cache do service worker");
 var pararJs = semComentarios(ler("parar.js"));
 quer(!/innerHTML|outerHTML|insertAdjacentHTML/.test(pararJs), "parar.js: texto sempre por textContent");
@@ -108,7 +108,8 @@ quer(onb.indexOf('id="bloco-parar"') < onb.indexOf('id="vontade"'), "o consentim
 var onbJs = ler("onboarding.js");
 var priv = ler("privacidade.html");
 quer(/retirar qualquer consentimento<\/strong> \(o da nota, o das notas da dupla, o do plano e da marca de limite da missão de parar, o dos avisos\)/.test(priv), "Privacidade: o consentimento do plano e da marca precisa estar entre os que dá para retirar");
-quer(/Versão beta-4 · em vigor desde 11\/12\/2026/.test(priv), "Privacidade publicada continua beta-4 (a 4.1 espera o Isaac)");
+/* Ajuste menor do N1 em 22/12/2026: a data «em vigor» mudou; a versão continua beta-4. */
+quer(/Versão beta-4 · em vigor desde 22\/12\/2026/.test(priv), "Privacidade publicada continua beta-4 (a 4.1 espera o Isaac)");
 quer(!/vontade[^\n]*guardarRascunho|rascunho[^\n]*urge_plan/.test(onbJs), "o «quando der vontade» não vai para o rascunho do aparelho");
 
 /* ---------- 3. No navegador ---------- */

@@ -299,33 +299,13 @@
             <button type="button" class="btn btn-texto btn-voltar" data-voltar="3">Voltar</button>
             <p class="passo" id="passo-indicador-4"><span class="sr-only">Passo </span>4 de 4</p>
           </div>
-          <h1 class="titulo" id="titulo-4" tabindex="-1" aria-describedby="passo-indicador-4">Quando lembramos você?</h1>
-          <p class="apoio">Um toque no horário que você escolher.</p>
+          <h1 class="titulo" id="titulo-4" tabindex="-1" aria-describedby="passo-indicador-4">Quer receber avisos?</h1>
+          <p class="apoio" id="apoio-avisos">Até 3 por dia, nunca de noite. Você não precisa escolher horário: o Nexus se guia pela hora em que você costuma registrar.</p>
           <p class="apoio" data-texto-dias="avisoLembrete"></p>
         </header>
 
         <form class="formulario" id="form-4" method="post" action="#passo-4" novalidate>
           <div id="alerta-4" class="alerta" role="alert" hidden></div>
-
-          <div class="campo">
-            <label id="rotulo-horario" for="horario-hora">Horário do lembrete</label>
-            <div class="horario-escolha">
-              <select id="horario-hora" aria-labelledby="rotulo-horario" aria-describedby="erro-horario">
-                <option value="00">00</option><option value="01">01</option><option value="02">02</option><option value="03">03</option>
-                <option value="04">04</option><option value="05">05</option><option value="06">06</option><option value="07">07</option>
-                <option value="08">08</option><option value="09">09</option><option value="10">10</option><option value="11">11</option>
-                <option value="12">12</option><option value="13">13</option><option value="14">14</option><option value="15">15</option>
-                <option value="16">16</option><option value="17">17</option><option value="18">18</option><option value="19">19</option>
-                <option value="20">20</option><option value="21">21</option><option value="22">22</option><option value="23">23</option>
-              </select>
-              <span class="horario-dois-pontos" aria-hidden="true">:</span>
-              <select id="horario-minuto" aria-labelledby="rotulo-horario" aria-describedby="erro-horario">
-                <option value="00">00</option><option value="15">15</option><option value="30">30</option><option value="45">45</option>
-              </select>
-            </div>
-            <input id="horario" name="reminder_time" type="hidden" value="20:00">
-            <p id="erro-horario" class="erro-campo" role="alert" hidden></p>
-          </div>
 
           <div id="nota-iphone" class="nota" hidden>
             <svg class="icone" aria-hidden="true" viewBox="0 0 24 24">
@@ -341,21 +321,13 @@
             </div>
           </div>
 
-          <!-- Um caminho só (revisão da Clara): a caixa registra a vontade; só com ela
-               marcada aparece o pedido de permissão do navegador. Sem a caixa, nada é pedido. -->
+          <!-- A caixa registra a vontade (PUT reminders). A permissão do navegador não é
+               pedida aqui: só depois do 1.º registro, no check-in (N1, 21/12). -->
           <div class="caixa-aceite caixa-lembretes">
             <input id="quero-lembretes" name="reminders" type="checkbox">
             <label for="quero-lembretes" data-texto-dados="querLembretes"></label>
           </div>
-
-          <div id="aviso-ok" class="alerta alerta-ok" role="status" hidden>
-            <svg class="icone" aria-hidden="true" viewBox="0 0 24 24">
-              <path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM8 12.5l2.6 2.6L16.5 9"/>
-            </svg>
-            <p>Aviso ativado. Você já pode começar a missão.</p>
-          </div>
-          <p id="aviso-recusado" class="dica" hidden></p>
-          <button type="button" class="btn btn-secundario btn-bloco" id="btn-aviso" hidden data-texto-dados="permitirAvisos"></button>
+          <p class="dica" id="apoio-permissao">O aparelho só pede a permissão depois do seu primeiro registro.</p>
 
           <button type="submit" class="btn btn-primario btn-luz" id="btn-comecar" data-texto="Começar a missão" data-carregando="Criando a missão…" aria-busy="false">
             <span class="btn-rotulo">Começar a missão</span>
@@ -368,7 +340,6 @@
   <script src="dados-textos.js"></script>
   <script src="api.js"></script>
   <script src="nota-limite.js"></script>
-  <script src="horario.js"></script>
   <script src="contexto.js"></script>
   <script src="dias-da-missao.js"></script>
   <script src="direcao.js"></script>

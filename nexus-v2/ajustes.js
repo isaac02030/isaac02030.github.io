@@ -1,12 +1,14 @@
-/* Tela Ajustes. Horário, aviso no iPhone e saída da conta.
-   O interruptor do Grande Irmão fica para outra etapa. */
+/* Tela Ajustes. Avisos (interruptor, sem horário desde o N1), aviso no
+   iPhone e saída da conta. O interruptor do Grande Irmão fica para outra etapa. */
 
 var CHAVE_TOKEN = "nexus_v2_token";
 var CHAVE_USUARIO = "nexus_v2_user";
-var CHAVE_LEMBRETE = "nexus_v2_lembrete";
-var HORA_PADRAO = "20:00";
-var TEXTO_HORA = "Escolha o horário do lembrete.";
-var TEXTO_OK = "Horário salvo.";
+var CHAVE_AVISO_PERGUNTADO = "nexus_v2_aviso_perguntado";
+var LIMITE_INSCRICAO_MS = 8000;
+var TEXTO_AVISOS_LIGADOS = "Pronto. Os avisos estão ligados neste aparelho.";
+var TEXTO_AVISOS_CARREGANDO = "Carregando…";
+var TEXTO_INSCRICAO_FALHOU = "A escolha ficou salva, mas não deu para ligar os avisos neste aparelho agora. Toque em “Permitir neste aparelho” para tentar de novo.";
+var TEXTO_SEM_REDE_APARELHO = "Sem internet. Tente de novo quando a conexão voltar.";
 var TEXTO_OFF = "Não foi possível salvar agora. Tente de novo quando houver rede.";
 var TEXTO_FALHA = "Não foi possível salvar agora. Tente de novo.";
 
@@ -70,21 +72,6 @@ function escolherTema(valor) {
   location.replace(destino);
 }
 
-function normalizarHora(valor) {
-  if (typeof valor !== "string") return "";
-  var achado = valor.match(/^([01]\d|2[0-3]):([0-5]\d)/);
-  if (!achado) return "";
-  return achado[1] + ":" + achado[2];
-}
-
-function fusoHorario() {
-  try {
-    return Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC";
-  } catch (erro) {
-    return "UTC";
-  }
-}
-
 function icone(tipo) {
   var svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
   svg.setAttribute("viewBox", "0 0 24 24");
@@ -124,20 +111,6 @@ function esconderAviso(el) {
   el.replaceChildren();
 }
 
-function definirErro(texto) {
-  var campo = document.getElementById("horario-hora");
-  var aviso = document.getElementById("erro-horario");
-  if (texto) {
-    aviso.hidden = false;
-    aviso.textContent = texto;
-    campo.setAttribute("aria-invalid", "true");
-    return;
-  }
-  aviso.hidden = true;
-  aviso.textContent = "";
-  campo.removeAttribute("aria-invalid");
-}
-
 function definirCarregando(botao, ligado) {
   var rotulo = botao.querySelector(".btn-rotulo");
   var spinner = botao.querySelector(".spinner");
@@ -147,45 +120,6 @@ function definirCarregando(botao, ligado) {
     rotulo.textContent = ligado ? botao.getAttribute("data-carregando") : botao.getAttribute("data-texto");
   }
   if (spinner) spinner.hidden = !ligado;
-}
-
-async function aplicarHorarioGuardado() {
-  var campo = document.getElementById("horario");
-  var hora = "";
-  try {
-    var bruto = localStorage.getItem(CHAVE_LEMBRETE);
-    if (bruto) {
-      var dados = JSON.parse(bruto);
-      hora = normalizarHora(dados && dados.reminder_time);
-    }
-  } catch (erro) {
-    hora = "";
-  }
-  NexusHorario.montar(document, hora || HORA_PADRAO);
-  var inicial = document.getElementById("horario").value;
-  if (semRedeAgora()) return;
-  var resultado;
-  try {
-    resultado = await NexusApi.lerReminderTime();
-  } catch (erro) {
-    return;
-  }
-  if (!resultado || !resultado.ok || !resultado.dados) return;
-  var servidor = normalizarHora(resultado.dados.reminder_time);
-  if (!servidor || document.getElementById("horario").value !== inicial) return;
-  NexusHorario.montar(document, servidor);
-  guardarLembreteLocal(servidor);
-}
-
-function guardarLembreteLocal(hora) {
-  try {
-    localStorage.setItem(CHAVE_LEMBRETE, JSON.stringify({
-      reminder_time: hora,
-      timezone: fusoHorario()
-    }));
-  } catch (erro) {
-    /* O horário continua no campo. A confirmação só aparece se o servidor aceitar. */
-  }
 }
 
 function instaladoNaTelaInicial() {
@@ -214,53 +148,152 @@ function atualizarNotaIphone() {
   bloco.hidden = !(ehIOS() && !instaladoNaTelaInicial());
 }
 
-async function salvarHorario(evento) {
-  evento.preventDefault();
-  var form = evento.currentTarget;
-  if (form.dataset.ocupado === "sim") return;
-  var campo = document.getElementById("horario");
-  var aviso = document.getElementById("aviso-lembrete");
-  var botao = document.getElementById("btn-salvar");
-  NexusHorario.ler(document);
-  var hora = normalizarHora(campo.value);
+/* ---------- Avisos (N1, 21/12) ----------
+   O interruptor é a escolha da conta (PUT notification-preferences
+   { reminders }), a mesma de Meus dados. Só muda depois que o servidor
+   confirma. Ligar também pede a permissão do aparelho (se ainda não foi
+   decidida) e inscreve o aparelho. Desligar não cancela a inscrição: os
+   avisos de mensagem usam a mesma. Mexer aqui conta como «já perguntado»:
+   o check-in não pergunta de novo. */
+var avisos = { lido: false, ligado: false, ocupado: false, inscricaoFalhou: false };
+
+function textoDados(chave) {
+  return window.NexusDados ? NexusDados.texto(chave) : "";
+}
+
+function pintarAvisos() {
+  var botao = document.getElementById("sw-avisos");
+  var estadoEl = document.getElementById("avisos-estado");
+  if (!botao || !estadoEl) return;
+  var aparelho = nexusEstadoDoAviso();
+  botao.setAttribute("aria-checked", avisos.ligado ? "true" : "false");
+  botao.setAttribute("aria-busy", avisos.ocupado ? "true" : "false");
+  botao.disabled = !avisos.lido;
+  var texto = textoDados(avisos.ligado ? "ligado" : "desligado");
+  if (avisos.ligado && aparelho === "pendente") texto = textoDados("ligadoSemPermissao");
+  if (avisos.ligado && aparelho === "bloqueado") texto = textoDados("ligadoBloqueado");
+  if (avisos.ligado && aparelho === "sem-suporte") texto = textoDados("ligadoSemSuporte");
+  if (!avisos.lido) texto = TEXTO_AVISOS_CARREGANDO;
+  if (avisos.ocupado) texto = textoDados("salvando");
+  estadoEl.textContent = texto;
+  document.getElementById("avisos-bloqueados").hidden = !(avisos.lido && aparelho === "bloqueado");
+  document.getElementById("avisos-sem-suporte").hidden = !(avisos.lido && avisos.ligado && aparelho === "sem-suporte" && ehIOS());
+  var permitir = document.getElementById("btn-permitir-aparelho");
+  if (permitir) permitir.hidden = !(avisos.lido && avisos.ligado && !avisos.ocupado && (aparelho === "pendente" || (aparelho === "permitido" && avisos.inscricaoFalhou)));
+}
+
+/* Pede a permissão (se ainda não decidida) e inscreve o aparelho. Devolve
+   "inscrito", "falhou" (permitido, mas a inscrição não deu) ou
+   "sem-permissao". O pedido do navegador vem do toque (iPhone exige). */
+async function permitirNoAparelho() {
+  try {
+    if (nexusEstadoDoAviso() === "pendente" && typeof Notification.requestPermission === "function") {
+      await Promise.resolve(Notification.requestPermission());
+    }
+  } catch (erroPedido) {
+    /* O estado abaixo diz o que o aparelho permitiu. */
+  }
+  if (nexusEstadoDoAviso() !== "permitido") return "sem-permissao";
+  var inscrito = false;
+  try {
+    inscrito = await nexusComLimite(nexusInscreverAvisos(), LIMITE_INSCRICAO_MS);
+  } catch (erroInscricao) {
+    inscrito = false;
+  }
+  avisos.inscricaoFalhou = !inscrito;
+  return inscrito ? "inscrito" : "falhou";
+}
+
+/* «Permitir neste aparelho»: não muda a escolha da conta. */
+async function permitirAparelho() {
+  var botao = document.getElementById("btn-permitir-aparelho");
+  var aviso = document.getElementById("aviso-avisos");
+  if (!botao || botao.disabled) return;
   esconderAviso(aviso);
-  definirErro("");
-  if (!hora) {
-    definirErro(TEXTO_HORA);
-    document.getElementById("horario-hora").focus();
+  if (semRedeAgora()) {
+    mostrarAviso(aviso, "rede", TEXTO_SEM_REDE_APARELHO);
+    evitarCorte();
     return;
   }
+  definirCarregando(botao, true);
+  var resultado = await permitirNoAparelho();
+  definirCarregando(botao, false);
+  pintarAvisos();
+  if (resultado === "inscrito") mostrarAviso(aviso, "ok", TEXTO_AVISOS_LIGADOS);
+  else if (resultado === "falhou") mostrarAviso(aviso, "falha", TEXTO_INSCRICAO_FALHOU);
+  evitarCorte();
+  focar(document.getElementById("sw-avisos"));
+}
+
+async function carregarAvisos() {
+  if (avisos.lido || avisos.ocupado) return;
+  var aviso = document.getElementById("aviso-avisos");
+  if (semRedeAgora()) {
+    mostrarAviso(aviso, "rede", textoDados("carregarAvisosErro"));
+    pintarAvisos();
+    return;
+  }
+  var resultado;
+  try {
+    resultado = await NexusApi.escolhasDeAvisos();
+  } catch (erro) {
+    resultado = null;
+  }
+  if (resultado && resultado.sessaoEncerrada) return;
+  if (!resultado || !resultado.ok || !resultado.dados) {
+    mostrarAviso(aviso, resultado && resultado.semRede ? "rede" : "falha", textoDados("carregarAvisosErro"));
+    pintarAvisos();
+    return;
+  }
+  esconderAviso(aviso);
+  /* Só «yes» liga. null (nunca escolheu) = desligado. */
+  avisos.ligado = !!(resultado.dados.reminders && resultado.dados.reminders.choice === "yes");
+  avisos.lido = true;
+  pintarAvisos();
+}
+
+async function alternarAvisos() {
+  if (!avisos.lido || avisos.ocupado) return;
+  var aviso = document.getElementById("aviso-avisos");
+  esconderAviso(aviso);
+  var queroLigar = !avisos.ligado;
   if (semRedeAgora()) {
     mostrarAviso(aviso, "rede", TEXTO_OFF);
     evitarCorte();
     return;
   }
-  /* O servidor já tem PUT /api/users/me/reminder. O horário só fica guardado
-     no aparelho depois que ele aceita; se falhar, o número continua no campo. */
-  form.dataset.ocupado = "sim";
-  definirCarregando(botao, true);
+  try { localStorage.setItem(CHAVE_AVISO_PERGUNTADO, "1"); } catch (erroMarca) {}
+  avisos.ocupado = true;
+  pintarAvisos();
+  var aparelho = "";
+  if (queroLigar) aparelho = await permitirNoAparelho();
+  var resultado;
   try {
-    var resultado = await NexusApi.saveReminderTime({
-      reminder_time: hora,
-      timezone: fusoHorario()
-    });
-    if (!resultado || resultado.semRede) {
-      mostrarAviso(aviso, "rede", TEXTO_OFF);
-      return;
-    }
-    if (!resultado.ok) {
-      mostrarAviso(aviso, "falha", TEXTO_FALHA);
-      return;
-    }
-    guardarLembreteLocal(hora);
-    mostrarAviso(aviso, "ok", TEXTO_OK);
+    resultado = await NexusApi.mudarLembretes(queroLigar);
   } catch (erro) {
-    mostrarAviso(aviso, "falha", TEXTO_FALHA);
-  } finally {
-    form.dataset.ocupado = "";
-    definirCarregando(botao, false);
-    evitarCorte();
+    resultado = null;
   }
+  avisos.ocupado = false;
+  if (resultado && resultado.sessaoEncerrada) return;
+  var confirmou = !!(resultado && resultado.ok && resultado.dados && resultado.dados.reminders && resultado.dados.reminders.choice === (queroLigar ? "yes" : "no"));
+  if (!confirmou) {
+    pintarAvisos();
+    mostrarAviso(aviso, resultado && resultado.semRede ? "rede" : "falha", resultado && resultado.semRede ? TEXTO_OFF : TEXTO_FALHA);
+    evitarCorte();
+    return;
+  }
+  avisos.ligado = queroLigar;
+  pintarAvisos();
+  /* Argos, 22/12: só diz «ligados neste aparelho» com a inscrição feita. */
+  if (queroLigar && aparelho === "falhou") {
+    mostrarAviso(aviso, "falha", TEXTO_INSCRICAO_FALHOU);
+    evitarCorte();
+    return;
+  }
+  var texto = textoDados("lembretesDesligou");
+  if (queroLigar) texto = aparelho === "inscrito" ? TEXTO_AVISOS_LIGADOS : textoDados("lembretesLigou");
+  mostrarAviso(aviso, "ok", texto);
+  evitarCorte();
 }
 
 /* Se um bloco fica cortado pela barra, sobe só o bastante para ele aparecer inteiro. */
@@ -269,7 +302,7 @@ function evitarCorte() {
   if (!barra) return;
   var limite = barra.getBoundingClientRect().top - 8;
   var corte = 0;
-  ["titulo-sair", "btn-pedir-saida", "btn-sair", "btn-cancelar", "aviso-lembrete", "aviso-chave"].forEach(function (id) {
+  ["titulo-sair", "btn-pedir-saida", "btn-sair", "btn-cancelar", "aviso-avisos", "aviso-chave"].forEach(function (id) {
     var el = document.getElementById(id);
     if (!el || !el.offsetParent) return;
     var caixa = el.getBoundingClientRect();
@@ -476,13 +509,8 @@ function iniciar() {
   window.NEXUS_CENARIO = cenarioDaPagina();
   var link = document.getElementById("link-ajuda");
   if (link) link.href = "crise.html" + NexusAbas.busca(["tema", "cenario", "rede"]);
-  aplicarHorarioGuardado();
   atualizarNotaIphone();
 
-  document.getElementById("form-lembrete").addEventListener("submit", salvarHorario);
-  document.getElementById("horario").addEventListener("input", function () {
-    if (document.getElementById("horario").getAttribute("aria-invalid") === "true") definirErro("");
-  });
   document.getElementById("form-idade").addEventListener("submit", confirmarIdade);
   document.getElementById("nascimento").addEventListener("input", function () {
     if (document.getElementById("nascimento").getAttribute("aria-invalid") === "true") erroIdade("");
@@ -500,6 +528,11 @@ function iniciar() {
   window.addEventListener("pageshow", irParaEntrarSeSemSessao);
 
   if (window.NexusDados) NexusDados.aplicar(document);
+  document.getElementById("sw-avisos").addEventListener("click", alternarAvisos);
+  document.getElementById("btn-permitir-aparelho").addEventListener("click", permitirAparelho);
+  window.addEventListener("online", carregarAvisos);
+  pintarAvisos();
+  carregarAvisos();
   document.getElementById("link-meus-dados").href = "meus-dados.html" + buscaTema();
   document.getElementById("link-pessoas-bloqueadas").href = "pessoas-bloqueadas.html" + NexusAbas.busca(["tema", "cenario", "rede"]);
   NexusAbas.iniciar("ajustes");

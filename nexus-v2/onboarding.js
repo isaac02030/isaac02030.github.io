@@ -9,13 +9,10 @@
    escolha nunca depende da migração 004 do servidor. */
 
 var CHAVE_RASCUNHO = "nexus_v2_onboarding";
-var CHAVE_LEMBRETE = "nexus_v2_lembrete";
 var TEXTO_SEM_REDE = "Sem internet. Assim que a conexão voltar, tente de novo.";
 var TEXTO_SEM_REDE_MISSAO = NexusDias.TEXTOS.semRedeMissao;
 var TEXTO_FALHA_MISSAO = "Não foi possível criar a missão. Tente de novo.";
 var LIMITE_AVISO_MS = 8000;
-var HORA_PADRAO = "20:00";
-var rascunhoExistia = false;
 
 var AREAS = ["mente", "corpo", "rotina"];
 /* Lista fechada aceita pelo servidor. Qualquer outro valor volta como vazio. */
@@ -40,8 +37,7 @@ var estado = {
   commitment_window: "",
   duration_days: DURACAO_PADRAO,
   mission_weekdays: NexusDias.TODOS.slice(),
-  diasVistos: false,
-  reminder_time: ""
+  diasVistos: false
 };
 
 /* Missão de parar (Parte 5). O «quando der vontade» fica só na memória da
@@ -122,12 +118,10 @@ function lerRascunho() {
   try {
     var bruto = sessionStorage.getItem(CHAVE_RASCUNHO);
     if (!bruto) return;
-    rascunhoExistia = true;
     var dados = JSON.parse(bruto);
     if (!dados || typeof dados !== "object") return;
     var categoria = categoriaValida(dados.category);
     var passo = dados.passo === 2 || dados.passo === 3 || dados.passo === 4 ? dados.passo : 1;
-    var horario = normalizarHora(dados.reminder_time);
     estado.category = categoria;
     estado.title = textoLimpo(dados.title, 255);
     estado.area = areaValida(dados.area) || NexusDirecao.AREA_PADRAO;
@@ -140,7 +134,6 @@ function lerRascunho() {
     estado.daily_minimum = textoLimpo(dados.daily_minimum, 120);
     estado.commitment_window = textoLimpo(dados.commitment_window, 120);
     estado.duration_days = duracaoValida(dados.duration_days);
-    estado.reminder_time = horario;
     if (Array.isArray(dados.mission_weekdays)) estado.mission_weekdays = NexusDias.limpar(dados.mission_weekdays);
     estado.diasVistos = dados.diasVistos === true;
     estado.passo = passo;
@@ -172,7 +165,6 @@ function apagarContratoDoAparelho() {
   estado.direcao = "mais";
   estado.direcaoTocada = false;
   estado.passo = 1;
-  rascunhoExistia = false;
   Array.prototype.forEach.call(document.querySelectorAll("form"), function (form) {
     try {
       form.reset();
@@ -210,19 +202,11 @@ function guardarRascunho() {
       commitment_window: estado.commitment_window,
       duration_days: estado.duration_days,
       mission_weekdays: estado.mission_weekdays,
-      diasVistos: estado.diasVistos,
-      reminder_time: estado.reminder_time
+      diasVistos: estado.diasVistos
     }));
   } catch (erro) {
     /* Sem espaço no aparelho, os campos da página ainda guardam o que foi digitado. */
   }
-}
-
-function normalizarHora(valor) {
-  if (typeof valor !== "string") return "";
-  var achado = valor.match(/^([01]\d|2[0-3]):([0-5]\d)/);
-  if (!achado) return "";
-  return achado[1] + ":" + achado[2];
 }
 
 function areaValida(valor) {
@@ -358,8 +342,6 @@ function lerCampos() {
   estado.commitment_window = document.getElementById("janela").value;
   estado.duration_days = duracaoEscolhida();
   estado.mission_weekdays = diasMarcados();
-  estado.reminder_time = normalizarHora(document.getElementById("horario").value);
-  NexusHorario.ler(document);
   guardarRascunho();
 }
 
@@ -381,7 +363,6 @@ function aplicarRascunho() {
   document.getElementById("janela").value = estado.commitment_window;
   atualizarContadorJanela();
   aplicarDuracao(estado.duration_days);
-  NexusHorario.montar(document, estado.reminder_time || (rascunhoExistia ? "" : HORA_PADRAO));
   aplicarDias(estado.mission_weekdays);
   marcarCartas();
   atualizarExemplo();
@@ -556,7 +537,7 @@ function aplicarTextosDosDias() {
 function tituloDoPasso(numero) {
   if (numero === 2) return "O seu contrato — Nexus";
   if (numero === 3) return NexusDias.TEXTOS.titulo + " — Nexus";
-  if (numero === 4) return "Quando lembramos você? — Nexus";
+  if (numero === 4) return "Quer receber avisos? — Nexus";
   return "O que você quer cumprir? — Nexus";
 }
 
@@ -570,7 +551,6 @@ function mostrarPasso(numero, moverFoco) {
   document.title = tituloDoPasso(numero);
   if (numero === 4) {
     fecharIndisponivel();
-    aplicarAviso();
   }
   window.scrollTo(0, 0);
   if (!moverFoco) return;
@@ -579,74 +559,6 @@ function mostrarPasso(numero, moverFoco) {
     titulo.focus({ preventScroll: true });
   } catch (erroFoco) {
     titulo.focus();
-  }
-}
-
-function aplicarAviso() {
-  var permissao = "Notification" in window ? Notification.permission : "ausente";
-  var ok = document.getElementById("aviso-ok");
-  var recusa = document.getElementById("aviso-recusado");
-  var botao = document.getElementById("btn-aviso");
-  /* Sem a caixa marcada, nada de pedido nem de aviso sobre permissão. */
-  var quer = document.getElementById("quero-lembretes").checked;
-  if (!quer) {
-    ok.hidden = true;
-    botao.hidden = true;
-    recusa.hidden = true;
-    recusa.textContent = "";
-    return;
-  }
-  ok.hidden = permissao !== "granted";
-  botao.hidden = permissao === "granted";
-  if (permissao === "denied") {
-    recusa.hidden = false;
-    recusa.textContent = "O aviso não foi permitido. Você ainda pode começar a missão.";
-    return;
-  }
-  if (permissao === "ausente") {
-    recusa.hidden = false;
-    recusa.textContent = "Este navegador não pediu o aviso. Você ainda pode começar a missão.";
-    return;
-  }
-  recusa.hidden = true;
-  recusa.textContent = "";
-}
-
-function pedirAviso() {
-  if (!("Notification" in window) || typeof Notification.requestPermission !== "function") {
-    aplicarAviso();
-    return;
-  }
-  var pedido;
-  try {
-    pedido = Notification.requestPermission();
-  } catch (erro) {
-    aplicarAviso();
-    return;
-  }
-  Promise.resolve(pedido).then(function () {
-    aplicarAviso();
-  }).catch(function () {
-    aplicarAviso();
-  });
-}
-
-function fusoHorario() {
-  try {
-    return Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC";
-  } catch (erro) {
-    return "UTC";
-  }
-}
-
-function guardarLembreteLocal(hora) {
-  try {
-    localStorage.setItem(CHAVE_LEMBRETE, JSON.stringify({
-      reminder_time: hora,
-      timezone: fusoHorario()
-    }));
-  } catch (erro) {
-    /* O horário continua no campo da página. */
   }
 }
 
@@ -669,8 +581,6 @@ function travarPasso4(ligado) {
   document.querySelectorAll("[data-voltar]").forEach(function (botao) {
     botao.disabled = ligado;
   });
-  var aviso = document.getElementById("btn-aviso");
-  if (aviso && !aviso.hidden) aviso.disabled = ligado;
 }
 
 /* Parte 5: a pergunta do mínimo vira a do limite na missão de parar, o
@@ -856,8 +766,6 @@ var TEXTO_LIMITE_MISSOES = "Você já tem {n} missões ativas. Termine ou abando
 async function criarAMissao(opcoes) {
   var form = document.getElementById("form-4");
   if (form.dataset.ocupado === "sim") return;
-  var horario = document.getElementById("horario-hora");
-  var erroHorario = document.getElementById("erro-horario");
   var alerta = document.getElementById("alerta-4");
   var botao = document.getElementById("btn-comecar");
   esconderAviso(alerta);
@@ -879,8 +787,6 @@ async function criarAMissao(opcoes) {
   }
   /* Inscrição do aparelho só com a caixa marcada (sem ela, nada de aviso). */
   var querAviso = document.getElementById("quero-lembretes").checked && "Notification" in window && Notification.permission === "granted";
-  var textoHora = querAviso && !estado.reminder_time ? "Escolha o horário do lembrete." : "";
-  definirErro(horario, erroHorario, textoHora);
 
   if (navigator.onLine === false) {
     mostrarAviso(alerta, "rede", TEXTO_SEM_REDE_MISSAO);
@@ -1010,17 +916,6 @@ async function criarAMissao(opcoes) {
         /* Segue para o Hoje. */
       }
     }
-    if (estado.reminder_time) {
-      guardarLembreteLocal(estado.reminder_time);
-      try {
-        await NexusApi.saveReminderTime({
-          reminder_time: estado.reminder_time,
-          timezone: fusoHorario()
-        });
-      } catch (erroLembrete) {
-        /* A rota ainda pode não existir. O horário fica neste aparelho. */
-      }
-    }
     /* A direção também fica neste aparelho (servidor antes da 026, Parte 4). */
     NexusDirecao.guardar(resultado.dados.mission.id, estado.direcao);
     /* Falhou o sim da 5-C: o Hoje mostra o aviso uma vez. */
@@ -1086,8 +981,6 @@ function iniciar() {
     lerCampos();
   });
   if (window.NexusDados) NexusDados.aplicar(document);
-  document.getElementById("btn-aviso").addEventListener("click", pedirAviso);
-  document.getElementById("quero-lembretes").addEventListener("change", aplicarAviso);
 
   document.querySelectorAll("[data-voltar]").forEach(function (botao) {
     botao.addEventListener("click", function () {
@@ -1149,14 +1042,6 @@ function iniciar() {
   limparErroAoDigitar(document.getElementById("objetivo"), document.getElementById("erro-objetivo"));
   limparErroAoDigitar(document.getElementById("porque"), document.getElementById("erro-porque"));
   limparErroAoDigitar(document.getElementById("minimo"), document.getElementById("erro-minimo"));
-  limparErroAoDigitar(document.getElementById("horario"), document.getElementById("erro-horario"));
-  ["horario-hora", "horario-minuto"].forEach(function (id) {
-    document.getElementById(id).addEventListener("change", function () {
-      NexusHorario.ler(document);
-      definirErro(document.getElementById("horario-hora"), document.getElementById("erro-horario"), "");
-      lerCampos();
-    });
-  });
 
   atualizarBarra();
 

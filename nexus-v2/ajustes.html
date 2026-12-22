@@ -64,36 +64,28 @@
 
       <!-- // TODO: interruptor do Grande Irmão e a tela "O que o Grande Irmão sabe de você". -->
 
+      <!-- N1 (21/12): sem escolha de horário. O interruptor é a mesma escolha de
+           Meus dados (PUT notification-preferences { reminders }); ligar também pede a
+           permissão do aparelho, se ainda não foi decidida, e inscreve o aparelho. -->
       <section class="bloco" aria-labelledby="titulo-lembrete">
-        <form class="formulario" id="form-lembrete" method="post" action="#lembrete" novalidate>
-          <div class="campo">
-            <h2 class="bloco-titulo" id="titulo-lembrete">
-              <span id="rotulo-horario">Horário do lembrete</span>
-            </h2>
-            <div class="horario-escolha">
-              <select id="horario-hora" aria-labelledby="rotulo-horario" aria-describedby="lembrete-explicacao erro-horario">
-                <option value="00">00</option><option value="01">01</option><option value="02">02</option><option value="03">03</option>
-                <option value="04">04</option><option value="05">05</option><option value="06">06</option><option value="07">07</option>
-                <option value="08">08</option><option value="09">09</option><option value="10">10</option><option value="11">11</option>
-                <option value="12">12</option><option value="13">13</option><option value="14">14</option><option value="15">15</option>
-                <option value="16">16</option><option value="17">17</option><option value="18">18</option><option value="19">19</option>
-                <option value="20">20</option><option value="21">21</option><option value="22">22</option><option value="23">23</option>
-              </select>
-              <span class="horario-dois-pontos" aria-hidden="true">:</span>
-              <select id="horario-minuto" aria-labelledby="rotulo-horario" aria-describedby="lembrete-explicacao erro-horario">
-                <option value="00">00</option><option value="15">15</option><option value="30">30</option><option value="45">45</option>
-              </select>
-            </div>
-            <input id="horario" name="reminder_time" type="hidden" value="20:00">
-            <p id="lembrete-explicacao" class="dica">O lembrete principal toca neste horário, e os outros dois do dia só tocam se você ainda não fez o check-in.</p>
-            <p id="erro-horario" class="aviso-campo" role="alert" hidden></p>
-          </div>
-          <div id="aviso-lembrete" class="alerta" role="status" hidden></div>
-          <button type="submit" class="btn btn-primario" id="btn-salvar" data-texto="Salvar" data-carregando="Salvando…" aria-busy="false">
-            <span class="btn-rotulo">Salvar</span>
-            <span class="spinner" hidden aria-hidden="true"></span>
-          </button>
-        </form>
+        <h2 class="bloco-titulo" id="titulo-lembrete">Avisos</h2>
+        <button type="button" class="interruptor" id="sw-avisos" role="switch" aria-checked="false" aria-busy="false" aria-labelledby="avisos-rotulo" aria-describedby="avisos-estado lembrete-explicacao avisos-bloqueados avisos-sem-suporte" disabled>
+          <span class="interruptor-textos">
+            <span class="interruptor-rotulo" id="avisos-rotulo" data-texto-dados="lembretesRotulo"></span>
+            <span class="interruptor-estado" id="avisos-estado">Carregando…</span>
+          </span>
+          <span class="trilho" aria-hidden="true"><span class="bolinha"></span></span>
+        </button>
+        <p class="dica" id="lembrete-explicacao">Avisos automáticos, até 3 por dia, nunca de noite. Você não escolhe horário: o Nexus se guia pela hora em que você costuma registrar.</p>
+        <p class="dica" id="avisos-bloqueados" data-texto-dados="lembretesBloqueados" hidden></p>
+        <p class="dica" id="avisos-sem-suporte" data-texto-dados="lembretesSemSuporte" hidden></p>
+        <!-- Clara, 22/12: escolha ligada e aparelho ainda sem permissão (ou inscrição
+             que falhou). Pede a permissão e inscreve, sem mexer na escolha. -->
+        <button type="button" class="btn btn-secundario btn-bloco" id="btn-permitir-aparelho" data-texto="Permitir neste aparelho" data-carregando="Pedindo…" aria-busy="false" hidden>
+          <span class="btn-rotulo">Permitir neste aparelho</span>
+          <span class="spinner" hidden aria-hidden="true"></span>
+        </button>
+        <div id="aviso-avisos" class="alerta" role="status" hidden></div>
       </section>
 
       <section class="bloco" id="bloco-iphone" aria-labelledby="titulo-iphone" hidden>
@@ -190,7 +182,6 @@
   <script src="dados-textos.js"></script>
   <script src="api.js"></script>
   <script src="abas.js"></script>
-  <script src="horario.js"></script>
   <script src="ajustes.js"></script>
 </body>
 </html>

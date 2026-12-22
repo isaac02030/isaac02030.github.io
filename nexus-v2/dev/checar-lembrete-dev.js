@@ -21,10 +21,9 @@ var abas = ler("abas.js");
 if (ajustes.indexOf("if (!NexusAbas.emDev())") !== -1) {
   falhas.push("Ajustes ainda recusa salvar fora do desenvolvimento");
 }
-var guarda = ajustes.lastIndexOf("guardarLembreteLocal(hora)");
-var aceite = ajustes.indexOf("if (!resultado.ok)");
-if (guarda === -1 || aceite === -1 || guarda < aceite) {
-  falhas.push("o horário local pode ser gravado sem o servidor aceitar");
+/* N1 (21/12): Ajustes não salva nem lê mais o horário (a rota e o mock ficam). */
+if (/guardarLembreteLocal|saveReminderTime|lerReminderTime/.test(ajustes)) {
+  falhas.push("Ajustes ainda mexe no horário do lembrete (N1)");
 }
 if (abas.indexOf('host === "localhost"') === -1 || abas.indexOf('host === "127.0.0.1"') === -1 || abas.indexOf('host === "[::1]"') === -1) {
   falhas.push("o desenvolvimento não inclui localhost, 127.0.0.1 e [::1]");
@@ -34,9 +33,6 @@ if (mockSrc.indexOf("if (!pedidoDeDesenvolvimento(req))") === -1) {
 }
 if (mockSrc.indexOf('req.method === "GET" && url === "/api/users/me/reminder"') === -1) {
   falhas.push("o mock não devolve o horário salvo ao abrir Ajustes");
-}
-if (ajustes.indexOf("NexusApi.lerReminderTime") === -1) {
-  falhas.push("Ajustes não lê o horário salvo no servidor");
 }
 ["localhost", "127.0.0.1", "[::1]"].forEach(function (host) {
   if (mockSrc.indexOf('host === "' + host + '"') === -1) {

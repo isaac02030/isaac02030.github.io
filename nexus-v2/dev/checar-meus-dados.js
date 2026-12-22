@@ -186,8 +186,9 @@ if (!/estadoAviso === "pendente"/.test(mdJs) || !/D\.texto\("ligadoSemPermissao"
 })();
 if (!/nexusLembrarEscolhaNota\("no"\);\s*chave = resultado\.dados\.notes_deleted/.test(mdJs)) falhas.push("depois de desligar, as cópias locais da nota saem");
 /* Começo da missão: um caminho só. */
-if (!/id="btn-aviso" hidden data-texto-dados="permitirAvisos"/.test(ob)) falhas.push("o pedido de permissão começa escondido e se chama «Permitir avisos neste aparelho»");
-if (!/var quer = document\.getElementById\("quero-lembretes"\)\.checked;\s*if \(!quer\) \{/.test(obJs)) falhas.push("sem a caixa marcada, nada de pedido de permissão");
+/* N1 (21/12): a permissão de aviso só é pedida depois do 1.º check-in, explicada. */
+if (/id="btn-aviso"/.test(ob)) falhas.push("o onboarding não pede mais a permissão de aviso (N1)");
+if (!/function talvezPedirAviso\(seguir\)/.test(ler("checkin.js"))) falhas.push("falta o pedido de aviso depois do check-in");
 if (!/var querAviso = document\.getElementById\("quero-lembretes"\)\.checked &&/.test(obJs)) falhas.push("a inscrição do aparelho só com a caixa marcada");
 if (/te lembramos/.test(ob + obJs)) falhas.push("o título usa «você»: «Quando lembramos você?»");
 
@@ -201,7 +202,7 @@ if (!/NexusApi\.escolhaDaNota\(\)/.test(ddJs) || !/NexusDados\.texto\(escolhaNot
 if (!/linha\.hidden = true;/.test(ddJs.slice(ddJs.indexOf("function pintarApoioDaNota")))) falhas.push("negado: sem saber a escolha, a linha do dia difícil não aparece");
 if (/perguntaTitulo|btn-guardar-notas/.test(dd + ddJs)) falhas.push("dia difícil: sem a pergunta (ela fica no check-in)");
 /* Lembretes bloqueados: o rótulo diz isso. */
-if (!T || T.ligadoBloqueado !== "Ligado, mas o navegador bloqueou os avisos") falhas.push("falta «Ligado, mas o navegador bloqueou os avisos»");
+if (!T || T.ligadoBloqueado !== "Ligado, mas bloqueado neste aparelho") falhas.push("falta «Ligado, mas bloqueado neste aparelho» (Clara, 22/12)");
 if (!/nexusEstadoDoAviso\(\) === "bloqueado"\) estadoTexto = D\.texto\("ligadoBloqueado"\)/.test(mdJs)) falhas.push("lembretes bloqueados: o rótulo diz que o navegador bloqueou");
 /* Sem suporte: o rótulo diz isso, e a frase de baixo explica o iPhone. */
 if (!T || T.ligadoSemSuporte !== "Ligado, mas este navegador não mostra avisos" || T.lembretesSemSuporte !== "No iPhone, só funciona com o Nexus adicionado à Tela de Início.") falhas.push("faltam os textos do estado sem suporte");

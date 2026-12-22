@@ -43,7 +43,8 @@ function conferirFluxo(fonte) {
   var crise = f.search(/if \(resultado\.ok && resultado\.dados && resultado\.dados\.crisis === true\) \{\s*indo = true;\s*apagarContratoDoAparelho\(\);\s*abrirAjudaDoContrato\(\);\s*return;\s*\}/);
   var sucesso = f.indexOf('location.href = "hoje.html"');
   var aviso = f.indexOf("inscreverSeAceito()");
-  var lembrete = f.indexOf("guardarLembreteLocal(");
+  /* N1 (21/12): o horário local saiu; o lembrete agora é só a escolha (PUT reminders). */
+  var lembrete = f.indexOf("NexusApi.mudarLembretes(true)");
   if (pedido === -1) erros.push("criarAMissao não chama a API");
   if (crise === -1) erros.push("crise: falta o ramo que apaga o contrato e abre a ajuda");
   if (crise !== -1 && (crise < pedido || crise > sucesso || crise > aviso || crise > lembrete)) erros.push("crise: o ramo tem de vir logo depois do pedido, antes do aviso, do lembrete e do Hoje");
@@ -113,7 +114,7 @@ fs.readdirSync(raiz).filter(function (n) { return /\.js$/.test(n) && n !== "api.
 var crise = semComentarios(ler("crise.html"));
 if (/\burso|btn-luz/.test(crise)) falhas.push("crise.html: sem urso e sem luz");
 var sw = ler("sw.js");
-if (sw.indexOf('CACHE = "nexus-v2-v98"') === -1) falhas.push("o cache não está em nexus-v2-v98");
+if (sw.indexOf('CACHE = "nexus-v2-v99"') === -1) falhas.push("o cache não está em nexus-v2-v99");
 
 /* ---------- 5. Mock: crise não cria; contrato comum cria ---------- */
 function pedir(metodo, caminho, corpo, token) {

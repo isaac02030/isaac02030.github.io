@@ -203,3 +203,92 @@
 .horario-dois-pontos {
   font: var(--text-label);
 }
+
+/* Interruptor dos avisos (N1, 21/12): o mesmo desenho do de Meus dados
+   (meus-dados.css). A linha inteira é o alvo (≥ 56 px); o estado também
+   está em texto. Desligado: contorno e bolinha em --border; ligado: acento. */
+.interruptor {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  width: 100%;
+  min-height: 56px;
+  margin: 0;
+  padding: var(--space-2) 0;
+  border: 0;
+  background: transparent;
+  color: var(--text);
+  font: var(--text-body);
+  text-align: left;
+  cursor: pointer;
+}
+
+.interruptor[aria-busy="true"],
+.interruptor:disabled {
+  cursor: wait;
+}
+
+.interruptor-textos {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.interruptor-rotulo {
+  font: var(--text-label);
+}
+
+.interruptor-estado {
+  color: var(--text-muted);
+  font: var(--text-small);
+}
+
+.trilho {
+  position: relative;
+  flex: 0 0 auto;
+  width: 52px;
+  height: 32px;
+  box-sizing: border-box;
+  border: 2px solid var(--border);
+  border-radius: var(--radius-pill);
+  background: var(--surface-2);
+}
+
+.bolinha {
+  position: absolute;
+  top: 4px;
+  left: 4px;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: var(--border);
+}
+
+.interruptor[aria-checked="true"] .trilho {
+  border-color: var(--accent);
+  background: var(--accent);
+}
+
+.interruptor[aria-checked="true"] .bolinha {
+  left: 24px;
+  background: var(--accent-text);
+}
+
+.interruptor:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+@media (max-width: 300px) {
+  .interruptor {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: var(--space-2);
+  }
+
+  .interruptor-textos {
+    width: 100%;
+  }
+}
