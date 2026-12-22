@@ -7,8 +7,9 @@
       Comunidade) no Hoje, na Missão e em Ajustes; entrar direto em cada página
       da comunidade (com e sem .html) volta ao Hoje sem pedir nada à API da
       comunidade; o Dia 30 não mostra «Ver as comunidades»; o Mérito volta ao
-      Hoje; o onboarding não mostra «…para criar comunidade» e Ajustes não
-      mostra a «Confirmação de idade» (o portão 18+ só vale na comunidade). Reversível: com
+      Hoje; o onboarding não mostra «…para criar comunidade»; Ajustes mantém a
+      «Confirmação de idade» (o portão 18+ vale também no convite de Duo e
+      Rival), com a frase «O Duo e o Rival são só para maiores de 18 anos.». Reversível: com
       a chave de localhost, a aba e as páginas voltam.
    Mutantes no arquivo servido têm de reprovar.
    Com --prints <pasta>, guarda prints (390 px, claro e escuro).
@@ -239,18 +240,50 @@ CASOS.onboarding = async function () {
   return e;
 };
 /* Ajustes: a «Confirmação de idade» só serve à comunidade (portão 18+ só nas rotas dela). */
-CASOS.idade = async function () {
+CASOS.idade = async function (escuro) {
+  /* O portão 18+ do servidor vale também para convite de Duo e Rival
+     (routes/invites.js): o bloco fica, só muda a primeira frase. */
   var e = [];
-  var t = await abrir("ajustes.html", { email: "sem-idade@exemplo.com" });
+  var FRASE_DUO = "O Duo e o Rival são só para maiores de 18 anos.";
+  var FRASE_COMUNIDADE = "A comunidade é só para maiores de 18 anos.";
+  var RESTO = " Contas antigas podem confirmar aqui. A data serve só para conferir a idade e não é guardada.";
+  function estado() {
+    var b = document.getElementById("bloco-idade");
+    var d = b ? b.querySelector(".dica") : null;
+    return { existe: !!b, hidden: b ? b.hidden : null, dica: d ? d.textContent : "" };
+  }
+  var t = await abrir("ajustes.html", { email: "sem-idade@exemplo.com", escuro: escuro });
   await t.pagina.waitForTimeout(300);
-  if (await t.pagina.evaluate(function () { var b = document.getElementById("bloco-idade"); return !b || !b.hidden; })) e.push("ajustes: «Confirmação de idade» aparece com a Comunidade desligada");
+  var est = await t.pagina.evaluate(estado);
+  if (!est.existe || est.hidden) e.push("ajustes: conta sem confirmação não vê «Confirmação de idade» com a Comunidade desligada");
+  if (est.dica !== FRASE_DUO + RESTO) e.push("ajustes: texto da idade errado com a Comunidade desligada (" + est.dica + ")");
+  if (!t.pedidos.some(function (p) { return /\/api\/users\/me(\?|$)/.test(p.url); })) e.push("ajustes: não busca /me para saber se a idade já foi confirmada");
+  if (!est.hidden) {
+    await t.pagina.evaluate(function () { document.getElementById("bloco-idade").scrollIntoView({ block: "center" }); });
+    await print(t, "ajustes-idade-duo-rival" + (escuro ? "-escuro" : ""));
+    await t.pagina.fill("#nascimento", "1990-05-10");
+    await t.pagina.click("#btn-confirmar-idade");
+    await t.pagina.waitForTimeout(400);
+    var feito = await t.pagina.evaluate(function () {
+      var x = document.getElementById("estado-idade");
+      return { texto: x && !x.hidden ? x.textContent : "", erro: document.getElementById("erro-idade").hidden ? "" : document.getElementById("erro-idade").textContent };
+    });
+    if (feito.texto !== "Idade confirmada.") e.push("ajustes: não confirma a idade com a Comunidade desligada (" + JSON.stringify(feito) + ")");
+  }
   if (t.erros.length) e.push("ajustes: erro de script " + t.erros.join("; "));
-  await print(t, "ajustes-sem-idade");
   await t.contexto.close();
-  var on = await abrir("ajustes.html", { email: "sem-idade@exemplo.com", devComunidade: true });
-  await on.pagina.waitForTimeout(300);
-  if (await on.pagina.evaluate(function () { return document.getElementById("bloco-idade").hidden; })) e.push("ajustes: «Confirmação de idade» não volta com a Comunidade ligada");
-  await on.contexto.close();
+  if (!escuro) {
+    var ja = await abrir("ajustes.html", { email: "registrado@exemplo.com" });
+    await ja.pagina.waitForTimeout(300);
+    if (!(await ja.pagina.evaluate(estado)).hidden) e.push("ajustes: conta já confirmada ainda vê o bloco de idade");
+    await ja.contexto.close();
+    var on = await abrir("ajustes.html", { email: "sem-idade@exemplo.com", devComunidade: true });
+    await on.pagina.waitForTimeout(300);
+    var eon = await on.pagina.evaluate(estado);
+    if (eon.hidden) e.push("ajustes: «Confirmação de idade» some com a Comunidade ligada");
+    if (eon.dica !== FRASE_COMUNIDADE + RESTO) e.push("ajustes: a frase da comunidade não volta com a chave ligada (" + eon.dica + ")");
+    await on.contexto.close();
+  }
   return e;
 };
 /* Reversível: a chave de localhost traz a aba e as páginas de volta. */
@@ -276,7 +309,9 @@ var MUTANTES = [
   { nome: "página fora da lista", arquivo: "abas.js", de: '"criar-comunidade", "maratona"]', para: '"criar-comunidade"]', casos: ["entradaDireta"] },
   { nome: "sem .html passa", arquivo: "abas.js", de: 'nomeDaPagina().replace(/\\.html?$/, "")', para: "nomeDaPagina()", casos: ["entradaDireta"] },
   { nome: "dica da comunidade no onboarding", arquivo: "onboarding.js", de: "  if (dicaDuracao && !(window.NexusAbas && NexusAbas.comunidadeAtiva())) {", para: "  if (false) {", casos: ["onboarding"] },
-  { nome: "idade nos Ajustes", arquivo: "ajustes.js", de: '  else document.getElementById("bloco-idade").hidden = true;', para: "", casos: ["idade"] },
+  { nome: "bloco de idade escondido sem a Comunidade", arquivo: "ajustes.js", de: "  verificarIdade();\n  document.getElementById(\"btn-baixar-chave\")", para: "  if (!NexusAbas.comunidadeAtiva()) document.getElementById(\"bloco-idade\").hidden = true;\n  else verificarIdade();\n  document.getElementById(\"btn-baixar-chave\")", casos: ["idade"] },
+  { nome: "frase da comunidade com ela desligada", arquivo: "ajustes.js", de: '  if (!NexusAbas.comunidadeAtiva()) document.getElementById("idade-quem")', para: '  if (false) document.getElementById("idade-quem")', casos: ["idade"] },
+  { nome: "frase do Duo com a Comunidade ligada", arquivo: "ajustes.js", de: '  if (!NexusAbas.comunidadeAtiva()) document.getElementById("idade-quem")', para: '  if (true) document.getElementById("idade-quem")', casos: ["idade"] },
   { nome: "dia 30 com o link", arquivo: "dia-30.js", de: 'document.getElementById("link-comunidades").hidden = !NexusAbas.comunidadeAtiva();', para: "", casos: ["dia30"] },
   { nome: "mérito volta à comunidade", arquivo: "merito.js", de: 'NexusAbas.comunidadeAtiva() ? B.link("comunidades.html") : "hoje.html" + B.busca()', para: 'B.link("comunidades.html")', casos: ["merito"] }
 ];
@@ -306,7 +341,7 @@ async function casosDoNavegador() {
   navegador = await chromium.launch(opcoesNav);
   try {
     falhas = falhas.concat(await rodarCasos(Object.keys(CASOS), false));
-    falhas = falhas.concat(await rodarCasos(["barra"], true));
+    falhas = falhas.concat(await rodarCasos(["barra", "idade"], true));
     if (falhas.length) return;
     var guarda = PASTA_PRINTS;
     PASTA_PRINTS = "";
@@ -339,5 +374,5 @@ esperarMock(50).then(casosDoNavegador).catch(function (erro) {
     console.error("FALHOU:\n- " + falhas.join("\n- "));
     process.exit(1);
   }
-  console.log("ok: Comunidade fora do beta (barra com Hoje, Missões e Ajustes; as 4 páginas, com e sem .html, voltam ao Hoje sem pedir à API da comunidade; Dia 30 e Mérito sem caminho para a comunidade; sem a dica do onboarding e sem a Confirmação de idade; reversível em localhost), " + reprovados + " mutantes reprovados, claro e escuro");
+  console.log("ok: Comunidade fora do beta (barra com Hoje, Missões e Ajustes; as 4 páginas, com e sem .html, voltam ao Hoje sem pedir à API da comunidade; Dia 30 e Mérito sem caminho para a comunidade; sem a dica do onboarding; Confirmação de idade com a frase do Duo e do Rival; reversível em localhost), " + reprovados + " mutantes reprovados, claro e escuro");
 });
