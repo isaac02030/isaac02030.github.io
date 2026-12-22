@@ -59,8 +59,11 @@ quer(ob.indexOf("O aparelho só pede a permissão depois do seu primeiro registr
 quer(!/requestPermission/.test(semComentarios(obJs)), "o onboarding não pede permissão (N1: só depois do 1.º registro)");
 quer(ck.indexOf(">Agora não</button>") !== -1 && ck.indexOf('<span class="btn-rotulo">Permitir avisos</span>') !== -1, "o pedido do check-in precisa de «Permitir avisos» e «Agora não»");
 quer(ck.indexOf("Até 3 por dia, nunca de noite. Dá para desligar em Ajustes.") !== -1, "o pedido não diz «até 3 por dia» nem que dá para desligar");
-/* Argos, 22/12: no modo da regra o servidor não confere se hoje já foi registrado. */
-quer(!/se você ainda não tiver registrado/.test(ck + ob + aj), "o texto promete «se você ainda não tiver registrado», e o servidor não garante");
+/* Servidor PR 87 (codex 2d8831f): no modo da regra nada sai para quem já
+   registrou o dia de hoje, e os dias livres da missão são pulados. */
+quer(ck.indexOf("Lembretes nos dias da missão, se você ainda não tiver registrado.") !== -1, "o pedido não diz que só avisa nos dias da missão e sem registro feito");
+quer(ler("privacidade.html").indexOf("só nos dias da missão e só se você ainda não registrou o dia dela") !== -1, "a Privacidade não diz que só avisa nos dias da missão e sem registro feito");
+quer(!/continua recebendo o lembrete nesse horário/.test(ler("privacidade.html")), "a Privacidade ainda diz que o horário antigo continua valendo (PR 87 mudou)");
 quer(ck.indexOf("No máximo 3 vezes") === -1 && ckJs.indexOf("No máximo 3 vezes") === -1, "sobrou o texto ambíguo «No máximo 3 vezes»");
 quer(/if \(sucessoRecaida\) return false;/.test(ckJs), "o pedido não pode aparecer depois de uma recaída");
 quer(!/innerHTML|outerHTML|insertAdjacentHTML/.test(semComentarios(ckJs + ajJs)), "texto sempre por textContent");
