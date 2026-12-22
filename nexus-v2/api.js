@@ -289,7 +289,32 @@ async function nexusInscreverAvisos() {
   }
   if (!inscricao || typeof inscricao.toJSON !== "function") return false;
   var resultado = await NexusApi.inscreverNotificacao(inscricao.toJSON());
-  return !!resultado.ok;
+  if (!resultado.ok) return false;
+  await nexusGravarFuso();
+  return true;
+}
+
+/* N1 (Argos, 22/12): sem fuso gravado na conta, o servidor cai no modo
+   antigo (relógio do servidor, sem silêncio 22h–8h no fuso da pessoa e sem
+   pular dia difícil). O GET /api/users/me/reminder grava o fuso do aparelho
+   (X-Timezone, que vai em toda chamada) quando a conta ainda não tem nenhum;
+   não grava horário. Uma vez por conta neste aparelho (a marca sai ao sair
+   da conta). Falha aqui nunca trava nada: tenta de novo na próxima vez. */
+var NEXUS_CHAVE_FUSO = "nexus_v2_fuso_conta";
+
+async function nexusGravarFuso() {
+  try {
+    var fuso = "";
+    try { fuso = Intl.DateTimeFormat().resolvedOptions().timeZone || ""; } catch (erroFuso) { fuso = ""; }
+    if (!fuso) return false;
+    try { if (localStorage.getItem(NEXUS_CHAVE_FUSO) === fuso) return true; } catch (erroLer) {}
+    var lido = await nexusComLimite(NexusApi.lerReminderTime(), 4000);
+    if (!lido || !lido.ok || !lido.dados || !lido.dados.timezone) return false;
+    try { localStorage.setItem(NEXUS_CHAVE_FUSO, fuso); } catch (erroGravar) {}
+    return true;
+  } catch (erro) {
+    return false;
+  }
 }
 
 /* O aparelho pode limpar os dados do site e, com eles, a inscrição do aviso.
