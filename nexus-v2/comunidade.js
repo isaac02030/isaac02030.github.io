@@ -9,6 +9,8 @@
 var T = window.NexusComunidade.TEXTOS;
 var C = window.NexusComunidade;
 var B = window.NexusComBase;
+/* Bloquear usa as palavras do bloqueio do chat (chat-textos.js). */
+var TX = window.NexusChat ? window.NexusChat.TEXTOS : {};
 var ciclo = 0;
 var slugAtual = "";
 var postDaFolha = null;
@@ -442,13 +444,12 @@ function abrirFolhaMais(post, acoes, botao, doComentario) {
   var folha = document.getElementById("folha-mais");
   if (!folha) return;
   acoesDaFolhaMais = { post: post, acoes: acoes, botao: botao, comentario: doComentario || null };
-  var meu = doComentario ? false : ehMeu(post);
   var compartilhar = folha.querySelector("#btn-mais-compartilhar");
   if (compartilhar) compartilhar.hidden = !!doComentario;
   var denunciar = folha.querySelector("#btn-mais-denunciar");
-  if (denunciar) denunciar.hidden = meu;
+  if (denunciar) denunciar.hidden = ehMeu(post);
   var bloquear = folha.querySelector("#btn-mais-bloquear");
-  if (bloquear) bloquear.hidden = meu;
+  if (bloquear) bloquear.hidden = ehMeu(post);
   folha.setAttribute("aria-label", T.maisOpcoes);
   if (typeof folha.showModal === "function") folha.showModal();
   else folha.setAttribute("open", "");
@@ -1182,7 +1183,7 @@ function itemDoComentario(estado, comentario) {
     var bloquear = document.createElement("button");
     bloquear.type = "button";
     bloquear.className = "btn btn-texto btn-denunciar-comentario btn-bloquear-comentario";
-    bloquear.textContent = T.bloquear;
+    bloquear.textContent = TX.bloquear;
     if (idAutor) bloquear.setAttribute("aria-describedby", idAutor);
     bloquear.setAttribute("aria-haspopup", "dialog");
     bloquear.addEventListener("click", function () {
@@ -1705,7 +1706,7 @@ function definirBloqueando(ligado) {
   var botao = document.getElementById("btn-bloquear-confirmar");
   botao.disabled = ligado;
   botao.setAttribute("aria-busy", ligado ? "true" : "false");
-  botao.querySelector(".btn-rotulo").textContent = ligado ? T.bloqueando : T.bloquearConfirmar;
+  botao.querySelector(".btn-rotulo").textContent = ligado ? TX.bloqueando : TX.bloquearConfirmar;
   document.getElementById("btn-bloquear-cancelar").disabled = ligado;
 }
 
@@ -1731,7 +1732,7 @@ async function confirmarBloqueio() {
   if (!alvoDoBloqueio || botao.getAttribute("aria-busy") === "true") return;
   var alerta = document.getElementById("alerta-bloquear");
   esconderAviso(alerta);
-  if (semRedeAgora()) return mostrarAviso(alerta, "rede", T.bloquearSemRede);
+  if (semRedeAgora()) return mostrarAviso(alerta, "rede", TX.bloquearSemRede);
   var alvo = alvoDoBloqueio;
   definirBloqueando(true);
   var resultado;
@@ -1749,8 +1750,8 @@ async function confirmarBloqueio() {
     return recarregarComAviso(typeof dados.message === "string" && dados.message ? dados.message : T.bloquearOk);
   }
   /* 2xx sem blocked: true não conta como bloqueado. */
-  if (resultado.ok) return mostrarAviso(alerta, "falha", T.bloquearErro);
-  if (resultado.semRede) return mostrarAviso(alerta, "rede", T.bloquearSemRede);
+  if (resultado.ok) return mostrarAviso(alerta, "falha", TX.bloquearErro);
+  if (resultado.semRede) return mostrarAviso(alerta, "rede", TX.bloquearSemRede);
   if (sessaoVencida(resultado)) return irParaEntrada();
   if (semIdade(resultado)) {
     fecharDialogoBloqueio();
@@ -1762,15 +1763,18 @@ async function confirmarBloqueio() {
     return recarregarComAviso(resultado.erro || T.bloquearSumiu);
   }
   /* 404 sem code: a rota ainda não está no ar. Nada foi bloqueado. */
-  if (resultado.status === 404) return mostrarAviso(alerta, "falha", T.bloquearIndisponivel);
+  if (resultado.status === 404) return mostrarAviso(alerta, "falha", TX.bloquearIndisponivel);
   if (resultado.status === 400) return mostrarAviso(alerta, "falha", resultado.erro || T.bloquearMeu);
   if (resultado.status === 409) return mostrarAviso(alerta, "falha", resultado.erro || T.bloquearPar);
-  if (resultado.status === 503) return mostrarAviso(alerta, "falha", resultado.erro || T.bloquearIndisponivel);
-  mostrarAviso(alerta, "falha", resultado.erro || T.bloquearErro);
+  if (resultado.status === 503) return mostrarAviso(alerta, "falha", resultado.erro || TX.bloquearIndisponivel);
+  mostrarAviso(alerta, "falha", resultado.erro || TX.bloquearErro);
 }
 
 function ligarBloqueio() {
   var dialogo = document.getElementById("dialogo-bloquear");
+  document.getElementById("btn-mais-bloquear").textContent = TX.bloquear;
+  document.getElementById("titulo-bloquear").textContent = TX.bloquearTitulo;
+  document.querySelector("#btn-bloquear-confirmar .btn-rotulo").textContent = TX.bloquearConfirmar;
   document.getElementById("btn-bloquear-cancelar").addEventListener("click", fecharDialogoBloqueio);
   document.getElementById("btn-bloquear-confirmar").addEventListener("click", confirmarBloqueio);
   /* Esc fecha, mas não no meio do envio. */

@@ -201,11 +201,11 @@
   <!-- Bloquear (PR 91 do servidor): diz o que acontece antes. Mesmo desenho da
        saída: dois botões iguais, sem vermelho; o foco começa em «Cancelar». -->
   <dialog class="folha dialogo-sair dialogo-bloquear" id="dialogo-bloquear" aria-labelledby="titulo-bloquear" aria-describedby="texto-bloquear">
-    <h2 class="folha-titulo" id="titulo-bloquear" data-texto-comunidade="bloquearTitulo"></h2>
+    <h2 class="folha-titulo" id="titulo-bloquear"></h2>
     <p class="aviso-texto" id="texto-bloquear" data-texto-comunidade="bloquearTextoComunidade"></p>
     <div id="alerta-bloquear" class="alerta" role="alert" hidden></div>
     <div class="botoes">
-      <button type="button" class="btn btn-secundario" id="btn-bloquear-confirmar" aria-busy="false"><span class="btn-rotulo" data-texto-comunidade="bloquearConfirmar"></span></button>
+      <button type="button" class="btn btn-secundario" id="btn-bloquear-confirmar" aria-busy="false"><span class="btn-rotulo"></span></button>
       <button type="button" class="btn btn-secundario" id="btn-bloquear-cancelar" data-texto-comunidade="cancelar"></button>
     </div>
   </dialog>
@@ -226,7 +226,7 @@
     <div class="folha-mais-acoes">
       <button type="button" class="btn btn-mais-compartilhar" id="btn-mais-compartilhar" data-texto-comunidade="compartilhar"></button>
       <button type="button" class="btn btn-mais-denunciar" id="btn-mais-denunciar" data-texto-comunidade="denunciar"></button>
-      <button type="button" class="btn btn-mais-bloquear" id="btn-mais-bloquear" aria-haspopup="dialog" data-texto-comunidade="bloquear"></button>
+      <button type="button" class="btn btn-mais-bloquear" id="btn-mais-bloquear" aria-haspopup="dialog"></button>
     </div>
     <button type="button" class="btn btn-mais-fechar" id="btn-mais-fechar" data-texto-comunidade="agoraNao"></button>
   </dialog>
@@ -235,6 +235,7 @@
   <!-- Aviso de cópia: fixo no pé da tela, acima da barra de abas, some em 3,5 s. -->
   <p class="aviso-compartilhar" id="aviso-compartilhar" role="status" aria-live="polite" hidden></p>
   <script src="comunidade-textos.js"></script>
+  <script src="chat-textos.js"></script>
   <script src="maratona-textos.js"></script>
   <script src="api.js"></script>
   <script src="abas.js"></script>
