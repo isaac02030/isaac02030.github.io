@@ -69,6 +69,7 @@ quer(privN1.indexOf("Não guardamos nem o fato de que houve alerta") === -1 && p
 quer(privN1.indexOf("nem para outra coisa além de contar quantos usaram o app") === -1, "seção 2: o último acesso também diminui os lembretes");
 quer(privN1.indexOf("No dia difícil de uma missão, não mandamos lembrete dessa missão.") !== -1 && privN1.indexOf("Em dia difícil não mandamos nenhum") === -1, "seção 6: o dia difícil corta só a missão dele");
 quer(privN1.indexOf("sem registrar o dia nem entrar na conta com e-mail e senha") !== -1 && !/dias sem abrir o app/.test(privN1), "seção 6: o que conta é registrar ou entrar com senha, não abrir o app");
+quer(privN1.indexOf("na mesma missão, pelo menos 2 horas entre um e outro") !== -1 && privN1.indexOf("Um dos avisos do dia segue a hora do seu último registro") !== -1 && privN1.indexOf("O primeiro aviso do dia segue") === -1, "seção 6: a folga de 2 h é por missão e a hora do registro guia um dos avisos (Argos, 2df5d9a)");
 quer(!/desligue a chave|pela chave “Lembretes/.test(privN1), "seção 6: «interruptor», não «chave» (em Ajustes, a chave é a de recuperação)");
 quer(!/continua recebendo o lembrete nesse horário/.test(ler("privacidade.html")), "a Privacidade ainda diz que o horário antigo continua valendo (PR 87 mudou)");
 quer(ck.indexOf("No máximo 3 vezes") === -1 && ckJs.indexOf("No máximo 3 vezes") === -1, "sobrou o texto ambíguo «No máximo 3 vezes»");
