@@ -62,7 +62,14 @@ quer(ck.indexOf("Até 3 por dia, nunca de noite. Dá para desligar em Ajustes.")
 /* Servidor PR 87 (codex 2d8831f): no modo da regra nada sai para quem já
    registrou o dia de hoje, e os dias livres da missão são pulados. */
 quer(ck.indexOf("Lembretes nos dias da missão, se você ainda não tiver registrado.") !== -1, "o pedido não diz que só avisa nos dias da missão e sem registro feito");
-quer(ler("privacidade.html").indexOf("só nos dias da missão e só se você ainda não registrou o dia dela") !== -1, "a Privacidade não diz que só avisa nos dias da missão e sem registro feito");
+var privN1 = ler("privacidade.html");
+quer(privN1.indexOf("Só nos dias da missão e só se você ainda não registrou aquele dia.") !== -1, "a Privacidade não diz que só avisa nos dias da missão e sem registro feito");
+/* Argos, 22/12 (codex 2d8831f): frases que o servidor desmentia. */
+quer(privN1.indexOf("Não guardamos nem o fato de que houve alerta") === -1 && privN1.indexOf("A única coisa que fica é uma data: até quando os seus avisos ficam parados") !== -1, "seção 3: a pausa da crise grava uma data; a Privacidade precisa dizer isso");
+quer(privN1.indexOf("nem para outra coisa além de contar quantos usaram o app") === -1, "seção 2: o último acesso também diminui os lembretes");
+quer(privN1.indexOf("No dia difícil de uma missão, não mandamos lembrete dessa missão.") !== -1 && privN1.indexOf("Em dia difícil não mandamos nenhum") === -1, "seção 6: o dia difícil corta só a missão dele");
+quer(privN1.indexOf("sem registrar o dia nem entrar na conta com e-mail e senha") !== -1 && !/dias sem abrir o app/.test(privN1), "seção 6: o que conta é registrar ou entrar com senha, não abrir o app");
+quer(!/desligue a chave|pela chave “Lembretes/.test(privN1), "seção 6: «interruptor», não «chave» (em Ajustes, a chave é a de recuperação)");
 quer(!/continua recebendo o lembrete nesse horário/.test(ler("privacidade.html")), "a Privacidade ainda diz que o horário antigo continua valendo (PR 87 mudou)");
 quer(ck.indexOf("No máximo 3 vezes") === -1 && ckJs.indexOf("No máximo 3 vezes") === -1, "sobrou o texto ambíguo «No máximo 3 vezes»");
 quer(/if \(sucessoRecaida\) return false;/.test(ckJs), "o pedido não pode aparecer depois de uma recaída");

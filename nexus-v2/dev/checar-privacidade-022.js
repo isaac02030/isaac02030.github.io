@@ -20,6 +20,8 @@ var PORTA_SITE = 3192;
 var raiz = path.join(__dirname, "..");
 var falhas = [];
 var FRASE = "Guardamos a data e a hora do seu último acesso, só para a equipe ver quantos usaram o app; isso não aparece para ninguém e some quando você apaga a conta.";
+/* N1 (22/12, Argos): o último acesso também diminui os lembretes; a frase aprovada fica igual e ganha esta, logo depois. */
+var FRASE_AVISOS = " Ele também diminui os lembretes de quem passa dias sem usar o app (seção 6).";
 var ROTULO = "Data e hora do seu último acesso";
 var ROTULO_8 = "Data e hora do último acesso";
 var argPrints = process.argv.indexOf("--prints");
@@ -63,7 +65,7 @@ function casos(legal, priv, termos) {
   if (priv.split(FRASE).length - 1 !== 1) erros.push("a frase aprovada não aparece exatamente uma vez na Privacidade");
   /* Seção 2 (o que guardamos): uma linha da tabela com a frase. */
   var s2 = linhas(secao(priv, 2)).filter(function (l) { return l.titulo === ROTULO; });
-  if (s2.length !== 1 || s2[0].dd[0] !== "O servidor" || s2[0].dd[1] !== FRASE) erros.push("seção 2: falta a linha «" + ROTULO + "» com a frase aprovada " + JSON.stringify(s2));
+  if (s2.length !== 1 || s2[0].dd[0] !== "O servidor" || s2[0].dd[1] !== FRASE + FRASE_AVISOS) erros.push("seção 2: falta a linha «" + ROTULO + "» com a frase aprovada " + JSON.stringify(s2));
   /* Seção 8 (prazos): uma linha com o prazo de sempre da conta. */
   if (!/^<h2 id="secao-\d+">8\. Por quanto tempo guardamos/.test(secao(priv, 8))) erros.push("a seção 8 não é a dos prazos");
   var s8 = linhas(secao(priv, 8)).filter(function (l) { return l.titulo === ROTULO_8; });
@@ -88,7 +90,7 @@ quer(/<!-- Gerado a partir do texto final beta-4 dos textos legais\. Não edite 
 
 var MUTANTES = [
   ["palavra trocada na frase", "priv", "só para a equipe ver quantos usaram o app", "só para a equipe ver quem usou o app"],
-  ["frase fora da seção 2", "priv", "<dt>Para quê</dt><dd>" + FRASE + "</dd>", "<dt>Para quê</dt><dd>Saber quantos usaram o app</dd>"],
+  ["frase fora da seção 2", "priv", "<dt>Para quê</dt><dd>" + FRASE + FRASE_AVISOS + "</dd>", "<dt>Para quê</dt><dd>Saber quantos usaram o app</dd>"],
   ["linha da seção 8 faltando", "priv", '<li><p class="linha-titulo"><strong>' + ROTULO_8 + "</strong></p><dl><dt>Prazo</dt><dd>Enquanto a conta existir</dd><dt>Como acaba</dt><dd>Sai com a conta</dd></dl></li>\n", ""],
   ["data velha no topo", "priv", "em vigor desde 22/12/2026", "em vigor desde 11/12/2026"],
   ["data da Privacidade velha na fonte", "legal", 'var DATA_PRIVACIDADE = "22/12/2026";', 'var DATA_PRIVACIDADE = "11/12/2026";'],
