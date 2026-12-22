@@ -440,6 +440,7 @@
   }
 
   function iniciar() {
+    if (NexusAbas.fecharComunidadeSeDesligada()) return;
     B.iniciarCenario();
     M.aplicar(document);
     slug = parametro("c");

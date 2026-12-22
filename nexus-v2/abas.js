@@ -73,6 +73,7 @@ function montarAbas(ativa) {
   var busca = buscaDasAbas();
   nav.replaceChildren();
   ABAS.forEach(function (aba) {
+    if (aba.id === "comunidade" && !comunidadeAtiva()) return;
     var link = document.createElement("a");
     link.className = "aba";
     link.href = aba.href + busca;
@@ -221,6 +222,36 @@ function abrirTelaIaDepoisDoCheckin() {
    ?cenario=assistente continua abrindo respostas de exemplo, sem API de verdade. */
 var NEXUS_ASSISTENTE_ATIVO = true;
 
+/* Comunidade fora do beta (beta = Solo, Duo e Rival; Isaac em 25/11 e 22/12,
+   memoria/decisoes/2026-12-22-loja-frases-comunidade.md no conselho).
+   A aba some e as páginas da comunidade voltam ao Hoje. Nada é apagado: o
+   código e os dados continuam; para voltar, troque para true.
+   Só em localhost, para as checagens antigas da comunidade, a chave
+   nexus_v2_dev_comunidade = "1" no aparelho liga de novo. */
+var NEXUS_COMUNIDADE_ATIVA = false;
+var PAGINAS_DA_COMUNIDADE = ["comunidades.html", "comunidade.html", "criar-comunidade.html", "maratona.html"];
+
+function comunidadeAtiva() {
+  if (NEXUS_COMUNIDADE_ATIVA === true) return true;
+  if (!emDesenvolvimento()) return false;
+  try {
+    return localStorage.getItem("nexus_v2_dev_comunidade") === "1";
+  } catch (erro) {
+    return false;
+  }
+}
+
+/* Entrada direta (link antigo, favorito, histórico): volta ao Hoje sem montar
+   a página. Devolve true quando fechou, para a página parar antes de pedir algo. */
+function fecharComunidadeSeDesligada() {
+  if (comunidadeAtiva()) return false;
+  if (PAGINAS_DA_COMUNIDADE.indexOf(nomeDaPagina()) === -1) return false;
+  try {
+    location.replace("hoje.html" + buscaDasAbas(["tema"]));
+  } catch (erro) {}
+  return true;
+}
+
 function assistenteAtivo() {
   if (NEXUS_ASSISTENTE_ATIVO === true) return true;
   if (!emDesenvolvimento()) return false;
@@ -281,5 +312,7 @@ var NexusAbas = {
   focar: focarSemRolar,
   emDev: emDesenvolvimento,
   abrirTelaIa: abrirTelaIaDepoisDoCheckin,
-  assistenteAtivo: assistenteAtivo
+  assistenteAtivo: assistenteAtivo,
+  comunidadeAtiva: comunidadeAtiva,
+  fecharComunidadeSeDesligada: fecharComunidadeSeDesligada
 };

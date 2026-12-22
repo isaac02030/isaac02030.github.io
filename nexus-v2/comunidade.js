@@ -1738,6 +1738,7 @@ async function carregar() {
 }
 
 function iniciar() {
+  if (NexusAbas.fecharComunidadeSeDesligada()) return;
   /* ?cenario= só vale com o mock local (localhost, 127.0.0.1, [::1]). Fora disso não vai à API. */
   window.NEXUS_CENARIO = hostDeDesenvolvimento() ? parametro("cenario") : "";
   C.aplicar(document);

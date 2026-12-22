@@ -212,6 +212,7 @@
   }
 
   function iniciar() {
+    if (NexusAbas.fecharComunidadeSeDesligada()) return;
     B.iniciarCenario();
     C.aplicar(document);
     document.title = T.comunidadesTitulo + " — Nexus";

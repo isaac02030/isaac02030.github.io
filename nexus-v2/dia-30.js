@@ -591,6 +591,8 @@ function iniciar() {
   document.getElementById("btn-agora").addEventListener("click", agoraNao);
   /* Os dois links levam só o tema: a próxima tela carrega o resto sozinha. */
   document.getElementById("link-comunidades").href = "comunidades.html" + buscaDaTela(["tema"]);
+  /* Comunidade fora do beta (abas.js): o link some. */
+  document.getElementById("link-comunidades").hidden = !NexusAbas.comunidadeAtiva();
   document.getElementById("link-outra-missao").href = "onboarding.html" + buscaDaTela(["tema"]);
   NexusAbas.montar("");
   atualizarBarra();
