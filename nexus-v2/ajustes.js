@@ -515,10 +515,11 @@ function iniciar() {
   document.getElementById("nascimento").addEventListener("input", function () {
     if (document.getElementById("nascimento").getAttribute("aria-invalid") === "true") erroIdade("");
   });
-  /* Comunidade fora do beta (abas.js): o portão 18+ do servidor só vale nas
-     rotas da comunidade, então a «Confirmação de idade» some com ela. */
-  if (NexusAbas.comunidadeAtiva()) verificarIdade();
-  else document.getElementById("bloco-idade").hidden = true;
+  /* O portão 18+ do servidor vale na comunidade e também para criar e aceitar
+     convite de Duo e Rival (routes/invites.js). Com a Comunidade fora do beta
+     (abas.js), o bloco fica e só a primeira frase fala do Duo e do Rival. */
+  if (!NexusAbas.comunidadeAtiva()) document.getElementById("idade-quem").textContent = "O Duo e o Rival são só para maiores de 18 anos.";
+  verificarIdade();
   document.getElementById("btn-baixar-chave").addEventListener("click", baixarChave);
   document.getElementById("btn-pedir-saida").addEventListener("click", pedirSaida);
   document.getElementById("btn-cancelar").addEventListener("click", cancelarSaida);
