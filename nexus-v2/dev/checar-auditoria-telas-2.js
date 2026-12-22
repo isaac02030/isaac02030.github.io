@@ -28,7 +28,7 @@ function quer(ok, msg) {
 
 /* ---------- 1. Textos e estrutura ---------- */
 var sw = ler("sw.js");
-quer(sw.indexOf('CACHE = "nexus-v2-v101"') !== -1, "o cache não está em nexus-v2-v101");
+quer(sw.indexOf('CACHE = "nexus-v2-v102"') !== -1, "o cache não está em nexus-v2-v102");
 
 var hoje = ler("hoje.html");
 var assistente = semComentarios(ler("assistente.js"));
@@ -190,8 +190,6 @@ async function casosDoNavegador() {
           if (dados.semShare) Object.defineProperty(Navigator.prototype, "share", { value: undefined, configurable: true });
           if (dados.token && !sessionStorage.getItem("__ini")) {
             localStorage.setItem("nexus_v2_token", dados.token);
-            /* Comunidade fora do beta (abas.js): esta checagem testa as telas da comunidade, que continuam no código; a chave de localhost liga de novo. */
-            localStorage.setItem("nexus_v2_dev_comunidade", "1");
             sessionStorage.setItem("__ini", "1");
           }
         } catch (e) {}

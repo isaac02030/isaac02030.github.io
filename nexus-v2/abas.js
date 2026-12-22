@@ -222,13 +222,11 @@ function abrirTelaIaDepoisDoCheckin() {
    ?cenario=assistente continua abrindo respostas de exemplo, sem API de verdade. */
 var NEXUS_ASSISTENTE_ATIVO = true;
 
-/* Comunidade fora do beta (beta = Solo, Duo e Rival; Isaac em 25/11 e 22/12,
-   memoria/decisoes/2026-12-22-loja-frases-comunidade.md no conselho).
-   A aba some e as páginas da comunidade voltam ao Hoje. Nada é apagado: o
-   código e os dados continuam; para voltar, troque para true.
-   Só em localhost, para as checagens antigas da comunidade, a chave
-   nexus_v2_dev_comunidade = "1" no aparelho liga de novo. */
-var NEXUS_COMUNIDADE_ATIVA = false;
+/* Interruptor da Comunidade. Ligado: a Comunidade fica no beta (Isaac em
+   22/12, memoria/decisoes/2026-12-22-comunidade-fica.md no conselho).
+   Com false, a aba some e as páginas da comunidade voltam ao Hoje, sem apagar
+   nada; só em localhost, a chave nexus_v2_dev_comunidade = "1" liga de novo. */
+var NEXUS_COMUNIDADE_ATIVA = true;
 /* Sem ".html": o GitHub Pages também abre /nexus-v2/comunidades (revisão do Argos, 22/12). */
 var PAGINAS_DA_COMUNIDADE = ["comunidades", "comunidade", "criar-comunidade", "maratona"];
 

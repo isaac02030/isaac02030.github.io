@@ -39,7 +39,7 @@ var sw = ler("sw.js");
 var jsSemComentarios = semComentarios(js);
 
 /* ---------- Estrutura e cache ---------- */
-if (sw.indexOf('CACHE = "nexus-v2-v101"') === -1) falhas.push("o cache não está em nexus-v2-v101");
+if (sw.indexOf('CACHE = "nexus-v2-v102"') === -1) falhas.push("o cache não está em nexus-v2-v102");
 NOVOS.forEach(function (nome) {
   if (sw.indexOf('"./' + nome + '"') === -1) falhas.push("sw.js sem " + nome);
 });
@@ -344,8 +344,6 @@ async function casosDoNavegador() {
     await contexto.addInitScript(function (dados) {
       try {
         localStorage.setItem("nexus_v2_token", dados.token);
-        /* Comunidade fora do beta (abas.js): esta checagem testa as telas da comunidade, que continuam no código; a chave de localhost liga de novo. */
-        localStorage.setItem("nexus_v2_dev_comunidade", "1");
       } catch (e) {}
     }, { token: token });
     await contexto.route("http://localhost:3000/**", async function (route) {
