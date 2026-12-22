@@ -202,7 +202,7 @@ if (!/NexusApi\.escolhaDaNota\(\)/.test(ddJs) || !/NexusDados\.texto\(escolhaNot
 if (!/linha\.hidden = true;/.test(ddJs.slice(ddJs.indexOf("function pintarApoioDaNota")))) falhas.push("negado: sem saber a escolha, a linha do dia difícil não aparece");
 if (/perguntaTitulo|btn-guardar-notas/.test(dd + ddJs)) falhas.push("dia difícil: sem a pergunta (ela fica no check-in)");
 /* Lembretes bloqueados: o rótulo diz isso. */
-if (!T || T.ligadoBloqueado !== "Ligado, mas o navegador bloqueou os avisos") falhas.push("falta «Ligado, mas o navegador bloqueou os avisos»");
+if (!T || T.ligadoBloqueado !== "Ligado, mas bloqueado neste aparelho") falhas.push("falta «Ligado, mas bloqueado neste aparelho» (Clara, 22/12)");
 if (!/nexusEstadoDoAviso\(\) === "bloqueado"\) estadoTexto = D\.texto\("ligadoBloqueado"\)/.test(mdJs)) falhas.push("lembretes bloqueados: o rótulo diz que o navegador bloqueou");
 /* Sem suporte: o rótulo diz isso, e a frase de baixo explica o iPhone. */
 if (!T || T.ligadoSemSuporte !== "Ligado, mas este navegador não mostra avisos" || T.lembretesSemSuporte !== "No iPhone, só funciona com o Nexus adicionado à Tela de Início.") falhas.push("faltam os textos do estado sem suporte");

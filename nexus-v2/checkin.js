@@ -837,6 +837,9 @@ async function ligarAvisos() {
 }
 
 function mostrarResultadoDoAviso(texto, seguir) {
+  /* Clara, 22/12: respondida, a pergunta sai; fica só o resultado e «Continuar». */
+  document.getElementById("pedido-aviso-titulo").hidden = true;
+  document.getElementById("pedido-aviso-texto").hidden = true;
   document.getElementById("pedido-aviso-respostas").hidden = true;
   document.getElementById("pedido-aviso-resultado").textContent = texto;
   var continuar = document.getElementById("btn-aviso-seguir");
@@ -862,6 +865,9 @@ function talvezPedirAviso(seguir) {
   var sim = document.getElementById("btn-aviso-sim");
   var nao = document.getElementById("btn-aviso-nao");
   bloco.hidden = false;
+  /* Clara, 22/12: o leitor de tela anuncia a pergunta (com o «Registro feito»
+     pelo aria-describedby), em vez de só o sucesso da região viva. */
+  NexusAbas.focar(document.getElementById("pedido-aviso-titulo"));
   sim.addEventListener("click", async function () {
     if (sim.disabled) return;
     carregandoAviso(sim, true);

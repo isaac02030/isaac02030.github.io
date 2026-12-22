@@ -41,10 +41,11 @@
     desligarApaga: "Desligar apaga as notas já guardadas.",
     lembretesRotulo: "Lembretes do registro diário",
     lembretesApoio: "Avisos neste aparelho, até 3 por dia, nunca de noite.",
-    lembretesBloqueados: "O navegador bloqueou os avisos. Libere nas configurações do aparelho.",
+    /* Clara, 22/12: o estado e a ajuda não repetem a mesma frase. */
+    lembretesBloqueados: "Para receber, libere os avisos do Nexus nas configurações do aparelho.",
     /* Estado real do aparelho com os lembretes ligados (revisão da Clara). */
     ligadoSemPermissao: "Ligado, mas este aparelho ainda não permitiu avisos.",
-    ligadoBloqueado: "Ligado, mas o navegador bloqueou os avisos",
+    ligadoBloqueado: "Ligado, mas bloqueado neste aparelho",
     ligadoSemSuporte: "Ligado, mas este navegador não mostra avisos",
     permitirAvisos: "Permitir avisos neste aparelho",
     /* Aparelho que não recebe avisos do navegador (revisão da Clara, PR 26). */
