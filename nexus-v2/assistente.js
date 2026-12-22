@@ -26,6 +26,9 @@
   };
   /* Texto que já existe no servidor (decisão de 22/11), não frase nova. */
   var TEXTO_CRISE = "Sua pergunta não foi enviada ao assistente. Se você está passando por um momento difícil, veja os contatos de ajuda abaixo.";
+  /* Cópia da frase do servidor (PR 89, Isaac em 22/12), só para o exemplo de
+     localhost: na tela vale sempre a que o servidor manda. */
+  var TEXTO_CRISE_RESPOSTA = "Não vou mostrar a resposta agora. Se você está passando por um momento difícil, veja os contatos de ajuda abaixo.";
   var missaoId = null;
   var ocupado = false;
   var ligado = false;
@@ -103,10 +106,37 @@
     if (troca) troca.hidden = !texto;
   }
 
-  function mostrarCrise(resposta, ajuda, aviso) {
+  /* Denúncia (E2): só em resposta de verdade da IA, nunca em reserva, crise,
+     limite ou pedido de contexto. O servidor manda source "ai". */
+  function respostaDaIa(dados) {
+    if (!dados || dados.crisis === true || dados.needs_context === true) return false;
+    if (dados.source !== "ai" && dados.source !== "openai") return false;
+    if (dados.fallback_reason) return false;
+    return typeof dados.answer === "string" && dados.answer.trim() !== "";
+  }
+
+  function esconderDenuncia() {
+    var lugar = elemento("assistente-denunciar");
+    if (!lugar) return;
+    lugar.replaceChildren();
+    lugar.hidden = true;
+  }
+
+  function mostrarDenuncia(texto) {
+    var lugar = elemento("assistente-denunciar");
+    if (!lugar || !window.NexusDenunciaIa) return;
+    lugar.replaceChildren(NexusDenunciaIa.botao(texto, "assistente-resposta"));
+    lugar.hidden = false;
+  }
+
+  function mostrarCrise(resposta, ajuda, aviso, dados) {
     /* A pergunta que disparou a crise não fica na tela. */
     mostrarPergunta("");
-    resposta.textContent = TEXTO_CRISE;
+    esconderDenuncia();
+    /* A frase vem do servidor: a da pergunta (TEXTO_CRISE) ou, quando é a
+       RESPOSTA da IA que acende o alerta (PR 89), «Não vou mostrar a resposta
+       agora…». Sem frase do servidor, a cópia local da pergunta. */
+    resposta.textContent = dados && typeof dados.message === "string" && dados.message ? dados.message : TEXTO_CRISE;
     aviso.hidden = true;
     aviso.textContent = "";
     ajuda.hidden = false;
@@ -127,6 +157,8 @@
     var nome = cenario();
     var exemplo = window.NexusDevIa && typeof NexusDevIa.exemplo === "function" ? NexusDevIa.exemplo().text : "";
     if (nome === "assistente-crise") return { crisis: true, answer: "", source: "crisis" };
+    /* A resposta da IA acendeu o alerta (PR 89 do servidor): frase própria. */
+    if (nome === "assistente-crise-resposta") return { crisis: true, answer: TEXTO_CRISE_RESPOSTA, message: TEXTO_CRISE_RESPOSTA, source: "crisis" };
     if (nome === "assistente-limite") return { answer: "", source: "fallback", fallback_reason: "daily_limit" };
     if (nome === "assistente-reserva") return { answer: exemplo, source: "fallback", fallback_reason: "openai_unavailable" };
     if (nome === "assistente-restam") return { answer: exemplo, source: "openai", uses_left: 1 };
@@ -192,6 +224,7 @@
     var secao = elemento("assistente");
     if (secao) secao.classList.remove("crise");
     var usoAntes = usoDeHoje();
+    esconderDenuncia();
     mostrarPergunta(texto);
     if (resposta) resposta.textContent = TEXTOS.respondendo;
 
@@ -222,7 +255,7 @@
         dados = pedido.dados;
       }
       if (dados.crisis === true) {
-        mostrarCrise(resposta, ajuda, aviso);
+        mostrarCrise(resposta, ajuda, aviso, dados);
         return;
       }
       /* Falta contexto: o Nexus pergunta antes de chutar (não gasta). */
@@ -240,11 +273,14 @@
         guardarUso(LIMITE);
         mostrarPergunta("");
         if (resposta) resposta.textContent = "";
+        esconderDenuncia();
+    esconderDenuncia();
         permitirEnvio(true);
         return;
       }
       guardarUso(usoDepois(dados, usoAntes));
       if (resposta) resposta.textContent = typeof dados.answer === "string" && dados.answer ? dados.answer : TEXTOS.semResposta;
+      if (respostaDaIa(dados)) mostrarDenuncia(dados.answer);
       permitirEnvio();
     } catch (erro) {
       /* Erro técnico não aparece: só a frase calma. */
@@ -268,6 +304,7 @@
     pendente = perguntaFeita || "";
     var resposta = elemento("assistente-resposta");
     if (resposta) resposta.textContent = "";
+    esconderDenuncia();
     var pergunta = elemento("assistente-contexto-pergunta");
     var texto = typeof dados.context_question === "string" && dados.context_question ? dados.context_question : dados.answer;
     if (pergunta) pergunta.textContent = typeof texto === "string" ? texto : "";
@@ -491,7 +528,10 @@
       else if (id === "assistente-explica" || id === "assistente-ia") el.hidden = false;
     });
     var resposta = elemento("assistente-resposta");
-    if (resposta && esconder) resposta.textContent = "";
+    if (resposta && esconder) {
+      resposta.textContent = "";
+      esconderDenuncia();
+    }
   }
 
   function diaDe(m) {
@@ -561,6 +601,7 @@
     missaoId = m.id;
     var resposta = elemento("assistente-resposta");
     if (resposta) resposta.textContent = "";
+    esconderDenuncia();
     mostrarPergunta("");
     var campo = elemento("assistente-pergunta");
     if (campo) campo.value = "";
@@ -619,6 +660,7 @@
     var ajuda = elemento("assistente-ajuda");
     var aviso = elemento("assistente-aviso");
     if (resposta) resposta.textContent = "";
+    esconderDenuncia();
     mostrarPergunta("");
     if (ajuda) ajuda.hidden = true;
     if (aviso) {

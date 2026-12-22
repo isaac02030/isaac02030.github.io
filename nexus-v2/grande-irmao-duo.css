@@ -221,7 +221,7 @@
 }
 
 .tela-gi-duo .assistente-ajuda {
-  align-self: flex-start;
+  align-self: stretch;
 }
 
 /* ---------- Parar de usar (beta-4, visual/beta-4/botao-desistir-gi-duo.md) ----------

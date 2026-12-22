@@ -3806,6 +3806,39 @@ Object.keys(GI_DUO_CONTAS).forEach(function (nome) {
   });
 });
 
+/* ---------- Denúncia de resposta da IA (E2, PR 90 do servidor; só teste local) ----------
+   POST /api/feedback/ai-report { answer, reason }, com login. Como o servidor:
+   motivo fora da lista → 400 invalid_reason; resposta vazia, não-texto ou acima
+   de 12000 → 400 invalid_answer; 201 { saved, id, message }. Não guarda nada
+   (nem o trecho): só conta quantas chegaram, para a checagem.
+   ?cenario= que termina em: denuncia-crise → 201 com crisis (o servidor grava
+   só o motivo); denuncia-limite → 429; denuncia-503 → 503; denuncia-erro → 500;
+   denuncia-lenta → espera 3 segundos e grava. */
+var denunciasIa = { total: 0, ultimas: [] };
+var DENUNCIA_IA_MOTIVOS = ["ofensiva", "perigosa", "errada", "outra"];
+function responderDenunciaIa(req, corpo) {
+  var acesso = autorizar(req);
+  if (acesso.status !== 200) return Promise.resolve(negar(acesso));
+  var cenario = nomeDoCenario(req) || "";
+  var reason = corpo && typeof corpo.reason === "string" ? corpo.reason : "";
+  var answer = corpo && typeof corpo.answer === "string" ? corpo.answer : null;
+  if (DENUNCIA_IA_MOTIVOS.indexOf(reason) === -1) return Promise.resolve({ status: 400, dados: { error: "Escolha um motivo: ofensiva, perigosa, errada ou outra.", code: "invalid_reason" } });
+  if (answer === null || !answer.trim() || answer.length > 12000) return Promise.resolve({ status: 400, dados: { error: "Não encontramos a resposta para denunciar. Feche e tente de novo.", code: "invalid_answer" } });
+  if (/denuncia-limite$/.test(cenario)) return Promise.resolve({ status: 429, dados: { error: "Você já mandou 10 denúncias hoje. Amanhã pode mandar mais.", code: "ai_report_limit" } });
+  if (/denuncia-503$/.test(cenario)) return Promise.resolve({ status: 503, dados: { error: "Ainda não dá para enviar opiniões. Tente de novo mais tarde.", code: "feedback_unavailable" } });
+  if (/denuncia-erro$/.test(cenario)) return Promise.resolve({ status: 500, dados: { error: "Não foi possível enviar a denúncia agora. Tente de novo daqui a pouco." } });
+  var espera = /denuncia-lenta$/.test(cenario) ? 3000 : 0;
+  return new Promise(function (ok) { setTimeout(ok, espera); }).then(function () {
+    denunciasIa.total += 1;
+    /* Só o motivo e as chaves que chegaram (para provar que nada além vai). */
+    denunciasIa.ultimas.push({ reason: reason, chaves: Object.keys(corpo || {}).sort() });
+    if (/denuncia-crise$/.test(cenario)) {
+      return { status: 201, dados: { saved: true, id: String(denunciasIa.total), crisis: true, crisis_level: "alto", message: "Denúncia recebida. Se você está passando por um momento difícil, veja os contatos de ajuda abaixo." } };
+    }
+    return { status: 201, dados: { saved: true, id: String(denunciasIa.total), message: "Denúncia recebida. Obrigado por avisar." } };
+  });
+}
+
 var servidor = http.createServer(function (req, res) {
   if (req.method === "OPTIONS") {
     enviar(res, 204, {});
@@ -3833,6 +3866,20 @@ var servidor = http.createServer(function (req, res) {
     }).catch(function () {
       enviar(res, 400, { error: GI_DUO_TEXTOS.vazia, code: "question_invalid" });
     });
+    return;
+  }
+  if (url === "/api/feedback/ai-report" && req.method === "POST") {
+    lerCorpo(req).then(function (corpo) {
+      return responderDenunciaIa(req, corpo);
+    }).then(function (resultado) {
+      enviar(res, resultado.status, resultado.dados);
+    }).catch(function () {
+      enviar(res, 400, { error: "Não encontramos a resposta para denunciar. Feche e tente de novo.", code: "invalid_answer" });
+    });
+    return;
+  }
+  if (url === "/api/dev/denuncias-ia" && req.method === "GET") {
+    enviar(res, 200, denunciasIa);
     return;
   }
   if (url === "/api/messages" || url.indexOf("/api/messages/") === 0) {
