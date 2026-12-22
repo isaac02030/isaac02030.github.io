@@ -111,7 +111,7 @@
     resultado.hidden = true;
     form.appendChild(resultado);
 
-    var ajuda = criar("a", "btn btn-texto assistente-ajuda", TEXTOS.verAjuda);
+    var ajuda = criar("a", "btn btn-secundario assistente-ajuda", TEXTOS.verAjuda);
     ajuda.id = "denuncia-ia-ajuda";
     ajuda.href = "crise.html";
     ajuda.hidden = true;

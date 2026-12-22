@@ -129,7 +129,19 @@
   min-height: 48px;
 }
 
+/* «Ver ajuda» na crise: botão secundário de largura toda, acima de «Fechar». */
 .folha-ia .assistente-ajuda {
-  align-self: flex-start;
-  min-height: var(--target);
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 48px;
+}
+
+/* «Enviar denúncia» sem motivo marcado: aparência de desligado, só nesta folha
+   (.btn:disabled tem opacidade 1 no resto do app). Enviando, fica como está. */
+.folha-ia #denuncia-ia-enviar:disabled:not([aria-busy="true"]) {
+  background: var(--surface-2);
+  border-color: var(--border);
+  color: var(--text-muted);
+  box-shadow: none;
+  cursor: not-allowed;
 }

@@ -91,6 +91,11 @@ quer(priv.indexOf(FRASE_RESPOSTA_CRISE) !== -1, "a Privacidade não traz a frase
 quer(/Denúncia de resposta do Grande Irmão<\/p><dl><dt>Prazo<\/dt><dd><strong>90 dias<\/strong>/.test(priv), "a Privacidade não traz o prazo de 90 dias da denúncia");
 quer(priv.indexOf("as denúncias de resposta do Grande Irmão,") !== -1, "a Privacidade não diz que a denúncia sai com a conta");
 quer(priv.indexOf("até 800 caracteres da resposta") !== -1, "a Privacidade não diz o que a denúncia guarda");
+/* Revisão do Argos (22/12): com alerta na RESPOSTA, a pergunta já foi enviada. */
+quer(priv.indexOf("Com alerta de crise, nada é enviado: veja a seção 3.") === -1, "a Privacidade ainda diz que com alerta nada é enviado");
+quer(priv.indexOf("Com alerta de crise na pergunta, nada é enviado. Quando o alerta vem da resposta, a sua pergunta já tinha sido enviada, mas a resposta não é mostrada.") !== -1, "a linha da Anthropic não separa pergunta e resposta");
+quer(priv.indexOf("a sua pergunta e os campos do contrato já tinham sido enviados à Anthropic") !== -1, "a seção 3 não diz que, com alerta na resposta, a pergunta já foi enviada");
+quer(/o texto é <strong>descartado<\/strong>: não vai para o banco, não vai para os registros do servidor e não vai para a IA \(nada é enviado à Anthropic\);<\/li>[\s\S]{0,400}no assistente: “Sua pergunta não foi enviada ao assistente\. Se você está passando por um momento difícil, veja os contatos de ajuda abaixo\.”; no chat/.test(priv), "a frase da resposta com alerta ficou dentro do caso em que nada é enviado");
 
 /* ---------- 2. Navegador ---------- */
 var TIPOS = { ".html": "text/html; charset=utf-8", ".css": "text/css; charset=utf-8", ".js": "application/javascript; charset=utf-8", ".svg": "image/svg+xml", ".woff2": "font/woff2", ".png": "image/png", ".webmanifest": "application/manifest+json" };
@@ -224,6 +229,22 @@ async function abrir(caminho, email, opcoes) {
   return { pagina: pagina, contexto: contexto, erros: erros, pedidos: pedidos };
 }
 
+/* «Ver ajuda» na crise: botão de largura toda, 44 px ou mais (Clara, 22/12). */
+function medirAjuda(t, seletor, pai) {
+  return t.pagina.evaluate(function (a) {
+    var e = document.querySelector(a[0]);
+    var p = e ? e.parentElement : null;
+    if (a[1]) p = document.querySelector(a[1]);
+    if (!e || e.hidden || !p) return null;
+    var r = e.getBoundingClientRect();
+    var cs = getComputedStyle(p);
+    var util = p.getBoundingClientRect().width - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
+    return { largura: r.width, util: util, altura: r.height, secundario: e.classList.contains("btn-secundario"), cor: getComputedStyle(e).color };
+  }, [seletor, pai || ""]);
+}
+function ajudaBoa(m) {
+  return !!m && m.secundario && m.altura >= 44 && m.largura >= m.util - 2;
+}
 function visivel(t, seletor) {
   return t.pagina.evaluate(function (s) {
     var e = document.querySelector(s);
@@ -267,8 +288,17 @@ CASOS.soloIaEnvia = async function (escuro) {
   });
   if (motivos.join("|") !== "ofensiva:Ofensiva|perigosa:Perigosa|errada:Errada|outra:Outro motivo") e.push("solo ia: motivos " + motivos.join("|"));
   if (!(await t.pagina.evaluate(function () { return document.getElementById("denuncia-ia-enviar").disabled; }))) e.push("solo ia: «Enviar» ligado sem motivo");
+  /* Sem motivo, «Enviar» tem cara de desligado (Clara, 22/12): fundo e texto mudam ao marcar. */
+  function aparencia() {
+    var b = document.getElementById("denuncia-ia-enviar");
+    var c = getComputedStyle(b);
+    return c.backgroundColor + "|" + c.backgroundImage + "|" + c.color;
+  }
+  var desligado = await t.pagina.evaluate(aparencia);
   if ((await texto(t, "#denuncia-ia-aviso")) !== "O texto desta resposta vai para a equipe do Nexus.") e.push("solo ia: falta o aviso");
   await t.pagina.click('#denuncia-ia label:has(input[value="errada"])');
+  var ligado = await t.pagina.evaluate(aparencia);
+  if (desligado === ligado) e.push("solo ia: «Enviar» sem motivo parece igual ao ligado (" + desligado + ")");
   await print(t, "hoje-dialogo" + (escuro ? "-escuro" : ""));
   await t.pagina.click("#denuncia-ia-enviar");
   await t.pagina.waitForTimeout(400);
@@ -297,9 +327,9 @@ CASOS.soloIaEnvia = async function (escuro) {
   return e;
 };
 
-async function soloSemBotao(nome, dados, extra) {
+async function soloSemBotao(nome, dados, extra, escuro) {
   var e = [];
-  var t = await abrir("hoje.html", "registrado@exemplo.com", { solo: dados });
+  var t = await abrir("hoje.html", "registrado@exemplo.com", { solo: dados, escuro: escuro });
   await perguntarSolo(t);
   if (await visivel(t, "#assistente-denunciar .denunciar-ia")) e.push("solo " + nome + ": botão de denúncia apareceu");
   if (extra) e = e.concat(await extra(t));
@@ -321,10 +351,12 @@ CASOS.soloCriseResposta = function (escuro) {
     var e = [];
     if ((await texto(t, "#assistente-resposta")) !== FRASE_RESPOSTA_CRISE) e.push("solo crise da resposta: frase " + (await texto(t, "#assistente-resposta")));
     if (!(await visivel(t, "#assistente-ajuda"))) e.push("solo crise da resposta: sem «Ver ajuda»");
+    var m = await medirAjuda(t, "#assistente-ajuda");
+    if (!ajudaBoa(m)) e.push("solo crise da resposta: «Ver ajuda» não é botão de largura toda com 44 px " + JSON.stringify(m));
     if ((await texto(t, "#assistente-feita")) && (await visivel(t, "#assistente-troca"))) e.push("solo crise da resposta: a pergunta ficou na tela");
     await print(t, "hoje-crise-resposta" + (escuro ? "-escuro" : ""));
     return e;
-  });
+  }, escuro);
 };
 /* Uma resposta boa e depois a reserva: o botão da anterior some. */
 CASOS.soloBotaoSome = async function () {
@@ -402,6 +434,10 @@ CASOS.soloCriseNoTrecho = async function (escuro) {
   if (!(await visivel(t, "#denuncia-ia-ajuda"))) e.push("crise no trecho: sem «Ver ajuda»");
   var href = await t.pagina.evaluate(function () { return document.getElementById("denuncia-ia-ajuda").getAttribute("href"); });
   if (!/^crise\.html/.test(href)) e.push("crise no trecho: «Ver ajuda» não abre a ajuda (" + href + ")");
+  var m = await medirAjuda(t, "#denuncia-ia-ajuda");
+  if (!ajudaBoa(m)) e.push("crise no trecho: «Ver ajuda» não é botão de largura toda com 44 px " + JSON.stringify(m));
+  var ordem = await t.pagina.evaluate(function () { return document.getElementById("denuncia-ia-ajuda").getBoundingClientRect().bottom <= document.getElementById("denuncia-ia-cancelar").getBoundingClientRect().top; });
+  if (!ordem) e.push("crise no trecho: «Ver ajuda» não fica acima de «Fechar»");
   await print(t, "hoje-crise-trecho" + (escuro ? "-escuro" : ""));
   await t.contexto.close();
   return e;
@@ -466,7 +502,17 @@ async function duoSemBotao(nome, email) {
   await t.contexto.close();
   return e;
 }
-CASOS.duoCrise = function () { return duoSemBotao("crise", "gi-crise-2@exemplo.com"); };
+CASOS.duoCrise = async function (escuro) {
+  var e = [];
+  var t = await abrirDuo("gi-crise-2@exemplo.com", escuro);
+  await perguntarDuo(t);
+  if (await visivel(t, "#denunciar-gi .denunciar-ia")) e.push("duo crise: botão apareceu");
+  var m = await medirAjuda(t, "#ajuda-gi");
+  if (!ajudaBoa(m)) e.push("duo crise: «Ver ajuda» não é botão de largura toda com 44 px " + JSON.stringify(m));
+  await print(t, "duo-crise" + (escuro ? "-escuro" : ""));
+  await t.contexto.close();
+  return e;
+};
 CASOS.duoReserva = function () { return duoSemBotao("reserva", "gi-reserva-2@exemplo.com"); };
 
 /* Negados direto no mock (o servidor de verdade tem os testes do PR 90). */
@@ -494,6 +540,11 @@ var MUTANTES = [
   { nome: "crise no trecho sem ajuda", arquivo: "denuncia-ia.js", de: "      partes.ajuda.hidden = false;", para: "      partes.ajuda.hidden = true;", casos: ["soloCriseNoTrecho"] },
   { nome: "manda a pergunta junto", arquivo: "api.js", de: "{ answer: resposta, reason: motivo }", para: "{ answer: resposta, reason: motivo, question: \"x\" }", casos: ["soloIaEnvia"] },
   { nome: "Enviar ligado sem motivo", arquivo: "denuncia-ia.js", de: "partes.enviar.disabled = enviando || !motivoEscolhido();", para: "partes.enviar.disabled = enviando;", casos: ["soloIaEnvia"] },
+  { nome: "«Ver ajuda» pequeno no Hoje", arquivo: "hoje.html", de: '<a class="btn btn-secundario assistente-ajuda" id="assistente-ajuda"', para: '<a class="btn btn-texto assistente-ajuda" id="assistente-ajuda"', casos: ["soloCriseResposta"] },
+  { nome: "«Ver ajuda» só do tamanho do texto", arquivo: "assistente.css", de: "  align-self: stretch;\n  box-sizing: border-box;\n  width: 100%;\n", para: "  align-self: flex-start;\n", casos: ["soloCriseResposta"] },
+  { nome: "«Ver ajuda» pequeno no Duo", arquivo: "grande-irmao-duo.html", de: '<a class="btn btn-secundario assistente-ajuda" id="ajuda-gi"', para: '<a class="btn btn-texto assistente-ajuda" id="ajuda-gi"', casos: ["duoCrise"] },
+  { nome: "«Ver ajuda» pequeno no diálogo", arquivo: "denuncia-ia.js", de: 'criar("a", "btn btn-secundario assistente-ajuda", TEXTOS.verAjuda)', para: 'criar("a", "btn btn-texto assistente-ajuda", TEXTOS.verAjuda)', casos: ["soloCriseNoTrecho"] },
+  { nome: "«Enviar» sem cara de desligado", arquivo: "denuncia-ia.css", de: ".folha-ia #denuncia-ia-enviar:disabled:not([aria-busy=\"true\"]) {", para: ".folha-ia #denuncia-ia-enviar.nunca {", casos: ["soloIaEnvia"] },
   { nome: "notas do Duo sem botão", arquivo: "grande-irmao-duo.js", de: "if (textoResposta.trim() && window.NexusDenunciaIa) item.appendChild", para: "if (false) item.appendChild", casos: ["duoIa"] },
   { nome: "botão na reserva do Duo", arquivo: "grande-irmao-duo.js", de: "    resposta.textContent = typeof dados.answer === \"string\" && dados.answer ? dados.answer : A.TEXTOS.semResposta;\n    return;", para: "    resposta.textContent = typeof dados.answer === \"string\" && dados.answer ? dados.answer : A.TEXTOS.semResposta;\n    mostrarDenuncia(resposta.textContent);\n    return;", casos: ["duoReserva"] }
 ];
@@ -526,7 +577,7 @@ async function casosDoNavegador() {
     var todos = Object.keys(CASOS);
     falhas = falhas.concat(await rodarCasos(todos, false));
     /* Escuro: os casos com tela. */
-    falhas = falhas.concat(await rodarCasos(["soloIaEnvia", "soloCriseResposta", "soloSemRede", "soloErro", "soloCriseNoTrecho", "duoIa"], true));
+    falhas = falhas.concat(await rodarCasos(["soloIaEnvia", "soloCriseResposta", "soloSemRede", "soloErro", "soloCriseNoTrecho", "duoIa", "duoCrise"], true));
     if (falhas.length) return;
     var guardaPrints = PASTA_PRINTS;
     PASTA_PRINTS = "";

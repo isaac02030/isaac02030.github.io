@@ -120,7 +120,8 @@ quer(/id="btn-continuar" aria-disabled="true"/.test(html), "«Continuar» nasce 
 quer(html.indexOf('id="aviso-dupla"') !== -1 && html.indexOf('id="aviso-dupla"') < html.indexOf('id="campo-pergunta"'), "o aviso dos dois não fica acima do campo");
 quer(/id="campo-pergunta"[^>]*aria-describedby="aviso-dupla limite-gi"/.test(html), "o campo não aponta para o aviso dos dois");
 quer(/id="campo-pergunta"[^>]*maxlength="500"/.test(html), "o campo não tem o teto de 500 do servidor");
-quer(/<a class="btn btn-texto assistente-ajuda" id="ajuda-gi" href="crise.html" hidden>Ver ajuda<\/a>/.test(html), "falta «Ver ajuda» (crise.html) escondido");
+/* «Ver ajuda» virou botão secundário de largura toda (Clara, 22/12). */
+quer(/<a class="btn btn-secundario assistente-ajuda" id="ajuda-gi" href="crise.html" hidden>Ver ajuda<\/a>/.test(html), "falta «Ver ajuda» (crise.html) escondido");
 quer(!/urso/i.test(html), "sem urso na tela da dupla");
 quer(/role="alert"/.test(html) && /id="alerta-pergunta" class="alerta alerta-neutro" role="alert"/.test(html), "o erro do envio não tem role=alert");
 quer(!/innerHTML|outerHTML|insertAdjacentHTML|document\.write/.test(js + semComentarios(textosFonte)), "texto só por textContent");
