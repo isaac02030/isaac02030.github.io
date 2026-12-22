@@ -64,9 +64,22 @@
 
       <!-- // TODO: interruptor do Grande Irmão e a tela "O que o Grande Irmão sabe de você". -->
 
+      <!-- N1 (21/12): sem escolha de horário. O interruptor é a mesma escolha de
+           Meus dados (PUT notification-preferences { reminders }); ligar também pede a
+           permissão do aparelho, se ainda não foi decidida, e inscreve o aparelho. -->
       <section class="bloco" aria-labelledby="titulo-lembrete">
         <h2 class="bloco-titulo" id="titulo-lembrete">Avisos</h2>
-        <p class="dica" id="lembrete-explicacao">Avisos automáticos, até 3 por dia, nos horários que combinam com o seu uso. Sem escolher horário.</p>
+        <button type="button" class="interruptor" id="sw-avisos" role="switch" aria-checked="false" aria-busy="false" aria-labelledby="avisos-rotulo" aria-describedby="avisos-estado lembrete-explicacao avisos-bloqueados avisos-sem-suporte" disabled>
+          <span class="interruptor-textos">
+            <span class="interruptor-rotulo" id="avisos-rotulo" data-texto-dados="lembretesRotulo"></span>
+            <span class="interruptor-estado" id="avisos-estado">Carregando…</span>
+          </span>
+          <span class="trilho" aria-hidden="true"><span class="bolinha"></span></span>
+        </button>
+        <p class="dica" id="lembrete-explicacao">Avisos automáticos, até 3 por dia, nunca de noite. Você não escolhe horário: o Nexus se guia pela hora em que você costuma registrar.</p>
+        <p class="dica" id="avisos-bloqueados" data-texto-dados="lembretesBloqueados" hidden></p>
+        <p class="dica" id="avisos-sem-suporte" data-texto-dados="lembretesSemSuporte" hidden></p>
+        <div id="aviso-avisos" class="alerta" role="status" hidden></div>
       </section>
 
       <section class="bloco" id="bloco-iphone" aria-labelledby="titulo-iphone" hidden>
@@ -163,7 +176,6 @@
   <script src="dados-textos.js"></script>
   <script src="api.js"></script>
   <script src="abas.js"></script>
-  <script src="horario.js"></script>
   <script src="ajustes.js"></script>
 </body>
 </html>

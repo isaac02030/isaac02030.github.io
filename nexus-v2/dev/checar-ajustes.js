@@ -34,8 +34,11 @@ var semComentario = html.replace(/<!--[\s\S]*?-->/g, "");
 if (semComentario.indexOf("Grande Irmão") !== -1) {
   falhas.push("a tela mostra texto do Grande Irmão");
 }
-if (/type\s*=\s*"checkbox"|role\s*=\s*"switch"/i.test(semComentario)) {
-  falhas.push("há um interruptor na tela");
+/* N1 (21/12): um interruptor só, o dos avisos. Nenhum outro (nem caixa). */
+if (/type\s*=\s*"checkbox"/i.test(semComentario)) falhas.push("há uma caixa de marcar na tela");
+var interruptores = semComentario.match(/role\s*=\s*"switch"/gi) || [];
+if (interruptores.length !== 1 || !/<button type="button" class="interruptor" id="sw-avisos" role="switch" aria-checked="false"/.test(semComentario)) {
+  falhas.push("Ajustes deve ter um interruptor só, o dos avisos (sw-avisos), começando desligado");
 }
 
 /* Instrução do iPhone numa chave só (dados-textos.js), em 3 passos, igual no
@@ -49,8 +52,8 @@ var passosIphone = '<p data-texto-dados="iphoneIntro"></p>';
 });
 var dadosTextos = ler("dados-textos.js");
 if (dadosTextos.indexOf('iphonePasso3: "Toque em “Adicionar à Tela de Início”."') === -1 || dadosTextos.indexOf("iOS 16.4") === -1) falhas.push("faltam os textos do iPhone em dados-textos.js");
-if (html.indexOf("Avisos automáticos, até 3 por dia") === -1) falhas.push("falta a linha dos avisos automáticos");
-if (/id="horario-hora"|id="form-lembrete"/.test(html)) falhas.push("a escolha de horário saiu dos Ajustes (N1)");
+if (html.indexOf("Avisos automáticos, até 3 por dia, nunca de noite.") === -1) falhas.push("falta a linha dos avisos automáticos");
+if (/id="horario-hora"|id="form-lembrete"|horario\.js/.test(html)) falhas.push("a escolha de horário saiu dos Ajustes (N1)");
 if (html.indexOf("Sair da conta?") === -1) falhas.push("falta a pergunta Sair da conta?");
 if (html.indexOf(">Conta<") === -1) falhas.push("o bloco da saída deve se chamar Conta");
 if (html.indexOf(">Sair<") === -1 || html.indexOf(">Cancelar<") === -1) {
@@ -75,9 +78,10 @@ if (html.indexOf('id="bloco-iphone"') === -1 || html.indexOf('id="bloco-iphone"'
 
 var textoOff = "Não foi possível salvar agora. Tente de novo quando houver rede.";
 if (js.indexOf(textoOff) === -1) falhas.push("falta o erro de salvar sem rede");
-if (js.indexOf("Horário salvo.") === -1) falhas.push("falta a confirmação de horário salvo");
-if (js.indexOf("NexusApi.saveReminderTime") === -1) falhas.push("a tela não usa saveReminderTime");
-if (js.indexOf("NexusApi.lerReminderTime") === -1) falhas.push("Ajustes não busca o horário salvo na conta");
+/* N1: o horário saiu. Negado: nada de salvar ou ler reminder_time em Ajustes. */
+if (/saveReminderTime|lerReminderTime|reminder_time|NexusHorario|nexus_v2_lembrete/.test(js)) falhas.push("sobrou código do horário em ajustes.js (N1)");
+if (js.indexOf("NexusApi.mudarLembretes(queroLigar)") === -1 || js.indexOf("NexusApi.escolhasDeAvisos()") === -1) falhas.push("o interruptor não usa a escolha de lembretes da conta");
+if (!/resultado\.dados\.reminders\.choice === \(queroLigar \? "yes" : "no"\)/.test(js)) falhas.push("o interruptor muda sem o servidor confirmar");
 
 if (js.indexOf("if (!NexusAbas.emDev())") !== -1) {
   falhas.push("a tela ainda recusa salvar o horário fora do desenvolvimento");
