@@ -5,8 +5,10 @@
       pedir algo; nada do código da comunidade foi apagado.
    2. No navegador, com o mock: a barra tem Hoje, Missões e Ajustes (sem
       Comunidade) no Hoje, na Missão e em Ajustes; entrar direto em cada página
-      da comunidade volta ao Hoje sem pedir nada à API da comunidade; o Dia 30
-      não mostra «Ver as comunidades»; o Mérito volta ao Hoje. Reversível: com
+      da comunidade (com e sem .html) volta ao Hoje sem pedir nada à API da
+      comunidade; o Dia 30 não mostra «Ver as comunidades»; o Mérito volta ao
+      Hoje; o onboarding não mostra «…para criar comunidade» e Ajustes não
+      mostra a «Confirmação de idade» (o portão 18+ só vale na comunidade). Reversível: com
       a chave de localhost, a aba e as páginas voltam.
    Mutantes no arquivo servido têm de reprovar.
    Com --prints <pasta>, guarda prints (390 px, claro e escuro).
@@ -31,7 +33,9 @@ function quer(ok, msg) {
   if (!ok) falhas.push(msg);
 }
 
-var PAGINAS = ["comunidades.html", "comunidade.html?c=leitura", "criar-comunidade.html", "maratona.html?c=leitura&m=1"];
+var PAGINAS = ["comunidades.html", "comunidade.html?c=leitura", "criar-comunidade.html", "maratona.html?c=leitura&m=1",
+  /* Sem ".html": o GitHub Pages abre assim também (revisão do Argos, 22/12). */
+  "comunidades", "comunidade?c=leitura", "criar-comunidade", "maratona?c=leitura&m=1"];
 
 /* ---------- 1. Leitura ---------- */
 var abas = ler("abas.js");
@@ -61,6 +65,8 @@ function servirSite() {
       res.writeHead(404);
       return res.end();
     }
+    /* Como o GitHub Pages: /nexus-v2/comunidades serve comunidades.html. */
+    if (!path.extname(caminho) && fs.existsSync(path.join(raiz, "..", caminho + ".html"))) caminho += ".html";
     fs.readFile(path.join(raiz, "..", caminho), function (erro, dados) {
       if (erro) {
         res.writeHead(404);
@@ -187,7 +193,7 @@ CASOS.entradaDireta = async function () {
     if (!/\/nexus-v2\/hoje\.html(\?|$)/.test(url)) e.push(PAGINAS[i] + ": não voltou ao Hoje (" + url + ")");
     if (!/tema=claro/.test(url)) e.push(PAGINAS[i] + ": perdeu o tema ao voltar");
     if (!t.pedidos.length || t.pedidos.some(function (p) { return !p.de; })) e.push(PAGINAS[i] + ": não deu para saber de que página veio cada pedido");
-    var daPagina = t.pedidos.filter(function (p) { return p.de.indexOf("/nexus-v2/" + PAGINAS[i].split("?")[0]) !== -1 && /\/api\/(communities|marathons?)\b/.test(p.url); });
+    var daPagina = t.pedidos.filter(function (p) { return p.de.indexOf("/nexus-v2/" + PAGINAS[i].split("?")[0]) !== -1 && p.de.indexOf("/nexus-v2/hoje") === -1 && /\/api\/(communities|marathons?)\b/.test(p.url); });
     if (daPagina.length) e.push(PAGINAS[i] + ": pediu à API da comunidade antes de voltar (" + daPagina[0].url + ")");
     await t.contexto.close();
   }
@@ -214,6 +220,39 @@ CASOS.merito = async function () {
   await t.contexto.close();
   return e;
 };
+/* Onboarding: a dica «…para criar comunidade» some (Clara, 22/12). */
+CASOS.onboarding = async function () {
+  var e = [];
+  var t = await abrir("onboarding.html", { email: "vazio@exemplo.com" });
+  var dica = await t.pagina.evaluate(function () {
+    var d = document.getElementById("duracao-dica");
+    return { existe: !!d, hidden: d ? d.hidden : null, desc: document.getElementById("grupo-duracao").getAttribute("aria-describedby") };
+  });
+  if (!dica.existe) e.push("onboarding: a dica foi apagada (era para só esconder)");
+  else if (!dica.hidden) e.push("onboarding: a dica «…para criar comunidade» aparece");
+  if (dica.desc) e.push("onboarding: a duração ainda é descrita pela dica escondida");
+  if (t.erros.length) e.push("onboarding: erro de script " + t.erros.join("; "));
+  await t.contexto.close();
+  var on = await abrir("onboarding.html", { email: "vazio@exemplo.com", devComunidade: true });
+  if (await on.pagina.evaluate(function () { return document.getElementById("duracao-dica").hidden; })) e.push("onboarding: a dica não volta com a Comunidade ligada");
+  await on.contexto.close();
+  return e;
+};
+/* Ajustes: a «Confirmação de idade» só serve à comunidade (portão 18+ só nas rotas dela). */
+CASOS.idade = async function () {
+  var e = [];
+  var t = await abrir("ajustes.html", { email: "sem-idade@exemplo.com" });
+  await t.pagina.waitForTimeout(300);
+  if (await t.pagina.evaluate(function () { var b = document.getElementById("bloco-idade"); return !b || !b.hidden; })) e.push("ajustes: «Confirmação de idade» aparece com a Comunidade desligada");
+  if (t.erros.length) e.push("ajustes: erro de script " + t.erros.join("; "));
+  await print(t, "ajustes-sem-idade");
+  await t.contexto.close();
+  var on = await abrir("ajustes.html", { email: "sem-idade@exemplo.com", devComunidade: true });
+  await on.pagina.waitForTimeout(300);
+  if (await on.pagina.evaluate(function () { return document.getElementById("bloco-idade").hidden; })) e.push("ajustes: «Confirmação de idade» não volta com a Comunidade ligada");
+  await on.contexto.close();
+  return e;
+};
 /* Reversível: a chave de localhost traz a aba e as páginas de volta. */
 CASOS.reversivel = async function () {
   var e = [];
@@ -234,7 +273,10 @@ var MUTANTES = [
   { nome: "comunidade.html abre", arquivo: "comunidade.js", de: "  if (NexusAbas.fecharComunidadeSeDesligada()) return;\n", para: "", casos: ["entradaDireta"] },
   { nome: "criar-comunidade.html abre", arquivo: "criar-comunidade.js", de: "    if (NexusAbas.fecharComunidadeSeDesligada()) return;\n", para: "", casos: ["entradaDireta"] },
   { nome: "maratona.html abre", arquivo: "maratona.js", de: "    if (NexusAbas.fecharComunidadeSeDesligada()) return;\n", para: "", casos: ["entradaDireta"] },
-  { nome: "página fora da lista", arquivo: "abas.js", de: '"criar-comunidade.html", "maratona.html"]', para: '"criar-comunidade.html"]', casos: ["entradaDireta"] },
+  { nome: "página fora da lista", arquivo: "abas.js", de: '"criar-comunidade", "maratona"]', para: '"criar-comunidade"]', casos: ["entradaDireta"] },
+  { nome: "sem .html passa", arquivo: "abas.js", de: 'nomeDaPagina().replace(/\\.html?$/, "")', para: "nomeDaPagina()", casos: ["entradaDireta"] },
+  { nome: "dica da comunidade no onboarding", arquivo: "onboarding.js", de: "  if (dicaDuracao && !(window.NexusAbas && NexusAbas.comunidadeAtiva())) {", para: "  if (false) {", casos: ["onboarding"] },
+  { nome: "idade nos Ajustes", arquivo: "ajustes.js", de: '  else document.getElementById("bloco-idade").hidden = true;', para: "", casos: ["idade"] },
   { nome: "dia 30 com o link", arquivo: "dia-30.js", de: 'document.getElementById("link-comunidades").hidden = !NexusAbas.comunidadeAtiva();', para: "", casos: ["dia30"] },
   { nome: "mérito volta à comunidade", arquivo: "merito.js", de: 'NexusAbas.comunidadeAtiva() ? B.link("comunidades.html") : "hoje.html" + B.busca()', para: 'B.link("comunidades.html")', casos: ["merito"] }
 ];
@@ -297,5 +339,5 @@ esperarMock(50).then(casosDoNavegador).catch(function (erro) {
     console.error("FALHOU:\n- " + falhas.join("\n- "));
     process.exit(1);
   }
-  console.log("ok: Comunidade fora do beta (barra com Hoje, Missões e Ajustes; as 4 páginas voltam ao Hoje sem pedir à API da comunidade; Dia 30 e Mérito sem caminho para a comunidade; reversível em localhost), " + reprovados + " mutantes reprovados, claro e escuro");
+  console.log("ok: Comunidade fora do beta (barra com Hoje, Missões e Ajustes; as 4 páginas, com e sem .html, voltam ao Hoje sem pedir à API da comunidade; Dia 30 e Mérito sem caminho para a comunidade; sem a dica do onboarding e sem a Confirmação de idade; reversível em localhost), " + reprovados + " mutantes reprovados, claro e escuro");
 });

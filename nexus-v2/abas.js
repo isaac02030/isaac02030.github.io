@@ -229,7 +229,8 @@ var NEXUS_ASSISTENTE_ATIVO = true;
    Só em localhost, para as checagens antigas da comunidade, a chave
    nexus_v2_dev_comunidade = "1" no aparelho liga de novo. */
 var NEXUS_COMUNIDADE_ATIVA = false;
-var PAGINAS_DA_COMUNIDADE = ["comunidades.html", "comunidade.html", "criar-comunidade.html", "maratona.html"];
+/* Sem ".html": o GitHub Pages também abre /nexus-v2/comunidades (revisão do Argos, 22/12). */
+var PAGINAS_DA_COMUNIDADE = ["comunidades", "comunidade", "criar-comunidade", "maratona"];
 
 function comunidadeAtiva() {
   if (NEXUS_COMUNIDADE_ATIVA === true) return true;
@@ -245,7 +246,7 @@ function comunidadeAtiva() {
    a página. Devolve true quando fechou, para a página parar antes de pedir algo. */
 function fecharComunidadeSeDesligada() {
   if (comunidadeAtiva()) return false;
-  if (PAGINAS_DA_COMUNIDADE.indexOf(nomeDaPagina()) === -1) return false;
+  if (PAGINAS_DA_COMUNIDADE.indexOf(nomeDaPagina().replace(/\.html?$/, "")) === -1) return false;
   try {
     location.replace("hoje.html" + buscaDasAbas(["tema"]));
   } catch (erro) {}

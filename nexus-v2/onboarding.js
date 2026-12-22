@@ -955,6 +955,14 @@ function atualizarBarra() {
 }
 
 function iniciar() {
+  /* Comunidade fora do beta (abas.js): a dica «…para criar comunidade» some;
+     volta com o interruptor ligado. */
+  var dicaDuracao = document.getElementById("duracao-dica");
+  if (dicaDuracao && !(window.NexusAbas && NexusAbas.comunidadeAtiva())) {
+    dicaDuracao.hidden = true;
+    var grupoDuracao = document.getElementById("grupo-duracao");
+    if (grupoDuracao) grupoDuracao.removeAttribute("aria-describedby");
+  }
   ligarDuracao();
   aplicarTextosDosDias();
   montarDias();
