@@ -1435,7 +1435,7 @@ var MUTANTES = [
   { nome: "moedas: a segunda troca não pula", caso: "moedas", arquivo: "moedas.js", de: '    caixa.removeAttribute("data-mexeu");\n', para: "" },
   { nome: "moedas: o urso empurra a lista", caso: "moedas", arquivo: "urso.css", de: ".urso-moedas {\n  position: absolute;", para: ".urso-moedas {" },
   { nome: "título: pula sem o sinal", caso: "titulo", arquivo: "novo-titulo.js", de: "if (urso && pode)", para: "if (urso)" },
-  { nome: "título: o registro não avisa", caso: "titulo", arquivo: "checkin.js", de: "    nexusMarcarUrso(registroDeixaUrsoPular(dados, veioDaRecuperacao() || voltaPelaSequencia));\n", para: "" },
+  { nome: "título: o registro não avisa", caso: "titulo", arquivo: "checkin.js", de: "    if (window.NexusTituloNovo) nexusMarcarUrso(registroDeixaUrsoPular(dados, veioDaRecuperacao() || voltaPelaSequencia));\n", para: "" },
   { nome: "título: pula depois do limite", caso: "titulo", arquivo: "checkin.js", de: "nexusMarcarUrso(registroDeixaUrsoPular(dados, veioDaRecuperacao() || voltaPelaSequencia));", para: "nexusMarcarUrso(true);" },
   { nome: "título: erro do urso para a tela", caso: "titulo", arquivo: "novo-titulo.js", de: "NexusUrso.mexer(urso);\n    } catch (erro) {}", para: "NexusUrso.mexer(urso);\n    } finally {}" },
   { nome: "contente no não cumprido", caso: "naoCumprido", arquivo: "hoje.js", de: "var hojeFeito = !!(sequencia && sequencia.today_done);", para: "var hojeFeito = !!(sequencia && sequencia.today_done) || (grupos(progresso)[0] || { checkins: [] }).checkins.some(function (c) { return Number(c.day) === dia; });" },

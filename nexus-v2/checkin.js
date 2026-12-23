@@ -994,7 +994,7 @@ async function tratarResposta(resultado) {
       return;
     }
     /* Título novo: o urso de lá só comemora depois de um dia cumprido comum. */
-    nexusMarcarUrso(registroDeixaUrsoPular(dados, veioDaRecuperacao() || voltaPelaSequencia));
+    if (window.NexusTituloNovo) nexusMarcarUrso(registroDeixaUrsoPular(dados, veioDaRecuperacao() || voltaPelaSequencia));
     if (window.NexusTituloNovo && await NexusTituloNovo.verificar()) return;
     mostrarSucesso(dados);
     return;
