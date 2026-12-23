@@ -144,6 +144,14 @@
   /* Um gesto, uma vez por abertura da tela, e só quando o urso está à vista.
      diz === "sim": a cabeça diz que sim, com o rosto que o urso já tem. */
   function mexer(caixa, diz) {
+    try {
+      return comecarGesto(caixa, diz);
+    } catch (erro) {
+      return false;
+    }
+  }
+
+  function comecarGesto(caixa, diz) {
     if (!caixa || !podeMexer()) return false;
     var nome = caixa.getAttribute("data-pose");
     var pose = daPose(nome);
@@ -195,7 +203,6 @@
       colocar(caixa, nome);
     }
 
-    espera = { caixa: caixa, desistir: function () { largar(); desarmar(); } };
     olho = new IntersectionObserver(function (vistos) {
       if (!espera) return;
       var aVista = vistos[vistos.length - 1].isIntersecting;
@@ -216,6 +223,7 @@
         espera = esta;
       }
     }, { threshold: 0.6 });
+    espera = { caixa: caixa, desistir: function () { largar(); desarmar(); } };
     document.addEventListener("visibilitychange", sumiu);
     window.addEventListener("pagehide", sumir);
     caixa.addEventListener("animationstart", comecou);
@@ -225,8 +233,8 @@
 
   function esconder(caixa) {
     if (!caixa) return;
-    parar(caixa);
     caixa.hidden = true;
+    parar(caixa);
   }
 
   window.NexusUrso = { POSES: POSES, colocar: colocar, trocar: trocar, mexer: mexer, surpreender: surpreender, esconder: esconder };

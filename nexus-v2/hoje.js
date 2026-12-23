@@ -742,7 +742,9 @@ function agendarAceno(modelos) {
   if (modelos.some(function (m) { return m.missedYesterday === true || m.recuperacao === true || m.recaidaHoje === true || hojeEhDificil(m); })) return;
   var avisos = ["cartao-ontem", "recomeco", "aviso-dupla-fim"];
   if (avisos.some(function (id) { var el = document.getElementById(id); return !!el && !el.hidden; })) return;
-  U.surpreender(urso, nexusMarcarAceno);
+  try {
+    U.surpreender(urso, nexusMarcarAceno);
+  } catch (erro) {}
 }
 
 /* Lista vazia de verdade, com a resposta do servidor: a pessoa nunca teve missão.
@@ -751,9 +753,11 @@ function pintarUrsoDaVazia(lista) {
   var U = window.NexusUrso;
   var caixa = document.getElementById("urso-acena");
   if (!caixa) return;
-  var acena = !!U && Array.isArray(lista) && lista.length === 0 && !veioDaAjuda() && U.colocar(caixa, "acenando");
-  caixa.hidden = !acena;
-  if (acena) U.mexer(caixa);
+  try {
+    var acena = !!U && Array.isArray(lista) && lista.length === 0 && !veioDaAjuda() && U.colocar(caixa, "acenando");
+    caixa.hidden = !acena;
+    if (acena) U.mexer(caixa);
+  } catch (erro) {}
 }
 
 function ursoPulaHoje(modelo, semRede) {
@@ -762,8 +766,19 @@ function ursoPulaHoje(modelo, semRede) {
     modelo.recaidaHoje !== true && !hojeEhDificil(modelo);
 }
 
+/* Dia difícil ou «passei do limite» hoje, em qualquer missão do dia: o urso do
+   canto sai, nos dois temas. Sem internet, a cópia não guarda o «passei do
+   limite» (dado de saúde): com o dia já registrado, sai também.
+   Na recuperação, inclusive com o cartão «registrar ontem», também não há urso. */
+function ursoSomeHoje(modelo, semRede) {
+  if (modelo && (modelo.recuperacao === true || podeRegistrarOntem(modelo))) return true;
+  return [modelo].concat(missoesDoDia || []).some(function (m) {
+    return !!m && (m.recaidaHoje === true || hojeEhDificil(m) || (!!semRede && m.hojeFeito === true));
+  });
+}
+
 /* O urso do tema (urso.js). Sem o script, ou se o desenho falhar, fica o <img>. */
-function pintarUrsoVivo(modelo, semRede) {
+function pintarUrsoVivo(modelo, semRede, some) {
   var U = window.NexusUrso;
   if (!U) return;
   var livre = document.getElementById("urso-livre");
@@ -773,10 +788,12 @@ function pintarUrsoVivo(modelo, semRede) {
   if (canto) {
     /* Sem internet, o claro continua sem urso, como antes. */
     canto.classList.toggle("so-escuro", !!semRede);
-    canto.classList.toggle("urso-fora", dorme);
+    canto.classList.toggle("urso-fora", dorme || some);
     if (ursoPulaHoje(modelo, semRede)) ursoMexeuAgora = U.mexer(canto);
     else if (ursoPodeDizerSim && !dorme && ursoPodeBrincar(modelo, semRede)) ursoMexeuAgora = U.mexer(canto, "sim");
   }
+  /* Abertura logo depois do contrato: sem a mão surpresa, com ou sem o «sim». */
+  if (ursoPodeDizerSim) ursoMexeuAgora = true;
   ursoPodePular = false;
   ursoPodeDizerSim = false;
   if (dorme) U.mexer(livre);
@@ -788,7 +805,12 @@ function pintarUrso(modelo, semRede) {
   if (!urso) return;
   var arquivo = modelo && modelo.hojeFeito ? "icons/urso-contente.svg" : "icons/urso-firme.svg";
   if (urso.tagName === "IMG" && urso.getAttribute("src") !== arquivo) urso.setAttribute("src", arquivo);
-  pintarUrsoVivo(modelo, semRede);
+  var some = ursoSomeHoje(modelo, semRede);
+  urso.classList.toggle("urso-fora", some);
+  /* O urso é enfeite: se falhar, o resto do Hoje abre igual. */
+  try {
+    pintarUrsoVivo(modelo, semRede, some);
+  } catch (erro) {}
 }
 
 function pintarAcao(modelo, semRede) {

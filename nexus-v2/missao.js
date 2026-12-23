@@ -837,9 +837,12 @@ function pintarUrsoDaMissao(modelo) {
   var caixa = document.getElementById("urso-livre");
   var U = window.NexusUrso;
   if (!caixa || !U) return;
-  var dorme = ursoDormeNaMissao(modelo) && U.colocar(caixa, "dormindo");
-  caixa.hidden = !dorme;
-  if (dorme) U.mexer(caixa);
+  /* O urso é enfeite: se falhar, o resto da tela abre igual. */
+  try {
+    var dorme = ursoDormeNaMissao(modelo) && U.colocar(caixa, "dormindo");
+    caixa.hidden = !dorme;
+    if (dorme) U.mexer(caixa);
+  } catch (erro) {}
 }
 
 function abrirModelo(modelo) {
@@ -1417,7 +1420,11 @@ function guardarJanela(evento) {
     alerta.hidden = false;
     if (resultado.ok && resultado.dados && resultado.dados.crisis === true) {
       alerta.textContent = resultado.dados.message || "";
-      if (window.NexusUrso) NexusUrso.esconder(document.getElementById("urso-livre"));
+      /* O urso sai, e nenhum erro dele pode trocar a frase de ajuda. */
+      try {
+        document.getElementById("urso-livre").hidden = true;
+        if (window.NexusUrso) NexusUrso.esconder(document.getElementById("urso-livre"));
+      } catch (erroUrso) {}
     } else if (resultado.semRede) {
       alerta.textContent = "Sem internet. O “quando e onde” não foi guardado.";
     } else {
