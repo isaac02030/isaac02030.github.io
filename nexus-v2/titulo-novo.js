@@ -65,14 +65,22 @@
     } catch (erro) {}
   }
 
+  /* Sair da tela derruba o pedido, e a resposta volta como «sem rede» com a página
+     ainda viva. Aí não decide nada: vale o limite de 2,5 s, e quem saiu, saiu. */
+  function semPressa(pedido) {
+    return pedido.then(function (r) {
+      return r && r.semRede ? new Promise(function () {}) : r;
+    });
+  }
+
   /* Dia calmo em todas as missões ativas, confirmado pelo servidor: sem dia
      difícil, «passei do limite» nem falta. Na dúvida, não. Nada fica guardado. */
   async function diaCalmo() {
-    var lista = await window.NexusApi.listarMissoes();
+    var lista = await semPressa(window.NexusApi.listarMissoes());
     var missoes = lista && lista.ok && (Array.isArray(lista.dados) ? lista.dados : lista.dados && lista.dados.missions);
     if (!Array.isArray(missoes)) return false;
     var respostas = await Promise.all(missoes.filter(function (m) { return m && m.status === "active"; }).map(function (m) {
-      return window.NexusApi.sequenciaDaMissao(m.id);
+      return semPressa(window.NexusApi.sequenciaDaMissao(m.id));
     }));
     return respostas.every(function (r) {
       var s = r && r.ok && r.dados;
@@ -90,6 +98,11 @@
     ]);
   }
 
+  function repetido(atual) {
+    var visto = ler(CHAVE_VISTO);
+    return !visto || (visto.name === atual.name && visto.level === atual.level);
+  }
+
   async function verificar(tituloDaResposta) {
     var atual = valido(tituloDaResposta);
     if (!atual && window.NexusApi && window.NexusApi.meuMerito) {
@@ -99,14 +112,21 @@
     }
     if (!atual) return false;
 
-    var visto = ler(CHAVE_VISTO);
-    registrar(atual);
-    if (!visto || (visto.name === atual.name && visto.level === atual.level)) return false;
-
-    salvar(CHAVE_PENDENTE, atual);
+    if (repetido(atual)) {
+      registrar(atual);
+      return false;
+    }
     /* Entrou na comunidade (o título veio na resposta): o urso só comemora em
-       dia calmo. O check-in decide por conta própria (checkin.js). */
-    if (valido(tituloDaResposta) && typeof nexusMarcarUrso === "function") nexusMarcarUrso(await podeComemorar());
+       dia calmo. O check-in decide por conta própria (checkin.js).
+       A espera vem antes de guardar: quem sai no meio ainda vê a tela depois. */
+    if (valido(tituloDaResposta) && typeof nexusMarcarUrso === "function") {
+      var comemora = await podeComemorar();
+      /* Outra chamada (ou outra aba) já abriu a tela durante a espera. */
+      if (repetido(atual)) return true;
+      nexusMarcarUrso(comemora);
+    }
+    registrar(atual);
+    salvar(CHAVE_PENDENTE, atual);
     var busca = window.NexusAbas && window.NexusAbas.busca ? window.NexusAbas.busca(["tema", "cenario", "rede"]) : "";
     location.assign("novo-titulo.html" + busca);
     return true;

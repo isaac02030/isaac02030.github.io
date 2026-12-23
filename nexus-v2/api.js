@@ -165,6 +165,12 @@ function nexusUrsoParadoHoje() {
   try { return sessionStorage.getItem(NEXUS_CHAVE_URSO_PARADO) === hoje; } catch (erro) { return false; }
 }
 
+/* A ajuda veio como resposta nesta abertura da tela: a frase pode estar à vista,
+   e uma nova pintura não traz o urso de volta. */
+function nexusAjudaNestaTela() {
+  return nexusUrsoParadoEm !== "";
+}
+
 /* A ajuda de crise apareceu (qualquer resposta do servidor com o alerta): nada de
    gesto do urso hoje nesta aba, e nada de aceno neste aparelho (a data do aceno
    comum, que não diz que houve crise). O pulo e o «sim» que esperavam somem. A tela de ajuda

@@ -117,9 +117,9 @@ var SOBRIAS = ["crise.html", "equipe.html", "termos.html", "privacidade.html", "
 SOBRIAS.forEach(function (nome) {
   var html = semComentarios(ler(nome));
   if (/btn-luz/.test(html)) falhas.push(nome + ": tela sóbria sem botão de luz");
-  /* Missão: só o urso do dia livre (ata da reunião 18), que começa vazio e escondido. */
+  /* Missão: só o urso do dia livre (reunião 18) e o do canto (reunião 19), que começam vazios e escondidos. */
   if (nome === "missao.html") {
-    ['<link rel="stylesheet" href="urso.css">', '<div class="urso-livre" id="urso-livre" aria-hidden="true" hidden></div>', '<script src="urso.js"></script>'].forEach(function (peca) {
+    ['<link rel="stylesheet" href="urso.css">', '<div class="urso-livre" id="urso-livre" aria-hidden="true" hidden></div>', '<div class="urso-missao" id="urso-missao" aria-hidden="true" hidden></div>', '<script src="urso.js"></script>'].forEach(function (peca) {
       html = html.replace(peca, "");
     });
   }
@@ -225,7 +225,7 @@ fs.readdirSync(raiz).filter(function (n) { return /\.(html|js)$/.test(n); }).for
   if (/#161411/.test(ler(nome))) falhas.push(nome + ": theme-color antigo do escuro (#161411); agora #000000");
 });
 var sw = ler("sw.js");
-if (sw.indexOf('CACHE = "nexus-v2-v109"') === -1) falhas.push("o cache não está em nexus-v2-v109");
+if (sw.indexOf('CACHE = "nexus-v2-v110"') === -1) falhas.push("o cache não está em nexus-v2-v110");
 ["./icons/urso-firme.svg", "./icons/urso-contente.svg", "./icons/urso-firme-16.svg", "./icons/urso-firme-32.svg", "./icons/urso-contente-16.svg", "./icons/urso-contente-32.svg", "./icons/logo-16.svg", "./icons/logo-32.svg", "./icons/favicon-16.png", "./icons/favicon-32.png"].forEach(function (a) {
   if (sw.indexOf('"' + a + '"') === -1) falhas.push("sw.js não guarda " + a);
 });

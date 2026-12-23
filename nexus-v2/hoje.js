@@ -777,12 +777,9 @@ function ursoSomeHoje(modelo, semRede) {
 
 /* Urso compreensivo (leva 3): dia difícil ou «passei do limite» hoje, em qualquer
    missão do dia; ontem sem registro, recuperação e a volta depois da falta. O
-   desenho e o gesto são os mesmos em todos: a tela não revela qual foi. */
+   desenho e o gesto são os mesmos em todos: a tela não revela qual foi. Regra em registro-dias.js. */
 function ursoCompreende(modelo) {
-  if (!modelo) return false;
-  if (modelo.recuperacao === true || podeRegistrarOntem(modelo)) return true;
-  if (modelo.missedYesterday === true && modelo.hojeFeito === true) return true;
-  return [modelo].concat(missoesDoDia || []).some(function (m) { return !!m && (m.recaidaHoje === true || hojeEhDificil(m)); });
+  return NexusRegistro.pedeCuidado(modelo) || (missoesDoDia || []).some(NexusRegistro.dificilOuLimite);
 }
 
 /* O urso do tema (urso.js). Sem o script, ou se o desenho falhar, fica o <img>. */
@@ -793,7 +790,7 @@ function pintarUrsoVivo(modelo, semRede, some) {
   var dorme = !!livre && ursoDormeHoje(modelo, semRede) && U.colocar(livre, "dormindo");
   if (livre) livre.hidden = !dorme;
   var compreende = ursoCompreende(modelo);
-  var canto = U.trocar(document.getElementById("urso-hoje"), compreende ? "compreensivo" : modelo && modelo.hojeFeito ? "contente" : "firme");
+  var canto = U.trocar(document.getElementById("urso-hoje"), NexusRegistro.rostoDoUrso(compreende, !!modelo && modelo.hojeFeito));
   if (canto) {
     /* Sem internet, o claro continua sem urso, como antes. */
     canto.classList.toggle("so-escuro", !!semRede);
