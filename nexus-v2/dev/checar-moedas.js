@@ -50,7 +50,8 @@ var FRASES = {
   trocar: "Trocar", cancelar: "Cancelar", ganhou: "Você ganhou 1 moeda.", abrindo: "Abrindo as moedas…",
   erroAbrir: "Não deu para abrir agora.", tentar: "Tentar de novo",
   erroTrocar: "Não deu para trocar agora. Confira seu saldo e tente de novo.",
-  semRede: "Sem internet. Para trocar, conecte e tente de novo."
+  semRede: "Sem internet. Para trocar, conecte e tente de novo.",
+  semRedeAbrir: "Sem internet. Conecte para ver suas moedas."
 };
 Object.keys(FRASES).forEach(function (k) { quer(TM[k] === FRASES[k], "frase da spec mudou: " + k); });
 quer(ler("hoje.js").indexOf('var TEXTO_MOEDA_GANHA = "Você ganhou 1 moeda.";') !== -1, "Hoje: «Você ganhou 1 moeda.» igual à spec");
@@ -278,7 +279,7 @@ CASOS.abrir = async function (escuro) {
   if (a.falta !== "Faltam 9 moedas." || a.botao) e.push("moedas: Arco «Faltam 9 moedas.» " + JSON.stringify(a));
   if (st.linhas.some(function (l) { return l.apagado; })) e.push("moedas: nenhum botão apagado");
   if (st.linhas.some(function (l) { return l.amostras !== 5; })) e.push("moedas: amostra de 5 quadrados");
-  if (b.raio !== "50%" || p.raio !== "6px") e.push("moedas: a amostra mostra a forma (" + p.raio + ", " + b.raio + ")");
+  if (b.raio !== "50%" || p.raio !== "4px") e.push("moedas: a amostra mostra a forma (" + p.raio + ", " + b.raio + ")");
   if (st.sai) e.push("moedas: algo sai da tela");
   if (!(await t.pagina.evaluate(visivel, "#link-ajuda"))) e.push("moedas: sem o atalho de ajuda");
   if (t.erros.length) e.push("moedas: erro de script " + t.erros.join("; "));
@@ -356,6 +357,32 @@ CASOS.trocar = async function (escuro) {
   return e;
 };
 
+/* A 200%: nada sai da tela, a lista e a confirmação cabem (claro e escuro). */
+CASOS.zoom = async function (escuro) {
+  var e = [];
+  var t = await abrir("moedas.html", { email: "registrado@exemplo.com", escuro: escuro, zoom: true });
+  await t.pagina.waitForSelector("#vista-moedas:not([hidden])", { timeout: 6000 }).catch(function () {});
+  var st = await t.pagina.evaluate(estadoMoedas);
+  if (st.sai) e.push("moedas a 200%: algo sai da tela");
+  var quebra = await t.pagina.evaluate(function () {
+    return Array.prototype.filter.call(document.querySelectorAll(".forma button, .forma-nome, .forma-falta"), function (el) { return el.scrollWidth > el.clientWidth + 1; }).length;
+  });
+  if (quebra) e.push("moedas a 200%: texto cortado em " + quebra + " lugar(es)");
+  if (porChave(st, "bolinha").botaoAlto < 44) e.push("moedas a 200%: botão com 44 px");
+  if (PASTA_PRINTS) await t.pagina.screenshot({ path: path.join(PASTA_PRINTS, "moedas-200" + (escuro ? "-escuro" : "") + ".png") });
+  await t.pagina.click('.forma[data-forma="bolinha"] .btn-trocar');
+  await t.pagina.waitForTimeout(150);
+  var d = await t.pagina.evaluate(function () {
+    var dl = document.getElementById("dialogo-trocar").getBoundingClientRect();
+    var bs = Array.prototype.map.call(document.querySelectorAll("#dialogo-trocar button"), function (b) { var r = b.getBoundingClientRect(); return { dentro: r.left >= dl.left - 1 && r.right <= dl.right + 1 && r.right <= window.innerWidth + 1, alto: r.height, cabe: b.scrollWidth <= b.clientWidth + 1 }; });
+    return { cabe: dl.left >= -1 && dl.right <= window.innerWidth + 1, bs: bs, sai: document.documentElement.scrollWidth > window.innerWidth + 1 };
+  });
+  if (!d.cabe || d.sai || d.bs.some(function (b) { return !b.dentro || b.alto < 44 || !b.cabe; })) e.push("confirmação a 200%: cabe na tela, botões de 44 px " + JSON.stringify(d));
+  if (PASTA_PRINTS) await t.pagina.screenshot({ path: path.join(PASTA_PRINTS, "moedas-confirmar-200" + (escuro ? "-escuro" : "") + ".png") });
+  await t.contexto.close();
+  return e;
+};
+
 /* A trilha do Hoje e da Missão usa a forma em uso; hoje e falta não mudam. */
 function raiosDaTrilha() {
   function raio(sel) { var i = document.querySelector(sel); return i ? getComputedStyle(i).borderTopLeftRadius : ""; }
@@ -424,7 +451,7 @@ CASOS.erros = async function (escuro) {
   }
   var off = await abrir("moedas.html?rede=off", { email: "registrado@exemplo.com", escuro: escuro });
   var to = await off.pagina.evaluate(textoDe, "#alerta-abrir");
-  if (to !== FRASES.semRede) e.push("abrir sem internet: «" + FRASES.semRede + "» (" + to + ")");
+  if (to !== FRASES.semRedeAbrir) e.push("abrir sem internet: «" + FRASES.semRedeAbrir + "» (" + to + ")");
   if (off.pedidosMoedas.length) e.push("abrir sem internet: não pede nada");
   await print(off, "moedas-sem-internet" + (escuro ? "-escuro" : ""));
   await off.contexto.close();
@@ -562,7 +589,7 @@ var MUTANTES = [
   { nome: "Hoje não confere a forma", arquivo: "hoje.js", de: "  if (window.NexusForma && !semRedeAgora()) NexusForma.conferir();", para: "", casos: ["trilha"] },
   { nome: "sem internet esquece a forma", arquivo: "forma-trilha.js", de: "  aplicar(guardada());", para: "", casos: ["trilha"] },
   { nome: "erro de troca muda o saldo", arquivo: "moedas.js", de: "  var dados = r && r.ok ? lerDados(r.dados) : null;\n  if (dados) {\n    estado.pendente = null;", para: "  var dados = lerDados(r && r.dados) || Object.assign({}, estado.dados, { saldo: 0 });\n  if (dados) {\n    estado.pendente = null;", casos: ["erros"] },
-  { nome: "sem internet abre com a frase errada", arquivo: "moedas.js", de: '      mostrarAviso(alerta, "rede", TM.semRede);\n      mostrarVista("erro");', para: '      mostrarAviso(alerta, "rede", TM.erroAbrir);\n      mostrarVista("erro");', casos: ["erros"] },
+  { nome: "sem internet abre com a frase errada", arquivo: "moedas.js", de: '      mostrarAviso(alerta, "rede", TM.semRedeAbrir);\n      mostrarVista("erro");', para: '      mostrarAviso(alerta, "rede", TM.semRede);\n      mostrarVista("erro");', casos: ["erros"] },
   { nome: "aviso da moeda com coins_earned 0", arquivo: "api.js", de: "    if (dados && dados.coins_earned === 1) sessionStorage", para: "    if (dados) sessionStorage", casos: ["ganho"] },
   { nome: "registro não guarda o ganho", arquivo: "checkin.js", de: "  if (resultado.ok) {\n    if (typeof nexusGuardarMoedaGanha === \"function\") nexusGuardarMoedaGanha(dados);\n    /* A nota", para: "  if (resultado.ok) {\n    /* A nota", casos: ["ganho"] },
   { nome: "Meus dados com servidor antigo", arquivo: "meus-dados.js", de: "  if (!isFinite(saldo) || saldo < 0) return;\n  secao.querySelectorAll", para: "  if (!isFinite(saldo)) saldo = 0;\n  secao.querySelectorAll", casos: ["meusDados"] }
@@ -601,7 +628,7 @@ async function casosDoNavegador() {
     }
     falhas = falhas.concat(await rodarCasos(Object.keys(CASOS), false));
     /* No escuro, só as telas com print (a suíte tem 300 s por checagem). */
-    falhas = falhas.concat(await rodarCasos(["abrir", "trocar", "meusDados"], true));
+    falhas = falhas.concat(await rodarCasos(["abrir", "trocar", "zoom", "meusDados"], true));
     if (falhas.length) return;
     var guarda = PASTA_PRINTS;
     PASTA_PRINTS = "";

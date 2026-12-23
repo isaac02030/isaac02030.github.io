@@ -24,6 +24,7 @@ window.NexusMoedas = {
     tentar: "Tentar de novo",
     erroTrocar: "Não deu para trocar agora. Confira seu saldo e tente de novo.",
     semRede: "Sem internet. Para trocar, conecte e tente de novo.",
+    semRedeAbrir: "Sem internet. Conecte para ver suas moedas.",
     /* Frases novas deste PR (para a Clara). */
     gratis: "Grátis",
     trocando: "Trocando…",
