@@ -58,7 +58,7 @@ function nexusLimparSessao() {
     while (i > 0) {
       i -= 1;
       var chave = localStorage.key(i);
-      if (chave && chave.indexOf("nexus_v2_") === 0 && chave !== "nexus_v2_tema" && chave !== "nexus_v2_animacoes") localStorage.removeItem(chave);
+      if (chave && chave.indexOf("nexus_v2_") === 0 && chave !== "nexus_v2_tema" && chave !== "nexus_v2_animacoes" && chave !== "nexus_v2_urso_acenou") localStorage.removeItem(chave);
     }
   } catch (erroLocal) {}
   try {
@@ -109,6 +109,63 @@ function nexusLerUrso() {
   } catch (erro) {
     return false;
   }
+}
+
+/* Contrato assinado (só com a confirmação do servidor): o urso do Hoje diz que
+   sim uma vez. O mesmo tipo de sinal: um 1, nesta aba, apagado na leitura. */
+var NEXUS_CHAVE_URSO_SIM = "nexus_v2_urso_sim";
+
+function nexusMarcarUrsoSim() {
+  try { sessionStorage.setItem(NEXUS_CHAVE_URSO_SIM, "1"); } catch (erro) {}
+}
+
+function nexusLerUrsoSim() {
+  try {
+    var pode = sessionStorage.getItem(NEXUS_CHAVE_URSO_SIM) === "1";
+    sessionStorage.removeItem(NEXUS_CHAVE_URSO_SIM);
+    return pode;
+  } catch (erro) {
+    return false;
+  }
+}
+
+/* Aceno surpresa: uma vez por dia neste aparelho. Só a data fica guardada, e
+   continua depois de sair (senão entrar de novo repetiria). Sem armazenamento
+   não dá para garantir uma vez só: não acena. */
+var NEXUS_CHAVE_URSO_ACENOU = "nexus_v2_urso_acenou";
+
+function nexusDataDeHoje() {
+  var d = new Date();
+  return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+}
+
+function nexusUrsoJaAcenou() {
+  try { return localStorage.getItem(NEXUS_CHAVE_URSO_ACENOU) === nexusDataDeHoje(); } catch (erro) { return true; }
+}
+
+/* true só se a data ficou mesmo guardada (lida de volta). */
+function nexusMarcarAceno() {
+  try {
+    localStorage.setItem(NEXUS_CHAVE_URSO_ACENOU, nexusDataDeHoje());
+    return nexusUrsoJaAcenou();
+  } catch (erro) {
+    return false;
+  }
+}
+
+/* A ajuda de crise apareceu (qualquer resposta do servidor com o alerta): nada de
+   gesto do urso hoje neste aparelho. A marca é a mesma do aceno comum, só a data:
+   não diz que houve crise. O pulo e o «sim» que esperavam somem. A tela de ajuda
+   (crise.html) não carrega este arquivo e faz o mesmo por conta própria. */
+function nexusAjudaApareceu() {
+  nexusMarcarAceno();
+  nexusMarcarUrso(false);
+  nexusLerUrsoSim();
+  try { if (window.NexusUrso) window.NexusUrso.desistir(); } catch (erro) {}
+}
+
+function nexusRespostaDeAjuda(dados) {
+  return !!dados && (dados.crisis === true || dados.source === "crisis" || (typeof dados.crisis_kind === "string" && dados.crisis_kind !== ""));
 }
 
 /* Mantém só o ?tema= ao trocar de tela (como a saída de Ajustes). */
@@ -459,6 +516,7 @@ async function nexusPedir(caminho, corpo, opcoes) {
   }
 
   var dados = await nexusLerJson(resposta);
+  if (nexusRespostaDeAjuda(dados)) nexusAjudaApareceu();
   var erro = dados && typeof dados.error === "string" ? dados.error : "";
   var codigo = dados && typeof dados.code === "string" ? dados.code : "";
   if (extras.auth && !extras.semTratarSessao && resposta.status === 401 && codigo === "session_ended") {

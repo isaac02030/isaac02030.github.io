@@ -709,10 +709,55 @@ function ursoDormeHoje(modelo, semRede) {
 /* Lido uma vez ao abrir a tela; recarregar não repete. Quem passou pela ajuda
    no caminho também não vê o pulo. */
 var ursoPodePular = false;
+var ursoPodeDizerSim = false;
+/* Um gesto por abertura: quem pulou ou disse que sim não acena depois. */
+var ursoMexeuAgora = false;
 
 function lerSinalDoUrso() {
   var pode = nexusLerUrso();
-  return pode && !/\/crise(\.html)?([?#]|$)/.test(document.referrer || "");
+  return pode && !veioDaAjuda();
+}
+
+function veioDaAjuda() {
+  return /\/crise(\.html)?([?#]|$)/.test(document.referrer || "");
+}
+
+/* Nada de gesto alegre em dia difícil, «passei do limite», recuperação, missão
+   parada ou encerrada, sem internet, nem com o urso dormindo. */
+function ursoPodeBrincar(modelo, semRede) {
+  if (!modelo || semRede || modelo.status !== "active" || modelo.cicloEncerrado === true) return false;
+  if (modelo.recuperacao === true || modelo.recaidaHoje === true || hojeEhDificil(modelo)) return false;
+  return temDiaHoje(modelo);
+}
+
+/* Aceno surpresa (leva 2): uma vez por dia neste aparelho, só em dia calmo.
+   Com várias missões, basta uma em dia difícil ou de recuperação para não acenar.
+   Só no fim da abertura: os cartões do topo já estão decididos. */
+function agendarAceno(modelos) {
+  var U = window.NexusUrso;
+  var urso = document.getElementById("urso-hoje");
+  if (!U || !urso || ursoMexeuAgora || veioDaAjuda() || nexusUrsoJaAcenou()) return;
+  if (document.getElementById("vista-dia").hidden) return;
+  if (!ursoPodeBrincar(modelos[0], false)) return;
+  if (modelos.some(function (m) { return m.missedYesterday === true || m.recuperacao === true || m.recaidaHoje === true || hojeEhDificil(m); })) return;
+  var avisos = ["cartao-ontem", "recomeco", "aviso-dupla-fim"];
+  if (avisos.some(function (id) { var el = document.getElementById(id); return !!el && !el.hidden; })) return;
+  try {
+    U.surpreender(urso, function () { return !nexusUrsoJaAcenou() && nexusMarcarAceno(); });
+  } catch (erro) {}
+}
+
+/* Lista vazia de verdade, com a resposta do servidor: a pessoa nunca teve missão.
+   Quem encerrou uma (por qualquer motivo) recebe a lista com ela e não vê o aceno. */
+function pintarUrsoDaVazia(lista) {
+  var U = window.NexusUrso;
+  var caixa = document.getElementById("urso-acena");
+  if (!caixa) return;
+  try {
+    var acena = !!U && Array.isArray(lista) && lista.length === 0 && !veioDaAjuda() && U.colocar(caixa, "acenando");
+    caixa.hidden = !acena;
+    if (acena) U.mexer(caixa);
+  } catch (erro) {}
 }
 
 function ursoPulaHoje(modelo, semRede) {
@@ -723,8 +768,10 @@ function ursoPulaHoje(modelo, semRede) {
 
 /* Dia difícil ou «passei do limite» hoje, em qualquer missão do dia: o urso do
    canto sai, nos dois temas. Sem internet, a cópia não guarda o «passei do
-   limite» (dado de saúde): com o dia já registrado, sai também. */
+   limite» (dado de saúde): com o dia já registrado, sai também.
+   Na recuperação, inclusive com o cartão «registrar ontem», também não há urso. */
 function ursoSomeHoje(modelo, semRede) {
+  if (modelo && (modelo.recuperacao === true || podeRegistrarOntem(modelo))) return true;
   return [modelo].concat(missoesDoDia || []).some(function (m) {
     return !!m && (m.recaidaHoje === true || hojeEhDificil(m) || (!!semRede && m.hojeFeito === true));
   });
@@ -742,9 +789,13 @@ function pintarUrsoVivo(modelo, semRede, some) {
     /* Sem internet, o claro continua sem urso, como antes. */
     canto.classList.toggle("so-escuro", !!semRede);
     canto.classList.toggle("urso-fora", dorme || some);
-    if (ursoPulaHoje(modelo, semRede)) U.mexer(canto);
+    if (ursoPulaHoje(modelo, semRede)) ursoMexeuAgora = U.mexer(canto);
+    else if (ursoPodeDizerSim && !dorme && ursoPodeBrincar(modelo, semRede)) ursoMexeuAgora = U.mexer(canto, "sim");
   }
+  /* Abertura logo depois do contrato: sem a mão surpresa, com ou sem o «sim». */
+  if (ursoPodeDizerSim) ursoMexeuAgora = true;
   ursoPodePular = false;
+  ursoPodeDizerSim = false;
   if (dorme) U.mexer(livre);
 }
 
@@ -1297,6 +1348,7 @@ async function carregar() {
       irParaOFim();
       return;
     }
+    pintarUrsoDaVazia(lista.dados);
     mostrarVista("vazia");
     document.getElementById("btn-comecar").href = "onboarding.html" + NexusAbas.busca(["tema"]);
     NexusAbas.focar(document.getElementById("titulo-hoje"));
@@ -1353,6 +1405,7 @@ async function carregar() {
   else apagarCacheVarias();
   abrirModelo(aberta, false, varias ? doDia : null);
   mostrarAvisoDupla(cacheAntigo, aberta.missaoBruta);
+  agendarAceno([aberta].concat(doDia.filter(function (m) { return m !== aberta; })));
   pintarMensagemNova(aberta.missaoBruta, meu);
 }
 
@@ -1424,6 +1477,7 @@ function iniciar() {
   if (window.NexusForma && !semRedeAgora()) NexusForma.conferir();
   NexusAbas.montar("hoje");
   ursoPodePular = lerSinalDoUrso();
+  ursoPodeDizerSim = nexusLerUrsoSim() && !veioDaAjuda();
   document.getElementById("btn-tentar").addEventListener("click", function () {
     carregar();
   });

@@ -12,6 +12,9 @@
    dormindo e contente: SVG finais da Eco (marketing/urso-app). firme: o mesmo
    urso com o rosto de icons/urso-firme.svg.
 
+   acenando: SVG final da Eco (o contente com um braço). Com «-mao», o mesmo
+   braço fica escondido atrás do corpo, para o aceno surpresa do Hoje.
+
    Só hoje.html e missao.html carregam este arquivo. Sem ele, a tela funciona
    igual: o Hoje fica com o <img> de sempre e o espaço do dia livre não abre. */
 (function () {
@@ -32,7 +35,24 @@
     }
   };
 
+  /* O braço da Eco, no mesmo lugar em que ela o pôs: atrás do corpo. */
+  var BRACO = '<g class="ua-braco"><path fill="var(--bg,#000)" d="M140 174C156 182 169 174 171 157C164 143 172 126 187 125C203 125 211 141 204 154C203 184 187 208 152 214"/><path stroke-width="3" d="M182 128Q184 133 183 138M193 128Q193 133 191 138"/></g>';
+
+  function comBraco(desenho, classe) {
+    return desenho.replace('class="uc" viewBox="0 0 200 224"', 'class="' + classe + '" viewBox="0 0 216 224"')
+      .replace('<path class="uc-corpo"', BRACO + '<path class="uc-corpo"');
+  }
+
+  POSES.acenando = { degrade: POSES.contente.degrade, mexe: true, desenho: comBraco(POSES.contente.desenho, "uc ua") };
+  ["firme", "contente"].forEach(function (nome) {
+    POSES[nome + "-mao"] = { degrade: POSES[nome].degrade, desenho: comBraco(POSES[nome].desenho, "uc ua uh") };
+  });
+
   var contador = 0;
+  /* O aceno surpresa que ainda espera a hora: { caixa, desistir }. */
+  var espera = null;
+  /* Quando um destes acaba, o gesto acabou. */
+  var FINAIS = ["ud-corpo", "uc-pulo", "ua-aceno", "us-sim", "uh-braco"];
 
   function daPose(nome) {
     return Object.prototype.hasOwnProperty.call(POSES, nome) ? POSES[nome] : null;
@@ -108,31 +128,112 @@
 
   function parar(caixa) {
     caixa.classList.remove("urso-mexe");
+    if (espera && espera.caixa === caixa) espera.desistir();
   }
 
-  /* Um gesto, uma vez por abertura da tela, e só quando o urso está à vista. */
-  function mexer(caixa) {
+  /* Acabou, a classe sai: esconder e mostrar de novo (virar o celular) não repete. */
+  function soltarNoFim(caixa, depois) {
+    caixa.addEventListener("animationend", function fim(evento) {
+      if (FINAIS.indexOf(evento.animationName) === -1) return;
+      caixa.removeEventListener("animationend", fim);
+      caixa.classList.remove("urso-mexe");
+      if (depois) depois();
+    });
+  }
+
+  /* Um gesto, uma vez por abertura da tela, e só quando o urso está à vista.
+     diz === "sim": a cabeça diz que sim, com o rosto que o urso já tem. */
+  function mexer(caixa, diz) {
     try {
-      return comecarGesto(caixa);
+      return comecarGesto(caixa, diz);
     } catch (erro) {
       return false;
     }
   }
 
-  function comecarGesto(caixa) {
+  function comecarGesto(caixa, diz) {
     if (!caixa || !podeMexer()) return false;
     var nome = caixa.getAttribute("data-pose");
     var pose = daPose(nome);
-    if (!pose || pose.mexe !== true || caixa.getAttribute("data-mexeu") === nome) return false;
+    if (!pose || (pose.mexe !== true && diz !== "sim") || caixa.getAttribute("data-mexeu") === nome) return false;
     caixa.setAttribute("data-mexeu", nome);
     if (typeof IntersectionObserver !== "function") return false;
     var olho = new IntersectionObserver(function (vistos) {
       if (!vistos.some(function (v) { return v.isIntersecting; })) return;
       olho.disconnect();
-      if (caixa.getAttribute("data-pose") === nome) caixa.classList.add("urso-mexe");
+      if (caixa.getAttribute("data-pose") !== nome || !caixa.firstElementChild) return;
+      if (diz === "sim") caixa.firstElementChild.classList.add("us");
+      soltarNoFim(caixa);
+      caixa.classList.add("urso-mexe");
     }, { threshold: 0.6 });
     olho.observe(caixa);
     return true;
+  }
+
+  /* Aceno surpresa: a mão sai de trás, acena e se esconde (3,4 s), depois de 2 a
+     6 s sorteados. O rosto é o que o urso já tem. Se a aba sumir ou a pessoa sair
+     antes, desiste; se o urso sair da vista, espera ele voltar. aoComecar roda
+     no começo do gesto, não no sorteio. */
+  function surpreender(caixa, aoComecar) {
+    if (!caixa || espera || !podeMexer() || typeof IntersectionObserver !== "function" || document.visibilityState !== "visible") return false;
+    var nome = caixa.getAttribute("data-pose");
+    if (!daPose(nome + "-mao")) return false;
+    var olho = null;
+
+    function sumiu() {
+      if (document.visibilityState !== "visible" && espera) espera.desistir();
+    }
+    function comecou(evento) {
+      if (evento.animationName !== "uh-braco") return;
+      largar();
+      /* A mão ainda está escondida: se o dia não ficou guardado, não acena. */
+      if (aoComecar() !== true) desarmar();
+    }
+    function largar() {
+      espera = null;
+      olho.disconnect();
+      document.removeEventListener("visibilitychange", sumiu);
+      window.removeEventListener("pagehide", sumir);
+      caixa.removeEventListener("animationstart", comecou);
+    }
+    function sumir() {
+      if (espera) espera.desistir();
+    }
+    function desarmar() {
+      caixa.classList.remove("urso-mexe", "urso-mao");
+      colocar(caixa, nome);
+    }
+
+    olho = new IntersectionObserver(function (vistos) {
+      if (!espera) return;
+      var aVista = vistos[vistos.length - 1].isIntersecting;
+      var armado = caixa.classList.contains("urso-mao");
+      if (aVista && !armado) {
+        var minha = espera;
+        espera = null;
+        var pronto = colocar(caixa, nome + "-mao");
+        espera = minha;
+        if (!pronto) return espera.desistir();
+        caixa.style.setProperty("--espera", (2 + Math.random() * 4).toFixed(2) + "s");
+        soltarNoFim(caixa, desarmar);
+        caixa.classList.add("urso-mao", "urso-mexe");
+      } else if (!aVista && armado) {
+        var esta = espera;
+        espera = null;
+        desarmar();
+        espera = esta;
+      }
+    }, { threshold: 0.6 });
+    espera = { caixa: caixa, desistir: function () { largar(); desarmar(); } };
+    document.addEventListener("visibilitychange", sumiu);
+    window.addEventListener("pagehide", sumir);
+    caixa.addEventListener("animationstart", comecou);
+    olho.observe(caixa);
+    return true;
+  }
+
+  function desistir() {
+    if (espera) espera.desistir();
   }
 
   function esconder(caixa) {
@@ -141,5 +242,5 @@
     parar(caixa);
   }
 
-  window.NexusUrso = { POSES: POSES, colocar: colocar, trocar: trocar, mexer: mexer, esconder: esconder };
+  window.NexusUrso = { POSES: POSES, colocar: colocar, trocar: trocar, mexer: mexer, surpreender: surpreender, desistir: desistir, esconder: esconder };
 })();

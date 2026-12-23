@@ -929,6 +929,7 @@ async function criarAMissao(opcoes) {
     } catch (erroLimpar) {
       /* A página seguinte abre mesmo assim. */
     }
+    nexusMarcarUrsoSim();
     location.href = "hoje.html" + location.search;
   } finally {
     if (!indo) {

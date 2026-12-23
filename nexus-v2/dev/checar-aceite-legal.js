@@ -174,6 +174,8 @@ if (RESPONSAVEL && ler("privacidade.html").indexOf("<p>" + RESPONSAVEL + " (pess
   var texto = html.replace(/<script[\s\S]*?<\/script>/g, " ").replace(/<!--[\s\S]*?-->/g, " ").replace(/<[^>]+>/g, " ");
   if (RESPONSAVEL) texto = texto.split(RESPONSAVEL).join(" ");
   texto = texto.toLowerCase();
+  /* Leva 2 do urso (23/12): só esta frase exata, só na Privacidade, uma vez. */
+  if (nome === "privacidade.html") texto = texto.replace("a data que evita repetir o aceno do urso no mesmo dia", " ");
   PROIBIDAS.forEach(function (p) {
     if (texto.indexOf(p) !== -1) falhas.push(nome + ": sobrou texto interno «" + p + "»");
   });

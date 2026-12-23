@@ -1420,7 +1420,11 @@ function guardarJanela(evento) {
     alerta.hidden = false;
     if (resultado.ok && resultado.dados && resultado.dados.crisis === true) {
       alerta.textContent = resultado.dados.message || "";
-      if (window.NexusUrso) NexusUrso.esconder(document.getElementById("urso-livre"));
+      /* O urso sai, e nenhum erro dele pode trocar a frase de ajuda. */
+      try {
+        document.getElementById("urso-livre").hidden = true;
+        if (window.NexusUrso) NexusUrso.esconder(document.getElementById("urso-livre"));
+      } catch (erroUrso) {}
     } else if (resultado.semRede) {
       alerta.textContent = "Sem internet. O “quando e onde” não foi guardado.";
     } else {
