@@ -183,7 +183,7 @@ async function carregar() {
   var alerta = document.getElementById("alerta-abrir");
   try {
     if (semRedeAgora()) {
-      mostrarAviso(alerta, "rede", TM.semRede);
+      mostrarAviso(alerta, "rede", TM.semRedeAbrir);
       mostrarVista("erro");
       return;
     }
@@ -191,7 +191,7 @@ async function carregar() {
     if (r.sessaoEncerrada) return;
     var dados = r.ok ? lerDados(r.dados) : null;
     if (!dados) {
-      mostrarAviso(alerta, r.semRede ? "rede" : "falha", r.semRede ? TM.semRede : TM.erroAbrir);
+      mostrarAviso(alerta, r.semRede ? "rede" : "falha", r.semRede ? TM.semRedeAbrir : TM.erroAbrir);
       mostrarVista("erro");
       return;
     }

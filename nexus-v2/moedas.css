@@ -86,7 +86,8 @@
   display: block;
   width: 16px;
   height: 16px;
-  border-radius: 6px;
+  /* Padrão: canto de 4 px, para não parecer a Bolinha (Clara). */
+  border-radius: 4px;
   background: color-mix(in srgb, var(--trilha-a), var(--trilha-b) 50%);
 }
 
