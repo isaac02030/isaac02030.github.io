@@ -457,6 +457,8 @@ function modeloDe(missao, progresso, sequencia) {
     restantes: lerRestantes(sequencia, missao),
     parNome: mostrarPar ? nomePar : "",
     esperando: esperandoPar(missao),
+    /* «Passei do limite» hoje: só para o urso não pular. Não entra no cache. */
+    recaidaHoje: !!(sequencia && Array.isArray(sequencia.relapse_days) && sequencia.relapse_days.map(Number).indexOf(dia) !== -1),
     status: typeof missao.status === "string" ? missao.status : "",
     /* Missão de parar (Parte 5): só o que as regras de parar.js leem. Não
        entra no cache do aparelho (sem rede, os cartões não aparecem). */
@@ -694,16 +696,74 @@ function pintarEstado(modelo) {
   el.replaceChildren(icone(DESENHO_CIRCULO), texto);
 }
 
+/* Dia livre: o urso dorme abaixo da frase. Só com o servidor dizendo dia livre,
+   sem registro hoje e com a missão andando. Nunca com o cartão de ontem, na
+   recuperação, no ciclo encerrado ou sem internet. */
+function ursoDormeHoje(modelo, semRede) {
+  if (!modelo || modelo.diaLivre !== true || modelo.hojeFeito === true) return false;
+  if (semRede || modelo.recuperacao === true || modelo.cicloEncerrado === true || modelo.status !== "active") return false;
+  var ontem = document.getElementById("cartao-ontem");
+  return !(ontem && !ontem.hidden);
+}
+
+/* Lido uma vez ao abrir a tela; recarregar não repete. Quem passou pela ajuda
+   no caminho também não vê o pulo. */
+var ursoPodePular = false;
+
+function lerSinalDoUrso() {
+  var pode = nexusLerUrso();
+  return pode && !/\/crise(\.html)?([?#]|$)/.test(document.referrer || "");
+}
+
+function ursoPulaHoje(modelo, semRede) {
+  if (!ursoPodePular || !modelo || modelo.hojeFeito !== true) return false;
+  return !semRede && modelo.recuperacao !== true && modelo.cicloEncerrado !== true &&
+    modelo.recaidaHoje !== true && !hojeEhDificil(modelo);
+}
+
+/* Dia difícil ou «passei do limite» hoje, em qualquer missão do dia: o urso do
+   canto sai, nos dois temas. Sem internet, a cópia não guarda o «passei do
+   limite» (dado de saúde): com o dia já registrado, sai também. */
+function ursoSomeHoje(modelo, semRede) {
+  return [modelo].concat(missoesDoDia || []).some(function (m) {
+    return !!m && (m.recaidaHoje === true || hojeEhDificil(m) || (!!semRede && m.hojeFeito === true));
+  });
+}
+
+/* O urso do tema (urso.js). Sem o script, ou se o desenho falhar, fica o <img>. */
+function pintarUrsoVivo(modelo, semRede, some) {
+  var U = window.NexusUrso;
+  if (!U) return;
+  var livre = document.getElementById("urso-livre");
+  var dorme = !!livre && ursoDormeHoje(modelo, semRede) && U.colocar(livre, "dormindo");
+  if (livre) livre.hidden = !dorme;
+  var canto = U.trocar(document.getElementById("urso-hoje"), modelo && modelo.hojeFeito ? "contente" : "firme");
+  if (canto) {
+    /* Sem internet, o claro continua sem urso, como antes. */
+    canto.classList.toggle("so-escuro", !!semRede);
+    canto.classList.toggle("urso-fora", dorme || some);
+    if (ursoPulaHoje(modelo, semRede)) U.mexer(canto);
+  }
+  ursoPodePular = false;
+  if (dorme) U.mexer(livre);
+}
+
 /* Urso de luz: firme antes do registro, contente com o dia feito. */
-function pintarUrso(modelo) {
+function pintarUrso(modelo, semRede) {
   var urso = document.getElementById("urso-hoje");
   if (!urso) return;
   var arquivo = modelo && modelo.hojeFeito ? "icons/urso-contente.svg" : "icons/urso-firme.svg";
-  if (urso.getAttribute("src") !== arquivo) urso.setAttribute("src", arquivo);
+  if (urso.tagName === "IMG" && urso.getAttribute("src") !== arquivo) urso.setAttribute("src", arquivo);
+  var some = ursoSomeHoje(modelo, semRede);
+  urso.classList.toggle("urso-fora", some);
+  /* O urso é enfeite: se falhar, o resto do Hoje abre igual. */
+  try {
+    pintarUrsoVivo(modelo, semRede, some);
+  } catch (erro) {}
 }
 
 function pintarAcao(modelo, semRede) {
-  pintarUrso(modelo);
+  pintarUrso(modelo, semRede);
   var acoes = document.getElementById("acoes");
   var nota = document.getElementById("nota-hoje");
   acoes.replaceChildren();
@@ -1363,6 +1423,7 @@ function iniciar() {
   /* Moedas: confere a forma da trilha em silêncio (sem internet, fica a guardada). */
   if (window.NexusForma && !semRedeAgora()) NexusForma.conferir();
   NexusAbas.montar("hoje");
+  ursoPodePular = lerSinalDoUrso();
   document.getElementById("btn-tentar").addEventListener("click", function () {
     carregar();
   });

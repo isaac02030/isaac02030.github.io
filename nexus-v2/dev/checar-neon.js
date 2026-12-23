@@ -95,7 +95,10 @@ var PERMITIDOS = [".btn-luz", ".btn-luz:hover", ".logo-fita", ".urso-hoje", '.ab
   ".dia-30 .btn-primario.btn-luz", ".urso-dia30",
   /* Maratona: a trilha é o assunto daquela tela. São os dois pontos da mesma
      luz (fio e ponta), com o botão principal contando à parte. */
-  ".trilha-maratona .lk-on::after", ".trilha-maratona .hoje i"];
+  ".trilha-maratona .lk-on::after", ".trilha-maratona .hoje i",
+  /* Urso animado (reunião 18): é o mesmo ponto de luz do urso do canto, que some
+     quando o dormindo aparece. Só em urso.css, que só o Hoje e a Missão carregam. */
+  ".urso", ".urso-tom-1", ".urso-tom-2"];
 fs.readdirSync(raiz).filter(function (n) { return /\.css$/.test(n) && n !== "tokens.css"; }).forEach(function (nome) {
   var css = semComentarios(ler(nome));
   var re = /([^{}]+)\{([^{}]*)\}/g, m;
@@ -114,6 +117,12 @@ var SOBRIAS = ["crise.html", "equipe.html", "termos.html", "privacidade.html", "
 SOBRIAS.forEach(function (nome) {
   var html = semComentarios(ler(nome));
   if (/btn-luz/.test(html)) falhas.push(nome + ": tela sóbria sem botão de luz");
+  /* Missão: só o urso do dia livre (ata da reunião 18), que começa vazio e escondido. */
+  if (nome === "missao.html") {
+    ['<link rel="stylesheet" href="urso.css">', '<div class="urso-livre" id="urso-livre" aria-hidden="true" hidden></div>', '<script src="urso.js"></script>'].forEach(function (peca) {
+      html = html.replace(peca, "");
+    });
+  }
   if (/urso/i.test(html)) falhas.push(nome + ": o urso não aparece em tela sóbria");
   if (/fita-|logo-fita|linearGradient/.test(html)) falhas.push(nome + ": logo sem degradê nem halo em tela sóbria");
 });
@@ -204,7 +213,7 @@ fs.readdirSync(raiz).filter(function (n) { return /\.(html|js)$/.test(n); }).for
   if (/#161411/.test(ler(nome))) falhas.push(nome + ": theme-color antigo do escuro (#161411); agora #000000");
 });
 var sw = ler("sw.js");
-if (sw.indexOf('CACHE = "nexus-v2-v106"') === -1) falhas.push("o cache não está em nexus-v2-v106");
+if (sw.indexOf('CACHE = "nexus-v2-v107"') === -1) falhas.push("o cache não está em nexus-v2-v107");
 ["./icons/urso-firme.svg", "./icons/urso-contente.svg", "./icons/urso-firme-16.svg", "./icons/urso-firme-32.svg", "./icons/urso-contente-16.svg", "./icons/urso-contente-32.svg", "./icons/logo-16.svg", "./icons/logo-32.svg", "./icons/favicon-16.png", "./icons/favicon-32.png"].forEach(function (a) {
   if (sw.indexOf('"' + a + '"') === -1) falhas.push("sw.js não guarda " + a);
 });

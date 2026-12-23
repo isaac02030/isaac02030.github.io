@@ -1,6 +1,6 @@
 /* Moedas (spec da Clara, 22/12, parte 1; contrato no PR 94 do servidor).
    1. Leitura: frases da spec; a tela nova tem o atalho de ajuda; sw.js guarda os
-      arquivos novos (cache v106); a forma só muda .s-f e .s-d (nunca o dia de
+      arquivos novos (cache v107); a forma só muda .s-f e .s-d (nunca o dia de
       hoje); a linha da Comunidade fica fora do portão 18+.
    2. Navegador (mock local):
       - Comunidade: «Moedas · 12» acima de «Meu mérito»; some sem a rota; aparece
@@ -58,7 +58,7 @@ quer(ler("hoje.js").indexOf('var TEXTO_MOEDA_GANHA = "Você ganhou 1 moeda.";') 
 var LINK = '<a class="btn btn-texto link-ajuda-topo" id="link-ajuda" href="crise.html">Precisa de ajuda agora?</a>';
 quer(ler("moedas.html").split(LINK).length === 2, "moedas.html precisa do atalho de ajuda");
 var sw = ler("sw.js");
-quer(sw.indexOf('CACHE = "nexus-v2-v106"') !== -1, "o cache não está em nexus-v2-v106");
+quer(sw.indexOf('CACHE = "nexus-v2-v107"') !== -1, "o cache não está em nexus-v2-v107");
 ["./moedas.html", "./moedas.css", "./moedas.js", "./moedas-textos.js", "./forma-trilha.js"].forEach(function (a) {
   quer(sw.indexOf('"' + a + '"') !== -1, "sw.js não guarda " + a);
 });
@@ -631,7 +631,7 @@ CASOS.negados = async function () {
 var MUTANTES = [
   { nome: "erro na troca sem pedir o saldo de novo", arquivo: "moedas.js", de: "  if (r && r.semRede) return;\n  var novos = await conferirDeNovo();\n  if (!novos || !estado.pendente) return;", para: "  return;\n  var novos;", casos: ["gravou"] },
   { nome: "erro no usar sem pedir o saldo de novo", arquivo: "moedas.js", de: "  if (r && r.semRede) return;\n  var novos = await conferirDeNovo();\n  if (!novos) return;", para: "  return;\n  var novos;", casos: ["gravou"] },
-  { nome: "sair deixa a forma no aparelho", arquivo: "api.js", de: '      if (chave && chave.indexOf("nexus_v2_") === 0 && chave !== "nexus_v2_tema") localStorage.removeItem(chave);', para: '      if (chave && chave.indexOf("nexus_v2_") === 0 && chave !== "nexus_v2_tema" && chave !== "nexus_v2_forma") localStorage.removeItem(chave);', casos: ["sair"] },
+  { nome: "sair deixa a forma no aparelho", arquivo: "api.js", de: '      if (chave && chave.indexOf("nexus_v2_") === 0 && chave !== "nexus_v2_tema" && chave !== "nexus_v2_animacoes") localStorage.removeItem(chave);', para: '      if (chave && chave.indexOf("nexus_v2_") === 0 && chave !== "nexus_v2_tema" && chave !== "nexus_v2_animacoes" && chave !== "nexus_v2_forma") localStorage.removeItem(chave);', casos: ["sair"] },
   { nome: "linha das moedas com servidor antigo", arquivo: "comunidades.js", de: "      if (!isFinite(saldo) || saldo < 0) return;", para: "      if (!isFinite(saldo)) saldo = 0;", casos: ["entrada"] },
   { nome: "linha das moedas atrás do portão 18+", arquivo: "comunidades.js", de: '    if (qual === "idade") document.getElementById("vista-idade").appendChild(linha);', para: "    if (false) {}", casos: ["entrada"] },
   { nome: "sem saldo com botão apagado", arquivo: "moedas.js", de: "  } else if (f.falta > 0) {", para: "  } else if (false) {", casos: ["abrir"] },

@@ -7,7 +7,7 @@
       sem luz e sem vermelho; a confirmação é tela própria com «Voltar», título
       com tabindex=-1, «Manter como está» principal e «Apagar e parar» com
       contorno; erro em role=alert e sucesso em role=status; só textContent;
-      api.js manda DELETE em /consent; cache nexus-v2-v106.
+      api.js manda DELETE em /consent; cache nexus-v2-v107.
    2. No navegador, com o mock (porta própria, um mock novo por rodada):
       - sem aceite, o botão não existe; com aceite, aparece depois das notas;
       - «Manter como está» e «Voltar» não apagam nada e o foco volta ao botão;
@@ -95,7 +95,7 @@ quer(!/innerHTML|outerHTML|insertAdjacentHTML|document\.write/.test(js), "texto 
 quer(!/localStorage|sessionStorage|indexedDB|caches\./.test(js), "grande-irmao-duo.js não guarda nada no aparelho");
 quer(/retirarGiDuo: function \(missaoId\) \{\s*return nexusPedir\(caminhoComCenario\("\/api\/assistant\/duo\/" \+ encodeURIComponent\(missaoId\) \+ "\/consent"\), null, \{ metodo: "DELETE", auth: true \}\);/.test(ler("api.js")), "api.js: «Apagar e parar» não manda DELETE em /consent com login");
 quer(/Access-Control-Allow-Methods": "[^"]*DELETE/.test(ler("dev/mock-api.js")), "o mock não libera DELETE");
-quer(ler("sw.js").indexOf('CACHE = "nexus-v2-v106"') !== -1, "o cache não está em nexus-v2-v106");
+quer(ler("sw.js").indexOf('CACHE = "nexus-v2-v107"') !== -1, "o cache não está em nexus-v2-v107");
 
 /* ---------- 2. Navegador ---------- */
 function acharPlaywright() {

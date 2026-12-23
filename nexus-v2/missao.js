@@ -574,6 +574,8 @@ function mostrarAvisoRastro(textoAviso, alerta) {
 }
 
 function pintarRastro(modelo) {
+  /* Aqui passam a abertura, «Tentar de novo» e a cópia sem internet. */
+  pintarUrsoDaMissao(modelo);
   var bloco = document.getElementById("bloco-rastro");
   var caixa = document.getElementById("trilha-missao");
   var contagem = document.getElementById("contagem-rastro");
@@ -819,6 +821,28 @@ function avisoDeBloqueio() {
   if (marca === "bloqueio" && window.NexusChat) {
     mostrarAviso(document.getElementById("aviso-missao"), "ok", window.NexusChat.TEXTOS.bloqueada);
   }
+}
+
+/* Dia livre: o urso dorme abaixo da frase, com as mesmas travas do Hoje. Com
+   aviso no rastro (erro ou cópia guardada) ou sem a sequência, não aparece. */
+function ursoDormeNaMissao(modelo) {
+  var s = sequenciaAtual;
+  if (!modelo || modelo.diaLivre !== true || modelo.hojeFeito === true || !s) return false;
+  if (s.today_done === true || s.recovery_needed === true) return false;
+  if (modelo.status !== "active" || modelo.rastroErro === true || modelo.avisoRastro || semRedeAgora()) return false;
+  return !(typeof s.day === "number" && typeof modelo.duracao === "number" && s.day > modelo.duracao);
+}
+
+function pintarUrsoDaMissao(modelo) {
+  var caixa = document.getElementById("urso-livre");
+  var U = window.NexusUrso;
+  if (!caixa || !U) return;
+  /* O urso é enfeite: se falhar, o resto da tela abre igual. */
+  try {
+    var dorme = ursoDormeNaMissao(modelo) && U.colocar(caixa, "dormindo");
+    caixa.hidden = !dorme;
+    if (dorme) U.mexer(caixa);
+  } catch (erro) {}
 }
 
 function abrirModelo(modelo) {
@@ -1396,6 +1420,7 @@ function guardarJanela(evento) {
     alerta.hidden = false;
     if (resultado.ok && resultado.dados && resultado.dados.crisis === true) {
       alerta.textContent = resultado.dados.message || "";
+      if (window.NexusUrso) NexusUrso.esconder(document.getElementById("urso-livre"));
     } else if (resultado.semRede) {
       alerta.textContent = "Sem internet. O “quando e onde” não foi guardado.";
     } else {
