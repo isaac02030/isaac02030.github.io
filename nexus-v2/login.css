@@ -286,19 +286,13 @@ html.boas-vindas #vista-entrar {
   display: none;
 }
 
-/* A 200% em tela estreita, «Nexus» cabe numa linha. */
-@media (max-width: 230px) {
-  .nome-do-app {
-    font-size: 1.5rem;
-  }
-}
-
-/* 320 px a 200% (160 px de CSS): a logo e a frase do aceite passavam da tela. */
+/* 320 px a 200% (160 px de CSS): menos margem no cartão, para o texto caber. */
 @media (max-width: 180px) {
   .cartao {
     padding: var(--space-3);
   }
 
+  /* A logo e a frase do aceite passavam da tela. */
   .marca.marca-logo .logo {
     height: 24px;
   }
