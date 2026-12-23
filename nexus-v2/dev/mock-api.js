@@ -2322,6 +2322,17 @@ function estenderMissao(email, id, corpo, cenario) {
 }
 
 var bloqueiosPorPessoa = {};
+/* Bloqueio pela Comunidade (PR 91 do servidor): quem bloqueou quem, pelo
+   apelido (no mock o apelido é único). Vale nos dois sentidos. */
+var bloqueadosNaComunidade = {};
+var pedidosDeBloqueio = { total: 0, ultimos: [] };
+function bloqueadoEntre(email, username) {
+  var meu = usuarios[email] ? usuarios[email].username : "";
+  if (bloqueadosNaComunidade[email] && bloqueadosNaComunidade[email][username]) return true;
+  return Object.keys(bloqueadosNaComunidade).some(function (outro) {
+    return usuarios[outro] && usuarios[outro].username === username && bloqueadosNaComunidade[outro][meu];
+  });
+}
 var donoDoBloqueio = {};
 var proximoIdBloqueio = 1001;
 
@@ -2354,6 +2365,8 @@ function copiaDeBloqueios(email) {
 
 function removerMeuBloqueio(email, id) {
   if (donoDoBloqueio[String(id)] !== email) return;
+  var desfeito = (bloqueiosPorPessoa[email] || []).filter(function (item) { return String(item.block_id) === String(id); })[0];
+  if (desfeito && bloqueadosNaComunidade[email]) delete bloqueadosNaComunidade[email][desfeito.username];
   var lista = bloqueiosPorPessoa[email] || [];
   bloqueiosPorPessoa[email] = lista.filter(function (item) {
     return String(item.block_id) !== String(id);
@@ -2678,6 +2691,33 @@ function corpoSemIdade() {
   return { error: MSG_IDADE, code: "adult_confirmation_required", adult_confirmation_required: true };
 }
 
+async function bloquearNaComunidadeMock(email, slug, postId, commentId, corpo, cenario, req) {
+  pedidosDeBloqueio.total += 1;
+  pedidosDeBloqueio.ultimos.push({ caminho: req.url.split("?")[0], corpo: corpo == null ? null : corpo });
+  if (temCenario(cenario, "bloquear-lento")) await new Promise(function (r) { setTimeout(r, 700); });
+  if (temCenario(cenario, "bloquear-sem-rota")) return { status: 404, dados: null };
+  if (temCenario(cenario, "bloquear-503")) return { status: 503, dados: { error: "Ainda não dá para bloquear pessoas. Tente de novo mais tarde.", code: "unavailable" } };
+  if (temCenario(cenario, "bloquear-vazio")) return { status: 200, dados: {} };
+  if (temCenario(cenario, "bloquear-sumiu")) return { status: 404, dados: { error: "Não encontramos este conteúdo. Ele pode ter sido removido.", code: "not_found" } };
+  if (temCenario(cenario, "bloquear-erro")) return { status: 500, dados: { error: "Não foi possível bloquear agora. Tente de novo daqui a pouco." } };
+  var comunidade = comunidadePorSlug(slug);
+  var post = comunidade ? acharPost(comunidade, postId, email) : null;
+  var alvo = post;
+  if (post && commentId) {
+    alvo = listaComentariosMock(email, Number(postId), cenario).filter(function (c) { return String(c.id) === String(commentId); })[0] || null;
+  }
+  if (!alvo || alvo.hidden === true) return { status: 404, dados: { error: "Não encontramos este conteúdo. Ele pode ter sido removido.", code: "not_found" } };
+  var meu = commentId ? alvo.email === email : alvo.user_id === usuarios[email].id;
+  if (meu) return { status: 400, dados: { error: "Este conteúdo é seu. Não dá para bloquear a si mesmo.", code: "own_content" } };
+  if (temCenario(cenario, "bloquear-par")) return { status: 409, dados: { error: "Vocês estão numa missão juntos. Para bloquear, use «Bloquear» no chat da missão: isso encerra a dupla e o outro lado fica sabendo que acabou.", code: "active_pair" } };
+  if (!bloqueadosNaComunidade[email]) bloqueadosNaComunidade[email] = {};
+  if (!bloqueadosNaComunidade[email][alvo.username]) {
+    bloqueadosNaComunidade[email][alvo.username] = true;
+    listaDeBloqueios(email).push(criarBloqueio(email, alvo.username, new Date().toISOString()));
+  }
+  return { status: 200, dados: { blocked: true, message: "Pronto. Você não vai mais ver o que essa pessoa publica, e ela não vai ver o que você publica. Para desfazer, vá em Ajustes, Pessoas bloqueadas." } };
+}
+
 function comunidadePorSlug(slug) {
   for (var i = 0; i < COMUNIDADES.length; i++) {
     if (COMUNIDADES[i].slug === slug) return COMUNIDADES[i];
@@ -2715,7 +2755,8 @@ function postsDaComunidade(comunidade, email) {
     if (p.post.community_id !== comunidade.id) return;
     lista.push(Object.assign({}, p.post, { username: p.username, hidden: false, apoiosBase: 0, author_title: null }));
   });
-  return lista;
+  /* Bloqueio pela Comunidade: o que a pessoa bloqueada publica some. */
+  return lista.filter(function (p) { return p.user_id === usuario.id || !bloqueadoEntre(email, p.username); });
 }
 
 function acharPost(comunidade, postId, email) {
@@ -2812,7 +2853,9 @@ function comentarioParaResposta(comentario, email) {
 }
 
 function listaComentariosMock(email, postId, cenario) {
-  var lista = comentariosDoPostMock(postId).map(function (c) { return Object.assign({}, c); });
+  var lista = comentariosDoPostMock(postId).filter(function (c) {
+    return c.email === email || !bloqueadoEntre(email, c.username);
+  }).map(function (c) { return Object.assign({}, c); });
   if (temCenario(cenario, "comentarios-vazios")) return [];
   if (temCenario(cenario, "comentarios-escondido")) {
     lista.unshift({
@@ -3427,6 +3470,13 @@ async function responderComunidade(req, caminho, corpo) {
     }
     if (metodo === "POST") return escreverComentarioMock(email, alvoComentarios, comentarios[2], corpo || {}, cenario);
   }
+  /* POST .../posts/:id/block e .../comments/:cid/block (PR 91 do servidor).
+     Sem corpo; o autor sai do id. Cenários: bloquear-par (409), bloquear-503,
+     bloquear-erro (500), bloquear-sem-rota (404 sem code, como antes do
+     servidor publicar), bloquear-sumiu (404 not_found), bloquear-vazio (200
+     sem blocked), bloquear-lento (demora, para o toque duplo). */
+  var bloqueio = caminho.match(/^\/api\/communities\/([a-z0-9-]+)\/posts\/(\d+)(?:\/comments\/(\d+))?\/block$/);
+  if (bloqueio && metodo === "POST") return bloquearNaComunidadeMock(email, bloqueio[1], bloqueio[2], bloqueio[3], corpo, cenario, req);
   var acaoComentario = caminho.match(/^\/api\/communities\/([a-z0-9-]+)\/posts\/(\d+)\/comments\/(\d+)\/(report|support)$/);
   if (acaoComentario) {
     if (acaoComentario[4] === "report" && metodo === "POST") {
@@ -3876,6 +3926,10 @@ var servidor = http.createServer(function (req, res) {
     }).catch(function () {
       enviar(res, 400, { error: "Não encontramos a resposta para denunciar. Feche e tente de novo.", code: "invalid_answer" });
     });
+    return;
+  }
+  if (url === "/api/dev/bloqueios-comunidade" && req.method === "GET") {
+    enviar(res, 200, pedidosDeBloqueio);
     return;
   }
   if (url === "/api/dev/denuncias-ia" && req.method === "GET") {

@@ -9,6 +9,8 @@
 var T = window.NexusComunidade.TEXTOS;
 var C = window.NexusComunidade;
 var B = window.NexusComBase;
+/* Bloquear usa as palavras do bloqueio do chat (chat-textos.js). */
+var TX = window.NexusChat ? window.NexusChat.TEXTOS : {};
 var ciclo = 0;
 var slugAtual = "";
 var postDaFolha = null;
@@ -30,6 +32,7 @@ var comentariosAbertos = {};
 var comentarioDaFolha = null;
 var avisoCompartilharTimer = null;
 var acoesDaFolhaMais = null;
+var alvoDoBloqueio = null;
 
 function hostDeDesenvolvimento() {
   return B.dev();
@@ -435,12 +438,18 @@ function botaoDeMais(post, acoes) {
   return botao;
 }
 
-function abrirFolhaMais(post, acoes, botao) {
+/* No post: Compartilhar, Denunciar e Bloquear. No comentário (pressão longa
+   ou menu de contexto): só Denunciar e Bloquear. Nada disso no que é meu. */
+function abrirFolhaMais(post, acoes, botao, doComentario) {
   var folha = document.getElementById("folha-mais");
   if (!folha) return;
-  acoesDaFolhaMais = { post: post, acoes: acoes, botao: botao };
+  acoesDaFolhaMais = { post: post, acoes: acoes, botao: botao, comentario: doComentario || null };
+  var compartilhar = folha.querySelector("#btn-mais-compartilhar");
+  if (compartilhar) compartilhar.hidden = !!doComentario;
   var denunciar = folha.querySelector("#btn-mais-denunciar");
   if (denunciar) denunciar.hidden = ehMeu(post);
+  var bloquear = folha.querySelector("#btn-mais-bloquear");
+  if (bloquear) bloquear.hidden = ehMeu(post);
   folha.setAttribute("aria-label", T.maisOpcoes);
   if (typeof folha.showModal === "function") folha.showModal();
   else folha.setAttribute("open", "");
@@ -471,10 +480,18 @@ function ligarFolhaMais() {
       if (botao) compartilharPost(atual.post, botao);
     }
   });
+  var bloquear = folha.querySelector("#btn-mais-bloquear");
   if (denunciar) denunciar.addEventListener("click", function () {
     var atual = acoesDaFolhaMais;
     fecharFolhaMais();
-    if (atual && atual.post && atual.botao) abrirFolha(atual.post, atual.botao);
+    if (atual && atual.comentario) atual.comentario.denunciar();
+    else if (atual && atual.post && atual.botao) abrirFolha(atual.post, atual.botao);
+  });
+  if (bloquear) bloquear.addEventListener("click", function () {
+    var atual = acoesDaFolhaMais;
+    fecharFolhaMais();
+    if (atual && atual.comentario) atual.comentario.bloquear();
+    else if (atual && atual.post && atual.botao) abrirBloqueio(atual.post, null, atual.botao);
   });
   if (fechar) fechar.addEventListener("click", fecharFolhaMais);
   folha.addEventListener("cancel", function () {
@@ -1161,6 +1178,18 @@ function itemDoComentario(estado, comentario) {
        denúncia continua acessível por teclado/leitor de tela e, no toque,
        por pressão longa ou menu de contexto — mesma folha, sem desenho novo. */
     rodape.appendChild(denunciar);
+    /* Bloquear quem escreveu: mesmo lugar da denúncia (fora da vista, no
+       teclado e na pressão longa, que agora abre Denunciar e Bloquear). */
+    var bloquear = document.createElement("button");
+    bloquear.type = "button";
+    bloquear.className = "btn btn-texto btn-denunciar-comentario btn-bloquear-comentario";
+    bloquear.textContent = TX.bloquear;
+    if (idAutor) bloquear.setAttribute("aria-describedby", idAutor);
+    bloquear.setAttribute("aria-haspopup", "dialog");
+    bloquear.addEventListener("click", function () {
+      abrirBloqueio(estado.post, comentario, item);
+    });
+    rodape.appendChild(bloquear);
     ligarDenunciaPorToque(item, denunciar);
   }
   item.appendChild(cabeca);
@@ -1184,7 +1213,17 @@ function ligarDenunciaPorToque(item, botao) {
     cancelar();
     var folha = document.getElementById("folha-denuncia");
     if (folha && folha.open) return;
-    botao.click();
+    var mais = document.getElementById("folha-mais");
+    if (mais && mais.open) return;
+    var bloquear = item.querySelector(".btn-bloquear-comentario");
+    if (!bloquear) {
+      botao.click();
+      return;
+    }
+    abrirFolhaMais(null, null, item, {
+      denunciar: function () { botao.click(); },
+      bloquear: function () { bloquear.click(); }
+    });
   }
   function eAcao(alvo) {
     return !!(alvo && alvo.closest && alvo.closest("a, button, input, textarea, select"));
@@ -1649,6 +1688,141 @@ function ligarFolha() {
   });
 }
 
+/* ---------- Bloquear (PR 91 do servidor) ---------- */
+
+function abrirBloqueio(post, comentario, gatilho) {
+  if (!post || ehMeu(comentario || post)) return;
+  var dialogo = document.getElementById("dialogo-bloquear");
+  alvoDoBloqueio = { post: post, comentario: comentario || null, gatilho: gatilho || null };
+  esconderAviso(document.getElementById("alerta-bloquear"));
+  definirBloqueando(false);
+  document.getElementById("btn-bloquear-confirmar").hidden = false;
+  document.getElementById("btn-bloquear-cancelar").textContent = T.cancelar;
+  if (typeof dialogo.showModal === "function") dialogo.showModal();
+  else dialogo.setAttribute("open", "");
+  /* A ação segura vem primeiro no foco. */
+  document.getElementById("btn-bloquear-cancelar").focus();
+}
+
+function definirBloqueando(ligado) {
+  var botao = document.getElementById("btn-bloquear-confirmar");
+  botao.disabled = ligado;
+  botao.setAttribute("aria-busy", ligado ? "true" : "false");
+  botao.querySelector(".btn-rotulo").textContent = ligado ? TX.bloqueando : TX.bloquearConfirmar;
+  document.getElementById("btn-bloquear-cancelar").disabled = ligado;
+}
+
+function fecharDialogoBloqueio() {
+  var dialogo = document.getElementById("dialogo-bloquear");
+  if (!dialogo.open) return;
+  if (typeof dialogo.close === "function") dialogo.close();
+  else dialogo.removeAttribute("open");
+}
+
+/* Só depois do 200 com blocked: true. A lista volta do servidor já sem a
+   pessoa, e a frase do servidor fica no topo, com o foco. */
+async function recarregarComAviso(texto, bloqueou) {
+  await carregar();
+  if (document.getElementById("vista-feed").hidden) {
+    /* A recarga falhou: se o servidor já bloqueou, a tela diz isso e que a
+       lista não atualizou (revisão do Argos, 23/12). */
+    if (bloqueou && !document.getElementById("vista-aviso").hidden) {
+      mostrarAviso(document.getElementById("alerta"), "falha", T.bloquearSemLista);
+    }
+    return;
+  }
+  var aviso = document.getElementById("aviso-bloqueio");
+  aviso.textContent = texto;
+  aviso.hidden = false;
+  NexusAbas.focar(aviso);
+}
+
+/* Se a confirmação foi fechada no meio do envio, ela volta para mostrar o erro. */
+function reabrirParaErro(dialogo, alvo) {
+  if (dialogo.open) return;
+  alvoDoBloqueio = alvo;
+  if (typeof dialogo.showModal === "function") dialogo.showModal();
+  else dialogo.setAttribute("open", "");
+}
+
+async function confirmarBloqueio() {
+  var botao = document.getElementById("btn-bloquear-confirmar");
+  if (!alvoDoBloqueio || botao.getAttribute("aria-busy") === "true") return;
+  var alerta = document.getElementById("alerta-bloquear");
+  esconderAviso(alerta);
+  if (semRedeAgora()) return mostrarAviso(alerta, "rede", TX.bloquearSemRede);
+  var alvo = alvoDoBloqueio;
+  definirBloqueando(true);
+  var resultado;
+  try {
+    resultado = alvo.comentario ?
+      await NexusApi.bloquearComentario(slugAtual, alvo.post.id, alvo.comentario.id) :
+      await NexusApi.bloquearPost(slugAtual, alvo.post.id);
+  } finally {
+    definirBloqueando(false);
+  }
+  var dados = resultado.dados && typeof resultado.dados === "object" ? resultado.dados : {};
+  var codigo = typeof dados.code === "string" ? dados.code : "";
+  if (resultado.ok && dados.blocked === true) {
+    fecharDialogoBloqueio();
+    return recarregarComAviso(typeof dados.message === "string" && dados.message ? dados.message : T.bloquearOk, true);
+  }
+  reabrirParaErro(document.getElementById("dialogo-bloquear"), alvo);
+  /* 2xx sem blocked: true não conta como bloqueado. */
+  if (resultado.ok) return mostrarAviso(alerta, "falha", TX.bloquearErro);
+  if (resultado.semRede) return mostrarAviso(alerta, "rede", TX.bloquearSemRede);
+  if (sessaoVencida(resultado)) return irParaEntrada();
+  if (semIdade(resultado)) {
+    fecharDialogoBloqueio();
+    return abrirIdade();
+  }
+  if (resultado.status === 404 && codigo === "not_found") {
+    /* O conteúdo saiu do ar: a lista volta do servidor. */
+    fecharDialogoBloqueio();
+    return recarregarComAviso(resultado.erro || T.bloquearSumiu);
+  }
+  /* 404 sem code: a rota ainda não está no ar. Nada foi bloqueado. */
+  if (resultado.status === 404) return mostrarAviso(alerta, "falha", TX.bloquearIndisponivel);
+  if (resultado.status === 400) return mostrarAviso(alerta, "falha", resultado.erro || T.bloquearMeu);
+  if (resultado.status === 409) {
+    /* Par ativo: «Bloquear» sempre falharia aqui. Fica só «Fechar» (Clara). */
+    botao.hidden = true;
+    document.getElementById("btn-bloquear-cancelar").textContent = T.fechar;
+    mostrarAviso(alerta, "falha", resultado.erro || T.bloquearPar);
+    document.getElementById("btn-bloquear-cancelar").focus();
+    return;
+  }
+  if (resultado.status === 503) return mostrarAviso(alerta, "falha", resultado.erro || TX.bloquearIndisponivel);
+  mostrarAviso(alerta, "falha", resultado.erro || TX.bloquearErro);
+}
+
+function ligarBloqueio() {
+  var dialogo = document.getElementById("dialogo-bloquear");
+  document.getElementById("btn-mais-bloquear").textContent = TX.bloquear;
+  document.getElementById("titulo-bloquear").textContent = TX.bloquearTitulo;
+  document.querySelector("#btn-bloquear-confirmar .btn-rotulo").textContent = TX.bloquearConfirmar;
+  document.getElementById("btn-bloquear-cancelar").addEventListener("click", fecharDialogoBloqueio);
+  document.getElementById("btn-bloquear-confirmar").addEventListener("click", confirmarBloqueio);
+  /* Esc fecha, mas não no meio do envio. */
+  /* Esc não fecha no meio do envio (nem apertado duas vezes). */
+  function enviando() {
+    return document.getElementById("btn-bloquear-confirmar").getAttribute("aria-busy") === "true";
+  }
+  dialogo.addEventListener("cancel", function (evento) {
+    if (enviando()) evento.preventDefault();
+  });
+  /* No documento: durante o envio o botão fica desligado e o foco pode sair
+     dele; o Chromium só não fecha se o Esc for segurado já no keydown. */
+  document.addEventListener("keydown", function (evento) {
+    if (evento.key === "Escape" && dialogo.open && enviando()) evento.preventDefault();
+  }, true);
+  dialogo.addEventListener("close", function () {
+    var alvo = alvoDoBloqueio;
+    alvoDoBloqueio = null;
+    if (alvo && alvo.gatilho && alvo.gatilho.isConnected) NexusAbas.focar(alvo.gatilho);
+  });
+}
+
 /* ---------- Carga ---------- */
 
 function pintarComunidade(dados, destaques, pagina, missao, maratona) {
@@ -1716,6 +1890,7 @@ async function carregar() {
   if (observador) observador.disconnect();
   esconderAviso(document.getElementById("alerta-mais"));
   esconderAviso(document.getElementById("alerta-entrar"));
+  document.getElementById("aviso-bloqueio").hidden = true;
   if (semRedeAgora()) {
     abrirAviso("rede", T.semRede);
     return;
@@ -1758,6 +1933,7 @@ function iniciar() {
   document.getElementById("texto-post").setAttribute("placeholder", T.escrevaDica);
   ligarFolha();
   ligarFolhaMais();
+  ligarBloqueio();
   ligarSaida();
   NexusMaratonaLinha.iniciar();
   NexusAbas.montar("comunidade");

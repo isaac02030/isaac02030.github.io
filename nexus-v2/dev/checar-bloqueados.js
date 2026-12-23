@@ -38,17 +38,17 @@ if (!TEXTOS) falhas.push("bloqueados-textos.js não define NexusBloqueados");
 var ESPERADOS = {
   titulo: "Pessoas bloqueadas",
   voltar: "Voltar",
-  apoio: "Quem está nesta lista não forma Duo nem Rival com você.",
+  apoio: "Com quem está nesta lista, você não forma Duo nem Rival, e um não vê o que o outro publica na comunidade.",
   bloqueioEm: "Bloqueio em {data}",
   desbloquear: "Desbloquear",
   desbloquearQuem: "Desbloquear {apelido}",
   confirmarTitulo: "Desbloquear {apelido}?",
-  confirmarTexto: "Vocês poderão voltar a formar Duo ou Rival. A conversa antiga não volta. Depois, só dá para bloquear de novo se vocês formarem dupla outra vez.",
+  confirmarTexto: "Vocês voltam a ver o que o outro publica na comunidade e podem formar Duo ou Rival. A conversa antiga não volta.",
   cancelar: "Cancelar",
   desbloqueando: "Desbloqueando…",
   desbloqueada: "Pessoa desbloqueada.",
   vazio: "Você não bloqueou ninguém.",
-  vazioApoio: "Para bloquear alguém, use as opções de uma mensagem no chat.",
+  vazioApoio: "Para bloquear alguém, toque nos três pontos de uma publicação na comunidade ou use o chat da dupla.",
   carregando: "Carregando a lista…",
   semRede: "Sem internet. A lista não abriu.",
   erro: "Não foi possível abrir a lista. Tente de novo.",
@@ -132,7 +132,7 @@ if (!/NexusAbas\.emDev\(\)/.test(js.slice(js.indexOf("function semRedeAgora"), j
 
 if (api.indexOf('caminhoComCenario("/api/users/me/blocks")') === -1) falhas.push("api.js não chama GET /api/users/me/blocks");
 if (api.indexOf('"/api/users/me/blocks/" + encodeURIComponent(blockId)') === -1) falhas.push("api.js não chama DELETE com o blockId");
-if (sw.indexOf('CACHE = "nexus-v2-v102"') === -1) falhas.push("o cache não está em nexus-v2-v102");
+if (sw.indexOf('CACHE = "nexus-v2-v103"') === -1) falhas.push("o cache não está em nexus-v2-v103");
 ["./bloqueados-textos.js", "./pessoas-bloqueadas.html", "./pessoas-bloqueadas.css", "./pessoas-bloqueadas.js"].forEach(function (a) {
   if (sw.indexOf('"' + a + '"') === -1) falhas.push("sw.js não guarda " + a);
 });

@@ -585,6 +585,17 @@ var NexusApi = {
     if (typeof detalhes === "string" && detalhes.trim()) corpo.details = detalhes.trim();
     return nexusPedir(caminhoComCenario("/api/communities/" + encodeURIComponent(slug) + "/posts/" + encodeURIComponent(postId) + "/report"), corpo, { metodo: "POST", auth: true });
   },
+  /* Bloquear quem escreveu (PR 91 do servidor). Sem corpo: vai só o id do
+     post ou do comentário, nunca o user_id. 200 { blocked: true, message };
+     400 own_content; 404 not_found; 409 active_pair; 503 unavailable. */
+  bloquearPost: function (slug, postId) {
+    return nexusPedir(caminhoComCenario("/api/communities/" + encodeURIComponent(slug) + "/posts/" + encodeURIComponent(postId) + "/block"), null, { metodo: "POST", auth: true });
+  },
+  bloquearComentario: function (slug, postId, commentId) {
+    var caminho = "/api/communities/" + encodeURIComponent(slug) + "/posts/" + encodeURIComponent(postId) +
+      "/comments/" + encodeURIComponent(commentId) + "/block";
+    return nexusPedir(caminhoComCenario(caminho), null, { metodo: "POST", auth: true });
+  },
   /* Só admin (o servidor decide). Os outros recebem 403. */
   postsEscondidos: function () {
     return nexusPedir(caminhoComCenario("/api/communities/admin/hidden-posts"), null, { metodo: "GET", auth: true });

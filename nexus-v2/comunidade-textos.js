@@ -272,7 +272,20 @@
     compartilharErro: "Não foi possível compartilhar agora.",
     /* Rodapé do post: o nome acessível do menu que guarda as ações discretas
        quando o rodapé não cabe (revisão da Clara das 03:05). */
-    maisOpcoes: "Mais opções"
+    maisOpcoes: "Mais opções",
+    /* Bloquear na Comunidade (PR 91 do servidor). «Bloquear esta pessoa»,
+       o título, «Bloquear», «Bloqueando…» e as frases de erro, sem internet
+       e indisponível vêm do chat (chat-textos.js, carregado na página). As
+       marcadas (srv) são as do servidor (routes/communities.js); a do par
+       troca só as aspas, pela regra do site. NOVAS (esperam o sim do Isaac):
+       bloquearTextoComunidade e bloquearSemLista. */
+    bloquearTextoComunidade: "Você não vai mais ver o que essa pessoa publica na comunidade, e ela não vai ver o que você publica. Para desfazer, vá em Ajustes, Pessoas bloqueadas.",
+    bloquearOk: "Pronto. Você não vai mais ver o que essa pessoa publica, e ela não vai ver o que você publica. Para desfazer, vá em Ajustes, Pessoas bloqueadas.", /* (srv) */
+    bloquearSemLista: "Pessoa bloqueada, mas a lista não atualizou. Toque em “Tentar de novo”.",
+    fechar: "Fechar",
+    bloquearSumiu: "Não encontramos este conteúdo. Ele pode ter sido removido.", /* (srv) */
+    bloquearMeu: "Este conteúdo é seu. Não dá para bloquear a si mesmo.", /* (srv) */
+    bloquearPar: "Vocês estão numa missão juntos. Para bloquear, use “Bloquear” no chat da missão: isso encerra a dupla e o outro lado fica sabendo que acabou.",
   };
 
   /* Áreas fixas do servidor (lib/community-access.js). */
