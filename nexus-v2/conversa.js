@@ -766,6 +766,28 @@ function ajustarTextoGrande() {
   document.body.classList.toggle("texto-grande", tamanho >= 24);
 }
 
+/* Teclado aberto (campo com foco e pouca altura visível): o atalho de ajuda
+   cede o lugar às mensagens e volta assim que o teclado fecha (Argos, #112).
+   Com tela alta (computador), o atalho fica. */
+var ALTURA_COM_TECLADO = 600;
+function ajustarAtalhoComTeclado() {
+  var tela = document.getElementById("conteudo");
+  var campo = document.getElementById("campo-mensagem");
+  if (!tela || !campo) return;
+  var alto = window.visualViewport ? window.visualViewport.height : window.innerHeight;
+  var teclado = document.activeElement === campo && alto < ALTURA_COM_TECLADO;
+  tela.classList.toggle("com-teclado", teclado);
+}
+
+function ligarAtalhoComTeclado() {
+  var campo = document.getElementById("campo-mensagem");
+  if (!campo) return;
+  campo.addEventListener("focus", ajustarAtalhoComTeclado);
+  campo.addEventListener("blur", ajustarAtalhoComTeclado);
+  window.addEventListener("resize", ajustarAtalhoComTeclado);
+  if (window.visualViewport) window.visualViewport.addEventListener("resize", ajustarAtalhoComTeclado);
+}
+
 function iniciar() {
   ajustarTextoGrande();
   window.addEventListener("resize", ajustarTextoGrande);
@@ -782,6 +804,7 @@ function iniciar() {
   document.getElementById("link-voltar-erro").href = "missao.html" + busca();
   NexusAbas.montar("missao");
   ligar();
+  ligarAtalhoComTeclado();
   carregar();
   if ("serviceWorker" in navigator) {
     navigator.serviceWorker.register("sw.js").catch(function () {});
