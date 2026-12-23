@@ -69,14 +69,12 @@
   }
 }
 
-/* Missão e Moedas: no canto de cima do cartão, para nada descer quando ele entra. */
-.missao.cartao,
-.moedas.cartao {
+/* Missão: no canto de cima do cartão, para nada descer quando ele entra. */
+.missao.cartao {
   position: relative;
 }
 
-.urso-missao,
-.urso-moedas {
+.urso-missao {
   position: absolute;
   top: var(--space-3);
   right: var(--space-4);
@@ -85,8 +83,7 @@
 }
 
 @media (max-width: 340px) {
-  .urso-missao,
-  .urso-moedas {
+  .urso-missao {
     display: none;
   }
 }

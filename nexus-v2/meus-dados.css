@@ -366,3 +366,11 @@
   flex: none;
   color: var(--text);
 }
+
+/* Moedas e Cantinho: cada troca com o preço e a data. */
+.lista-trocas {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  color: var(--text-muted);
+}

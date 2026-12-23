@@ -102,16 +102,26 @@
           </ul>
           <p class="dica" data-texto-perfil="apoio"></p>
         </section>
-        <!-- Moedas (PR 94): saldo e forma em uso, só para a própria pessoa.
-             Só aparece quando a rota /api/coins responde. -->
+        <!-- Moedas e Cantinho (PRs 94 e 98): saldo, forma, itens guardados e em uso, e as
+             trocas. Só para a própria pessoa; só aparece quando /api/coins responde. -->
         <section class="secao" id="secao-moedas" aria-labelledby="titulo-moedas" hidden>
-          <h2 class="secao-titulo" id="titulo-moedas" data-texto-moedas="titulo"></h2>
+          <h2 class="secao-titulo" id="titulo-moedas" data-texto-moedas="dadosTitulo"></h2>
           <ul class="linhas">
             <li class="linha-aceite">
               <p class="linha-texto" id="moedas-saldo"></p>
             </li>
             <li class="linha-aceite">
               <p class="linha-texto" id="moedas-forma"></p>
+            </li>
+            <li class="linha-aceite" id="linha-moedas-itens" hidden>
+              <p class="linha-texto" id="moedas-itens"></p>
+              <p class="linha-texto" id="moedas-em-uso"></p>
+            </li>
+            <li class="linha-aceite" id="linha-moedas-trocas" hidden>
+              <p class="linha-texto" id="moedas-trocas-titulo" data-texto-moedas="dadosTrocas"></p>
+              <ul class="lista-trocas" id="moedas-trocas" aria-labelledby="moedas-trocas-titulo"></ul>
+            </li>
+            <li class="linha-aceite">
               <a class="link-ler" id="link-abrir-moedas" href="moedas.html" aria-describedby="moedas-saldo" data-texto-moedas="dadosAbrir"></a>
             </li>
           </ul>

@@ -178,8 +178,9 @@ async function carregar() {
   carregarParar();
 }
 
-/* ---------- Moedas (PR 94) ----------
-   Saldo e forma em uso. Sem a rota (404/503) ou com falha, a seção fica
+/* ---------- Moedas e Cantinho (PRs 94 e 98) ----------
+   Saldo, forma, itens guardados e em uso, e cada troca com a data. Servidor sem
+   items: as linhas dos itens não aparecem. Sem a rota (404/503) ou com falha, a seção fica
    escondida e a tela segue como antes. */
 async function carregarMoedas() {
   var secao = document.getElementById("secao-moedas");
@@ -202,7 +203,46 @@ async function carregarMoedas() {
   document.getElementById("moedas-saldo").textContent = M.preencher(M.TEXTOS.dadosSaldo, { n: Math.floor(saldo) });
   document.getElementById("moedas-forma").textContent = M.preencher(M.TEXTOS.dadosForma, { forma: forma });
   document.getElementById("link-abrir-moedas").href = "moedas.html" + NexusAbas.busca(["tema", "cenario", "rede"]);
+  var itens = Array.isArray(r.dados.items) ? r.dados.items : [];
+  var chaves = function (campo) {
+    return itens.filter(function (i) { return i && i[campo] === true; }).map(function (i) { return i.key; });
+  };
+  var guardados = M.nomesDosItens(chaves("owned"));
+  var usados = M.nomesDosItens(chaves("in_use"));
+  document.getElementById("linha-moedas-itens").hidden = !itens.length;
+  document.getElementById("moedas-itens").textContent = guardados.length ? M.preencher(M.TEXTOS.dadosItens, { itens: M.juntar(guardados) }) : M.TEXTOS.dadosSemItens;
+  document.getElementById("moedas-em-uso").hidden = !usados.length;
+  document.getElementById("moedas-em-uso").textContent = usados.length ? M.preencher(M.TEXTOS.dadosEmUso, { itens: M.juntar(usados) }) : "";
   secao.hidden = false;
+  carregarTrocas(M);
+}
+
+async function carregarTrocas(M) {
+  var linha = document.getElementById("linha-moedas-trocas");
+  linha.hidden = true;
+  var r;
+  try {
+    r = await NexusApi.registroDeMoedas();
+  } catch (erro) {
+    return;
+  }
+  var registros = r && r.ok && r.dados && Array.isArray(r.dados.entries) ? r.dados.entries : [];
+  var linhas = [];
+  registros.forEach(function (x) {
+    var peca = x && x.kind === "item" ? M.achar(M.ITENS, x.item) : null;
+    var nome = peca ? peca.nome : x && x.kind === "forma" && M.nomeDaForma(x.shape) ? "Forma " + M.nomeDaForma(x.shape) : "";
+    var quando = nome ? new Date(x.created_at) : null;
+    if (!quando || isNaN(quando.getTime())) return;
+    var li = document.createElement("li");
+    li.textContent = M.preencher(M.TEXTOS.dadosTroca, {
+      item: nome, preco: M.textoPreco(Math.abs(Number(x.amount)) || 0),
+      data: quando.toLocaleDateString("pt-BR", { timeZone: "Europe/Lisbon" })
+    });
+    linhas.push(li);
+  });
+  var ul = document.getElementById("moedas-trocas");
+  ul.replaceChildren.apply(ul, linhas);
+  linha.hidden = !linhas.length;
 }
 
 /* ---------- Perfil (PR 93) ----------
