@@ -9,6 +9,7 @@
         aparelho que não deixa ler, sem JavaScript;
       - a marca é só «sim», nasce no login, no cadastro ou com a sessão que já
         existia, e continua depois de sair; só visitar não grava;
+      - sair apaga tudo o que é da conta, em mais de mil combinações de chaves;
       - os links da senha e da confirmação levam direto a Entrar;
       - o urso acena uma vez e para; parado com movimento reduzido, «Animações»
         desligadas ou aceno já dado hoje; sem urso.js a tela funciona;
@@ -250,6 +251,31 @@ CASOS.marca = async function () {
   return e;
 };
 
+/* Sair não deixa nada da conta: muitas combinações de chaves, nos dois
+   armazenamentos, porque a ordem delas muda a cada remoção. */
+CASOS.limpeza = async function () {
+  var e = [];
+  var t = await abrir("#entrar");
+  var sobras = await t.p.evaluate(function () {
+    var nomes = ["token", "user", "forma", "missao", "fuso_conta", "escolha", "hoje", "titulo", "a1", "a2", "a3", "a4"];
+    var ruins = [];
+    [localStorage, sessionStorage].forEach(function (lugar) {
+      var fica = lugar === localStorage ? ["nexus_v2_ja_entrou", "nexus_v2_tema"] : ["nexus_v2_urso_parado"];
+      for (var n = 1; n < 1200; n += 1) {
+        lugar.clear();
+        nomes.forEach(function (nome, k) { if (n * 7 & (1 << k)) lugar.setItem("nexus_v2_" + nome, "1"); });
+        fica.forEach(function (chave) { lugar.setItem(chave, "x"); });
+        nexusLimparSessao();
+        if (Object.keys(lugar).sort().join() !== fica.join()) ruins.push(Object.keys(lugar).join());
+      }
+    });
+    return [ruins.length, ruins[0]];
+  });
+  if (sobras[0]) e.push("sair apaga tudo da conta e deixa só o que é do aparelho " + JSON.stringify(sobras));
+  await t.contexto.close();
+  return e;
+};
+
 CASOS.links = async function () {
   var e = [];
   await Promise.all([["nova-senha.html", "#link-entrar"], ["confirmar-email.html", "#link-entrar"], ["confirmar-email.html", "#link-sem-token"]].map(async function (par) {
@@ -360,6 +386,8 @@ var MUTANTES = [
   { nome: "tela vazia até o login.js", caso: "novo", arquivo: "login.css", de: "display: flex !important;", para: "display: flex;" },
   { nome: "boas-vindas piscam para quem já entrou", caso: "negados", arquivo: "index.html", de: 'if (window.nexusCabeBoasVindas()) document', para: "if (true) document" },
   { nome: "a marca some ao sair", caso: "marca", arquivo: "api.js", de: ' && chave !== "nexus_v2_ja_entrou"', para: "" },
+  { nome: "sair deixa chave para trás", caso: "limpeza", arquivo: "api.js", de: "    for (var i = 0; i < localStorage.length; i += 1) chaves.push(localStorage.key(i));\n    chaves.forEach(function (chave) {", para: "    for (var i = localStorage.length - 1; i >= 0; i -= 1) chaves.push(i);\n    chaves.forEach(function (n) { var chave = localStorage.key(n);" },
+  { nome: "sair deixa chave da aba para trás", caso: "limpeza", arquivo: "api.js", de: "    for (var j = 0; j < sessionStorage.length; j += 1) chavesDaAba.push(sessionStorage.key(j));\n    chavesDaAba.forEach(function (chaveSessao) {", para: "    for (var j = sessionStorage.length - 1; j >= 0; j -= 1) chavesDaAba.push(j);\n    chavesDaAba.forEach(function (n) { var chaveSessao = sessionStorage.key(n);" },
   { nome: "a marca leva dado da conta", caso: "marca", arquivo: "api.js", de: 'localStorage.setItem("nexus_v2_ja_entrou", "sim")', para: 'localStorage.setItem("nexus_v2_ja_entrou", localStorage.getItem("nexus_v2_user") || "x")' },
   { nome: "a marca nasce sem sessão", caso: "novo", arquivo: "api.js", de: 'if (localStorage.getItem("nexus_v2_token")) localStorage.setItem("nexus_v2_ja_entrou"', para: 'localStorage.setItem("nexus_v2_ja_entrou"' },
   { nome: "o login não grava a marca", caso: "marca", arquivo: "login.js", de: "    nexusMarcarJaEntrou();\n", para: "" },
@@ -373,7 +401,7 @@ var MUTANTES = [
   { nome: "volta da memória com as boas-vindas", caso: "ajuda", arquivo: "login.js", de: "if (evento.persisted && !location.hash) mostrarVista(vistaDoEndereco(), false);", para: 'if (evento.persisted) mostrarVista("boas-vindas", false);' },
   { nome: "a ajuda some da tela", caso: "novo", arquivo: "index.html", de: 'class="btn btn-texto link-ajuda-topo" id="link-ajuda"', para: 'hidden class="btn btn-texto" id="link-ajuda"' },
   { nome: "«Começar» abre Entrar", caso: "novo", arquivo: "index.html", de: 'id="btn-comecar" href="#criar-conta"', para: 'id="btn-comecar" href="#entrar"' },
-  { nome: "«Nexus» quebra a 200%", caso: "estreito", arquivo: "login.css", de: "    font-size: 1.5rem;\n", para: "" }
+  { nome: "«Nexus» quebra a 200%", caso: "estreito", arquivo: "login.css", de: "  .cartao {\n    padding: var(--space-3);\n  }\n", para: "" }
 ];
 
 async function rodar(nome) {
