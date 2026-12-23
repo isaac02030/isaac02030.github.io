@@ -282,17 +282,27 @@ function missaoPedidaDaLista(lista) {
   return null;
 }
 
-/* Num Rival antigo, a lista pode trazer a missão do outro: ela não é da pessoa.
-   No Duo, a missão é a mesma para os dois. */
-function missaoMinha(missao) {
-  if (!missao) return false;
-  if (missao.mode !== "rival") return true;
+/* Quem é a pessoa: o userId que o servidor põe no cartão de entrada (JWT). Só lê
+   o que já está no aparelho; nada a mais é guardado. Quem confere a assinatura é
+   o servidor, em cada pedido. Sem saber: null. */
+function meuId() {
   try {
-    var eu = JSON.parse(localStorage.getItem("nexus_v2_user") || "{}");
-    return !eu || eu.id == null || missao.user_id == null || String(eu.id) === String(missao.user_id);
+    var meio = (localStorage.getItem("nexus_v2_token") || "").split(".")[1] || "";
+    var id = JSON.parse(atob(meio.replace(/-/g, "+").replace(/_/g, "/"))).userId;
+    return Number.isInteger(Number(id)) && Number(id) > 0 ? String(Number(id)) : null;
   } catch (erro) {
-    return true;
+    return null;
   }
+}
+
+/* A missão é da pessoa se foi ela que criou, ou no Duo em que ela é o par (a
+   missão é a mesma para os dois). Num Rival antigo a lista pode trazer a missão
+   do outro: essa não é. Sem saber quem é a pessoa, nenhuma é. */
+function missaoMinha(missao) {
+  var eu = meuId();
+  if (!eu || !missao) return false;
+  if (missao.user_id != null && String(missao.user_id) === eu) return true;
+  return missao.mode === "parceiro" && missao.partner_id != null && String(missao.partner_id) === eu;
 }
 
 /* Crise da lista de transtorno alimentar (PR 66 do servidor): crisis_kind
@@ -336,6 +346,7 @@ var NexusAbas = {
   missaoPedida: missaoPedida,
   missaoPedidaDaLista: missaoPedidaDaLista,
   missaoMinha: missaoMinha,
+  meuId: meuId,
   montar: montarAbas,
   iniciar: iniciarAba,
   busca: buscaDasAbas,

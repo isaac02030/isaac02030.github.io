@@ -8,7 +8,6 @@
    Encerrar não chama o servidor: não há rota de fim de ciclo no api.js.
    A Porta Aberta não entra neste corte. */
 
-var CHAVE_USUARIO = "nexus_v2_user";
 var CHAVE_CACHE = "nexus_v2_dia30";
 var CHAVE_HOJE = "nexus_v2_hoje";
 
@@ -118,28 +117,6 @@ function cicloEncerrado(status, dia, duracao) {
   return d > n;
 }
 
-function nomeLocal() {
-  try {
-    var bruto = localStorage.getItem(CHAVE_USUARIO);
-    if (!bruto) return "";
-    var usuario = JSON.parse(bruto);
-    return usuario && typeof usuario.username === "string" ? usuario.username : "";
-  } catch (erro) {
-    return "";
-  }
-}
-
-function grupos(progresso) {
-  if (!progresso || typeof progresso.progress !== "object" || !progresso.progress) return [];
-  return Object.keys(progresso.progress).map(function (chave) {
-    var grupo = progresso.progress[chave];
-    return {
-      username: grupo && typeof grupo.username === "string" ? grupo.username : "",
-      checkins: grupo && Array.isArray(grupo.checkins) ? grupo.checkins : []
-    };
-  });
-}
-
 function normalizar(checkins) {
   var saida = [];
   checkins.forEach(function (item) {
@@ -157,28 +134,14 @@ function normalizar(checkins) {
   return saida;
 }
 
-/* O mesmo recorte do Hoje: os check-ins desta pessoa, não os do par. */
-function checkinsMeus(missao, progresso) {
-  var lista = grupos(progresso);
-  var meuNome = nomeLocal();
-  var i;
-  if (meuNome) {
-    for (i = 0; i < lista.length; i++) {
-      if (lista[i].username === meuNome) return normalizar(lista[i].checkins);
-    }
-  }
-  var dono = missao && typeof missao.user_name === "string" ? missao.user_name : "";
-  if (dono && (!meuNome || meuNome === dono)) {
-    for (i = 0; i < lista.length; i++) {
-      if (lista[i].username === dono) return normalizar(lista[i].checkins);
-    }
-  }
-  var par = missao && typeof missao.partner_name === "string" ? missao.partner_name : "";
-  var outros = lista.filter(function (grupo) {
-    return !par || grupo.username !== par;
-  });
-  if (outros.length === 1) return normalizar(outros[0].checkins);
-  return [];
+/* Só os check-ins da própria pessoa: o progresso vem separado pelo id de cada um.
+   Quem ainda não registrou não aparece ali, e então são zero dias; os do par (ou
+   de um par antigo) nunca entram no lugar. */
+function checkinsMeus(progresso) {
+  var todos = progresso && progresso.progress;
+  var eu = NexusAbas.meuId();
+  var meu = eu && todos && typeof todos === "object" && Object.prototype.hasOwnProperty.call(todos, eu) ? todos[eu] : null;
+  return meu && Array.isArray(meu.checkins) ? normalizar(meu.checkins) : [];
 }
 
 /* Cada dia completed entra uma vez, só dentro do ciclo.
@@ -249,7 +212,7 @@ function escolherTerminadaPedida(lista) {
 /* Abandonada não conta: o dia dela passa da duração, mas o ciclo não terminou. */
 function missaoTerminada(missao) {
   if (missao.status !== "completed" && missao.status !== "active") return false;
-  return NexusAbas.missaoMinha(missao) && cicloEncerrado(missao.status, numeroDoDia(missao), duracaoDe(missao));
+  return cicloEncerrado(missao.status, numeroDoDia(missao), duracaoDe(missao));
 }
 
 /* Com ?missao=, a cópia guardada só serve se for a da missão pedida. */
@@ -330,7 +293,7 @@ function textoDoFato(n, duracao) {
 function guardarCache(modelo) {
   try {
     localStorage.setItem(CHAVE_CACHE, JSON.stringify({
-      versao: 2,
+      versao: 3,
       id: modelo.id,
       status: modelo.status,
       dia: modelo.dia,
@@ -344,44 +307,26 @@ function guardarCache(modelo) {
   } catch (erro) {}
 }
 
+/* Versão 3: as cópias antigas podiam ter os dias do par como se fossem da pessoa. */
 function lerCacheProprio() {
   try {
     var bruto = localStorage.getItem(CHAVE_CACHE);
     if (!bruto) return null;
     var dados = JSON.parse(bruto);
-    if (!dados || dados.versao !== 2 || typeof dados.registrados !== "number" || !Array.isArray(dados.dias)) return null;
+    if (!dados || dados.versao !== 3 || typeof dados.registrados !== "number" || !Array.isArray(dados.dias)) return null;
     return dados;
   } catch (erro) {
     return null;
   }
 }
 
+/* Da cópia do Hoje só se aproveita que o ciclo terminou: ela não garante de quem
+   são os dias (incerto), então a tela abre sem trilha, sem total e sem lembrança. */
 function lerCacheDoHoje() {
   try {
-    var bruto = localStorage.getItem(CHAVE_HOJE);
-    if (!bruto) return null;
-    var dados = JSON.parse(bruto);
-    if (!dados || dados.versao !== 1 || !Array.isArray(dados.feitos)) return null;
-    var duracao = Number(dados.duracao);
-    if (!isFinite(duracao) || duracao < 1) duracao = 30;
-    var resumo = resumirDias(dados.feitos.map(function (dia) {
-      return { day: dia, completed: true, difficult: false, temDificil: Array.isArray(dados.dificeis) };
-    }), duracao);
-    if (Array.isArray(dados.dificeis)) {
-      resumo.dificeis = dados.dificeis.filter(function (dia) {
-        return resumo.dias.indexOf(dia) !== -1;
-      });
-    }
-    return {
-      versao: 2,
-      id: dados.id,
-      status: typeof dados.status === "string" ? dados.status : "",
-      dia: dados.dia,
-      duracao: duracao,
-      registrados: resumo.registrados,
-      dias: resumo.dias,
-      dificeis: resumo.dificeis
-    };
+    var dados = JSON.parse(localStorage.getItem(CHAVE_HOJE) || "null");
+    if (!dados || dados.versao !== 1) return null;
+    return { incerto: true, id: dados.id, status: typeof dados.status === "string" ? dados.status : "", dia: dados.dia, duracao: duracaoDe({ duration_days: dados.duracao }), registrados: 0, dias: [], dificeis: null };
   } catch (erro) {
     return null;
   }
@@ -447,6 +392,9 @@ function textoDoRitmo(faltas) {
 function pintarFim(modelo) {
   modeloAtual = modelo;
   animarUrsoDoFim();
+  ["marcas", "contagem", "legenda", "fato", "ritmo"].forEach(function (id) {
+    document.getElementById(id).hidden = modelo.incerto === true;
+  });
   var n = pintarGrade(modelo);
   document.getElementById("titulo").textContent = textoDoTitulo(modelo.duracao);
   document.title = textoDaAba(modelo.duracao);
@@ -486,13 +434,18 @@ function definirCarregando(ativo) {
   botao.removeAttribute("aria-busy");
 }
 
+/* O próximo Hoje abre sem mandar de volta para esta tela. */
+function adiarOFim() {
+  try {
+    sessionStorage.setItem(CHAVE_ADIAR_FIM, "1");
+  } catch (erro) {}
+}
+
 /* Sem rota de encerrar. «Agora não» só volta ao Hoje.
    TODO: quando existir a rota de encerrar, voltar o rótulo para
    «Encerrar esta missão» e pedir confirmação de uma frase, como em Sair da conta. */
 function agoraNao() {
-  try {
-    sessionStorage.setItem(CHAVE_ADIAR_FIM, "1");
-  } catch (erro) {}
+  adiarOFim();
   location.assign("hoje.html" + buscaDaTela(["tema", "cenario", "ia"]));
 }
 
@@ -531,7 +484,7 @@ function modeloDe(missao, progresso) {
   var duracao = duracaoDe(missao);
   var dia = numeroDoDia(missao, [progresso]);
   var status = typeof missao.status === "string" ? missao.status : "";
-  var resumo = resumirDias(checkinsMeus(missao, progresso), duracao);
+  var resumo = resumirDias(checkinsMeus(progresso), duracao);
   return {
     id: missao.id,
     status: status,
@@ -580,9 +533,13 @@ async function carregar() {
 
   /* ID de outra pessoa, inválido, em curso ou abandonado: volta ao Hoje, sempre
      igual e sem dizer por quê. O pedido da missão nem sai. */
+  var minhas = Array.isArray(lista.dados) ? lista.dados.filter(NexusAbas.missaoMinha) : [];
   var resumo = pediuMissao()
-    ? escolherTerminadaPedida(lista.dados)
-    : escolherAtiva(lista.dados) || escolherConcluida(lista.dados);
+    ? escolherTerminadaPedida(minhas)
+    : escolherAtiva(minhas) || escolherConcluida(minhas);
+  /* O Hoje manda para cá também por causa da missão de um Rival antigo. Ela não
+     abre: o Hoje segue sem voltar para esta tela, para as duas não se chamarem. */
+  if (!pediuMissao() && Array.isArray(lista.dados) && minhas.length < lista.dados.length) adiarOFim();
   if (!resumo) {
     irParaHoje();
     return;

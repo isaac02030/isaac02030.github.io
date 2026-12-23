@@ -1,6 +1,7 @@
 /* Lembrança do Dia 30 (spec da Clara e reunião 19, seção 2; decisão do Isaac de 23/12).
-   A API é simulada aqui dentro (page.route) e o site sai numa porta livre
-   sorteada: não usa o mock-api.js nem divide porta com outro checador.
+   A pessoa entra pela tela de login de verdade, com o mock-api.js, e a sessão dos
+   casos é só o que o login guardou (sem id posto à mão). As missões são simuladas
+   aqui (page.route). Site e mock saem em portas livres sorteadas.
    1. Leitura: lembranca.js não pede rede, não guarda nada e não usa biblioteca.
    2. Navegador: o que é desenhado (cada fillText), o PNG, o nome do arquivo e o
       texto alternativo; a caixa desligada e não lembrada; salvar, compartilhar,
@@ -14,6 +15,7 @@
 var fs = require("fs");
 var http = require("http");
 var path = require("path");
+var spawn = require("child_process").spawn;
 
 var raiz = path.join(__dirname, "..");
 var falhas = [];
@@ -50,9 +52,11 @@ quer(!/<input[^>]*id="lembranca-com-nome"[^>]*checked/.test(htmlDia), "a caixa d
 /* ---------- 2. Navegador ---------- */
 var TIPOS = { ".html": "text/html; charset=utf-8", ".css": "text/css; charset=utf-8", ".js": "application/javascript; charset=utf-8", ".svg": "image/svg+xml", ".woff2": "font/woff2", ".png": "image/png", ".webmanifest": "application/manifest+json" };
 var MS_DIA = 24 * 60 * 60 * 1000;
-var EU = { id: 41, username: "pessoa_teste" };
+/* Preenchidos por entrar(): o que o mock diz da conta, e o que o login guardou. */
+var EU = {};
+var SESSAO = {};
 /* Tudo o que nunca pode aparecer, com palavras fáceis de achar. */
-var SEGREDOS = ["PORQUESECRETO", "MINIMOSECRETO", "NOTASECRETA", "PLANOSECRETO", "JANELASECRETA", "CONTEXTOSECRETO", "par_teste", "pessoa_teste"];
+var SEGREDOS = ["PORQUESECRETO", "MINIMOSECRETO", "NOTASECRETA", "PLANOSECRETO", "JANELASECRETA", "CONTEXTOSECRETO", "par_teste"];
 
 function faixa(n, menos) {
   var lista = [];
@@ -114,7 +118,42 @@ function acharPlaywright() {
 
 var navegador = null;
 
-/* opcoes: { escuro, largura, altura, escala, caso, semApi, sessao, local, ficha (função no init), url } */
+var mock = null;
+function portaLivre() {
+  return new Promise(function (pronto) {
+    var s = http.createServer().listen(0, "127.0.0.1", function () {
+      var porta = s.address().port;
+      s.close(function () { pronto(porta); });
+    });
+  });
+}
+async function entrar() {
+  var porta = await portaLivre();
+  mock = spawn(process.execPath, [path.join(__dirname, "mock-api.js")], { env: Object.assign({}, process.env, { NEXUS_MOCK_PORTA: String(porta) }), stdio: "ignore" });
+  for (var n = 0; n < 100; n++) {
+    if (await fetch("http://127.0.0.1:" + porta + "/api/notifications/vapid-key").then(function () { return true; }, function () { return false; })) break;
+    await new Promise(function (r) { setTimeout(r, 100); });
+  }
+  var contexto = await navegador.newContext({ serviceWorkers: "block" });
+  await contexto.route("http://localhost:3000/**", async function (route) {
+    try { await route.fulfill({ response: await route.fetch({ url: route.request().url().replace("localhost:3000", "127.0.0.1:" + porta) }) }); } catch (e) { await route.abort().catch(function () {}); }
+  });
+  var pagina = await contexto.newPage();
+  await pagina.goto(SITE + "index.html#entrar");
+  await pagina.fill("#entrar-email", "duas@exemplo.com");
+  await pagina.fill("#entrar-senha", "senha123");
+  await pagina.click("#btn-entrar");
+  await pagina.waitForURL(/hoje|onboarding/, { timeout: 15000 });
+  SESSAO = await pagina.evaluate(function () { return { nexus_v2_token: localStorage.getItem("nexus_v2_token"), nexus_v2_user: localStorage.getItem("nexus_v2_user") }; });
+  await contexto.close();
+  /* O id vem do mock por outro caminho, não do cartão que o site lê. */
+  EU = (await (await fetch("http://127.0.0.1:" + porta + "/api/users/me", { headers: { Authorization: "Bearer " + SESSAO.nexus_v2_token } })).json()).user;
+  SEGREDOS.push(EU.username);
+  quer(Number.isInteger(EU.id) && EU.id !== 99, "o mock não disse o id da conta de teste");
+  quer(Object.keys(JSON.parse(SESSAO.nexus_v2_user)).sort().join() === "email,username", "o login guardou outra coisa: " + SESSAO.nexus_v2_user);
+}
+
+/* opcoes: { escuro, largura, altura, escala, caso, semApi, sessao, local, preparo } */
 async function abrir(tela, opcoes) {
   var caso = opcoes.caso;
   var contexto = await navegador.newContext({ viewport: { width: opcoes.largura || 390, height: opcoes.altura || 844 }, deviceScaleFactor: opcoes.escala || 1, locale: "pt-BR", timezoneId: "Europe/Lisbon", serviceWorkers: "block", acceptDownloads: true });
@@ -122,8 +161,7 @@ async function abrir(tela, opcoes) {
   await contexto.addInitScript(function (d) {
     try {
       if (!sessionStorage.getItem("__ini")) {
-        localStorage.setItem("nexus_v2_token", "ficha-de-teste");
-        localStorage.setItem("nexus_v2_user", JSON.stringify(d.eu));
+        Object.keys(d.login).forEach(function (k) { localStorage.setItem(k, d.login[k]); });
         Object.keys(d.local).forEach(function (k) { localStorage.setItem(k, d.local[k]); });
         Object.keys(d.sessao).forEach(function (k) { sessionStorage.setItem(k, d.sessao[k]); });
         sessionStorage.setItem("__ini", "1");
@@ -136,7 +174,7 @@ async function abrir(tela, opcoes) {
       window.__escritos.push(String(texto));
       return antes.apply(this, arguments);
     };
-  }, { eu: EU, local: opcoes.local || {}, sessao: opcoes.sessao || {} });
+  }, { login: SESSAO, local: opcoes.local || {}, sessao: opcoes.sessao || {} });
   if (opcoes.preparo) await contexto.addInitScript(opcoes.preparo);
   var mutante = rodada.getStore();
   if (mutante) {
@@ -162,11 +200,13 @@ async function abrir(tela, opcoes) {
     var achada = uma && caso.missoes.filter(function (m) { return String(m.id) === uma[2]; })[0];
     if (achada && uma[1] === "missions") return dar(200, Object.assign({}, achada, caso.detalhe || {}, caso.ajuda ? { crisis: true, crisis_level: "high" } : {}));
     if (achada) {
+      /* Como no servidor: quem nunca registrou não aparece no progresso. */
       var progresso = {};
-      progresso[EU.id] = { username: EU.username, checkins: caso.feitos[achada.id] || [] };
-      if (achada.partner_name) progresso["99"] = { username: achada.partner_name, checkins: registros(faixa(30), [], true) };
+      if ((caso.feitos[achada.id] || []).length) progresso[EU.id] = { username: EU.username, checkins: caso.feitos[achada.id] };
+      if (achada.partner_name || caso.exPar) progresso["99"] = { username: "par_teste", checkins: registros(faixa(30), [], true) };
       return dar(200, { progress: progresso, day: achada.day, local_date: achada.local_date });
     }
+    if (/\/streak$/.test(url.pathname)) return dar(200, { my_streak: 1, today_done: false, recovery_needed: false, missed_yesterday: false, missed_days: 0, recovered: false });
     return dar(404, { error: "Não encontrado." });
   });
   var pagina = await contexto.newPage();
@@ -252,7 +292,7 @@ CASOS.comum = async function () {
     if (t.saidas.length !== redeAntes) e.push(r + "a lembrança fez pedido de rede: " + t.saidas.slice(redeAntes).join(", "));
     var depois = await t.pagina.evaluate(function () { return JSON.stringify([Object.assign({}, localStorage), Object.assign({}, sessionStorage)]); });
     if (depois !== antes) e.push(r + "a lembrança guardou algo no aparelho");
-    if (/Ler dez/.test(depois) || vazou(depois).filter(function (s) { return s !== EU.username; }).length) e.push(r + "nome da missão ou texto da pessoa no aparelho");
+    if (/Ler dez/.test(depois) || vazou(depois.split(EU.email).join("").split(SESSAO.nexus_v2_token).join("")).filter(function (s) { return s !== EU.username; }).length) e.push(r + "nome da missão ou texto da pessoa no aparelho");
     var fim = await estado(t);
     if (vazou(fim.escritos.join("|") + fim.alt).length) e.push(r + "nunca pode entrar: " + vazou(fim.escritos.join("|") + fim.alt).join(", "));
     await t.contexto.close();
@@ -541,6 +581,78 @@ CASOS.ajuda = async function () {
   return e;
 };
 
+/* ⚠️ Só os dias da própria pessoa: no Duo por convite, o convidado não tem missão
+   própria e, sem registro, só o par aparece no progresso. Vale para o total e a
+   trilha da tela, não só para a imagem. */
+CASOS.meusDias = async function () {
+  var e = [];
+  var convidado = { mode: "parceiro", user_id: 99, user_name: "par_teste", partner_id: EU.id, partner_name: EU.username };
+  var casos = [
+    { nome: "convidado sem registro", caso: simples(convidado, []), n: 0 },
+    { nome: "convidado com 3", caso: simples(convidado, [2, 5, 9]), n: 3 },
+    { nome: "dona do Duo sem registro", caso: simples({ mode: "parceiro", partner_id: 99, partner_name: "par_teste" }, []), n: 0 },
+    { nome: "Solo depois que o par saiu, sem registro", caso: Object.assign(simples({}, []), { exPar: true }), n: 0 }
+  ];
+  for (var c of casos) for (var tela of ["dia-30.html", "dia-30.html?missao=7"]) {
+    var t = await abrir(tela, { caso: c.caso });
+    if (c.n) await pronta(t);
+    var i = await estado(t);
+    var r = await t.pagina.evaluate(function () { return { fato: document.getElementById("fato").textContent, cheios: document.querySelectorAll("#marcas .s-f, #marcas .s-d").length, copia: localStorage.getItem("nexus_v2_dia30") || "" }; });
+    if (r.fato !== "Você registrou " + c.n + " de 30 dias." || r.cheios !== c.n) e.push(c.nome + ": a tela diz «" + r.fato + "» com " + r.cheios + " cheios");
+    if (i.bloco !== c.n > 0 || (c.n && i.alt !== "Lembrança: 30 dias, 3 registrados")) e.push(c.nome + ": imagem com dias do par (" + i.alt + ")");
+    if (JSON.parse(r.copia).registrados !== c.n) e.push(c.nome + ": a cópia guardou os dias do par");
+    if (!c.n && tela === "dia-30.html" && c.nome.indexOf("convidado") === 0) await guardarTela(t, "tela-convidado-sem-registro");
+    await t.contexto.close();
+  }
+  /* Sem internet: a cópia antiga (versão 2) e a do Hoje não provam de quem são os
+     dias. A tela abre sem total, sem trilha e sem lembrança. */
+  var dias = faixa(30);
+  var local = {
+    nexus_v2_dia30: JSON.stringify({ versao: 2, id: 7, status: "completed", dia: 31, duracao: 30, registrados: 30, dias: dias, dificeis: null }),
+    nexus_v2_hoje: JSON.stringify({ versao: 1, id: 7, status: "completed", dia: 31, duracao: 30, feitos: dias, dificeis: [2], titulo: "Ler dez páginas" })
+  };
+  var o = await abrir("dia-30.html", { caso: simples(), semApi: true, local: local });
+  var x = await estado(o);
+  var v = await o.pagina.evaluate(function () { return ["marcas", "contagem", "legenda", "fato", "ritmo"].filter(function (id) { return document.getElementById(id).getClientRects().length; }).join(); });
+  if (!/^dia-30/.test(x.url) || x.titulo !== "Os 30 dias chegaram ao fim") e.push("cópia do Hoje: a tela não abriu (" + x.url + ")");
+  if (v || x.bloco || x.escritos.length) e.push("cópia sem prova: mostrou " + (v || "a lembrança"));
+  await o.contexto.close();
+  return e;
+};
+
+/* Rival antigo (sem mission_matches): a lista traz a missão do outro. O login de
+   verdade não guarda o id; ele sai do cartão de entrada. */
+CASOS.doOutro = async function () {
+  var e = [];
+  var outra = missao({ id: 88, user_id: 99, user_name: "par_teste", partner_id: EU.id, partner_name: EU.username, mode: "rival", title: "Missão do outro" });
+  var minha = missao({ id: 7, mode: "rival", partner_id: 99, partner_name: "par_teste" });
+  var feitos = { 88: [], 7: registros([1, 2, 3]) };
+  /* Sem ?missao=: abre a da pessoa, mesmo com a do outro primeiro na lista. */
+  var t = await abrir("dia-30.html", { caso: { missoes: [outra, minha], feitos: feitos } });
+  await pronta(t);
+  if ((await estado(t)).alt !== "Lembrança: 30 dias, 3 registrados" || t.pedidos.indexOf("/api/missions/88") !== -1) e.push("sem ID, escolheu a missão do outro");
+  await t.contexto.close();
+  /* Só a do outro: o Hoje manda para cá e fica no Hoje, sem as duas se chamarem. */
+  for (var caso of [{ missoes: [outra], feitos: feitos }, { missoes: [Object.assign({}, outra, { status: "active" }), missao({ id: 12, status: "active", day: 5 })], feitos: feitos }]) {
+    var h = await abrir("hoje.html", { caso: caso });
+    await h.pagina.waitForTimeout(1500);
+    var idas = h.saidas.filter(function (u) { return /dia-30\.html/.test(u); }).length;
+    if (!/hoje\.html/.test(h.pagina.url()) || idas > 1) e.push("Hoje e Dia 30 se chamam (" + idas + " idas, " + h.pagina.url() + ")");
+    if ((await estado(h)).escritos.length) e.push("a missão do outro virou imagem");
+    await h.contexto.close();
+  }
+  /* Cartão que não dá para ler: não se sabe quem é, então nada aparece. */
+  var ruim = { nexus_v2_token: "cartao-sem-miolo" };
+  var m = await abrir("minhas-missoes.html", { caso: { missoes: [outra, minha], feitos: feitos }, local: ruim });
+  if (await m.pagina.evaluate(function () { return document.querySelectorAll("#lista-terminadas li, .link-fim").length; })) e.push("sem saber quem é a pessoa, mostrou missões terminadas");
+  await m.contexto.close();
+  var d = await abrir("dia-30.html?missao=7", { caso: { missoes: [minha], feitos: feitos }, local: ruim });
+  await d.pagina.waitForTimeout(600);
+  if (!/hoje\.html/.test(d.pagina.url())) e.push("sem saber quem é a pessoa, abriu a missão");
+  await d.contexto.close();
+  return e;
+};
+
 /* ---------- 3. Quem chega ---------- */
 function comOutraAtiva() {
   var missoes = [
@@ -586,7 +698,7 @@ CASOS.chegar = async function () {
   await ab.pagina.waitForURL(/\/hoje\.html/).catch(function () { e.push("abandonada no meio: abriu"); });
   await ab.contexto.close();
   /* Sem internet, a cópia de outra missão não aparece no lugar da pedida. */
-  var copia = JSON.stringify({ versao: 2, id: 7, status: "completed", dia: 31, duracao: 30, registrados: 1, dias: [1], dificeis: null });
+  var copia = JSON.stringify({ versao: 3, id: 7, status: "completed", dia: 31, duracao: 30, registrados: 1, dias: [1], dificeis: null });
   for (var f of [["7", true], ["5", false], ["abc", false]]) {
     var off = await abrir("dia-30.html?missao=" + f[0], { caso: comOutraAtiva(), semApi: true, local: { nexus_v2_dia30: copia } });
     await off.pagina.waitForTimeout(400);
@@ -646,9 +758,17 @@ var MUTANTES = [
   { nome: "erro calado", casos: ["erro"], arquivo: "lembranca.js", de: "avisar(TEXTOS.erro);", para: "" },
   { nome: "lembrança com a ajuda à vista", casos: ["ajuda"], arquivo: "lembranca.js", de: " || nexusAjudaNestaTela()", para: "" },
   { nome: "gesto no dia da ajuda", casos: ["ajuda"], arquivo: "dia-30.js", de: " || nexusUrsoParadoHoje()", para: "" },
-  { nome: "ID ignorado", casos: ["chegar"], arquivo: "dia-30.js", de: "var resumo = pediuMissao()\n    ? escolherTerminadaPedida(lista.dados)\n    : ", para: "var resumo = " },
+  { nome: "ID ignorado", casos: ["chegar"], arquivo: "dia-30.js", de: "var resumo = pediuMissao()\n    ? escolherTerminadaPedida(minhas)\n    : ", para: "var resumo = " },
   { nome: "abandonada abre", casos: ["chegar"], arquivo: "dia-30.js", de: '  if (missao.status !== "completed" && missao.status !== "active") return false;\n', para: "" },
-  { nome: "missão do rival abre", casos: ["chegar"], arquivo: "dia-30.js", de: "NexusAbas.missaoMinha(missao) && ", para: "" },
+  { nome: "missão do rival abre", casos: ["chegar"], arquivo: "dia-30.js", de: "lista.dados.filter(NexusAbas.missaoMinha)", para: "lista.dados" },
+  { nome: "missão do rival escolhida sem ID", casos: ["doOutro"], arquivo: "dia-30.js", de: "lista.dados.filter(NexusAbas.missaoMinha)", para: "lista.dados" },
+  { nome: "id lido de onde o login não guarda", casos: ["minhasMissoes"], arquivo: "abas.js", de: 'var eu = meuId();\n  if (!eu || !missao) return false;', para: 'var eu = String(JSON.parse(localStorage.getItem("nexus_v2_user") || "{}").id || "");\n  if (!eu) return true;' },
+  { nome: "sem id, tudo é da pessoa", casos: ["doOutro"], arquivo: "abas.js", de: "if (!eu || !missao) return false;", para: "if (!eu) return true;" },
+  { nome: "Hoje e Dia 30 em círculo", casos: ["doOutro"], arquivo: "dia-30.js", de: " && minhas.length < lista.dados.length) adiarOFim();", para: " && false) adiarOFim();" },
+  { nome: "convidado perde o Duo", casos: ["meusDias"], arquivo: "abas.js", de: 'return missao.mode === "parceiro" && ', para: "return false && " },
+  { nome: "dias do par no lugar dos meus", casos: ["meusDias"], arquivo: "dia-30.js", de: "? todos[eu] : null;", para: "? todos[eu] : (todos || {})[Object.keys(todos || {})[0]];" },
+  { nome: "cópia antiga aceita", casos: ["meusDias"], arquivo: "dia-30.js", de: "dados.versao !== 3", para: "dados.versao < 2" },
+  { nome: "cópia do Hoje com total", casos: ["meusDias"], arquivo: "dia-30.js", de: "hidden = modelo.incerto === true;", para: "hidden = false;" },
   { nome: "cópia de outra missão", casos: ["chegar"], arquivo: "dia-30.js", de: "  if (pediuMissao() && (!NexusAbas.missaoPedida() || String(copia.id) !== NexusAbas.missaoPedida())) return null;\n", para: "" },
   { nome: "sem as terminadas", casos: ["minhasMissoes"], arquivo: "minhas-missoes.js", de: "    pintarTerminadas(resultado.dados);\n", para: "" },
   { nome: "missão do rival na lista", casos: ["minhasMissoes"], arquivo: "minhas-missoes.js", de: 'm.status === "completed" && NexusAbas.missaoMinha(m)', para: 'm.status === "completed"' }
@@ -670,6 +790,7 @@ var MUTANTES = [
     }));
   }
   try {
+    await entrar();
     await emLotes(so, async function (nome) {
       var lista = await CASOS[nome]();
       lista.forEach(function (m) { falhas.push(nome + ": " + m); });
@@ -685,6 +806,7 @@ var MUTANTES = [
       });
     }
   } finally {
+    if (mock) mock.kill();
     await navegador.close();
     servidor.close();
   }

@@ -206,7 +206,7 @@ A imagem tem uma lista fechada: a duração, as datas (a conta do servidor, `loc
 
 «Salvar imagem» baixa `nexus-30-dias.png` (o número é o da duração). «Compartilhar» só aparece se o aparelho aceitar arquivos, e manda só o arquivo. Cancelar não é erro. Sem internet, a tela usa a cópia do Dia 30, que não tem nome nem datas: a caixa e a linha das datas somem. ⚠️ Se a ajuda de crise apareceu nesta tela, a lembrança não aparece; o link de ajuda continua primeiro.
 
-`dia-30.html?missao=ID` abre o fim de uma missão da própria pessoa que já terminou, mesmo com outra ativa. ID de outra pessoa, inválido, em curso ou abandonado volta ao Hoje, sempre igual. O caminho fica em Minhas missões: «Missões terminadas» lista as concluídas, e uma missão que passou do último dia sem o registro final (no servidor ela segue ativa) ganha «Ver o fim dos 30 dias» na própria linha.
+`dia-30.html?missao=ID` abre o fim de uma missão da própria pessoa que já terminou, mesmo com outra ativa. ID de outra pessoa, inválido, em curso ou abandonado volta ao Hoje, sempre igual. Quem é a pessoa sai do `userId` do cartão de entrada (`NexusAbas.meuId`), sem guardar nada a mais; sem saber, nada abre. Valem só os registros no próprio id do progresso: os dias do par nunca contam no total, na trilha nem na imagem. A cópia do Hoje não prova de quem são os dias: com ela, a tela abre sem total, trilha e lembrança. O caminho fica em Minhas missões: «Missões terminadas» lista as concluídas, e uma missão que passou do último dia sem o registro final (no servidor ela segue ativa) ganha «Ver o fim dos 30 dias» na própria linha.
 
 Checagem: `node nexus-v2/dev/checar-lembranca.js` (com `--prints <pasta>`, guarda as telas e os PNG).
 
