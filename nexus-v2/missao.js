@@ -823,25 +823,48 @@ function avisoDeBloqueio() {
   }
 }
 
-/* Dia livre: o urso dorme abaixo da frase, com as mesmas travas do Hoje. Com
-   aviso no rastro (erro ou cópia guardada) ou sem a sequência, não aparece. */
-function ursoDormeNaMissao(modelo) {
+/* O urso só entra com a missão ativa e os dias confirmados pelo servidor. Com aviso
+   no rastro (erro ou cópia guardada), sem a sequência, com o ciclo encerrado ou
+   depois de uma frase de ajuda nesta tela, nenhum. */
+function ursoCabeNaMissao(modelo) {
   var s = sequenciaAtual;
-  if (!modelo || modelo.diaLivre !== true || modelo.hojeFeito === true || !s) return false;
-  if (s.today_done === true || s.recovery_needed === true) return false;
+  if (!modelo || !s || nexusAjudaNestaTela()) return false;
   if (modelo.status !== "active" || modelo.rastroErro === true || modelo.avisoRastro || semRedeAgora()) return false;
   return !(typeof s.day === "number" && typeof modelo.duracao === "number" && s.day > modelo.duracao);
 }
 
+/* Dia livre: o urso dorme abaixo da frase, com as mesmas travas do Hoje. */
+function ursoDormeNaMissao(modelo) {
+  var s = sequenciaAtual;
+  if (!ursoCabeNaMissao(modelo) || modelo.diaLivre !== true || modelo.hojeFeito === true) return false;
+  return s.today_done !== true && s.recovery_needed !== true;
+}
+
+/* Dia comum: o urso do canto, parado, com a regra do Hoje (registro-dias.js) e só
+   os dados da própria pessoa. O «passei do limite» não entra no modelo, que vai
+   para o cache. */
+function rostoNaMissao(modelo) {
+  var s = sequenciaAtual;
+  var cuidado = NexusRegistro.pedeCuidado({
+    dia: modelo.dia, dificeis: modelo.dificeis, hojeFeito: modelo.hojeFeito, diaLivre: modelo.diaLivre,
+    recuperacao: s.recovery_needed === true, missedYesterday: s.missed_yesterday === true,
+    recaidaHoje: Array.isArray(s.relapse_days) && s.relapse_days.map(Number).indexOf(Number(modelo.dia)) !== -1
+  });
+  return NexusRegistro.rostoDoUrso(cuidado, modelo.hojeFeito);
+}
+
 function pintarUrsoDaMissao(modelo) {
   var caixa = document.getElementById("urso-livre");
+  var canto = document.getElementById("urso-missao");
   var U = window.NexusUrso;
-  if (!caixa || !U) return;
+  if (!caixa || !canto || !U) return;
+  canto.hidden = true;
   /* O urso é enfeite: se falhar, o resto da tela abre igual. */
   try {
     var dorme = ursoDormeNaMissao(modelo) && U.colocar(caixa, "dormindo");
     caixa.hidden = !dorme;
     if (dorme) U.mexer(caixa);
+    else canto.hidden = !(ursoCabeNaMissao(modelo) && U.colocar(canto, rostoNaMissao(modelo)));
   } catch (erro) {}
 }
 
@@ -1423,6 +1446,7 @@ function guardarJanela(evento) {
       /* O urso sai, e nenhum erro dele pode trocar a frase de ajuda. */
       try {
         document.getElementById("urso-livre").hidden = true;
+        document.getElementById("urso-missao").hidden = true;
         if (window.NexusUrso) NexusUrso.esconder(document.getElementById("urso-livre"));
       } catch (erroUrso) {}
     } else if (resultado.semRede) {
