@@ -31,7 +31,6 @@
     aceiteCaixa: "Li e aceito os Termos de uso e a Política de privacidade.",
     lerTermos: "Ler os Termos de uso",
     lerPrivacidade: "Ler a Política de privacidade",
-    aceiteApoio: "Guardamos a versão e a data do seu aceite. Versão atual: Termos " + VERSAO_TERMOS + ", Privacidade " + VERSAO_PRIVACIDADE + ".",
 
     /* Reaceitação (spec da Clara, «Contas que já existem»). */
     reaceiteTitulo: "Atualizamos os termos e a privacidade",

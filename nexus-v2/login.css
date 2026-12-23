@@ -292,3 +292,19 @@ html.boas-vindas #vista-entrar {
     font-size: 1.5rem;
   }
 }
+
+/* 320 px a 200% (160 px de CSS): a logo e a frase do aceite passavam da tela. */
+@media (max-width: 180px) {
+  .cartao {
+    padding: var(--space-3);
+  }
+
+  .marca.marca-logo .logo {
+    height: 24px;
+  }
+
+  .caixa-aceite label {
+    min-width: 0;
+    hyphens: auto;
+  }
+}

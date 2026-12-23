@@ -31,7 +31,7 @@ var TROCAS = [
   ["hoje.js", "Dias difíceis: restam ", "Ainda dá para usar "],
   ["hoje.html", "Que tal começar a primeira?", "Você ainda não tem missão. Comece a primeira."],
   ["missao.html", "Que tal começar a primeira?", "Você ainda não tem missão. Comece a primeira."],
-  ["index.html", "Leva menos de um minuto. Depois você escreve seu compromisso.", "Leva um minuto. Depois, escreva o seu combinado."],
+  ["index.html", "É o nome que aparece no app. Não pode ser igual ao de outra pessoa.", "É o nome que outras pessoas veem. Não pode repetir."],
   ["dia-dificil.js", "a recuperação está te esperando.", "Se não der, a recuperação fica disponível."],
   ["dia-dificil.js", "era pequeno, e valeu.", "Dia difícil registrado. O mínimo de hoje era pequeno, e você o cumpriu."],
   ["grande-irmao.js", "era pequeno, e valeu.", "Dia difícil registrado. O mínimo de hoje era pequeno, e você o cumpriu."],
