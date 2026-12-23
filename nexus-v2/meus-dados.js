@@ -163,6 +163,7 @@ async function carregar() {
   var usuario = (r[0].dados && r[0].dados.user) || {};
   pintarAceites(usuario.legal);
   pintarPerfil(usuario);
+  carregarMoedas();
   estado.notas = r[1].dados && r[1].dados.note_consent === "yes";
   /* Sem «sim», nenhuma cópia local da nota (também as de antes da escolha). */
   nexusLembrarEscolhaNota(estado.notas ? "yes" : "no");
@@ -175,6 +176,33 @@ async function carregar() {
   pintarInterruptor("mensagens", estado.mensagens, false);
   mostrarVista("dados");
   carregarParar();
+}
+
+/* ---------- Moedas (PR 94) ----------
+   Saldo e forma em uso. Sem a rota (404/503) ou com falha, a seção fica
+   escondida e a tela segue como antes. */
+async function carregarMoedas() {
+  var secao = document.getElementById("secao-moedas");
+  var M = window.NexusMoedas;
+  if (!secao || !M || !NexusApi.moedas) return;
+  secao.hidden = true;
+  var r;
+  try {
+    r = await NexusApi.moedas();
+  } catch (erro) {
+    return;
+  }
+  var saldo = r && r.ok && r.dados ? Number(r.dados.balance) : NaN;
+  if (!isFinite(saldo) || saldo < 0) return;
+  secao.querySelectorAll("[data-texto-moedas]").forEach(function (el) {
+    var chave = el.getAttribute("data-texto-moedas");
+    if (typeof M.TEXTOS[chave] === "string") el.textContent = M.TEXTOS[chave];
+  });
+  var forma = M.nomeDaForma(r.dados.in_use) || M.nomeDaForma("padrao");
+  document.getElementById("moedas-saldo").textContent = M.preencher(M.TEXTOS.dadosSaldo, { n: Math.floor(saldo) });
+  document.getElementById("moedas-forma").textContent = M.preencher(M.TEXTOS.dadosForma, { forma: forma });
+  document.getElementById("link-abrir-moedas").href = "moedas.html" + NexusAbas.busca(["tema", "cenario", "rede"]);
+  secao.hidden = false;
 }
 
 /* ---------- Perfil (PR 93) ----------

@@ -102,6 +102,21 @@
           </ul>
           <p class="dica" data-texto-perfil="apoio"></p>
         </section>
+        <!-- Moedas (PR 94): saldo e forma em uso, só para a própria pessoa.
+             Só aparece quando a rota /api/coins responde. -->
+        <section class="secao" id="secao-moedas" aria-labelledby="titulo-moedas" hidden>
+          <h2 class="secao-titulo" id="titulo-moedas" data-texto-moedas="titulo"></h2>
+          <ul class="linhas">
+            <li class="linha-aceite">
+              <p class="linha-texto" id="moedas-saldo"></p>
+            </li>
+            <li class="linha-aceite">
+              <p class="linha-texto" id="moedas-forma"></p>
+              <a class="link-ler" id="link-abrir-moedas" href="moedas.html" aria-describedby="moedas-saldo" data-texto-moedas="dadosAbrir"></a>
+            </li>
+          </ul>
+          <p class="dica" data-texto-moedas="regra"></p>
+        </section>
         <section class="secao" aria-labelledby="titulo-ligado">
           <h2 class="secao-titulo" id="titulo-ligado" data-texto-dados="ligadoTitulo"></h2>
           <div id="aviso-dados" class="alerta" role="status" hidden></div>
@@ -238,6 +253,7 @@
   <nav class="abas" id="abas" aria-label="Seções"></nav>
   <script src="dados-textos.js"></script>
   <script src="perfil-textos.js"></script>
+  <script src="moedas-textos.js"></script>
   <script src="avatares.js"></script>
   <script src="api.js"></script>
   <script src="abas.js"></script>

@@ -1100,7 +1100,99 @@ function responderDesenho(req, res) {
   });
 }
 
+/* ---------- Moedas (PR 94 do servidor) ----------
+   GET /api/coins, POST /api/coins/buy { shape }, POST /api/coins/use { shape }.
+   Preços 7, 14 e 21. Saldo inicial por conta: NEXUS_MOCK_MOEDAS='{"email": 12}'.
+   ?cenario= moedas-503 (sem a 030), moedas-sem-rota (404), moedas-erro (GET 500),
+   troca-erro (buy 500), troca-lenta (buy espera 1,2 s), usar-erro (use 500).
+   POST /api/checkins 201 ganha coins_earned: 1 na primeira vez do dia, 0 depois. */
+var PRECOS_FORMA = { bolinha: 7, folha: 14, arco: 21 };
+var moedasPorConta = {};
+var MOEDAS_INICIAIS = (function () {
+  try {
+    var bruto = JSON.parse(process.env.NEXUS_MOCK_MOEDAS || "{}");
+    return bruto && typeof bruto === "object" ? bruto : {};
+  } catch (erro) {
+    return {};
+  }
+})();
+function contaDeMoedas(email) {
+  if (!moedasPorConta[email]) {
+    var inicial = Number(MOEDAS_INICIAIS[email]) || 0;
+    moedasPorConta[email] = { saldo: inicial, minhas: [], emUso: "padrao", dias: {} };
+  }
+  return moedasPorConta[email];
+}
+function corpoDasMoedas(email) {
+  var c = contaDeMoedas(email);
+  return {
+    balance: c.saldo,
+    in_use: c.emUso,
+    shapes: ["padrao", "bolinha", "folha", "arco"].map(function (k) {
+      var preco = PRECOS_FORMA[k] || 0;
+      var minha = k === "padrao" || c.minhas.indexOf(k) !== -1;
+      return { key: k, price: preco, owned: minha, in_use: c.emUso === k, missing: minha ? 0 : Math.max(0, preco - c.saldo) };
+    })
+  };
+}
+function responderMoedas(req, res, url) {
+  var acesso = autorizar(req);
+  if (acesso.status !== 200) return enviar(res, acesso.status, acesso.dados);
+  var cenario = nomeDoCenario(req);
+  if (cenario === "moedas-sem-rota") return enviar(res, 404, { error: "Não encontrado." });
+  if (cenario === "moedas-503") return enviar(res, 503, { error: "As moedas ainda não estão disponíveis.", code: "coins_unavailable" });
+  var email = acesso.email;
+  if (url === "/api/coins" && req.method === "GET") {
+    if (cenario === "moedas-erro") return enviar(res, 500, { error: "Não deu para abrir agora." });
+    return enviar(res, 200, corpoDasMoedas(email));
+  }
+  if ((url === "/api/coins/buy" || url === "/api/coins/use") && req.method === "POST") {
+    return lerCorpo(req).then(function (corpo) {
+      var forma = corpo && typeof corpo.shape === "string" ? corpo.shape : "";
+      var c = contaDeMoedas(email);
+      if (url === "/api/coins/buy") {
+        if (!PRECOS_FORMA[forma]) return enviar(res, 400, { code: "invalid_shape", error: "Escolha uma das formas da lista." });
+        if (cenario === "troca-erro") return enviar(res, 500, { error: "Não deu para trocar agora. Confira seu saldo e tente de novo." });
+        if (c.minhas.indexOf(forma) !== -1) return enviar(res, 409, { code: "already_owned", error: "Você já tem essa forma." });
+        var falta = PRECOS_FORMA[forma] - c.saldo;
+        if (falta > 0) return enviar(res, 409, { code: "not_enough_coins", missing: falta, error: falta === 1 ? "Falta 1 moeda." : "Faltam " + falta + " moedas." });
+        var trocar = function () {
+          c.saldo -= PRECOS_FORMA[forma];
+          c.minhas.push(forma);
+          enviar(res, 200, corpoDasMoedas(email));
+        };
+        if (cenario === "troca-lenta") return setTimeout(trocar, 1200);
+        return trocar();
+      }
+      if (forma !== "padrao" && !PRECOS_FORMA[forma]) return enviar(res, 400, { code: "invalid_shape", error: "Escolha uma das formas da lista." });
+      if (cenario === "usar-erro") return enviar(res, 500, { error: "Não deu para trocar agora. Confira seu saldo e tente de novo." });
+      if (forma !== "padrao" && c.minhas.indexOf(forma) === -1) return enviar(res, 403, { code: "not_owned", error: "Troque as moedas por essa forma antes de usar." });
+      c.emUso = forma;
+      enviar(res, 200, corpoDasMoedas(email));
+    }).catch(function () {
+      enviar(res, 400, { code: "invalid_shape", error: "Escolha uma das formas da lista." });
+    });
+  }
+  return enviar(res, 404, { error: "Não encontrado." });
+}
+function comMoedaDoDia(dados, email) {
+  var c = contaDeMoedas(email);
+  var hoje = new Date().toISOString().slice(0, 10);
+  var copia = Object.assign({}, dados);
+  if (c.dias[hoje]) copia.coins_earned = 0;
+  else {
+    c.dias[hoje] = true;
+    c.saldo += 1;
+    copia.coins_earned = 1;
+  }
+  return copia;
+}
+
 function enviar(res, status, dados) {
+  if (res.__moeda && status === 201 && dados && typeof dados === "object" && !dados.crisis) {
+    dados = comMoedaDoDia(dados, res.__moeda);
+    res.__moeda = null;
+  }
   if (res.__perfil && status < 300 && dados && typeof dados === "object") {
     try {
       dados = comDesenhos(dados, res.__perfil);
@@ -3978,6 +4070,11 @@ var servidor = http.createServer(function (req, res) {
 
   var url = req.url.split("?")[0];
   if (url === "/api/users/me/avatar") return responderDesenho(req, res);
+  if (url === "/api/coins" || url.indexOf("/api/coins/") === 0) return responderMoedas(req, res, url);
+  if (url === "/api/checkins" && req.method === "POST") {
+    var acessoMoeda = autorizar(req);
+    if (acessoMoeda.status === 200) res.__moeda = acessoMoeda.email;
+  }
   if (req.method === "GET" && nomeDoCenario(req) !== "perfil-sem-rota" &&
       (url === "/api/users/me" || url.indexOf("/api/communities") === 0 || url === "/api/missions" || url.indexOf("/api/missions/") === 0)) {
     var acessoPerfil = autorizar(req);

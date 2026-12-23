@@ -508,6 +508,7 @@ async function mandarRecaida() {
     return;
   }
   if (resultado.ok) {
+    if (typeof nexusGuardarMoedaGanha === "function") nexusGuardarMoedaGanha(dados);
     if (dados.note_saved !== true) nexusEsquecerNotasLocais();
     sucessoRecaida = true;
     mostrarSucesso();
@@ -972,6 +973,7 @@ async function tratarResposta(resultado) {
     return;
   }
   if (resultado.ok) {
+    if (typeof nexusGuardarMoedaGanha === "function") nexusGuardarMoedaGanha(dados);
     /* A nota só existe para rever se o servidor a guardou (note_saved). */
     if (dados.note_saved !== true) nexusEsquecerNotasLocais();
     if (dados.already_done === true) {

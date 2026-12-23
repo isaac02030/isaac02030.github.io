@@ -468,6 +468,18 @@ var NexusApi = {
   eu: function () {
     return nexusPedir("/api/users/me", null, { metodo: "GET", auth: true });
   },
+  /* Moedas (PR 94): fora do portão 18+. Sem a migração 030: 503 coins_unavailable.
+     GET → { balance, in_use, shapes: [{ key, price, owned, in_use, missing }] }.
+     Trocar e Usar são dois pedidos: trocar não muda a forma em uso. */
+  moedas: function () {
+    return nexusPedir(caminhoComCenario("/api/coins"), null, { metodo: "GET", auth: true });
+  },
+  trocarForma: function (forma) {
+    return nexusPedir(caminhoComCenario("/api/coins/buy"), { shape: forma }, { metodo: "POST", auth: true });
+  },
+  usarForma: function (forma) {
+    return nexusPedir(caminhoComCenario("/api/coins/use"), { shape: forma }, { metodo: "POST", auth: true });
+  },
   /* Perfil (PR 93): PUT /api/users/me/avatar com uma das 8 chaves ou null.
      O id vem do token. Sem a migração 029: 503 avatar_unavailable. */
   salvarDesenho: function (chave) {
@@ -1033,3 +1045,21 @@ nexusConferirAceite();
 /* A inscrição do aviso pode ter sumido quando o aparelho limpou os dados
    do site. Refaz em silêncio em qualquer tela já com sessão. */
 nexusGarantirAvisos();
+
+/* Moedas (PR 94): o registro devolve coins_earned (1 ou 0). Só com 1 o Hoje
+   diz «Você ganhou 1 moeda.» (uma vez, sessionStorage). */
+var NEXUS_CHAVE_MOEDA_GANHA = "nexus_v2_moeda_ganha";
+function nexusGuardarMoedaGanha(dados) {
+  try {
+    if (dados && dados.coins_earned === 1) sessionStorage.setItem(NEXUS_CHAVE_MOEDA_GANHA, "1");
+  } catch (erro) {}
+}
+function nexusLerMoedaGanha() {
+  try {
+    var ganhou = sessionStorage.getItem(NEXUS_CHAVE_MOEDA_GANHA) === "1";
+    sessionStorage.removeItem(NEXUS_CHAVE_MOEDA_GANHA);
+    return ganhou;
+  } catch (erro) {
+    return false;
+  }
+}

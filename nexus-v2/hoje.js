@@ -23,6 +23,7 @@ var CHAVE_CACHE = "nexus_v2_hoje";
 var CHAVE_ORIGEM = "nexus_v2_origem_recuperacao";
 var TEXTO_ONTEM = "Ontem não houve registro.";
 var TEXTO_VOLTOU = "Você voltou. O ciclo continua.";
+var TEXTO_MOEDA_GANHA = "Você ganhou 1 moeda.";
 var MS_DIA = 24 * 60 * 60 * 1000;
 var TEXTO_ERRO = "Não foi possível abrir o dia. Tente de novo.";
 var TEXTO_SEM_REDE = "Sem internet. Assim que a conexão voltar, tente de novo.";
@@ -762,6 +763,8 @@ function pintarAvisoDeVolta() {
   var aviso = document.getElementById("aviso-volta");
   if (!aviso) return;
   var codigo = lerAvisoDeVolta();
+  /* Moedas (PR 94): só quando o registro pagou 1. Sem comemoração. */
+  var moeda = typeof nexusLerMoedaGanha === "function" && nexusLerMoedaGanha() ? TEXTO_MOEDA_GANHA : "";
   if (codigo === "ja-registrado") {
     aviso.hidden = false;
     aviso.className = "alerta";
@@ -771,7 +774,13 @@ function pintarAvisoDeVolta() {
   if (codigo === "voltou") {
     aviso.hidden = false;
     aviso.className = "alerta alerta-ok";
-    aviso.textContent = TEXTO_VOLTOU;
+    aviso.textContent = TEXTO_VOLTOU + (moeda ? " " + moeda : "");
+    return;
+  }
+  if (moeda) {
+    aviso.hidden = false;
+    aviso.className = "alerta alerta-ok";
+    aviso.textContent = moeda;
     return;
   }
   aviso.hidden = true;
@@ -1351,6 +1360,8 @@ function atualizarBarra() {
 
 function iniciar() {
   window.NEXUS_CENARIO = cenarioDaPagina();
+  /* Moedas: confere a forma da trilha em silêncio (sem internet, fica a guardada). */
+  if (window.NexusForma && !semRedeAgora()) NexusForma.conferir();
   NexusAbas.montar("hoje");
   document.getElementById("btn-tentar").addEventListener("click", function () {
     carregar();

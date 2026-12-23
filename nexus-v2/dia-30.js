@@ -586,6 +586,8 @@ function atualizarBarra() {
 
 function iniciar() {
   window.NEXUS_CENARIO = cenarioDaPagina();
+  /* Moedas: confere a forma da trilha em silêncio (sem internet, fica a guardada). */
+  if (window.NexusForma && !semRedeAgora()) NexusForma.conferir();
   document.getElementById("btn-tentar").addEventListener("click", carregar);
   /* Sem botão de continuar: a rota /extend ainda não existe no servidor. */
   document.getElementById("btn-agora").addEventListener("click", agoraNao);
