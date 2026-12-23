@@ -1,0 +1,223 @@
+/* Perfil (spec da Clara, 22/12, parte 2). Tela sóbria: traço na cor do texto,
+   sem cor própria, sem brilho, sem degradê. A escolhida tem borda de 2px e ✓. */
+
+.perfil.cartao {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: var(--space-3);
+  padding: var(--space-4);
+}
+
+.perfil .btn-voltar {
+  align-self: flex-start;
+  min-height: 48px;
+  padding-inline: 0;
+}
+
+.perfil .titulo {
+  margin: 0;
+  font: var(--text-title);
+  color: var(--text);
+}
+
+.perfil .vista {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: var(--space-4);
+}
+
+.perfil .carregando,
+.perfil .apoio,
+.perfil .aviso-status {
+  margin: 0;
+}
+
+.perfil .carregando,
+.perfil .apoio {
+  color: var(--text-muted);
+}
+
+.perfil .aviso-status {
+  color: var(--text);
+}
+
+#btn-tentar {
+  width: 100%;
+  min-height: 48px;
+}
+
+#btn-tentar[aria-disabled="true"] {
+  cursor: wait;
+}
+
+/* ---------- Desenho atual ---------- */
+.perfil-atual {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-2) 0;
+}
+
+.perfil-desenho {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--text);
+}
+
+.perfil-nome {
+  margin: 0;
+  font-weight: 700;
+  color: var(--text);
+  overflow-wrap: anywhere;
+  text-align: center;
+}
+
+.desenho-grande {
+  width: 96px;
+  height: 96px;
+}
+
+.desenho-inicial.desenho-grande {
+  font-size: 2.5rem;
+}
+
+.desenho-inicial.desenho-opcao {
+  width: 40px;
+  height: 40px;
+  font-size: 1.125rem;
+}
+
+/* ---------- Grade ---------- */
+.grade-desenhos {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.grade {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--space-2);
+}
+
+
+.opcao {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-1);
+  min-height: 88px;
+  padding: var(--space-2) var(--space-1);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  color: var(--text);
+  cursor: pointer;
+  text-align: center;
+}
+
+.opcao-radio {
+  position: absolute;
+  opacity: 0;
+  width: 1px;
+  height: 1px;
+  margin: 0;
+  pointer-events: none;
+}
+
+.opcao-caixa {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 48px;
+  height: 48px;
+}
+
+.desenho-opcao {
+  width: 40px;
+  height: 40px;
+}
+
+/* «Sem desenho»: linha inteira, círculo e texto lado a lado. */
+.opcao.opcao-sem {
+  grid-column: 1 / -1;
+  flex-direction: row;
+  justify-content: flex-start;
+  gap: var(--space-3);
+  min-height: 56px;
+  padding-inline: var(--space-3);
+  text-align: left;
+}
+
+.opcao.opcao-sem:has(.opcao-radio:checked) {
+  padding-inline: calc(var(--space-3) - 1px);
+}
+
+.opcao-nome {
+  font-size: 0.875rem;
+  line-height: 1.3;
+  overflow-wrap: normal;
+}
+
+/* O ✓ fica dentro da borda, no canto. */
+.opcao-marca {
+  position: absolute;
+  top: 6px;
+  right: 8px;
+  display: none;
+  font-weight: 700;
+  font-size: 0.875rem;
+  line-height: 1;
+}
+
+.opcao:has(.opcao-radio:checked) {
+  border: 2px solid var(--text);
+  padding: calc(var(--space-2) - 1px) calc(var(--space-1) - 1px);
+}
+
+.opcao-radio:checked + .opcao-caixa .opcao-marca {
+  display: block;
+}
+
+.opcao:has(.opcao-radio:focus-visible) {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.opcao:has(.opcao-radio:disabled) {
+  cursor: wait;
+}
+
+#btn-salvar {
+  min-height: 48px;
+}
+
+#btn-salvar[disabled] {
+  cursor: wait;
+}
+
+/* No fim do arquivo, para valer sobre as regras acima.
+   A 200% (ou tela muito estreita): 2 colunas, menos margem, e nenhum nome
+   partido no meio («Biciclet / a»). */
+@media (max-width: 340px) {
+  .grade {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .perfil.cartao {
+    padding: var(--space-2);
+  }
+  .opcao {
+    padding-inline: 2px;
+  }
+  .opcao-nome {
+    font-size: 0.8125rem;
+  }
+}

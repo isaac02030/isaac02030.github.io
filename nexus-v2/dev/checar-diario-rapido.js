@@ -36,7 +36,7 @@ if (!/escolhaNota !== "yes"/.test(checkinJs)) falhas.push("os chips dependem do 
 if (!/botao\.setAttribute\("aria-pressed", C\.contem\(document\.getElementById\("nota"\)\.value, chip\)/.test(checkinJs)) falhas.push("ao repintar, quem já está na nota não fica marcado");
 if (/campo\.focus\(\);\s*\n\}\s*\n\s*function mostrarPergunta/.test(checkinJs)) falhas.push("o chip não pode abrir o teclado (focus)");
 if (sw.indexOf('"./chips-nota.js"') === -1) falhas.push("o cache não guarda chips-nota.js");
-if (sw.indexOf('CACHE = "nexus-v2-v104"') === -1) falhas.push("o cache não está em nexus-v2-v104");
+if (sw.indexOf('CACHE = "nexus-v2-v105"') === -1) falhas.push("o cache não está em nexus-v2-v105");
 if (js.indexOf("PROPOSTAS") === -1) falhas.push("as frases têm de estar marcadas como propostas");
 if (/innerHTML|outerHTML|insertAdjacentHTML/.test(semComentarios(js))) falhas.push("chips-nota.js: nada de innerHTML");
 var cssChips = ler("checkin.css");

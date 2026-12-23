@@ -169,9 +169,18 @@ function cartaoEscondido(post) {
 
 /* Linha do autor: apelido, símbolo e nome do título, tempo. Tocar no nome não
    abre perfil (não há perfil). A 200%, cada parte desce inteira. */
+/* Perfil (PR 93): o desenho ao lado do nome, 32 px e decorativo. Post
+   escondido (bloqueio, denúncia) não mostra desenho. Sem desenho, nada. */
+function desenhoAoLado(item) {
+  if (!window.NexusAvatares || !item || item.hidden === true) return null;
+  return window.NexusAvatares.aoLadoDoNome(item.avatar);
+}
+
 function cabecaDoPost(post, nome, idAutor) {
   var cabeca = document.createElement("p");
   cabeca.className = "post-cabeca";
+  var figura = nome ? desenhoAoLado(post) : null;
+  if (figura) cabeca.appendChild(figura);
   if (nome) {
     var autor = document.createElement("span");
     autor.className = "post-autor";
@@ -1141,6 +1150,8 @@ function itemDoComentario(estado, comentario) {
   cabeca.className = "comentario-cabeca";
   var nome = meu ? T.voce : (typeof comentario.username === "string" ? comentario.username.trim() : "");
   var idAutor = "";
+  var figuraC = nome ? desenhoAoLado(comentario) : null;
+  if (figuraC) cabeca.appendChild(figuraC);
   if (nome) {
     var autor = document.createElement("span");
     autor.className = "comentario-autor";

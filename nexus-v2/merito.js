@@ -57,6 +57,8 @@
     });
   }
 
+  var rankingComDesenho = false;
+
   function linhaDoRanking(linha) {
     var item = document.createElement("li");
     item.className = "linha-ranking" + (linha.is_me === true ? " e-voce" : "");
@@ -64,6 +66,17 @@
     posicao.className = "ranking-posicao";
     posicao.textContent = C.preencher(T.posicao, { n: Number(linha.position) || 0 });
     item.appendChild(posicao);
+    /* Perfil (PR 93): o desenho ao lado do nome, 32 px e decorativo. Se alguém
+       da lista tem desenho, quem não tem guarda o espaço vazio de 32 px, para os
+       nomes ficarem alinhados (decisão da Clara). */
+    var figura = window.NexusAvatares ? window.NexusAvatares.aoLadoDoNome(linha.avatar) : null;
+    if (figura) item.appendChild(figura);
+    else if (rankingComDesenho) {
+      var vazio = document.createElement("span");
+      vazio.className = "desenho-vazio";
+      vazio.setAttribute("aria-hidden", "true");
+      item.appendChild(vazio);
+    }
     var meio = document.createElement("span");
     meio.className = "ranking-meio";
     var nome = document.createElement("span");
@@ -101,8 +114,10 @@
     }
     var dados = resultado.dados || {};
     var topo = Array.isArray(dados.top) ? dados.top : [];
-    topo.forEach(function (linha) { lista.appendChild(linhaDoRanking(linha)); });
     var eu = dados.me && typeof dados.me === "object" ? dados.me : null;
+    var AV = window.NexusAvatares;
+    rankingComDesenho = !!AV && topo.concat(eu ? [eu] : []).some(function (l) { return l && AV.chaveValida(l.avatar); });
+    topo.forEach(function (linha) { lista.appendChild(linhaDoRanking(linha)); });
     if (eu && !topo.some(function (l) { return l.is_me === true; })) lista.appendChild(linhaDoRanking(eu));
     if (!topo.length) {
       aviso.textContent = T.rankingVazio;

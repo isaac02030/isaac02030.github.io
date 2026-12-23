@@ -390,6 +390,9 @@ async function verificarIdade() {
     if (!resultado.ok) return;
     var usuario = resultado.dados && resultado.dados.user;
     if (usuario && usuario.adult_confirmed === true) bloco.hidden = true;
+    /* Perfil: a linha aparece só com o servidor do PR 93 (campo avatar presente). */
+    var perfil = document.getElementById("link-perfil");
+    if (perfil && usuario && Object.prototype.hasOwnProperty.call(usuario, "avatar")) perfil.hidden = false;
   } catch (erro) {
     /* Sem resposta, o campo continua à mão para tentar de novo. */
   }
@@ -538,6 +541,7 @@ function iniciar() {
   pintarAvisos();
   carregarAvisos();
   document.getElementById("link-meus-dados").href = "meus-dados.html" + buscaTema();
+  document.getElementById("link-perfil").href = "perfil.html" + NexusAbas.busca(["tema", "cenario", "rede"]);
   document.getElementById("link-pessoas-bloqueadas").href = "pessoas-bloqueadas.html" + NexusAbas.busca(["tema", "cenario", "rede"]);
   NexusAbas.iniciar("ajustes");
 }

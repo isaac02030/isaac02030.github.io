@@ -162,6 +162,7 @@ async function carregar() {
   }
   var usuario = (r[0].dados && r[0].dados.user) || {};
   pintarAceites(usuario.legal);
+  pintarPerfil(usuario);
   estado.notas = r[1].dados && r[1].dados.note_consent === "yes";
   /* Sem «sim», nenhuma cópia local da nota (também as de antes da escolha). */
   nexusLembrarEscolhaNota(estado.notas ? "yes" : "no");
@@ -174,6 +175,31 @@ async function carregar() {
   pintarInterruptor("mensagens", estado.mensagens, false);
   mostrarVista("dados");
   carregarParar();
+}
+
+/* ---------- Perfil (PR 93) ----------
+   O desenho escolhido, com um link para mudar. Sem o campo avatar (servidor
+   sem o PR 93), a seção fica escondida e a tela segue como antes. */
+function pintarPerfil(usuario) {
+  var secao = document.getElementById("secao-perfil");
+  var TP = window.NexusPerfil && window.NexusPerfil.TEXTOS;
+  var AV = window.NexusAvatares;
+  if (!secao || !TP || !AV || !usuario || !Object.prototype.hasOwnProperty.call(usuario, "avatar")) {
+    if (secao) secao.hidden = true;
+    return;
+  }
+  secao.querySelectorAll("[data-texto-perfil]").forEach(function (el) {
+    var chave = el.getAttribute("data-texto-perfil");
+    if (typeof TP[chave] === "string") el.textContent = TP[chave];
+  });
+  var chave = AV.chaveValida(usuario.avatar);
+  var nome = typeof usuario.username === "string" ? usuario.username : "";
+  var figura = AV.desenho(chave, "desenho-nome") || AV.inicial(nome, "desenho-nome");
+  document.getElementById("perfil-mini").replaceChildren(figura);
+  /* Sem desenho: só «Sem desenho» (Clara). */
+  document.getElementById("perfil-desenho").textContent = chave ? TP.dadosDesenho.replace("{nome}", AV.nomeDe(chave)) : TP.semDesenho;
+  document.getElementById("link-mudar-perfil").href = "perfil.html" + NexusAbas.busca(["tema", "cenario", "rede"]);
+  secao.hidden = false;
 }
 
 /* ---------- Missão de parar (Parte 5, tela 5-C) ---------- */

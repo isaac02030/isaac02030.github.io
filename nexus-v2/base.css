@@ -542,3 +542,59 @@ input:-webkit-autofill {
   text-align: left;
   white-space: normal;
 }
+
+/* ---------- Desenho do perfil (spec da Clara, 22/12; avatares.js) ----------
+   Traço na cor do texto, sem cor própria e sem brilho. Ao lado de um nome:
+   32 px, decorativo (aria-hidden). Sem desenho: círculo com a inicial
+   (só no Perfil e em Meus dados). */
+.desenho {
+  display: block;
+  flex: none;
+}
+
+.desenho-nome {
+  width: 32px;
+  height: 32px;
+  color: var(--text);
+}
+
+.desenho-inicial {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  border: 2px solid currentColor;
+  border-radius: 50%;
+  color: var(--text);
+  font-weight: 700;
+  line-height: 1;
+}
+
+.desenho-inicial.desenho-nome {
+  font-size: 0.875rem;
+}
+
+/* Nome com desenho ao lado: os dois na mesma linha, centrados. */
+.com-desenho {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+span.com-desenho {
+  display: inline-flex;
+}
+
+.comentario-cabeca > .desenho-nome,
+.linha-ranking > .desenho-nome {
+  align-self: center;
+}
+
+/* Ranking: quem não tem desenho guarda o espaço (32 px), sem nada desenhado. */
+.desenho-vazio {
+  display: block;
+  flex: none;
+  width: 32px;
+  height: 32px;
+  align-self: center;
+}
