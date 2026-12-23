@@ -194,7 +194,7 @@ if ((hojeJs.match(/btn-luz/g) || []).length !== 1) falhas.push("hoje.js: o botã
 ["dia-dificil.html", "missao.html", "dia-dificil.js", "missao.js"].forEach(function (nome) {
   if (/btn-luz/.test(semComentarios(ler(nome)))) falhas.push(nome + ": o principal é plano aqui");
 });
-[["checkin.html", 1], ["index.html", 2], ["onboarding.html", 4], ["dia-30.html", 0]].forEach(function (par) {
+[["checkin.html", 1], ["index.html", 3], ["onboarding.html", 4], ["dia-30.html", 0]].forEach(function (par) {
   if ((semComentarios(ler(par[0])).match(/btn-luz/g) || []).length !== par[1]) falhas.push(par[0] + ": o principal tem degradê (um por vista)");
 });
 /* Seleção sem aqua cheio no escuro; no claro, como sempre. */
@@ -225,7 +225,7 @@ fs.readdirSync(raiz).filter(function (n) { return /\.(html|js)$/.test(n); }).for
   if (/#161411/.test(ler(nome))) falhas.push(nome + ": theme-color antigo do escuro (#161411); agora #000000");
 });
 var sw = ler("sw.js");
-if (sw.indexOf('CACHE = "nexus-v2-v112"') === -1) falhas.push("o cache não está em nexus-v2-v112");
+if (sw.indexOf('CACHE = "nexus-v2-v115"') === -1) falhas.push("o cache não está em nexus-v2-v115");
 ["./icons/urso-firme.svg", "./icons/urso-contente.svg", "./icons/urso-firme-16.svg", "./icons/urso-firme-32.svg", "./icons/urso-contente-16.svg", "./icons/urso-contente-32.svg", "./icons/logo-16.svg", "./icons/logo-32.svg", "./icons/favicon-16.png", "./icons/favicon-32.png"].forEach(function (a) {
   if (sw.indexOf('"' + a + '"') === -1) falhas.push("sw.js não guarda " + a);
 });

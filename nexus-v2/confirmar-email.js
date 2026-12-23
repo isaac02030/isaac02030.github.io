@@ -164,7 +164,7 @@
     SE.aplicar(document);
     var b = busca();
     document.getElementById("link-ajuda").href = "crise.html" + b;
-    document.getElementById("link-entrar").href = "index.html" + b;
+    document.getElementById("link-entrar").href = "index.html" + b + "#entrar";
     document.getElementById("link-hoje").href = "hoje.html" + b;
     document.getElementById("link-ajustes").href = "ajustes.html" + b;
     document.getElementById("btn-confirmar").addEventListener("click", confirmar);
@@ -173,7 +173,7 @@
     document.getElementById("link-sair-hoje").addEventListener("click", apagarToken);
     var semToken = document.getElementById("link-sem-token");
     semToken.textContent = logado() ? T.irParaHoje : T.entrar;
-    semToken.href = (logado() ? "hoje.html" : "index.html") + b;
+    semToken.href = logado() ? "hoje.html" + b : "index.html" + b + "#entrar";
     /* Link novo na mesma aba: o script do <head> já guardou e tirou da barra. */
     window.addEventListener("nexus-link-novo", function () {
       if (enviando) return;

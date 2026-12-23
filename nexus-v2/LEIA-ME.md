@@ -42,6 +42,16 @@ Abra `api.js`. A tela escolhe o endereço pelo host da página:
 
 O servidor antigo está desligado. O login usa `POST /api/users/login`. O cadastro usa `POST /api/users/register`.
 
+## Boas-vindas
+
+Quem abre o app pela primeira vez neste aparelho vê as boas-vindas em `index.html`: o urso acenando, a frase, «Começar» (abre Criar conta) e «Já tenho conta» (abre Entrar). «Precisa de ajuda agora?» continua no topo.
+
+- Só aparecem com o endereço limpo e sem sessão, sem a marca «já entrou», sem convite, sem link de confirmar, sem aviso de sessão e sem a ajuda aberta nesta aba. A decisão é tomada no `<head>` (`nexusCabeBoasVindas`), antes da primeira pintura, para nada piscar.
+- A marca `nexus_v2_ja_entrou` guarda só «sim». É gravada quando há sessão (`nexusMarcarJaEntrou`, em `api.js`) e continua depois de sair.
+- Links de fora que devem abrir em Entrar usam `index.html#entrar`.
+
+A checagem é `node nexus-v2/dev/checar-boas-vindas.js`.
+
 ## O que esta tela ainda não faz
 
 O link "Esqueci a senha" fica escondido porque essa rota ainda não existe. Depois de entrar ou criar conta, a tela olha as missões. Sem missão ativa, abre o começo (`onboarding.html`). Com missão, abre o Hoje (`hoje.html`).

@@ -184,7 +184,7 @@
     SE.aplicar(document);
     var b = busca();
     document.getElementById("link-ajuda").href = "crise.html" + b;
-    document.getElementById("link-entrar").href = "index.html" + b;
+    document.getElementById("link-entrar").href = "index.html" + b + "#entrar";
     document.getElementById("link-pedir").href = "index.html" + b + "#esqueci-a-senha";
     var senha = document.getElementById("nova-senha");
     var confirma = document.getElementById("nova-confirma");

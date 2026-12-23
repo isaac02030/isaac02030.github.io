@@ -130,6 +130,7 @@ function guardarSessao(dados) {
   try {
     localStorage.setItem(CHAVE_TOKEN, dados.token);
     localStorage.setItem(CHAVE_USUARIO, JSON.stringify(seguro));
+    nexusMarcarJaEntrou();
     return true;
   } catch (erro) {
     return false;
@@ -302,31 +303,51 @@ function mostrarVista(qual, moverFoco) {
   var cadastro = document.getElementById("vista-cadastro");
   var menor = document.getElementById("vista-menor");
   var reaceite = document.getElementById("vista-reaceite");
+  var eBoasVindas = qual === "boas-vindas";
   var eEsqueci = qual === "esqueci";
   var ePedir = qual === "pedir";
   var eCadastro = qual === "cadastro";
   var eMenor = qual === "menor";
   var eReaceite = qual === "reaceite";
-  entrar.hidden = eEsqueci || ePedir || eCadastro || eMenor || eReaceite;
+  mostrarBoasVindas(eBoasVindas);
+  entrar.hidden = eBoasVindas || eEsqueci || ePedir || eCadastro || eMenor || eReaceite;
   esqueci.hidden = !eEsqueci;
   pedir.hidden = !ePedir;
   cadastro.hidden = !eCadastro;
   menor.hidden = !eMenor;
   reaceite.hidden = !eReaceite;
-  if (eMenor) document.title = TEXTOS_IDADE().TEXTOS.menorTitulo + " — Nexus";
+  if (eBoasVindas) document.title = "Nexus";
+  else if (eMenor) document.title = TEXTOS_IDADE().TEXTOS.menorTitulo + " — Nexus";
   else if (eReaceite) document.title = TEXTOS_LEGAIS().TEXTOS.reaceiteTitulo + " — Nexus";
   else if (eEsqueci) document.title = "Usar a chave — Nexus";
   else if (ePedir) document.title = "Nova senha — Nexus";
   else document.title = eCadastro ? "Criar conta — Nexus" : "Entrar — Nexus";
   if (moverFoco) {
     var titulo = "titulo-entrar";
-    if (eEsqueci) titulo = "titulo-esqueci";
+    if (eBoasVindas) titulo = "titulo-boas-vindas";
+    else if (eEsqueci) titulo = "titulo-esqueci";
     else if (ePedir) titulo = "titulo-pedir-link";
     else if (eMenor) titulo = "titulo-menor";
     else if (eCadastro) titulo = "titulo-cadastro";
     else if (eReaceite) titulo = "titulo-reaceite";
     document.getElementById(titulo).focus();
   }
+}
+
+/* O urso acena uma vez por abertura e para. Parado com «Animações» desligadas,
+   movimento reduzido ou no dia em que já acenou (urso.js). Decorativo: se
+   falhar, a tela fica igual, sem ele. O «Pular para o formulário» sai junto:
+   aqui não há formulário. */
+function mostrarBoasVindas(mostrar) {
+  document.getElementById("vista-boas-vindas").hidden = !mostrar;
+  document.getElementById("saltar").hidden = mostrar;
+  document.documentElement.classList.remove("boas-vindas");
+  if (!mostrar) return;
+  try {
+    var caixa = document.getElementById("urso-boas-vindas");
+    if (!caixa.firstElementChild && !window.NexusUrso.colocar(caixa, "acenando")) return;
+    if (!nexusUrsoJaAcenou()) window.NexusUrso.mexer(caixa);
+  } catch (erro) {}
 }
 
 /* Textos e versões do aceite (legal-textos.js, num lugar só). */
@@ -356,6 +377,7 @@ function vistaDoEndereco() {
   if (location.hash === "#usar-chave") return "esqueci";
   if (location.hash === "#criar-conta") return "cadastro";
   if (location.hash === "#aceitar-termos" && temSessao()) return "reaceite";
+  if (window.nexusCabeBoasVindas()) return "boas-vindas";
   return "entrar";
 }
 
@@ -1010,6 +1032,14 @@ function iniciar() {
   mostrarAvisoDeSessao();
   retomarSessaoSeHouver();
   window.addEventListener("hashchange", aoTrocarDeVista);
+  /* Voltar pela memória do navegador (depois da ajuda ou de entrar): as
+     boas-vindas somem ao sair e só voltam se ainda couberem. */
+  window.addEventListener("pagehide", function () {
+    document.getElementById("vista-boas-vindas").hidden = true;
+  });
+  window.addEventListener("pageshow", function (evento) {
+    if (evento.persisted && !location.hash) mostrarVista(vistaDoEndereco(), false);
+  });
 
   atualizarBarra();
 

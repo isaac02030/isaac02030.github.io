@@ -54,6 +54,15 @@ var NEXUS_CHAVE_AVISO_LOGIN = "nexus_v2_aviso_login";
 var NEXUS_CHAVE_CONFIRMAR_EMAIL = "nexus_v2_confirmar_email";
 var NEXUS_CHAVE_ACEITE_OK = "nexus_v2_aceite_conferido";
 
+/* «Já entrou neste aparelho»: só um sim, sem nada da conta. Gravado quando há
+   sessão; continua depois de sair, para as boas-vindas não voltarem. */
+function nexusMarcarJaEntrou() {
+  try {
+    if (localStorage.getItem("nexus_v2_token")) localStorage.setItem("nexus_v2_ja_entrou", "sim");
+  } catch (erro) {}
+}
+nexusMarcarJaEntrou();
+
 /* Opcional: uma lista de chaves da aba (sessionStorage) que atravessam a
    limpeza. Só o login usa, para o convite aberto antes de entrar. */
 function nexusLimparSessao() {
@@ -63,7 +72,7 @@ function nexusLimparSessao() {
     while (i > 0) {
       i -= 1;
       var chave = localStorage.key(i);
-      if (chave && chave.indexOf("nexus_v2_") === 0 && chave !== "nexus_v2_tema" && chave !== "nexus_v2_animacoes" && chave !== "nexus_v2_urso_acenou") localStorage.removeItem(chave);
+      if (chave && chave.indexOf("nexus_v2_") === 0 && chave !== "nexus_v2_tema" && chave !== "nexus_v2_animacoes" && chave !== "nexus_v2_urso_acenou" && chave !== "nexus_v2_ja_entrou") localStorage.removeItem(chave);
     }
   } catch (erroLocal) {}
   try {
