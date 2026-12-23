@@ -89,7 +89,7 @@ var base = ler("base.css");
 var bloco = (base.match(/\.link-ajuda-topo \{[\s\S]*?\n\}/) || [""])[0];
 quer(bloco && !/color|background|animation|transition|border/.test(bloco), "o atalho não tem cor própria, fundo, borda nem animação (sem vermelho)");
 quer(/min-height: var\(--target\)/.test(bloco), "o atalho precisa de 44 px");
-quer(ler("sw.js").indexOf('CACHE = "nexus-v2-v110"') !== -1, "o cache não está em nexus-v2-v110");
+quer(ler("sw.js").indexOf('CACHE = "nexus-v2-v112"') !== -1, "o cache não está em nexus-v2-v112");
 quer(ler("sw.js").indexOf('"./crise.html"') !== -1, "a tela de ajuda precisa ficar guardada para abrir sem internet");
 
 /* ---------- 2. Navegador ---------- */

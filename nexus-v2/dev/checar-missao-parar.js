@@ -94,7 +94,7 @@ if (D && P) {
 
 /* ---------- 2. Arquivos ---------- */
 var sw = ler("sw.js");
-quer(sw.indexOf('CACHE = "nexus-v2-v110"') !== -1, "o cache não está em nexus-v2-v110");
+quer(sw.indexOf('CACHE = "nexus-v2-v112"') !== -1, "o cache não está em nexus-v2-v112");
 quer(sw.indexOf('"./parar.js",') !== -1, "parar.js precisa estar no cache do service worker");
 var pararJs = semComentarios(ler("parar.js"));
 quer(!/innerHTML|outerHTML|insertAdjacentHTML/.test(pararJs), "parar.js: texto sempre por textContent");
@@ -314,6 +314,9 @@ async function noNavegador() {
     var env2 = pedidos(c2t.log, "POST", "/api/checkins");
     quer(env2.length === 1 && env2[0].corpo.relapse === true && !("difficult" in env2[0].corpo), "C2: a recaída devia ir com relapse: true");
     quer(/Passar do limite não zera seus dias/.test(await c2t.pagina.textContent("#sucesso")), "C2: a frase de sucesso («Passar do limite não zera seus dias») não apareceu");
+    /* Sem elogio (Isaac, 23/12): nem «Palavra cumprida», nem check, nem cor de sucesso. */
+    var ok2 = await c2t.pagina.$eval("#sucesso", function (c) { return { texto: c.textContent, neutro: c.classList.contains("sucesso-neutro"), desenho: c.querySelector("path").getAttribute("d") }; });
+    quer(!/Palavra cumprida/.test(ok2.texto) && ok2.neutro && ok2.desenho.indexOf("M12 13a1 1") !== -1, "C2: a recaída usa o círculo com ponto e a cor do texto (" + JSON.stringify(ok2) + ")");
     await c2t.contexto.close();
 
     /* C2b: missão de fazer mais: chips de sempre, sem recaída (caso negado). */

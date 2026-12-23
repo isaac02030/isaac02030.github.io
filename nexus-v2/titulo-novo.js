@@ -55,6 +55,15 @@
     salvar(CHAVE_VISTO, atual);
   }
 
+  /* O Hoje só acompanha: um título maior que o já visto não é guardado aqui, para
+     a tela «Novo título» ainda abrir no próximo registro ou entrada na comunidade. */
+  function acompanhar(titulo) {
+    var atual = valido(titulo);
+    var visto = ler(CHAVE_VISTO);
+    if (atual && visto && atual.level > visto.level) return;
+    registrar(titulo);
+  }
+
   function lerPendente() {
     return ler(CHAVE_PENDENTE);
   }
@@ -135,6 +144,7 @@
   window.NexusTituloNovo = {
     valido: valido,
     registrar: registrar,
+    acompanhar: acompanhar,
     lerPendente: lerPendente,
     limparPendente: limparPendente,
     verificar: verificar
