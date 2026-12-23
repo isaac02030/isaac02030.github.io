@@ -9,11 +9,19 @@
        Sai da barra de endereço na hora e fica só nesta aba (sessionStorage),
        para atravessar o login. Nunca em localStorage, log ou erro. */
     (function () {
-      var h = location.hash || "";
-      if (!h) return;
-      var m = /^#t=([A-Za-z0-9._-]{16,2048})$/.exec(h);
-      try { history.replaceState(null, "", location.pathname + location.search); } catch (e) {}
-      if (m) { try { sessionStorage.setItem("nexus_v2_confirmar_email", m[1]); } catch (e) {} }
+      function ler() {
+        var h = location.hash || "";
+        if (!h) return false;
+        var m = /^#t=([A-Za-z0-9._-]{16,2048})$/.exec(h);
+        try { history.replaceState(null, "", location.pathname + location.search); } catch (e) {}
+        if (m) { try { sessionStorage.setItem("nexus_v2_confirmar_email", m[1]); sessionStorage.removeItem("nexus_v2_confirmar_voltou"); } catch (e) {} }
+        return !!m;
+      }
+      ler();
+      /* Link aberto na mesma aba, já nesta página (só muda o #): lê de novo. */
+      window.addEventListener("hashchange", function () {
+        if (ler()) window.dispatchEvent(new Event("nexus-link-novo"));
+      });
     })();
   </script>
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -79,6 +87,8 @@
           <span class="btn-rotulo" data-texto-senha="confirmarEmail"></span>
           <span class="spinner" hidden aria-hidden="true"></span>
         </button>
+        <!-- Saída: não prende a pessoa aqui. Apaga o link pendente desta aba. -->
+        <a class="btn btn-secundario" id="link-sair-hoje" href="hoje.html" data-texto-senha="irParaHoje"></a>
       </section>
 
       <section class="vista-senha" id="vista-feito" hidden>
@@ -94,6 +104,8 @@
 
       <section class="vista-senha" id="vista-sem-token" hidden>
         <p class="texto-senha" id="texto-sem-token" data-texto-senha="semTokenConfirmar"></p>
+        <!-- Com sessão: «Ir para Hoje». Sem sessão: «Entrar». -->
+        <a class="btn btn-secundario" id="link-sem-token" href="hoje.html"></a>
       </section>
     </div>
   </main>

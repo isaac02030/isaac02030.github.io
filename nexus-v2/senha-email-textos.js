@@ -73,6 +73,8 @@
     tokenValido: tokenValido,
     /* Fica só nesta aba, atravessa o login e o 401 (api.js). Sai no 200 ou no 400. */
     CHAVE_CONFIRMAR: "nexus_v2_confirmar_email",
+    /* Marca de que o app já voltou uma vez à confirmação (login.js). */
+    CHAVE_VOLTOU: "nexus_v2_confirmar_voltou",
     /* data-texto-senha="chave": o texto vem daqui, num lugar só. */
     aplicar: function (raiz) {
       (raiz || document).querySelectorAll("[data-texto-senha]").forEach(function (el) {

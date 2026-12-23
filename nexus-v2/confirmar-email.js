@@ -58,7 +58,10 @@
   }
 
   function apagarToken() {
-    try { sessionStorage.removeItem(SE.CHAVE_CONFIRMAR); } catch (erro) {}
+    try {
+      sessionStorage.removeItem(SE.CHAVE_CONFIRMAR);
+      sessionStorage.removeItem(SE.CHAVE_VOLTOU);
+    } catch (erro) {}
   }
 
   function logado() {
@@ -165,6 +168,22 @@
     document.getElementById("link-hoje").href = "hoje.html" + b;
     document.getElementById("link-ajustes").href = "ajustes.html" + b;
     document.getElementById("btn-confirmar").addEventListener("click", confirmar);
+    /* Saída: «Ir para Hoje» apaga o link pendente, para o app não voltar aqui. */
+    document.getElementById("link-sair-hoje").href = "hoje.html" + b;
+    document.getElementById("link-sair-hoje").addEventListener("click", apagarToken);
+    var semToken = document.getElementById("link-sem-token");
+    semToken.textContent = logado() ? T.irParaHoje : T.entrar;
+    semToken.href = (logado() ? "hoje.html" : "index.html") + b;
+    /* Link novo na mesma aba: o script do <head> já guardou e tirou da barra. */
+    window.addEventListener("nexus-link-novo", function () {
+      if (enviando) return;
+      aviso("", "");
+      decidir();
+    });
+    decidir();
+  }
+
+  function decidir() {
     if (!lerToken()) {
       apagarToken();
       mostrarVista("sem-token");

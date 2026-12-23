@@ -159,9 +159,13 @@
         <div class="pedido-feito" id="pedido-feito" hidden>
           <div class="alerta alerta-ok" id="aviso-pedido" role="status" aria-live="polite"><p data-texto-senha="pedidoEnviado">Se esse e-mail já foi confirmado no Nexus, o link chega em alguns minutos. Olhe também o spam.</p></div>
           <a class="btn btn-secundario" id="pedido-voltar" href="#entrar" data-texto-senha="voltarParaEntrar">Voltar para entrar</a>
+          <!-- Quem não confirmou o e-mail não fica esperando sem saída. -->
+          <p class="esqueci">
+            <a href="#usar-chave" id="pedido-usar-chave" data-texto-senha="usarChaveLink">Usar a chave de recuperação</a>
+          </p>
         </div>
 
-        <p class="troca">
+        <p class="troca" id="pedir-lembrou">
           Lembrou da senha?
           <a href="#entrar">Voltar para entrar</a>
         </p>

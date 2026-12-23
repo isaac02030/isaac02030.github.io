@@ -163,9 +163,19 @@ async function seguirDepoisDaSessao(alerta) {
   }
   /* Link de confirmar o e-mail aberto antes de entrar: volta para ele, que
      pede um toque para confirmar (o token está só nesta aba). */
+  /* Volta uma vez só: na próxima, o link pendente sai e o app segue (Argos). */
   if (temConfirmacaoPendente()) {
-    location.href = "confirmar-email.html" + location.search;
-    return true;
+    var jaVoltou = false;
+    try { jaVoltou = sessionStorage.getItem("nexus_v2_confirmar_voltou") === "1"; } catch (erroVoltou) {}
+    if (!jaVoltou) {
+      try { sessionStorage.setItem("nexus_v2_confirmar_voltou", "1"); } catch (erroMarca) {}
+      location.href = "confirmar-email.html" + location.search;
+      return true;
+    }
+    try {
+      sessionStorage.removeItem(NEXUS_CHAVE_CONFIRMAR_EMAIL);
+      sessionStorage.removeItem("nexus_v2_confirmar_voltou");
+    } catch (erroApagar) {}
   }
   var lista = await NexusApi.listarMissoes();
   if (!lista.ok) {
@@ -854,6 +864,7 @@ function reabrirPedido() {
   if (!form || form.dataset.ocupado === "sim") return;
   form.hidden = false;
   document.getElementById("pedido-feito").hidden = true;
+  document.getElementById("pedir-lembrou").hidden = false;
   esconderAviso(document.getElementById("alerta-pedir-link"));
 }
 
@@ -905,6 +916,8 @@ async function enviarPedidoDeLink(form) {
     form.hidden = true;
     var feito = document.getElementById("pedido-feito");
     feito.hidden = false;
+    /* «Lembrou da senha?» repetiria «Voltar para entrar» (Clara). */
+    document.getElementById("pedir-lembrou").hidden = true;
     document.getElementById("titulo-pedir-link").focus();
   } finally {
     form.dataset.ocupado = "";

@@ -95,6 +95,16 @@
     botao.querySelector(".spinner").hidden = !ligado;
   }
 
+  var LIMITE_SAIR_MS = 5000;
+
+  function temSessao() {
+    try {
+      return !!localStorage.getItem("nexus_v2_token");
+    } catch (erro) {
+      return false;
+    }
+  }
+
   function linkMorto() {
     token = "";
     limparCampos();
@@ -137,16 +147,25 @@
     } catch (erro) {
       r = { ok: false, semRede: false, status: 0 };
     }
-    definirEnviando(false);
     var codigo = SE.codigo(r);
     if (r.ok) {
       token = "";
       limparCampos();
-      /* As sessões antigas acabaram no servidor; a deste aparelho sai agora. */
+      /* As sessões antigas acabaram no servidor; a deste aparelho sai agora.
+         Pode ser de outra conta (link aberto noutro aparelho entrado): sair
+         como no Ajustes, cancelando os avisos dela. Se travar ou falhar, a
+         senha já mudou: a sessão sai do mesmo jeito e a tela diz a verdade. */
+      if (temSessao()) {
+        try {
+          await nexusComLimite(nexusSairDaConta(), LIMITE_SAIR_MS);
+        } catch (erroSair) {}
+      }
       nexusLimparSessao();
+      definirEnviando(false);
       mostrarVista("feito");
       return;
     }
+    definirEnviando(false);
     if (r.semRede) return aviso("rede", T.semRedeTrocar);
     if (r.status === 400 && codigo === "password_short") { erroCampo(senha, T.senhaCurta); senha.focus(); return; }
     if (r.status === 400 && codigo === "password_long") { erroCampo(senha, T.senhaLonga); senha.focus(); return; }
@@ -177,6 +196,16 @@
       });
     });
     document.getElementById("form-nova").addEventListener("submit", salvar);
+    /* Link novo na mesma aba: o script do <head> já tirou o token da barra. */
+    window.addEventListener("nexus-link-novo", function () {
+      if (enviando) return;
+      var novo = typeof window.nexusLerTokenNovaSenha === "function" ? window.nexusLerTokenNovaSenha() : "";
+      if (!SE.tokenValido(novo)) return;
+      token = novo;
+      limparCampos();
+      aviso("", "");
+      mostrarVista("form");
+    });
     mostrarVista(token ? "form" : "link");
   }
 

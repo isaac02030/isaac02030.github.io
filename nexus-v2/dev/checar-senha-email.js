@@ -108,7 +108,7 @@ quer(/esqueciSenha: function \(email\) \{\n\s*return nexusPedir\(caminhoComCenar
 quer(/novaSenhaPorEmail: function \(token, senha\) \{\n\s*return nexusPedir\(caminhoComCenario\("\/api\/users\/reset-password"\), \{ token: token, password: senha \}\);/.test(api), "api.js: a nova senha vai sem o cartão e o token só no corpo");
 /* Push: depois de entrar de novo, o site reinscreve o aparelho em silêncio. */
 quer(/guardarSessao\(resultado\.dados\)[\s\S]{0,400}await nexusGarantirAvisos\(\)/.test(ler("login.js")), "login.js: depois de entrar, reinscreve o push (nexusGarantirAvisos)");
-quer(/\nnexusGarantirAvisos\(\);\n/.test(api), "api.js: cada tela com sessão confere a inscrição do push");
+quer(/\nif \(!NEXUS_SEM_SESSAO_AQUI\) nexusGarantirAvisos\(\);\n/.test(api) && /NEXUS_PAGINA_SEM_SESSAO = true/.test(ler("nova-senha.html")) && ler("confirmar-email.html").indexOf("NEXUS_PAGINA_SEM_SESSAO") === -1, "api.js: cada tela com sessão confere a inscrição do push (menos nova-senha.html)");
 var sw = ler("sw.js");
 quer(sw.indexOf('var CACHE = "nexus-v2-v107";') !== -1, "sw.js: cache v107");
 ["confirmar-email.html", "confirmar-email.js", "nova-senha.html", "nova-senha.js", "senha-email.css", "senha-email-textos.js"].forEach(function (f) {
@@ -241,19 +241,22 @@ async function abrir(pagina, opcoes) {
       } catch (e) {}
     }, Object.assign({}, s, { local: opcoes.local || {}, sessao: opcoes.sessao || {} }));
   }
+  if (opcoes.antes) await contexto.addInitScript(opcoes.antes);
   var pedidos = [];
   await contexto.route("http://localhost:3000/**", async function (route) {
     var url = route.request().url().replace("http://localhost:3000", "http://127.0.0.1:" + PORTA);
     pedidos.push(route.request().method() + " " + url.replace(/^https?:\/\/[^/]+/, "").split("?")[0]);
     var regras = opcoes.rotas || [];
     for (var i = 0; i < regras.length; i++) {
-      if (regras[i][0].test(url)) return regras[i][1](route, url);
+      if (regras[i][0].test(url)) {
+        try { return await regras[i][1](route, url); } catch (erroRegra) { return; }
+      }
     }
     try {
       var resposta = await route.fetch({ url: url });
       await route.fulfill({ response: resposta });
     } catch (e) {
-      await route.abort();
+      await route.abort().catch(function () {});
     }
   });
   /* Um clique que não acha o botão falha em 5 s, não em 30 (mutantes). */
@@ -691,6 +694,149 @@ CASOS.zoom = async function (escuro) {
   return e;
 };
 
+/* Revisão do Argos e da Clara no #115 (cada item falhava no código anterior). */
+var PUSH_FALSO = function (opcoes) {
+  /* Um aparelho com aviso inscrito (o Chromium sem tela não tem push). */
+  window.__unsub = 0;
+  var inscricao = { endpoint: "https://push.exemplo.test/aparelho-1", unsubscribe: function () { window.__unsub += 1; return Promise.resolve(true); }, toJSON: function () { return { endpoint: this.endpoint }; } };
+  var registro = { pushManager: { getSubscription: function () { return Promise.resolve(inscricao); } } };
+  try {
+    Object.defineProperty(navigator, "serviceWorker", { configurable: true, value: { getRegistration: function () { return Promise.resolve(registro); }, register: function () { return Promise.resolve(registro); } } });
+  } catch (e) {}
+};
+var SO_PARTE = "";
+function parteDaRevisao(nome) { return !SO_PARTE || SO_PARTE === nome; }
+CASOS.revisao = async function () {
+  var e = [];
+  if (parteDaRevisao("avisos")) {
+    /* 1. Link da conta A com a conta B entrada: a troca cancela os avisos de B. */
+    var a = contaNova("rev-a");
+    await confirmarPelaApi(a);
+    var b = contaNova("rev-b");
+    var t = await abrir("nova-senha.html#t=" + tokenNova(a, 0), { email: b, antes: PUSH_FALSO });
+    await t.pagina.fill("#nova-senha", senhaDeTeste(5));
+    await t.pagina.fill("#nova-confirma", senhaDeTeste(5));
+    await t.pagina.click("#btn-salvar");
+    await t.pagina.waitForSelector("#vista-feito:not([hidden])", { timeout: 6000 }).catch(function () {});
+    var r1 = await t.pagina.evaluate(function () { return { feito: !document.getElementById("vista-feito").hidden, unsub: window.__unsub, token: localStorage.getItem("nexus_v2_token") }; });
+    if (!r1.feito || r1.unsub !== 1 || r1.token || quantos(t, "DELETE /api/notifications/subscribe") !== 1) e.push("nova-senha com outra conta entrada: cancela os avisos dela (servidor e aparelho) antes de apagar a sessão " + JSON.stringify(r1));
+    await t.contexto.close();
+    /* 1b. Se cancelar os avisos travar, a troca já valeu e a tela diz a verdade. */
+    var a2 = contaNova("rev-a2");
+    await confirmarPelaApi(a2);
+    var trava = [/\/api\/notifications\/subscribe/, function () { return new Promise(function () {}); }];
+    var t2 = await abrir("nova-senha.html#t=" + tokenNova(a2, 0), { email: contaNova("rev-b2"), antes: PUSH_FALSO, rotas: [trava] });
+    await t2.pagina.fill("#nova-senha", senhaDeTeste(5));
+    await t2.pagina.fill("#nova-confirma", senhaDeTeste(5));
+    await t2.pagina.click("#btn-salvar");
+    await t2.pagina.waitForSelector("#vista-feito:not([hidden])", { timeout: 9000 }).catch(function () {});
+    var r1b = await t2.pagina.evaluate(function () { return { feito: !document.getElementById("vista-feito").hidden, texto: document.getElementById("aviso-feito").textContent, token: localStorage.getItem("nexus_v2_token") }; });
+    if (!r1b.feito || r1b.texto !== SPEC.senhaTrocada || r1b.token) e.push("nova-senha com o cancelamento travado: a troca aparece como feita e a sessão sai " + JSON.stringify(r1b));
+    await t2.contexto.close();
+  }
+  if (parteDaRevisao("sessao")) {
+    /* 2. Sessão vencida ou aceite pendente no aparelho: a página não confere a sessão. */
+    var contas = ["sessao-encerrada@exemplo.com", "reaceitar@exemplo.com"];
+    for (var i = 0; i < contas.length; i++) {
+      var a3 = contaNova("rev-a3");
+      await confirmarPelaApi(a3);
+      var t3 = await abrir("nova-senha.html#t=" + tokenNova(a3, 0), { email: contas[i] });
+      await t3.pagina.waitForTimeout(1200);
+      var r2 = await t3.pagina.evaluate(function () { return { url: location.pathname + location.hash, form: !!document.getElementById("vista-form") && !document.getElementById("vista-form").hidden }; });
+      if (!/nova-senha\.html$/.test(r2.url) || !r2.form) e.push("nova-senha com " + contas[i] + " no aparelho: fica na página e não perde o link " + JSON.stringify(r2));
+      else {
+        await t3.pagina.fill("#nova-senha", senhaDeTeste(6));
+        await t3.pagina.fill("#nova-confirma", senhaDeTeste(6));
+        await t3.pagina.click("#btn-salvar");
+        await t3.pagina.waitForSelector("#vista-feito:not([hidden])", { timeout: 6000 }).catch(function () {});
+        if (!(await t3.pagina.evaluate(visivel, "#vista-feito"))) e.push("nova-senha com " + contas[i] + " no aparelho: a troca funciona");
+      }
+      if (quantos(t3, "/api/users/me")) e.push("nova-senha não confere a sessão (" + contas[i] + ")");
+      await t3.contexto.close();
+    }
+  }
+  if (parteDaRevisao("saida")) {
+    /* 3. Saída da confirmação: «Ir para Hoje» apaga o token pendente; o app não prende. */
+    var c = contaNova("rev-c");
+    var tc = await abrir("confirmar-email.html#t=" + tokenConfirmar(c), { email: c });
+    await tc.pagina.waitForSelector("#vista-pronto:not([hidden])", { timeout: 6000 }).catch(function () {});
+    var saida = await tc.pagina.evaluate(function () { var l = document.querySelector("#vista-pronto #link-sair-hoje"); return l && l.getClientRects().length ? { texto: l.textContent.trim(), alto: l.getBoundingClientRect().height } : null; });
+    if (!saida || saida.texto !== SPEC.irParaHoje || saida.alto < 44) e.push("confirmar: «Ir para Hoje» como saída " + JSON.stringify(saida));
+    else {
+      await tc.pagina.click("#vista-pronto #link-sair-hoje");
+      await tc.pagina.waitForURL(/hoje\.html|onboarding\.html/, { timeout: 6000 }).catch(function () {});
+      var r3 = await tc.pagina.evaluate(function () { return { url: location.pathname, chave: sessionStorage.getItem("nexus_v2_confirmar_email") }; });
+      if (!/hoje\.html|onboarding\.html/.test(r3.url) || r3.chave) e.push("confirmar: «Ir para Hoje» apaga o token pendente " + JSON.stringify(r3));
+    }
+    await tc.contexto.close();
+    var semTok = await abrir("confirmar-email.html", { email: c });
+    var st = await semTok.pagina.evaluate(function () { var l = document.querySelector("#vista-sem-token .btn"); return l && l.getClientRects().length ? l.textContent.trim() : ""; });
+    if (st !== SPEC.irParaHoje) e.push("confirmar sem token: «Ir para Hoje» (" + st + ")");
+    await semTok.contexto.close();
+    var semSess = await abrir("confirmar-email.html", {});
+    var ss = await semSess.pagina.evaluate(function () { var l = document.querySelector("#vista-sem-token .btn"); return l && l.getClientRects().length ? l.textContent.trim() : ""; });
+    if (ss !== SPEC.entrar) e.push("confirmar sem token e sem sessão: «Entrar» (" + ss + ")");
+    await semSess.contexto.close();
+    /* Já voltou uma vez: abrir o app segue para Hoje e o token pendente sai. */
+    var vol = await abrir("index.html", { email: c, sessao: { nexus_v2_confirmar_email: tokenConfirmar(c), nexus_v2_confirmar_voltou: "1" } });
+    await vol.pagina.waitForURL(/hoje\.html|onboarding\.html/, { timeout: 6000 }).catch(function () {});
+    var rv = await vol.pagina.evaluate(function () { return { url: location.pathname, chave: sessionStorage.getItem("nexus_v2_confirmar_email") }; });
+    if (!/hoje\.html|onboarding\.html/.test(rv.url) || rv.chave) e.push("abrir o app depois de já voltar à confirmação: segue e o token sai " + JSON.stringify(rv));
+    await vol.contexto.close();
+  }
+  if (parteDaRevisao("mesmaAba")) {
+    /* 4. Link aberto na mesma aba, já nessa página (só muda o #). */
+    var c4 = contaNova("rev-c4");
+    var h = await abrir("confirmar-email.html", { email: c4 });
+    var tokH = tokenConfirmar(c4, "mesma0000");
+    await h.pagina.evaluate(function (x) { location.hash = "#t=" + x; }, tokH);
+    await h.pagina.waitForTimeout(300);
+    var rh = await h.pagina.evaluate(function (x) { return { hash: location.hash, url: location.href.indexOf(x) !== -1, chave: sessionStorage.getItem("nexus_v2_confirmar_email") === x, pronto: !document.getElementById("vista-pronto").hidden }; }, tokH);
+    if (rh.hash || rh.url || !rh.chave || !rh.pronto) e.push("confirmar com o link na mesma aba: o token sai da barra e a tela fica pronta " + JSON.stringify(rh));
+    await h.contexto.close();
+    var a4 = contaNova("rev-a4");
+    await confirmarPelaApi(a4);
+    var tokN = tokenNova(a4, 0);
+    var n = await abrir("nova-senha.html", {});
+    await n.pagina.evaluate(function (x) { location.hash = "#t=" + x; }, tokN);
+    await n.pagina.waitForTimeout(300);
+    var rn = await n.pagina.evaluate(tokenEscondido, tokN);
+    var formN = await n.pagina.evaluate(visivel, "#vista-form");
+    if (rn.url || rn.local || rn.sessao || rn.janela || !formN) e.push("nova-senha com o link na mesma aba: o token sai da barra e o formulário abre " + JSON.stringify(rn) + " " + formN);
+    else {
+      await n.pagina.fill("#nova-senha", senhaDeTeste(4));
+      await n.pagina.fill("#nova-confirma", senhaDeTeste(4));
+      await n.pagina.click("#btn-salvar");
+      await n.pagina.waitForSelector("#vista-feito:not([hidden])", { timeout: 6000 }).catch(function () {});
+      if (!(await n.pagina.evaluate(visivel, "#vista-feito"))) e.push("nova-senha com o link na mesma aba: a troca funciona");
+    }
+    await n.contexto.close();
+  }
+  if (parteDaRevisao("enviado")) {
+    /* Clara 1: depois de «Enviar link», a chave aparece e «Lembrou da senha?» sai. */
+    var q = await abrir("index.html#esqueci-a-senha", {});
+    await q.pagina.fill("#pedir-email", "alguem@exemplo.com");
+    await q.pagina.click("#btn-pedir-link");
+    await q.pagina.waitForSelector("#pedido-feito:not([hidden])", { timeout: 4000 }).catch(function () {});
+    var rq = await q.pagina.evaluate(function () {
+      var chave = document.querySelector('#pedido-feito a[href="#usar-chave"]');
+      var troca = document.querySelector("#vista-pedir-link .troca");
+      return { chave: chave && chave.getClientRects().length ? chave.textContent.trim() : "", lembrou: !!(troca && troca.getClientRects().length) };
+    });
+    if (rq.chave !== SPEC.usarChaveLink || rq.lembrou) e.push("esqueci enviado: «Usar a chave de recuperação» e sem «Lembrou da senha?» " + JSON.stringify(rq));
+    await q.contexto.close();
+  }
+  if (parteDaRevisao("ajustesLinha")) {
+    /* Clara 3: Ajustes com «E-mail» numa linha e o endereço embaixo. */
+    var aj = await abrir("ajustes.html", { email: contaNova("ajustes-linha-com-endereco-comprido") });
+    await aj.pagina.waitForSelector("#conta-email:not([hidden])", { timeout: 6000 }).catch(function () {});
+    var ra = await aj.pagina.evaluate(function () { var r = document.querySelector(".conta-email-rotulo").getBoundingClientRect(); var en = document.getElementById("email-endereco").getBoundingClientRect(); return { rotuloBaixo: Math.round(r.bottom), enderecoTopo: Math.round(en.top) }; });
+    if (ra.enderecoTopo < ra.rotuloBaixo) e.push("Ajustes: o endereço fica na linha de baixo " + JSON.stringify(ra));
+    await aj.contexto.close();
+  }
+  return e;
+};
+
 CASOS.negados = async function () {
   var e = [];
   var a = contaNova("neg-a");
@@ -717,16 +863,23 @@ CASOS.negados = async function () {
 };
 
 var MUTANTES = [
-  { nome: "o token fica na barra", arquivo: "confirmar-email.html", de: '      try { history.replaceState(null, "", location.pathname + location.search); } catch (e) {}\n      if (m)', para: "      if (m)", casos: ["confirmar"] },
-  { nome: "o token vai para o localStorage", arquivo: "confirmar-email.html", de: 'if (m) { try { sessionStorage.setItem("nexus_v2_confirmar_email", m[1]); }', para: 'if (m) { try { sessionStorage.setItem("nexus_v2_confirmar_email", m[1]); localStorage.setItem("nexus_v2_confirmar_email", m[1]); }', casos: ["confirmar"] },
+  { nome: "nova senha apaga a sessão sem cancelar os avisos", arquivo: "nova-senha.js", de: "          await nexusComLimite(nexusSairDaConta(), LIMITE_SAIR_MS);", para: "", casos: ["revisao"], parte: "avisos" },
+  { nome: "nova senha confere o aceite", arquivo: "api.js", de: "if (!NEXUS_SEM_SESSAO_AQUI) nexusConferirAceite();", para: "nexusConferirAceite();", casos: ["revisao"], parte: "sessao" },
+  { nome: "o app volta sempre à confirmação", arquivo: "login.js", de: "    if (!jaVoltou) {", para: "    if (true) {", casos: ["revisao"], parte: "saida" },
+  { nome: "«Ir para Hoje» deixa o token", arquivo: "confirmar-email.js", de: '    document.getElementById("link-sair-hoje").addEventListener("click", apagarToken);', para: "", casos: ["revisao"], parte: "saida" },
+  { nome: "confirmar sem tratar o link na mesma aba", arquivo: "confirmar-email.html", de: '      window.addEventListener("hashchange", function () {\n        if (ler())', para: '      window.addEventListener("nada", function () {\n        if (ler())', casos: ["revisao"], parte: "mesmaAba" },
+  { nome: "nova senha sem tratar o link na mesma aba", arquivo: "nova-senha.html", de: '      window.addEventListener("hashchange", function () {\n        if (!ler()) return;', para: '      window.addEventListener("nada", function () {\n        if (!ler()) return;', casos: ["revisao"], parte: "mesmaAba" },
+  { nome: "enviado sem o caminho da chave", arquivo: "index.html", de: '<a href="#usar-chave" id="pedido-usar-chave"', para: '<a hidden href="#usar-chave" id="pedido-usar-chave"', casos: ["revisao"], parte: "enviado" },
+  { nome: "o token fica na barra", arquivo: "confirmar-email.html", de: 'try { history.replaceState(null, "", location.pathname + location.search); } catch (e) {}\n        if (m) { try { sessionStorage', para: 'if (m) { try { sessionStorage', casos: ["confirmar"] },
+  { nome: "o token vai para o localStorage", arquivo: "confirmar-email.html", de: 'if (m) { try { sessionStorage.setItem("nexus_v2_confirmar_email", m[1]);', para: 'if (m) { try { localStorage.setItem("nexus_v2_confirmar_email", m[1]); sessionStorage.setItem("nexus_v2_confirmar_email", m[1]);', casos: ["confirmar"] },
   { nome: "confirma sozinho ao abrir", arquivo: "confirmar-email.js", de: '      mostrarVista("pronto");\n    }', para: '      mostrarVista("pronto");\n      confirmar();\n    }', casos: ["confirmar"] },
   { nome: "o login apaga o token de confirmar", arquivo: "login.js", de: "nexusLimparSessao([CHAVE_CONVITE_PENDENTE, NEXUS_CHAVE_CONFIRMAR_EMAIL]);", para: "nexusLimparSessao([CHAVE_CONVITE_PENDENTE]);", casos: ["confirmar"] },
   { nome: "o 401 apaga o token de confirmar", arquivo: "api.js", de: "nexusLimparSessao([NEXUS_CHAVE_CONFIRMAR_EMAIL]);", para: "nexusLimparSessao();", casos: ["confirmar"] },
   { nome: "o 400 deixa o token na aba", arquivo: "confirmar-email.js", de: "    if (r.status === 400) {\n      apagarToken();", para: "    if (r.status === 400) {", casos: ["confirmar"] },
-  { nome: "nova senha guarda o token na aba", arquivo: "nova-senha.html", de: '      var token = m ? m[1] : "";', para: '      var token = m ? m[1] : "";\n      if (m) { try { sessionStorage.setItem("nexus_v2_nova", m[1]); } catch (e) {} }', casos: ["novaSenha"] },
+  { nome: "nova senha guarda o token na aba", arquivo: "nova-senha.html", de: "        if (m) token = m[1];", para: '        if (m) { token = m[1]; try { sessionStorage.setItem("nexus_v2_nova", m[1]); } catch (e) {} }', casos: ["novaSenha"] },
   { nome: "nova senha deixa a função na janela", arquivo: "nova-senha.html", de: "        try { delete window.nexusLerTokenNovaSenha; } catch (e) { window.nexusLerTokenNovaSenha = undefined; }", para: "", casos: ["novaSenha"] },
   { nome: "nova senha sem conferir se são iguais", arquivo: "nova-senha.js", de: "    if (confirma.value !== senha.value) {", para: "    if (false) {", casos: ["novaSenha"] },
-  { nome: "nova senha não apaga a sessão do aparelho", arquivo: "nova-senha.js", de: "      nexusLimparSessao();\n      mostrarVista(\"feito\");", para: "      mostrarVista(\"feito\");", casos: ["novaSenha"] },
+  { nome: "nova senha não apaga a sessão do aparelho", arquivo: "nova-senha.js", de: "      if (temSessao()) {\n        try {\n          await nexusComLimite(nexusSairDaConta(), LIMITE_SAIR_MS);\n        } catch (erroSair) {}\n      }\n      nexusLimparSessao();\n", para: "", casos: ["novaSenha"] },
   { nome: "esqueci manda e-mail errado", arquivo: "login.js", de: "  if (problemaDoEmail(email.value)) {\n    definirErro(email, erroEmail, T.emailInvalido);", para: "  if (false) {\n    definirErro(email, erroEmail, T.emailInvalido);", casos: ["esqueci"] },
   { nome: "esqueci com 404 sem lembrar a chave", arquivo: "login.js", de: "  return { tipo: \"neutro\", texto: T.pedir503 };", para: "  return { tipo: \"neutro\", texto: T.ajustes503 };", casos: ["esqueci"] },
   { nome: "esqueci sem o caminho da chave", arquivo: "index.html", de: '<a href="#usar-chave" id="link-usar-chave"', para: '<a hidden href="#usar-chave" id="link-usar-chave"', casos: ["esqueci"] },
@@ -774,7 +927,9 @@ async function casosDoNavegador() {
       mutacao = MUTANTES[m];
       mutacaoAplicada = false;
       RAPIDO = true;
+      SO_PARTE = mutacao.parte || "";
       var erros = await rodarCasos(mutacao.casos, false);
+      SO_PARTE = "";
       RAPIDO = false;
       if (!mutacaoAplicada) falhas.push("mutante «" + mutacao.nome + "»: trecho não achado em " + mutacao.arquivo);
       else if (!erros.length) falhas.push("mutante «" + mutacao.nome + "» passou");

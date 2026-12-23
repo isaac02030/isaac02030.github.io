@@ -1060,11 +1060,15 @@ function nexusConferirAceite() {
   });
 }
 
-nexusConferirAceite();
+/* nova-senha.html não usa a sessão (NEXUS_PAGINA_SEM_SESSAO): conferir o
+   aceite ou os avisos ali levaria à entrada com um 401, e o link se perderia. */
+var NEXUS_SEM_SESSAO_AQUI = typeof window !== "undefined" && window.NEXUS_PAGINA_SEM_SESSAO === true;
+
+if (!NEXUS_SEM_SESSAO_AQUI) nexusConferirAceite();
 
 /* A inscrição do aviso pode ter sumido quando o aparelho limpou os dados
    do site. Refaz em silêncio em qualquer tela já com sessão. */
-nexusGarantirAvisos();
+if (!NEXUS_SEM_SESSAO_AQUI) nexusGarantirAvisos();
 
 /* Moedas (PR 94): o registro devolve coins_earned (1 ou 0). Só com 1 o Hoje
    diz «Você ganhou 1 moeda.» (uma vez, sessionStorage). */
