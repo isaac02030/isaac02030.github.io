@@ -1,0 +1,185 @@
+/* Moedas (spec da Clara, 22/12, parte 1). Tela sóbria: sem comemoração,
+   contagem animada nem brilho novo. A amostra usa as cores da trilha. */
+
+.moedas.cartao {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: var(--space-3);
+  padding: var(--space-4);
+}
+
+.moedas .btn-voltar {
+  align-self: flex-start;
+  min-height: 48px;
+  padding-inline: 0;
+}
+
+.moedas .titulo {
+  margin: 0;
+  font: var(--text-title);
+  color: var(--text);
+}
+
+.moedas .vista {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: var(--space-3);
+}
+
+.moedas .carregando,
+.moedas .apoio,
+.moedas .saldo,
+.moedas .aviso-status {
+  margin: 0;
+}
+
+.moedas .carregando,
+.moedas .apoio {
+  color: var(--text-muted);
+}
+
+.moedas .saldo {
+  font-weight: 700;
+  font-size: 1.125rem;
+  color: var(--text);
+}
+
+#btn-tentar {
+  width: 100%;
+  min-height: 48px;
+}
+
+#btn-tentar[aria-disabled="true"] {
+  cursor: wait;
+}
+
+/* ---------- As 4 linhas ---------- */
+.formas {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.forma {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+  min-height: 64px;
+  padding: var(--space-3) 0;
+  border-bottom: 1px solid color-mix(in srgb, var(--border) 45%, transparent);
+}
+
+.forma:last-child {
+  border-bottom: 0;
+}
+
+.amostra {
+  display: inline-flex;
+  gap: 4px;
+  flex: none;
+}
+
+.amostra i {
+  display: block;
+  width: 16px;
+  height: 16px;
+  /* Padrão: canto de 4 px, para não parecer a Bolinha (Clara). */
+  border-radius: 4px;
+  background: color-mix(in srgb, var(--trilha-a), var(--trilha-b) 50%);
+}
+
+[data-amostra="bolinha"] i {
+  border-radius: 50%;
+}
+
+[data-amostra="folha"] i {
+  border-radius: 8px 2px;
+}
+
+[data-amostra="arco"] i {
+  border-radius: 8px 8px 2px 2px;
+}
+
+.forma-textos {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 6rem;
+  min-width: 0;
+}
+
+.forma-nome {
+  font-weight: 700;
+  color: var(--text);
+}
+
+.forma-preco {
+  font-size: 0.875rem;
+  color: var(--text-muted);
+}
+
+.forma-estado,
+.forma-falta {
+  font-size: 0.9375rem;
+  color: var(--text-muted);
+}
+
+.forma-estado {
+  color: var(--text);
+  font-weight: 700;
+}
+
+.forma .btn {
+  min-height: 44px;
+  min-width: 44px;
+}
+
+.forma .btn[disabled] {
+  cursor: wait;
+}
+
+/* ---------- Confirmação ---------- */
+.dialogo {
+  width: min(calc(100% - 2 * var(--space-4)), 26rem);
+  max-height: calc(100dvh - 2 * var(--space-4));
+  margin: auto;
+  overflow: auto;
+  padding: var(--space-5);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  color: var(--text);
+}
+
+.dialogo[open] {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.dialogo::backdrop {
+  background: color-mix(in srgb, #000 55%, transparent);
+}
+
+.dialogo-titulo {
+  margin: 0;
+  font: var(--text-title);
+  color: var(--text);
+}
+
+.dialogo-botoes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.dialogo-botoes .btn {
+  flex: 1 1 8rem;
+  min-height: 48px;
+}
+
+.dialogo-botoes .btn[disabled] {
+  cursor: wait;
+}

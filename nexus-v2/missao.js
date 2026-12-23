@@ -1419,6 +1419,8 @@ function iniciar() {
   document.getElementById("campo-janela").addEventListener("input", atualizarContadorJanela);
   avisoDeBloqueio();
   window.NEXUS_CENARIO = cenarioDaPagina();
+  /* Moedas: confere a forma da trilha em silêncio (sem internet, fica a guardada). */
+  if (window.NexusForma && !semRedeAgora()) NexusForma.conferir();
   NexusAbas.montar("missao");
   document.getElementById("link-voltar-lista").href = "minhas-missoes.html" + NexusAbas.busca(["tema", "cenario", "rede"]);
   document.getElementById("btn-tentar").addEventListener("click", carregar);

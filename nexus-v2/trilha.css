@@ -210,3 +210,19 @@
   outline: 2px dotted var(--text);
   outline-offset: 2px;
 }
+/* Moedas (spec da Clara, 22/12): a forma dos dias cumpridos (forma-trilha.js).
+   Só .s-f e .s-d; o dia de hoje, a falta, o futuro e o dia livre não mudam. */
+[data-forma="bolinha"] .trilha30 .s-f:not(.e-hoje) i,
+[data-forma="bolinha"] .trilha30 .s-d:not(.e-hoje) i {
+  border-radius: 50%;
+}
+
+[data-forma="folha"] .trilha30 .s-f:not(.e-hoje) i,
+[data-forma="folha"] .trilha30 .s-d:not(.e-hoje) i {
+  border-radius: 11px 2px;
+}
+
+[data-forma="arco"] .trilha30 .s-f:not(.e-hoje) i,
+[data-forma="arco"] .trilha30 .s-d:not(.e-hoje) i {
+  border-radius: 11px 11px 3px 3px;
+}

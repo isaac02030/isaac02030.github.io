@@ -658,6 +658,7 @@ async function tratarResposta(resultado) {
     return;
   }
   if (resultado.ok) {
+    if (typeof nexusGuardarMoedaGanha === "function") nexusGuardarMoedaGanha(dados);
     if (dados.already_done === true) {
       limparOrigemRecuperacao();
       irParaHoje(TEXTO_JA);
