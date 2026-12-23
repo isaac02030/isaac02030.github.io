@@ -65,6 +65,31 @@
     } catch (erro) {}
   }
 
+  /* Dia calmo em todas as missões ativas, confirmado pelo servidor: sem dia
+     difícil, «passei do limite» nem falta. Na dúvida, não. Nada fica guardado. */
+  async function diaCalmo() {
+    var lista = await window.NexusApi.listarMissoes();
+    var missoes = lista && lista.ok && (Array.isArray(lista.dados) ? lista.dados : lista.dados && lista.dados.missions);
+    if (!Array.isArray(missoes)) return false;
+    var respostas = await Promise.all(missoes.filter(function (m) { return m && m.status === "active"; }).map(function (m) {
+      return window.NexusApi.sequenciaDaMissao(m.id);
+    }));
+    return respostas.every(function (r) {
+      var s = r && r.ok && r.dados;
+      var dia = Number(s && s.day);
+      function temHoje(dias) { return Array.isArray(dias) && dias.map(Number).indexOf(dia) !== -1; }
+      return !!s && dia > 0 && !temHoje(s.difficult_days) && !temHoje(s.relapse_days) && s.recovery_needed !== true && s.missed_yesterday !== true;
+    });
+  }
+
+  /* A tela não espera por isso mais de 2,5 s: passou, o urso fica parado. */
+  function podeComemorar() {
+    return Promise.race([
+      diaCalmo().catch(function () { return false; }),
+      new Promise(function (pronto) { setTimeout(function () { pronto(false); }, 2500); })
+    ]);
+  }
+
   async function verificar(tituloDaResposta) {
     var atual = valido(tituloDaResposta);
     if (!atual && window.NexusApi && window.NexusApi.meuMerito) {
@@ -79,6 +104,9 @@
     if (!visto || (visto.name === atual.name && visto.level === atual.level)) return false;
 
     salvar(CHAVE_PENDENTE, atual);
+    /* Entrou na comunidade (o título veio na resposta): o urso só comemora em
+       dia calmo. O check-in decide por conta própria (checkin.js). */
+    if (valido(tituloDaResposta) && typeof nexusMarcarUrso === "function") nexusMarcarUrso(await podeComemorar());
     var busca = window.NexusAbas && window.NexusAbas.busca ? window.NexusAbas.busca(["tema", "cenario", "rede"]) : "";
     location.assign("novo-titulo.html" + busca);
     return true;

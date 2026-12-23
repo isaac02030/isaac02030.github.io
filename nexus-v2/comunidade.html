@@ -59,6 +59,7 @@
   <link rel="stylesheet" href="abas.css">
   <link rel="stylesheet" href="comunidade.css">
   <link rel="stylesheet" href="maratona.css">
+  <link rel="stylesheet" href="urso.css">
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icons/favicon-32.png" type="image/png" sizes="32x32">
   <link rel="icon" href="icons/favicon-16.png" type="image/png" sizes="16x16">
@@ -69,7 +70,7 @@
 </head>
 <body>
   <a class="saltar" href="#conteudo">Pular para o conteúdo</a>
-  <!-- Comunidade por dentro (?c=<slug>). Papel liso, sem cartão com sombra, sem urso.
+  <!-- Comunidade por dentro (?c=<slug>). Papel liso, sem cartão com sombra. Urso: só sem nenhuma publicação.
        Uma luz só: «Publicar». Sem ?c=, a página leva à lista (comunidades.html).
        Os textos vêm de comunidade-textos.js. -->
   <main class="pagina-com-abas tela-comunidade" id="conteudo">
@@ -154,6 +155,8 @@
       <section class="bloco-posts" aria-labelledby="titulo-recentes">
         <h2 class="secao-titulo" id="titulo-recentes" data-texto-comunidade="recentes"></h2>
         <ol class="posts" id="posts"></ol>
+        <!-- Nenhuma publicação ainda: o urso acena (urso.js). Decorativo; vazio, não ocupa espaço. -->
+        <div class="urso-acena" id="urso-acena" aria-hidden="true" hidden></div>
         <p class="vazio-texto" id="feed-vazio" hidden></p>
         <div id="alerta-mais" class="alerta" role="alert" hidden></div>
         <p class="dica-rolar" id="dica-rolar" hidden><span data-texto-comunidade="rolarSozinha"></span> <a class="link-inline" id="link-hoje" href="hoje.html" data-texto-comunidade="irParaHoje"></a></p>
@@ -246,6 +249,7 @@
   <script src="comunidade-base.js"></script>
   <script src="maratona-comunidade.js"></script>
   <script src="titulo-novo.js"></script>
+  <script src="urso.js"></script>
   <script src="comunidade.js"></script>
 </body>
 </html>

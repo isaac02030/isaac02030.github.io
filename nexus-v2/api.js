@@ -66,7 +66,7 @@ function nexusLimparSessao() {
     while (j > 0) {
       j -= 1;
       var chaveSessao = sessionStorage.key(j);
-      if (chaveSessao && chaveSessao.indexOf("nexus_v2_") === 0 && manter.indexOf(chaveSessao) === -1) sessionStorage.removeItem(chaveSessao);
+      if (chaveSessao && chaveSessao.indexOf("nexus_v2_") === 0 && chaveSessao !== "nexus_v2_urso_parado" && manter.indexOf(chaveSessao) === -1) sessionStorage.removeItem(chaveSessao);
     }
   } catch (erroSessao) {}
 }
@@ -153,15 +153,33 @@ function nexusMarcarAceno() {
   }
 }
 
+/* Dia sem nenhum gesto do urso (nem pulo, nem o visto do registro, nem o Dia 30).
+   Só a data, só nesta aba: fechar o app apaga, para nada permanente contar que a
+   ajuda abriu. Sair e entrar na mesma aba não apaga. */
+var NEXUS_CHAVE_URSO_PARADO = "nexus_v2_urso_parado";
+var nexusUrsoParadoEm = "";
+
+function nexusUrsoParadoHoje() {
+  var hoje = nexusDataDeHoje();
+  if (nexusUrsoParadoEm === hoje) return true;
+  try { return sessionStorage.getItem(NEXUS_CHAVE_URSO_PARADO) === hoje; } catch (erro) { return false; }
+}
+
 /* A ajuda de crise apareceu (qualquer resposta do servidor com o alerta): nada de
-   gesto do urso hoje neste aparelho. A marca é a mesma do aceno comum, só a data:
-   não diz que houve crise. O pulo e o «sim» que esperavam somem. A tela de ajuda
+   gesto do urso hoje nesta aba, e nada de aceno neste aparelho (a data do aceno
+   comum, que não diz que houve crise). O pulo e o «sim» que esperavam somem. A tela de ajuda
    (crise.html) não carrega este arquivo e faz o mesmo por conta própria. */
 function nexusAjudaApareceu() {
+  nexusUrsoParadoEm = nexusDataDeHoje();
+  try { sessionStorage.setItem(NEXUS_CHAVE_URSO_PARADO, nexusUrsoParadoEm); } catch (erroAba) {}
   nexusMarcarAceno();
   nexusMarcarUrso(false);
   nexusLerUrsoSim();
   try { if (window.NexusUrso) window.NexusUrso.desistir(); } catch (erro) {}
+  /* Com a ajuda na tela, nenhum urso (Hoje, Missão ou Comunidade). */
+  try {
+    Array.prototype.forEach.call(document.querySelectorAll(".urso"), function (caixa) { caixa.hidden = true; });
+  } catch (erroTela) {}
 }
 
 function nexusRespostaDeAjuda(dados) {

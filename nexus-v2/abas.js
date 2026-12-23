@@ -309,7 +309,10 @@ function semGestoHoje() {
   } catch (erroSinal) {}
   try {
     var d = new Date();
-    localStorage.setItem("nexus_v2_urso_acenou", d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"));
+    var hoje = d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+    /* Só nesta aba: também sem pulo, visto do registro nem Dia 30 (api.js). */
+    try { sessionStorage.setItem("nexus_v2_urso_parado", hoje); } catch (erroAba) {}
+    localStorage.setItem("nexus_v2_urso_acenou", hoje);
   } catch (erroData) {}
 }
 

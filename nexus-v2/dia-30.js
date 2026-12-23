@@ -20,7 +20,7 @@ function animarUrsoDoFim() {
   if (!urso || !modeloAtual || modeloAtual.id == null) return;
   var reduzido = false;
   try { reduzido = window.matchMedia("(prefers-reduced-motion: reduce)").matches; } catch (erro) { reduzido = false; }
-  if (reduzido || !nexusAnimacoesLigadas()) return;
+  if (reduzido || !nexusAnimacoesLigadas() || nexusUrsoParadoHoje()) return;
   if (getComputedStyle(urso).display === "none") return;
   try {
     var chave = "nexus_v2_urso_fim_" + modeloAtual.id;
