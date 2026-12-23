@@ -837,9 +837,12 @@ function pintarUrsoDaMissao(modelo) {
   var caixa = document.getElementById("urso-livre");
   var U = window.NexusUrso;
   if (!caixa || !U) return;
-  var dorme = ursoDormeNaMissao(modelo) && U.colocar(caixa, "dormindo");
-  caixa.hidden = !dorme;
-  if (dorme) U.mexer(caixa);
+  /* O urso é enfeite: se falhar, o resto da tela abre igual. */
+  try {
+    var dorme = ursoDormeNaMissao(modelo) && U.colocar(caixa, "dormindo");
+    caixa.hidden = !dorme;
+    if (dorme) U.mexer(caixa);
+  } catch (erro) {}
 }
 
 function abrirModelo(modelo) {

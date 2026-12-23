@@ -721,8 +721,17 @@ function ursoPulaHoje(modelo, semRede) {
     modelo.recaidaHoje !== true && !hojeEhDificil(modelo);
 }
 
+/* Dia difícil ou «passei do limite» hoje, em qualquer missão do dia: o urso do
+   canto sai, nos dois temas. Sem internet, a cópia não guarda o «passei do
+   limite» (dado de saúde): com o dia já registrado, sai também. */
+function ursoSomeHoje(modelo, semRede) {
+  return [modelo].concat(missoesDoDia || []).some(function (m) {
+    return !!m && (m.recaidaHoje === true || hojeEhDificil(m) || (!!semRede && m.hojeFeito === true));
+  });
+}
+
 /* O urso do tema (urso.js). Sem o script, ou se o desenho falhar, fica o <img>. */
-function pintarUrsoVivo(modelo, semRede) {
+function pintarUrsoVivo(modelo, semRede, some) {
   var U = window.NexusUrso;
   if (!U) return;
   var livre = document.getElementById("urso-livre");
@@ -732,7 +741,7 @@ function pintarUrsoVivo(modelo, semRede) {
   if (canto) {
     /* Sem internet, o claro continua sem urso, como antes. */
     canto.classList.toggle("so-escuro", !!semRede);
-    canto.classList.toggle("urso-fora", dorme);
+    canto.classList.toggle("urso-fora", dorme || some);
     if (ursoPulaHoje(modelo, semRede)) U.mexer(canto);
   }
   ursoPodePular = false;
@@ -745,7 +754,12 @@ function pintarUrso(modelo, semRede) {
   if (!urso) return;
   var arquivo = modelo && modelo.hojeFeito ? "icons/urso-contente.svg" : "icons/urso-firme.svg";
   if (urso.tagName === "IMG" && urso.getAttribute("src") !== arquivo) urso.setAttribute("src", arquivo);
-  pintarUrsoVivo(modelo, semRede);
+  var some = ursoSomeHoje(modelo, semRede);
+  urso.classList.toggle("urso-fora", some);
+  /* O urso é enfeite: se falhar, o resto do Hoje abre igual. */
+  try {
+    pintarUrsoVivo(modelo, semRede, some);
+  } catch (erro) {}
 }
 
 function pintarAcao(modelo, semRede) {

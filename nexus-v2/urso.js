@@ -112,6 +112,14 @@
 
   /* Um gesto, uma vez por abertura da tela, e só quando o urso está à vista. */
   function mexer(caixa) {
+    try {
+      return comecarGesto(caixa);
+    } catch (erro) {
+      return false;
+    }
+  }
+
+  function comecarGesto(caixa) {
     if (!caixa || !podeMexer()) return false;
     var nome = caixa.getAttribute("data-pose");
     var pose = daPose(nome);
@@ -129,8 +137,8 @@
 
   function esconder(caixa) {
     if (!caixa) return;
-    parar(caixa);
     caixa.hidden = true;
+    parar(caixa);
   }
 
   window.NexusUrso = { POSES: POSES, colocar: colocar, trocar: trocar, mexer: mexer, esconder: esconder };
