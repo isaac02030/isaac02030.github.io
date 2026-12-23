@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Perfil — Nexus</title>
+  <meta id="cor-da-barra" name="theme-color" content="#0B5F52">
+  <meta name="color-scheme" content="light dark">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Nexus">
+  <script>
+    (function () {
+      try {
+        if (!localStorage.getItem("nexus_v2_token")) {
+          location.replace("./" + location.search);
+          return;
+        }
+      } catch (erro) {
+        location.replace("./");
+        return;
+      }
+      var tema = "";
+      try {
+        var pedido = new URLSearchParams(location.search).get("tema");
+        if (pedido === "claro" || pedido === "escuro" || pedido === "sistema") tema = pedido;
+        else tema = localStorage.getItem("nexus_v2_tema") || "escuro";
+      } catch (erroTema) {
+        tema = "";
+      }
+      if (tema === "claro") document.documentElement.setAttribute("data-theme", "light");
+      else document.documentElement.setAttribute("data-theme", "dark");
+      var escuro = tema !== "claro";
+      var meta = document.getElementById("cor-da-barra");
+      if (meta) meta.setAttribute("content", escuro ? "#000000" : "#0B5F52");
+    })();
+  </script>
+  <link rel="preload" href="fonts/Figtree-Variable.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="tokens.css">
+  <link rel="stylesheet" href="base.css">
+  <link rel="stylesheet" href="abas.css">
+  <link rel="stylesheet" href="perfil.css">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icons/favicon-32.png" type="image/png" sizes="32x32">
+  <link rel="icon" href="icons/favicon-16.png" type="image/png" sizes="16x16">
+  <link rel="icon" href="icons/logo-32.svg" type="image/svg+xml" sizes="32x32">
+  <link rel="icon" href="icons/logo-16.svg" type="image/svg+xml" sizes="16x16">
+  <link rel="icon" href="icons/icon-192.png" type="image/png" sizes="192x192">
+  <link rel="apple-touch-icon" href="icons/icon-192.png">
+</head>
+<body>
+  <a class="saltar" href="#conteudo">Pular para o conteúdo</a>
+  <main class="pagina pagina-com-abas" id="conteudo">
+    <div class="cartao cartao-topo perfil">
+      <noscript>
+        <p class="alerta alerta-neutro">O Nexus precisa de JavaScript para abrir o perfil.</p>
+      </noscript>
+      <!-- Atalho de ajuda (reunião 15): o mesmo link de Ajustes, sempre no topo. Texto no HTML, sem rede e sem IA. -->
+      <a class="btn btn-texto link-ajuda-topo" id="link-ajuda" href="crise.html">Precisa de ajuda agora?</a>
+      <a class="btn btn-texto btn-voltar" id="voltar" href="ajustes.html" data-texto-perfil="voltar">Voltar</a>
+      <h1 class="titulo" id="titulo" tabindex="-1" data-texto-perfil="titulo">Perfil</h1>
+
+      <section class="vista" id="vista-carregando" aria-live="polite">
+        <p class="carregando" data-texto-perfil="abrindo">Abrindo o perfil…</p>
+      </section>
+
+      <section class="vista" id="vista-erro" hidden>
+        <div id="alerta-abrir" class="alerta alerta-neutro" role="alert"></div>
+        <button type="button" class="btn btn-secundario" id="btn-tentar" aria-disabled="false" data-texto-perfil="tentar">Tentar de novo</button>
+      </section>
+
+      <!-- Spec da Clara (22/12, parte 2): desenho atual grande, nome só de
+           leitura, grade de rádios (4 colunas; 2 a 200%) e «Salvar». -->
+      <form class="vista" id="vista-perfil" method="post" action="#salvar" novalidate hidden>
+        <div class="perfil-atual">
+          <span class="perfil-desenho" id="desenho-atual" aria-hidden="true"></span>
+          <p class="perfil-nome" id="nome-atual"></p>
+        </div>
+        <fieldset class="grade-desenhos" id="grade" aria-describedby="perfil-apoio">
+          <legend class="so-leitor" data-texto-perfil="titulo">Perfil</legend>
+          <p class="apoio" id="perfil-apoio" data-texto-perfil="apoio">Escolha um desenho. Quem vê seu nome no Nexus também vê o desenho.</p>
+          <div class="grade" id="opcoes"></div>
+        </fieldset>
+        <div id="alerta-salvar" class="alerta alerta-neutro" role="alert" hidden></div>
+        <p id="aviso-salvo" class="aviso-status" role="status" aria-live="polite" hidden></p>
+        <button type="submit" class="btn btn-primario btn-bloco" id="btn-salvar" aria-busy="false">
+          <span class="btn-rotulo" data-texto-perfil="salvar">Salvar</span>
+        </button>
+      </form>
+    </div>
+  </main>
+
+  <nav class="abas" id="abas" aria-label="Seções"></nav>
+  <script src="perfil-textos.js"></script>
+  <script src="avatares.js"></script>
+  <script src="api.js"></script>
+  <script src="abas.js"></script>
+  <script src="perfil.js"></script>
+</body>
+</html>

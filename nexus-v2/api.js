@@ -468,6 +468,11 @@ var NexusApi = {
   eu: function () {
     return nexusPedir("/api/users/me", null, { metodo: "GET", auth: true });
   },
+  /* Perfil (PR 93): PUT /api/users/me/avatar com uma das 8 chaves ou null.
+     O id vem do token. Sem a migração 029: 503 avatar_unavailable. */
+  salvarDesenho: function (chave) {
+    return nexusPedir(caminhoComCenario("/api/users/me/avatar"), { avatar: chave || null }, { metodo: "PUT", auth: true });
+  },
   /* Conta antiga confirma 18+ na rota de perfil que já existe. A data serve
      só para conferir a idade: não é guardada nem aparece na resposta. */
   confirmarIdade: function (nascimento) {

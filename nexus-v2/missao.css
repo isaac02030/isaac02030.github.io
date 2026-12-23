@@ -546,3 +546,8 @@
     font: var(--text-title);
   }
 }
+
+/* Perfil (PR 93): com o desenho ao lado do nome, a linha alinha pelo centro. */
+.placar-linha:has(.com-desenho) {
+  align-items: center;
+}

@@ -64,6 +64,9 @@
     posicao.className = "ranking-posicao";
     posicao.textContent = C.preencher(T.posicao, { n: Number(linha.position) || 0 });
     item.appendChild(posicao);
+    /* Perfil (PR 93): o desenho ao lado do nome, 32 px e decorativo. */
+    var figura = window.NexusAvatares ? window.NexusAvatares.aoLadoDoNome(linha.avatar) : null;
+    if (figura) item.appendChild(figura);
     var meio = document.createElement("span");
     meio.className = "ranking-meio";
     var nome = document.createElement("span");

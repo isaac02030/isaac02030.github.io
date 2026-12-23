@@ -1026,7 +1026,88 @@ function responderGiDuo(req, url, corpo) {
   return responder();
 }
 
+/* ---------- Perfil (PR 93 do servidor) ----------
+   PUT /api/users/me/avatar { avatar: "gato" | null | "" } → 200 { avatar }.
+   Só as 8 chaves; URL, número, chave desconhecida ou corpo sem avatar → 400
+   invalid_avatar. ?cenario= perfil-503 (sem a migração 029), perfil-erro (500),
+   perfil-sem-rota (404, servidor antigo) e perfil-lento (espera 2,5 s e grava).
+   As leituras ganham o desenho só onde o nome já sai: user.avatar no /me,
+   avatar ao lado de username na comunidade e user_avatar/partner_avatar nas
+   missões. Desenho dos outros (nomes de exemplo): NEXUS_MOCK_AVATARES='{"Ana":"gato"}'. */
+var CHAVES_DESENHO = ["gato", "barco", "xicara", "bicicleta", "regador", "pipa", "cacto", "peixe"];
+var desenhosSalvos = {};
+var DESENHOS_DE_EXEMPLO = (function () {
+  try {
+    var bruto = JSON.parse(process.env.NEXUS_MOCK_AVATARES || "{}");
+    return bruto && typeof bruto === "object" ? bruto : {};
+  } catch (erro) {
+    return {};
+  }
+})();
+function desenhoValido(valor) {
+  return typeof valor === "string" && CHAVES_DESENHO.indexOf(valor) !== -1 ? valor : null;
+}
+function desenhoDoApelido(nome, email) {
+  if (typeof nome !== "string" || !nome) return null;
+  /* As contas de teste repetem apelidos: só a própria conta usa o que gravou. */
+  if (usuarios[email] && usuarios[email].username === nome) return desenhosSalvos[email] || null;
+  return desenhoValido(DESENHOS_DE_EXEMPLO[nome]);
+}
+function comDesenhos(dados, info) {
+  var copia = JSON.parse(JSON.stringify(dados));
+  if (info.url === "/api/users/me") {
+    if (copia.user && typeof copia.user === "object") copia.user.avatar = desenhosSalvos[info.email] || null;
+    return copia;
+  }
+  var missoes = info.url === "/api/missions" || info.url.indexOf("/api/missions/") === 0;
+  (function andar(no) {
+    if (!no || typeof no !== "object") return;
+    if (Array.isArray(no)) return no.forEach(andar);
+    if (missoes) {
+      if (typeof no.partner_name === "string" && !("partner_avatar" in no)) no.partner_avatar = desenhoDoApelido(no.partner_name, info.email);
+      if (typeof no.user_name === "string" && !("user_avatar" in no)) no.user_avatar = desenhoDoApelido(no.user_name, info.email);
+    } else if (typeof no.username === "string" && !("avatar" in no)) {
+      no.avatar = desenhoDoApelido(no.username, info.email);
+    }
+    Object.keys(no).forEach(function (k) { andar(no[k]); });
+  })(copia);
+  return copia;
+}
+function responderDesenho(req, res) {
+  var acesso = autorizar(req);
+  if (acesso.status !== 200) return enviar(res, acesso.status, acesso.dados);
+  var cenario = nomeDoCenario(req);
+  if (req.method !== "PUT" || cenario === "perfil-sem-rota") return enviar(res, 404, { error: "Não encontrado." });
+  var ERRO = "Não deu para salvar. O desenho anterior continua.";
+  lerCorpo(req).then(function (corpo) {
+    if (cenario === "perfil-503") return enviar(res, 503, { error: ERRO, code: "avatar_unavailable" });
+    if (cenario === "perfil-erro") return enviar(res, 500, { error: ERRO });
+    var tem = corpo && typeof corpo === "object" && !Array.isArray(corpo) && Object.prototype.hasOwnProperty.call(corpo, "avatar");
+    var valor = tem ? corpo.avatar : undefined;
+    var chave = valor === null || valor === "" ? null : desenhoValido(valor);
+    if (!tem || (chave === null && valor !== null && valor !== "")) {
+      return enviar(res, 400, { error: "Escolha um dos desenhos da lista.", code: "invalid_avatar" });
+    }
+    var gravar = function () {
+      if (chave) desenhosSalvos[acesso.email] = chave;
+      else delete desenhosSalvos[acesso.email];
+      enviar(res, 200, { avatar: chave });
+    };
+    if (cenario === "perfil-lento") setTimeout(gravar, 2500);
+    else gravar();
+  }).catch(function () {
+    enviar(res, 400, { error: "Escolha um dos desenhos da lista.", code: "invalid_avatar" });
+  });
+}
+
 function enviar(res, status, dados) {
+  if (res.__perfil && status < 300 && dados && typeof dados === "object") {
+    try {
+      dados = comDesenhos(dados, res.__perfil);
+    } catch (erro) {
+      /* Sem desenho, a resposta sai como era. */
+    }
+  }
   var corpo = JSON.stringify(dados);
   res.writeHead(status, {
     "Content-Type": "application/json; charset=utf-8",
@@ -3896,6 +3977,12 @@ var servidor = http.createServer(function (req, res) {
   }
 
   var url = req.url.split("?")[0];
+  if (url === "/api/users/me/avatar") return responderDesenho(req, res);
+  if (req.method === "GET" && nomeDoCenario(req) !== "perfil-sem-rota" &&
+      (url === "/api/users/me" || url.indexOf("/api/communities") === 0 || url === "/api/missions" || url.indexOf("/api/missions/") === 0)) {
+    var acessoPerfil = autorizar(req);
+    if (acessoPerfil.status === 200) res.__perfil = { email: acessoPerfil.email, url: url };
+  }
   if (url === "/api/invites" || url.indexOf("/api/invites/") === 0) {
     var leituraConvite = req.method === "POST" ? lerCorpo(req) : Promise.resolve({});
     leituraConvite.then(function (corpo) {

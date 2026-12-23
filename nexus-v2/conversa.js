@@ -332,9 +332,28 @@ async function carregar() {
   irParaOFim();
 }
 
+/* Quem é o outro: o mesmo critério de X.nomeDoOutro (meu apelido = partner_name
+   quer dizer que o outro é o dono). */
+function desenhoDoOutro(missao) {
+  if (!missao) return null;
+  var eu = "";
+  try {
+    var bruto = JSON.parse(localStorage.getItem("nexus_v2_user") || "null");
+    eu = bruto && typeof bruto.username === "string" ? bruto.username.trim() : "";
+  } catch (erro) {
+    eu = "";
+  }
+  var par = typeof missao.partner_name === "string" ? missao.partner_name.trim() : "";
+  return eu && eu === par ? missao.user_avatar : missao.partner_avatar;
+}
+
 function pintarTopo(nome, titulo) {
   var h1 = document.getElementById("titulo");
   h1.textContent = nome ? X.preencher(TX.titulo, { nome: nome }) : TX.tituloSemNome;
+  /* Perfil (PR 93): o desenho do outro, 32 px e decorativo. Sem desenho, nada. */
+  var figura = nome && window.NexusAvatares ? window.NexusAvatares.aoLadoDoNome(desenhoDoOutro(missaoAtual)) : null;
+  h1.classList.toggle("com-desenho", !!figura);
+  if (figura) h1.insertBefore(figura, h1.firstChild);
   document.title = h1.textContent + " — Nexus";
   var linha = document.getElementById("missao-linha");
   var t = typeof titulo === "string" ? titulo.trim() : "";

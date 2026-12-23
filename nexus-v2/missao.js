@@ -438,15 +438,34 @@ function mostrarVazia() {
   NexusAbas.concluirRolagem();
 }
 
+/* Perfil (PR 93): o desenho de cada lado vem de GET /api/missions/:id
+   (user_avatar do dono, partner_avatar do par). Sem desenho, nada aparece. */
+function desenhosDoPlacar(missao) {
+  var AV = window.NexusAvatares;
+  if (!AV || !missao) return { eu: null, par: null };
+  var meu = meuNomeNaMissao(missao);
+  var souPar = !!meu && meu === texto(missao.partner_name);
+  return {
+    eu: AV.chaveValida(souPar ? missao.partner_avatar : missao.user_avatar),
+    par: AV.chaveValida(souPar ? missao.user_avatar : missao.partner_avatar)
+  };
+}
+
 function pintarPlacar(linhas) {
   var lista = document.getElementById("placar-lista");
   lista.replaceChildren();
+  var desenhos = desenhosDoPlacar(missaoAtual);
   linhas.forEach(function (linha) {
     var item = document.createElement("li");
     item.className = "placar-linha";
     var nome = document.createElement("span");
     nome.className = "placar-nome";
     nome.textContent = linha.eu ? "Você" : linha.nome;
+    var figura = window.NexusAvatares ? window.NexusAvatares.aoLadoDoNome(linha.eu ? desenhos.eu : desenhos.par) : null;
+    if (figura) {
+      nome.classList.add("com-desenho");
+      nome.insertBefore(figura, nome.firstChild);
+    }
     var dias = document.createElement("span");
     dias.className = "placar-dias";
     dias.textContent = window.NexusConvite.textoPontos(linha.pontos);
