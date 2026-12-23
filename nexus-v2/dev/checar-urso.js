@@ -852,6 +852,7 @@ CASOS.missaoCanto = async function (m) {
     "sequência com erro": { rotas: [[/^GET .*\/streak(\?|$)/, json(500, {})]] },
     "missão com erro": { rotas: [[LISTA, json(500, {})]], vista: "vista-erro" },
     "missão parada": { lista: { status: "paused" }, vista: "" },
+    "missão à espera": { lista: { status: "waiting" } },
     "missão encerrada": { lista: { status: "completed" }, vista: "" },
     "ciclo no fim": { lista: { day: 31 }, seq: { day: 31 }, vista: "" },
     "sem missão": { email: VAZIO, vista: "" },
@@ -1095,6 +1096,26 @@ CASOS.titulo = async function (m) {
     "sequência com erro": [{ rotas: [[STREAK, json(500, {})]] }, ""],
     "servidor sem responder": [{ rotas: [[STREAK, function () {}]] }, ""]
   };
+  /* Saiu durante a espera: o título ainda não conta como mostrado, e na volta a tela
+     abre. Duas chamadas juntas abrem uma vez só. */
+  var prende = true;
+  var saiu = await abrir("comunidades.html", { email: COMUM, local: ANTES, mutante: m, rotas: [[STREAK, function (r) { if (!prende) return json(200, { day: 10, today_done: true, difficult_days: [], relapse_days: [] })(r); }]] });
+  await saiu.p.evaluate(function (x) { NexusTituloNovo.verificar(x); }, TITULO);
+  await saiu.p.waitForTimeout(300);
+  await saiu.ir("equipe.html");
+  if (await saiu.p.evaluate(function () { return localStorage.getItem("nexus_v2_titulo_pendente") !== null || !/Iniciante/.test(localStorage.getItem("nexus_v2_titulo_visto")); })) e.push("saiu na espera: o título novo não pode contar como mostrado");
+  prende = false;
+  await saiu.ir("comunidades.html");
+  await saiu.p.evaluate(function (x) {
+    var guarda = Storage.prototype.setItem;
+    Storage.prototype.setItem = function (k) { if (k === "nexus_v2_titulo_pendente") guarda.call(sessionStorage, "teste_aberturas", String(Number(sessionStorage.getItem("teste_aberturas") || 0) + 1)); return guarda.apply(this, arguments); };
+    NexusTituloNovo.verificar(x);
+    NexusTituloNovo.verificar(x);
+  }, TITULO);
+  await saiu.p.waitForURL(/novo-titulo/, { timeout: 6000 }).catch(function () { e.push("saiu na espera: na volta, a tela do título novo tem de abrir"); });
+  await saiu.p.waitForTimeout(300);
+  if (await saiu.p.evaluate(function () { return sessionStorage.getItem("teste_aberturas"); }) !== "1") e.push("título novo: duas chamadas juntas abrem a tela uma vez só");
+  await saiu.ctx.close();
   await emLotes(Object.keys(entradas), 3, async function (nome) {
     var c = entradas[nome];
     var t = await abrir("comunidades.html", Object.assign({ email: COMUM, local: ANTES, mutante: m }, c[0]));
@@ -1558,7 +1579,10 @@ var MUTANTES = [
   { nome: "moedas: urso no «Usar»", caso: "moedas", arquivo: "moedas.js", de: "  esconderUrso();\n  esconderAviso(alerta);\n", para: "  esconderAviso(alerta);\n" },
   { nome: "moedas: a segunda troca não pula", caso: "moedas", arquivo: "moedas.js", de: '    caixa.removeAttribute("data-mexeu");\n', para: "" },
   { nome: "moedas: o urso empurra a lista", caso: "moedas", arquivo: "urso.css", de: ".urso-moedas {\n  position: absolute;", para: ".urso-moedas {" },
-  { nome: "entrada: pula sem conferir o dia", caso: "titulo", arquivo: "titulo-novo.js", de: "nexusMarcarUrso(await podeComemorar());", para: "nexusMarcarUrso(true);" },
+  { nome: "entrada: sair na espera perde o título", caso: "titulo", arquivo: "titulo-novo.js", de: "    if (repetido(atual)) {\n      registrar(atual);\n      return false;\n    }\n", para: "    if (repetido(atual)) return false;\n    registrar(atual);\n", mais: { de: "      if (repetido(atual)) return true;\n", para: "" } },
+  { nome: "entrada: pedido derrubado ao sair conta como resposta", caso: "titulo", arquivo: "titulo-novo.js", de: "r && r.semRede ? new Promise(function () {}) : r", para: "r" },
+  { nome: "entrada: abre duas vezes", caso: "titulo", arquivo: "titulo-novo.js", de: "      if (repetido(atual)) return true;\n", para: "" },
+  { nome: "entrada: pula sem conferir o dia", caso: "titulo", arquivo: "titulo-novo.js", de: "nexusMarcarUrso(comemora);", para: "nexusMarcarUrso(true);" },
   { nome: "entrada: pula no dia difícil", caso: "titulo", arquivo: "titulo-novo.js", de: "!temHoje(s.difficult_days) && ", para: "" },
   { nome: "entrada: pula depois do limite", caso: "titulo", arquivo: "titulo-novo.js", de: "!temHoje(s.relapse_days) && ", para: "" },
   { nome: "entrada: pula na recuperação", caso: "titulo", arquivo: "titulo-novo.js", de: "s.recovery_needed !== true && ", para: "" },
@@ -1579,7 +1603,7 @@ var MUTANTES = [
   { nome: "dorme fora do dia livre", caso: "naoDorme", arquivo: "hoje.js", de: "if (!modelo || modelo.diaLivre !== true || modelo.hojeFeito === true) return false;", para: "if (!modelo || modelo.hojeFeito === true) return false;" },
   { nome: "dorme na recuperação", caso: "naoDorme", arquivo: "hoje.js", de: "semRede || modelo.recuperacao === true || modelo.cicloEncerrado === true || modelo", para: "semRede || modelo.cicloEncerrado === true || modelo" },
   { nome: "dorme com o ciclo encerrado", caso: "naoDorme", arquivo: "hoje.js", de: "modelo.recuperacao === true || modelo.cicloEncerrado === true || modelo.status", para: "modelo.recuperacao === true || modelo.status" },
-  { nome: "Missão dorme na recuperação", caso: "naoDorme", arquivo: "missao.js", de: " || s.recovery_needed === true", para: "" },
+  { nome: "Missão dorme na recuperação", caso: "naoDorme", arquivo: "missao.js", de: " && s.recovery_needed !== true", para: "" },
   { nome: "Missão dorme parada", caso: "naoDorme", arquivo: "missao.js", de: 'modelo.status !== "active" || modelo.rastroErro', para: "modelo.rastroErro" },
   { nome: "dorme sem internet", caso: "semRede", arquivo: "hoje.js", de: "if (semRede || modelo.recuperacao", para: "if (modelo.recuperacao" },
   { nome: "crise deixa o urso na Missão", caso: "criseNaMissao", arquivo: "missao.js", de: '        document.getElementById("urso-livre").hidden = true;\n        document.getElementById("urso-missao").hidden = true;\n        if (window.NexusUrso) NexusUrso.esconder(document.getElementById("urso-livre"));', para: "" },
