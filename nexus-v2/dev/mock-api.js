@@ -1159,6 +1159,8 @@ function responderMoedas(req, res, url) {
         var trocar = function () {
           c.saldo -= PRECOS_FORMA[forma];
           c.minhas.push(forma);
+          /* Gravou, mas a resposta se perdeu: o site tem de pedir o saldo de novo. */
+          if (cenario === "troca-gravou-erro") return enviar(res, 500, { error: "x" });
           enviar(res, 200, corpoDasMoedas(email));
         };
         if (cenario === "troca-lenta") return setTimeout(trocar, 1200);
@@ -1168,6 +1170,7 @@ function responderMoedas(req, res, url) {
       if (cenario === "usar-erro") return enviar(res, 500, { error: "Não deu para trocar agora. Confira seu saldo e tente de novo." });
       if (forma !== "padrao" && c.minhas.indexOf(forma) === -1) return enviar(res, 403, { code: "not_owned", error: "Troque as moedas por essa forma antes de usar." });
       c.emUso = forma;
+      if (cenario === "usar-gravou-erro") return enviar(res, 500, { error: "x" });
       enviar(res, 200, corpoDasMoedas(email));
     }).catch(function () {
       enviar(res, 400, { code: "invalid_shape", error: "Escolha uma das formas da lista." });

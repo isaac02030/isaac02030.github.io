@@ -554,6 +554,58 @@ CASOS.meusDados = async function (escuro) {
   return e;
 };
 
+/* Erro depois de o servidor gravar (a resposta se perdeu): o site pede o saldo
+   de novo e mostra o que vale (Argos, #114). */
+var rodadaGravou = 0;
+CASOS.gravou = async function () {
+  var e = [];
+  rodadaGravou += 1;
+  var email = "gravou-" + rodadaGravou + "@exemplo.com";
+  var t = await abrir("moedas.html?cenario=troca-gravou-erro", { email: email });
+  await t.pagina.waitForSelector("#vista-moedas:not([hidden])", { timeout: 6000 }).catch(function () {});
+  await t.pagina.click('.forma[data-forma="bolinha"] .btn-trocar');
+  await t.pagina.click("#btn-confirmar-troca");
+  await t.pagina.waitForFunction(function () { return !document.getElementById("dialogo-trocar").open; }, null, { timeout: 4000 }).catch(function () {});
+  var r = await t.pagina.evaluate(function () {
+    return { aberto: document.getElementById("dialogo-trocar").open, saldo: document.getElementById("saldo").textContent, foco: document.activeElement && document.activeElement.className, usar: !!document.querySelector('.forma[data-forma="bolinha"] .btn-usar') };
+  });
+  if (r.aberto || r.saldo !== "Você tem 5 moedas." || !r.usar || !/btn-usar/.test(r.foco || "")) e.push("troca gravada com erro: pede o saldo de novo e leva ao «Usar» " + JSON.stringify(r));
+  if (t.pedidosMoedas.filter(function (x) { return x === "GET /api/coins"; }).length < 2) e.push("troca gravada com erro: pede GET /api/coins de novo");
+  await t.contexto.close();
+  var u = await abrir("moedas.html?cenario=usar-gravou-erro", { email: email });
+  await u.pagina.waitForSelector("#vista-moedas:not([hidden])", { timeout: 6000 }).catch(function () {});
+  await u.pagina.click('.forma[data-forma="bolinha"] .btn-usar');
+  await u.pagina.waitForSelector("#alerta-troca:not([hidden])", { timeout: 4000 }).catch(function () {});
+  await u.pagina.waitForTimeout(300);
+  var ru = await u.pagina.evaluate(function () {
+    return { aviso: (document.getElementById("alerta-troca") || {}).textContent.trim(), uso: (document.querySelector('.forma[data-forma="bolinha"] .forma-estado') || {}).textContent, forma: localStorage.getItem("nexus_v2_forma") };
+  });
+  if (ru.aviso !== FRASES.erroTrocar || ru.uso !== "Em uso" || ru.forma !== "bolinha") e.push("usar gravado com erro: o aviso fica e a tela mostra a forma que vale " + JSON.stringify(ru));
+  await u.contexto.close();
+  return e;
+};
+
+/* A forma da trilha sai ao sair da conta e não passa para a próxima conta. */
+CASOS.sair = async function () {
+  var e = [];
+  var t = await abrir("ajustes.html", { email: "solo@exemplo.com", local: { nexus_v2_forma: "folha" } });
+  await t.pagina.click("#btn-pedir-saida");
+  await t.pagina.click("#btn-sair");
+  await t.pagina.waitForURL(/index\.html|\/nexus-v2\/(\?|$)/, { timeout: 6000 }).catch(function () {});
+  await t.pagina.waitForSelector("#form-entrar", { timeout: 6000 }).catch(function () {});
+  var depois = await t.pagina.evaluate(function () { return { forma: localStorage.getItem("nexus_v2_forma"), token: localStorage.getItem("nexus_v2_token") }; });
+  if (depois.forma !== null || depois.token !== null) e.push("sair: a forma da trilha sai do aparelho " + JSON.stringify(depois));
+  await t.pagina.fill("#entrar-email", "registrado@exemplo.com");
+  await t.pagina.fill("#entrar-senha", "senha123");
+  await t.pagina.click("#btn-entrar");
+  await t.pagina.waitForURL(/hoje\.html|onboarding\.html/, { timeout: 8000 }).catch(function () {});
+  await t.pagina.waitForTimeout(600);
+  var outra = await t.pagina.evaluate(function () { return { attr: document.documentElement.getAttribute("data-forma"), forma: localStorage.getItem("nexus_v2_forma"), url: location.pathname }; });
+  if (outra.attr === "folha" || outra.forma === "folha") e.push("sair: a outra conta não herda a forma " + JSON.stringify(outra));
+  await t.contexto.close();
+  return e;
+};
+
 CASOS.negados = async function () {
   var e = [];
   var t = await abrir("moedas.html", {});
@@ -577,6 +629,9 @@ CASOS.negados = async function () {
 };
 
 var MUTANTES = [
+  { nome: "erro na troca sem pedir o saldo de novo", arquivo: "moedas.js", de: "  if (r && r.semRede) return;\n  var novos = await conferirDeNovo();\n  if (!novos || !estado.pendente) return;", para: "  return;\n  var novos;", casos: ["gravou"] },
+  { nome: "erro no usar sem pedir o saldo de novo", arquivo: "moedas.js", de: "  if (r && r.semRede) return;\n  var novos = await conferirDeNovo();\n  if (!novos) return;", para: "  return;\n  var novos;", casos: ["gravou"] },
+  { nome: "sair deixa a forma no aparelho", arquivo: "api.js", de: '      if (chave && chave.indexOf("nexus_v2_") === 0 && chave !== "nexus_v2_tema") localStorage.removeItem(chave);', para: '      if (chave && chave.indexOf("nexus_v2_") === 0 && chave !== "nexus_v2_tema" && chave !== "nexus_v2_forma") localStorage.removeItem(chave);', casos: ["sair"] },
   { nome: "linha das moedas com servidor antigo", arquivo: "comunidades.js", de: "      if (!isFinite(saldo) || saldo < 0) return;", para: "      if (!isFinite(saldo)) saldo = 0;", casos: ["entrada"] },
   { nome: "linha das moedas atrás do portão 18+", arquivo: "comunidades.js", de: '    if (qual === "idade") document.getElementById("vista-idade").appendChild(linha);', para: "    if (false) {}", casos: ["entrada"] },
   { nome: "sem saldo com botão apagado", arquivo: "moedas.js", de: "  } else if (f.falta > 0) {", para: "  } else if (false) {", casos: ["abrir"] },
@@ -656,7 +711,7 @@ if (falhas.length) {
 }
 if (PASTA_PRINTS) fs.mkdirSync(PASTA_PRINTS, { recursive: true });
 /* Saldos iniciais das contas de teste (nenhuma é pessoa real). */
-var SALDOS = { "recuperacao@exemplo.com": 40, "registrado@exemplo.com": 12, "solo@exemplo.com": 1, "estudo@exemplo.com": 6, "duo@exemplo.com": 12, "academia@exemplo.com": 12, "duo-sem@exemplo.com": 10, "esperando@exemplo.com": 8, "falta-1@exemplo.com": 9, "sem-idade@exemplo.com": 3 };
+var SALDOS = { "gravou-1@exemplo.com": 12, "gravou-2@exemplo.com": 12, "gravou-3@exemplo.com": 12, "gravou-4@exemplo.com": 12, "gravou-5@exemplo.com": 12, "recuperacao@exemplo.com": 40, "registrado@exemplo.com": 12, "solo@exemplo.com": 1, "estudo@exemplo.com": 6, "duo@exemplo.com": 12, "academia@exemplo.com": 12, "duo-sem@exemplo.com": 10, "esperando@exemplo.com": 8, "falta-1@exemplo.com": 9, "sem-idade@exemplo.com": 3 };
 var filho = spawn(process.execPath, [path.join(__dirname, "mock-api.js")], {
   env: Object.assign({}, process.env, { NEXUS_MOCK_PORTA: String(PORTA), NEXUS_MOCK_MOEDAS: JSON.stringify(SALDOS) }),
   stdio: "ignore"
@@ -669,5 +724,5 @@ esperarMock(50).then(function () { return casosDoNavegador(); }).catch(function 
     console.error("FALHOU:\n- " + falhas.join("\n- "));
     process.exit(1);
   }
-  console.log("ok: moedas (Comunidade fora do portão 18+, 4 linhas, sem saldo sem botão apagado, trocar com confirmação e usar em dois passos, trilha na forma em uso sem mudar hoje, erros calmos, sem internet sem pedido, ganho só com coins_earned 1, Meus dados, negados), " + reprovados + " mutantes reprovados, claro e escuro");
+  console.log("ok: moedas (Comunidade fora do portão 18+, 4 linhas, sem saldo sem botão apagado, trocar com confirmação e usar em dois passos, trilha na forma em uso sem mudar hoje, erros calmos, sem internet sem pedido, ganho só com coins_earned 1, erro depois de gravar pede o saldo de novo, forma sai ao sair da conta, Meus dados, negados), " + reprovados + " mutantes reprovados, claro e escuro");
 });

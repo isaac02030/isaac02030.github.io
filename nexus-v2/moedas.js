@@ -207,6 +207,27 @@ async function carregar() {
   }
 }
 
+/* Depois de um erro ao trocar ou usar, o saldo e as formas vêm de novo do
+   servidor (Argos, #114): a resposta pode ter se perdido depois de o servidor
+   gravar, e a frase pede para conferir o saldo. Em silêncio; se falhar, fica
+   o que estava. */
+async function conferirDeNovo() {
+  var r = null;
+  try {
+    r = await NexusApi.moedas();
+  } catch (erro) {
+    r = null;
+  }
+  if (!r || r.sessaoEncerrada || !r.ok) return null;
+  var dados = lerDados(r.dados);
+  if (dados) pintar(dados);
+  return dados;
+}
+
+function formaDe(dados, key) {
+  return dados ? dados.formas.filter(function (f) { return f.key === key; })[0] || null : null;
+}
+
 /* ---------- Trocar (passo 1, com confirmação) ---------- */
 function abrirDialogo(d) {
   if (typeof d.showModal === "function") d.showModal();
@@ -270,6 +291,20 @@ async function confirmarTroca() {
     return;
   }
   mostrarAviso(alerta, r && r.semRede ? "rede" : "falha", r && r.semRede ? TM.semRede : TM.erroTrocar);
+  if (r && r.semRede) return;
+  var novos = await conferirDeNovo();
+  if (!novos || !estado.pendente) return;
+  var depois = formaDe(novos, f.key);
+  var usarAgora = document.querySelector('.forma[data-forma="' + f.key + '"] .btn-usar');
+  if (depois && depois.minha && usarAgora) {
+    /* O servidor tinha gravado a troca: fecha a confirmação e leva ao «Usar». */
+    estado.pendente = null;
+    fecharDialogo(document.getElementById("dialogo-trocar"));
+    focar(usarAgora);
+    return;
+  }
+  var origem = document.querySelector('.forma[data-forma="' + f.key + '"] .btn-trocar');
+  if (origem) estado.pendente.origem = origem;
 }
 
 /* ---------- Usar (passo 2) ---------- */
@@ -304,6 +339,12 @@ async function usar(f, b) {
   b.setAttribute("aria-busy", "false");
   b.querySelector(".btn-rotulo").textContent = TM.usar;
   mostrarAviso(alerta, r && r.semRede ? "rede" : "falha", r && r.semRede ? TM.semRede : TM.erroTrocar);
+  if (r && r.semRede) return;
+  var novos = await conferirDeNovo();
+  if (!novos) return;
+  var linha = document.querySelector('.forma[data-forma="' + f.key + '"]');
+  var alvo = linha && (linha.querySelector(".btn-usar") || linha.querySelector(".forma-estado"));
+  if (alvo) focar(alvo);
 }
 
 function iniciar() {
