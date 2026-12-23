@@ -330,14 +330,13 @@
 /* 320 px (ou o texto a 200%): a linha empilha e o botão ocupa a largura toda. */
 @media (max-width: 340px) {
   .forma .btn,
-  .prova-botoes .btn,
-  .btn-ver-tudo {
+  .prova-botoes .btn {
     flex: 1 1 100%;
     width: 100%;
   }
 }
 
-/* 390 px a 200%: as palavras mais longas («experimentando», «cantinho») cabem. */
+/* 390 px a 200%: as palavras mais longas («Experimentar», «combinado») cabem. */
 @media (max-width: 240px) {
   .moedas .alerta,
   .moedas .prova,
@@ -348,5 +347,33 @@
 
   .dialogo {
     padding: var(--space-4);
+  }
+}
+
+/* 320 px a 200% (160 px): menos margem, para nenhuma palavra quebrar no meio. */
+@media (max-width: 200px) {
+  .pagina {
+    padding-inline: var(--space-2);
+  }
+
+  .moedas.cartao {
+    padding: var(--space-2);
+  }
+
+  .moedas .btn,
+  .dialogo .btn {
+    padding-inline: var(--space-2);
+  }
+
+  /* O ícone em cima do texto, que fica com a largura toda. */
+  .moedas .alerta,
+  .dialogo .alerta {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .dialogo {
+    width: calc(100% - 2 * var(--space-2));
+    padding: var(--space-3);
   }
 }

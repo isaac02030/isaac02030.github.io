@@ -14,9 +14,8 @@ var M = window.NexusMoedas;
 var TM = M.TEXTOS;
 /* dono: o token de quando a tela abriu. Resposta que chega depois de sair ou de
    trocar de conta (outra aba) não deixa cópia no aparelho. */
-var estado = { dados: null, abrindo: false, ocupado: false, pendente: null, prova: null, tudo: {}, dono: tokenAgora() };
+var estado = { dados: null, abrindo: false, ocupado: false, pendente: null, prova: null, dono: tokenAgora() };
 var LUGARES = { cabeca: 1, pescoco: 1, chao: 2 };
-var LINHAS_ANTES_DO_VER_TUDO = 4;
 var GRUPOS = [["grupo-urso", "lista-urso"], ["grupo-chao", "lista-chao"], ["grupo-formas", "formas"]];
 
 var DESENHO_FALHA = "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 8v5M12 16.5h.01";
@@ -253,29 +252,11 @@ function acaoDe(p) {
   return document.querySelector('.forma[data-' + p.tipo + '="' + p.key + '"] :is(button, .forma-estado)');
 }
 
-/* Acima de 4, «Ver tudo (6)». Se o que está em uso ficaria escondido, já abre. */
+/* Todas as linhas à vista: nada fica atrás de um botão (Clara, 23/12). */
 function pintarGrupo(grupo, idLista, coisas) {
   document.getElementById(grupo).hidden = !coisas.length;
   var ul = document.getElementById(idLista);
-  var cabem = LINHAS_ANTES_DO_VER_TUDO;
-  if (coisas.slice(cabem).some(function (p) { return p.emUso; })) estado.tudo[grupo] = true;
-  var mostra = estado.tudo[grupo] ? coisas : coisas.slice(0, cabem);
-  ul.replaceChildren.apply(ul, mostra.map(linha));
-  var antigo = ul.parentNode.querySelector(".btn-ver-tudo");
-  if (antigo) antigo.remove();
-  if (mostra.length === coisas.length) return;
-  var b = document.createElement("button");
-  b.type = "button";
-  b.className = "btn btn-secundario btn-ver-tudo";
-  b.textContent = M.preencher(TM.verTudo, { n: coisas.length });
-  b.addEventListener("click", function () {
-    if (estado.ocupado) return;
-    estado.tudo[grupo] = true;
-    pintarGrupo(grupo, idLista, coisas);
-    var primeira = acaoDe(coisas[cabem]);
-    if (primeira) primeira.focus();
-  });
-  ul.parentNode.appendChild(b);
+  ul.replaceChildren.apply(ul, coisas.map(linha));
 }
 
 function pintar(dados) {
