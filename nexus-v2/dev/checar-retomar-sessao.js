@@ -91,6 +91,7 @@ async function simular(opcoes) {
     },
     vistaDoEndereco: function () { return opcoes.vista || "entrar"; },
     temSessao: function () { return !!opcoes.token; },
+    temConfirmacaoPendente: function () { return !!opcoes.confirmar; },
     mostrarAviso: function () { chamadas.push("aviso"); },
     mostrarVista: function (qual) { chamadas.push("vista:" + qual); },
     limparErros: function () {},
@@ -112,6 +113,9 @@ async function simular(opcoes) {
 }
 
 (async function () {
+  /* Senha por e-mail: com o link de confirmar aberto nesta aba, volta para ele. */
+  var confirmar = await simular({ token: "cartao", confirmar: true });
+  if (confirmar.href !== "confirmar-email.html") falhas.push("com o link de confirmar pendente, a entrada volta para ele: " + confirmar.href);
   var normal = await simular({ token: "cartao" });
   if (normal.chamadas.join(",") !== "eu,listar" || normal.href !== "hoje.html") {
     falhas.push("cartão válido não voltou ao Hoje: " + normal.chamadas.join(",") + " " + normal.href);
@@ -123,7 +127,8 @@ async function simular(opcoes) {
   var casosParados = [
     { nome: "sem cartão", opcoes: {} },
     { nome: "criar conta", opcoes: { token: "cartao", hash: "#criar-conta" } },
-    { nome: "senha", opcoes: { token: "cartao", vista: "esqueci", hash: "#esqueci-a-senha" } },
+    { nome: "senha", opcoes: { token: "cartao", vista: "pedir", hash: "#esqueci-a-senha" } },
+    { nome: "chave", opcoes: { token: "cartao", vista: "esqueci", hash: "#usar-chave" } },
     { nome: "aceite", opcoes: { token: "cartao", vista: "reaceite", hash: "#aceitar-termos" } },
     { nome: "sem internet", opcoes: { token: "cartao", onLine: false } }
   ];

@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <!-- ⚠️ Nova senha pelo link do e-mail (PR 96). Sem abas, sem nada de fora, sem referrer, fora do índice. -->
+  <meta name="referrer" content="no-referrer">
+  <script>
+    /* O token vem depois do # e sai da barra de endereço na hora. Fica só na
+       memória desta página: nova-senha.js lê uma vez e a função some. Nunca em
+       sessionStorage, localStorage, log ou erro. */
+    (function () {
+      var h = location.hash || "";
+      var m = /^#t=([A-Za-z0-9._-]{16,2048})$/.exec(h);
+      var token = m ? m[1] : "";
+      if (h) { try { history.replaceState(null, "", location.pathname + location.search); } catch (e) {} }
+      window.nexusLerTokenNovaSenha = function () {
+        var t = token;
+        token = "";
+        try { delete window.nexusLerTokenNovaSenha; } catch (e) { window.nexusLerTokenNovaSenha = undefined; }
+        return t;
+      };
+    })();
+  </script>
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Nova senha — Nexus</title>
+  <meta name="robots" content="noindex, nofollow">
+  <meta id="cor-da-barra" name="theme-color" content="#0B5F52">
+  <meta name="color-scheme" content="light dark">
+  <script>
+    (function () {
+      var tema = "";
+      try {
+        var pedido = new URLSearchParams(location.search).get("tema");
+        if (pedido === "claro" || pedido === "escuro" || pedido === "sistema") tema = pedido;
+        else tema = localStorage.getItem("nexus_v2_tema") || "escuro";
+      } catch (erroTema) {
+        tema = "";
+      }
+      if (tema === "claro") document.documentElement.setAttribute("data-theme", "light");
+      else document.documentElement.setAttribute("data-theme", "dark");
+      var meta = document.getElementById("cor-da-barra");
+      if (meta) meta.setAttribute("content", tema !== "claro" ? "#000000" : "#0B5F52");
+    })();
+  </script>
+  <link rel="preload" href="fonts/Figtree-Variable.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="tokens.css">
+  <link rel="stylesheet" href="base.css">
+  <link rel="stylesheet" href="login.css">
+  <link rel="stylesheet" href="senha-email.css">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icons/favicon-32.png" type="image/png" sizes="32x32">
+  <link rel="icon" href="icons/favicon-16.png" type="image/png" sizes="16x16">
+  <link rel="icon" href="icons/logo-32.svg" type="image/svg+xml" sizes="32x32">
+  <link rel="icon" href="icons/logo-16.svg" type="image/svg+xml" sizes="16x16">
+  <link rel="icon" href="icons/icon-192.png" type="image/png" sizes="192x192">
+  <link rel="apple-touch-icon" href="icons/icon-192.png">
+</head>
+<body>
+  <a class="saltar" href="#conteudo">Pular para o conteúdo</a>
+  <main class="pagina" id="conteudo">
+    <!-- Atalho de ajuda (reunião 15): o mesmo link de Ajustes, sempre no topo. Texto no HTML, sem rede e sem IA. -->
+    <a class="btn btn-texto link-ajuda-topo" id="link-ajuda" href="crise.html">Precisa de ajuda agora?</a>
+    <div class="cartao">
+      <noscript>
+        <p class="alerta alerta-rede">O Nexus precisa de JavaScript para esta tela.</p>
+      </noscript>
+      <header class="cabecalho">
+        <p class="marca marca-logo"><span class="so-leitor">Nexus</span><svg class="logo so-claro" viewBox="-6 -6 532 132" aria-hidden="true" focusable="false"><path d="M78 38 V82 L42 38 V82 Q38 92 29.2 96.8 A48 48 0 1 1 96.8 29.2" fill="none" stroke="#0B5F52" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/><text x="140" y="84" font-family="Figtree,system-ui,sans-serif" font-weight="800" font-size="76" letter-spacing="-1.5" fill="#1C1916">Nexus</text></svg><svg class="logo so-escuro" viewBox="-6 -6 532 132" aria-hidden="true" focusable="false"><defs><linearGradient id="fita-nova" gradientUnits="userSpaceOnUse" x1="10" y1="10" x2="110" y2="110"><stop offset="0" stop-color="#2DF2D0"/><stop offset="1" stop-color="#3DD8FF"/></linearGradient></defs><path class="logo-fita" d="M78 38 V82 L42 38 V82 Q38 92 29.2 96.8 A48 48 0 1 1 96.8 29.2" fill="none" stroke="url(#fita-nova)" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/><text x="140" y="84" font-family="Figtree,system-ui,sans-serif" font-weight="800" font-size="76" letter-spacing="-1.5" fill="#F2F6F4">Nexus</text></svg></p>
+        <h1 class="titulo" id="titulo" tabindex="-1" data-texto-senha="novaSenha">Nova senha</h1>
+      </header>
+
+      <section class="vista-senha" id="vista-form" hidden>
+        <form class="formulario" id="form-nova" method="post" action="#" novalidate>
+          <div id="alerta-nova" class="alerta" role="alert" hidden></div>
+
+          <div class="campo campo-senha">
+            <label for="nova-senha" data-texto-senha="novaSenha"></label>
+            <input id="nova-senha" name="password" type="password" autocomplete="new-password" autocapitalize="none" spellcheck="false" aria-required="true" aria-describedby="nova-senha-erro" data-senha="sim">
+            <button type="button" class="btn btn-texto" id="nova-olho" aria-pressed="false" aria-controls="nova-senha" data-texto-senha="mostrarSenha"></button>
+            <p id="nova-senha-erro" class="erro-campo" hidden></p>
+          </div>
+
+          <div class="campo campo-senha">
+            <label for="nova-confirma" data-texto-senha="confirmarNovaSenha"></label>
+            <input id="nova-confirma" name="confirm" type="password" autocomplete="new-password" autocapitalize="none" spellcheck="false" aria-required="true" aria-describedby="nova-confirma-erro" data-senha="sim">
+            <button type="button" class="btn btn-texto" id="nova-confirma-olho" aria-pressed="false" aria-controls="nova-confirma" data-texto-senha="mostrarSenha"></button>
+            <p id="nova-confirma-erro" class="erro-campo" hidden></p>
+          </div>
+
+          <button type="submit" class="btn btn-primario" id="btn-salvar" data-texto="Salvar nova senha" data-carregando="Salvando…" aria-busy="false">
+            <span class="btn-rotulo" data-texto-senha="salvarNovaSenha"></span>
+            <span class="spinner" hidden aria-hidden="true"></span>
+          </button>
+        </form>
+      </section>
+
+      <!-- Sucesso: a mensagem troca a tela. A sessão deste aparelho já foi apagada. -->
+      <section class="vista-senha" id="vista-feito" hidden>
+        <div class="alerta alerta-ok" id="aviso-feito" role="status" aria-live="polite"><p data-texto-senha="senhaTrocada"></p></div>
+        <a class="btn btn-primario" id="link-entrar" href="index.html" data-texto-senha="entrarComNova"></a>
+      </section>
+
+      <!-- Vencido, usado ou sem token. -->
+      <section class="vista-senha" id="vista-link" hidden>
+        <div class="alerta alerta-neutro" id="alerta-link" role="alert"><p data-texto-senha="linkNaoVale"></p></div>
+        <a class="btn btn-secundario" id="link-pedir" href="index.html#esqueci-a-senha" data-texto-senha="pedirOutroLink"></a>
+      </section>
+    </div>
+  </main>
+  <script src="senha-email-textos.js"></script>
+  <script src="api.js"></script>
+  <script src="nova-senha.js"></script>
+</body>
+</html>

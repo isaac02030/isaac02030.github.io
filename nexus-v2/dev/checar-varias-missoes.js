@@ -31,7 +31,7 @@ function quer(ok, msg) {
 }
 
 /* ---------- 1. Textos e estrutura ---------- */
-quer(ler("sw.js").indexOf('CACHE = "nexus-v2-v106"') !== -1, "o cache não está em nexus-v2-v106");
+quer(ler("sw.js").indexOf('CACHE = "nexus-v2-v107"') !== -1, "o cache não está em nexus-v2-v107");
 var abas = semComentarios(ler("abas.js"));
 quer(/id: "missao",\s*href: "minhas-missoes\.html",\s*texto: "Missões"/.test(abas), "a aba não é «Missões» abrindo Minhas missões");
 var hojeJs = semComentarios(ler("hoje.js"));

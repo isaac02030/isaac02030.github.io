@@ -1188,6 +1188,88 @@ function comMoedaDoDia(dados, email) {
   return copia;
 }
 
+/* Senha por e-mail ⚠️ (PRs 95 e 96). Só neste computador; nenhum e-mail sai.
+   Tokens falsos e legíveis (o servidor de verdade assina com chave própria):
+   - confirmar: "conf.<email em base64url>.<marca>"; marca "vencido" → 400;
+   - nova senha: "nova.<email em base64url>.<versão da senha>.<marca>"; usar de
+     novo (versão mudou) ou marca "vencido" → 400.
+   E-mails já confirmados: NEXUS_MOCK_VERIFICADOS='["a@exemplo.com"]'.
+   Cenários (?cenario=): email-503, email-429, email-sem-rota, verify-503,
+   verify-429, verify-sem-rota, forgot-503, forgot-429, forgot-sem-rota,
+   reset-503, reset-429, reset-sem-rota, email-antigo (/me sem email_verified).
+   O mock não guarda e-mail, token nem link em arquivo ou log. */
+var emailsVerificados = (function () {
+  var mapa = {};
+  try {
+    (JSON.parse(process.env.NEXUS_MOCK_VERIFICADOS || "[]") || []).forEach(function (e) { if (typeof e === "string") mapa[e.toLowerCase()] = true; });
+  } catch (erro) {}
+  return mapa;
+})();
+var versaoDaSenha = {};
+var pedidosDeLink = { confirmar: 0, esqueci: 0 };
+function b64url(texto) {
+  return Buffer.from(texto, "utf8").toString("base64").replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+}
+function deB64url(texto) {
+  try { return Buffer.from(String(texto).replace(/-/g, "+").replace(/_/g, "/"), "base64").toString("utf8"); } catch (erro) { return ""; }
+}
+function tokenDeConfirmar(email, marca) { return "conf." + b64url(email) + "." + (marca || "ok00000000"); }
+function tokenDeNovaSenha(email, marca) { return "nova." + b64url(email) + "." + (versaoDaSenha[email] || 0) + "." + (marca || "ok00000000"); }
+function responderSenhaPorEmail(req, res, url) {
+  var cenario = nomeDoCenario(req);
+  var sem = function (nome) { return cenario === nome + "-sem-rota"; };
+  if (url === "/api/users/email/verify-request" || url === "/api/users/email/verify") {
+    var qual = url === "/api/users/email/verify" ? "verify" : "email";
+    if (sem(qual)) return enviar(res, 404, { error: "Não encontrado." });
+    if (qual === "verify" && !req.headers.authorization) return enviar(res, 401, { code: "login_to_verify", error: "Entre na sua conta para confirmar o e-mail." });
+    var acesso = autorizar(req);
+    if (acesso.status !== 200) return enviar(res, acesso.status, acesso.dados);
+    var email = acesso.email.toLowerCase();
+    if (cenario === qual + "-503") return enviar(res, 503, { code: qual === "verify" ? "verify_unavailable" : "email_unavailable", error: "x" });
+    if (cenario === qual + "-429") { res.setHeader("Retry-After", "60"); return enviar(res, 429, { code: "too_many_requests", error: "x" }); }
+    if (qual === "email") {
+      if (emailsVerificados[email]) return enviar(res, 200, { sent: false, email_verified: true });
+      pedidosDeLink.confirmar += 1;
+      return enviar(res, 200, { sent: true, email_verified: false });
+    }
+    return lerCorpo(req).then(function (corpo) {
+      var t = corpo && typeof corpo.token === "string" ? corpo.token.split(".") : [];
+      var dono = t.length === 3 && t[0] === "conf" ? deB64url(t[1]).toLowerCase() : "";
+      /* Token de outra pessoa que não a da sessão: a mesma resposta de link inválido. */
+      if (!dono || dono !== email || t[2] === "vencido") return enviar(res, 400, { code: "invalid_token", error: "Este link não vale mais. Peça um novo em Ajustes." });
+      emailsVerificados[email] = true;
+      enviar(res, 200, { email_verified: true });
+    }).catch(function () { enviar(res, 400, { code: "invalid_token", error: "x" }); });
+  }
+  var qual2 = url === "/api/users/forgot-password" ? "forgot" : "reset";
+  if (sem(qual2)) return enviar(res, 404, { error: "Não encontrado." });
+  return lerCorpo(req).then(function (corpo) {
+    if (qual2 === "forgot") {
+      var digitado = corpo && typeof corpo.email === "string" ? corpo.email.trim() : "";
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(digitado)) return enviar(res, 400, { code: "invalid_email", error: "Digite um e-mail válido." });
+      if (cenario === "forgot-503") return enviar(res, 503, { code: "email_unavailable", error: "x" });
+      if (cenario === "forgot-429") { res.setHeader("Retry-After", "60"); return enviar(res, 429, { code: "too_many_requests", error: "x" }); }
+      /* Sempre a mesma resposta, exista ou não a conta. */
+      if (emailsVerificados[digitado.toLowerCase()]) pedidosDeLink.esqueci += 1;
+      return enviar(res, 200, { ok: true, message: "Se este e-mail estiver confirmado no Nexus, enviamos um link para criar uma senha nova. Confira a caixa de entrada e o spam." });
+    }
+    if (cenario === "reset-503") return enviar(res, 503, { code: "reset_unavailable", error: "x" });
+    if (cenario === "reset-429") { res.setHeader("Retry-After", "60"); return enviar(res, 429, { code: "too_many_requests", error: "x" }); }
+    var t2 = corpo && typeof corpo.token === "string" ? corpo.token.split(".") : [];
+    var dono2 = t2.length === 4 && t2[0] === "nova" ? deB64url(t2[1]).toLowerCase() : "";
+    var invalido = { code: "invalid_token", error: "Este link não vale mais. Peça um novo na tela de entrar." };
+    if (!dono2 || !usuarios[dono2] || !emailsVerificados[dono2] || t2[3] === "vencido" || String(versaoDaSenha[dono2] || 0) !== t2[2]) return enviar(res, 400, invalido);
+    var senha = corpo && typeof corpo.password === "string" ? corpo.password : "";
+    if (senha.length < 6) return enviar(res, 400, { code: "password_short", error: "A senha precisa ter pelo menos 6 caracteres." });
+    if (senha.length > 200) return enviar(res, 400, { code: "password_long", error: "A senha pode ter no máximo 200 caracteres." });
+    /* As contas de teste entram com "senha123" (o login do mock não confere a senha). */
+    if ((usuarios[dono2].senha || "senha123") === senha) return enviar(res, 400, { code: "same_password", error: "Escolha uma senha diferente da atual." });
+    usuarios[dono2].senha = senha;
+    versaoDaSenha[dono2] = (versaoDaSenha[dono2] || 0) + 1;
+    enviar(res, 200, { ok: true, message: "Senha trocada. Entre com a nova senha." });
+  }).catch(function () { enviar(res, 400, { code: "invalid_token", error: "x" }); });
+}
+
 function enviar(res, status, dados) {
   if (res.__moeda && status === 201 && dados && typeof dados === "object" && !dados.crisis) {
     dados = comMoedaDoDia(dados, res.__moeda);
@@ -3544,7 +3626,10 @@ async function responderComunidade(req, caminho, corpo) {
 
   if (caminho === "/api/users/me" && metodo === "GET") {
     var usuario = usuarios[email];
-    return { status: 200, dados: { user: { id: usuario.id, username: usuario.username, email: usuario.email, adult_confirmed: ehAdulto(email), legal: legalDe(usuario) } } };
+    var eu = { id: usuario.id, username: usuario.username, email: usuario.email, adult_confirmed: ehAdulto(email), legal: legalDe(usuario) };
+    /* PR 95: email_verified (booleano). O cenário email-antigo imita o servidor de hoje. */
+    if (cenario !== "email-antigo") eu.email_verified = !!emailsVerificados[String(usuario.email || email).toLowerCase()];
+    return { status: 200, dados: { user: eu } };
   }
   /* Conta antiga confirma 18+ na rota de perfil. A data não é guardada. */
   if (caminho === "/api/users/profile" && metodo === "PUT") {
@@ -4071,6 +4156,7 @@ var servidor = http.createServer(function (req, res) {
   var url = req.url.split("?")[0];
   if (url === "/api/users/me/avatar") return responderDesenho(req, res);
   if (url === "/api/coins" || url.indexOf("/api/coins/") === 0) return responderMoedas(req, res, url);
+  if (req.method === "POST" && (url === "/api/users/email/verify-request" || url === "/api/users/email/verify" || url === "/api/users/forgot-password" || url === "/api/users/reset-password")) return responderSenhaPorEmail(req, res, url);
   if (url === "/api/checkins" && req.method === "POST") {
     var acessoMoeda = autorizar(req);
     if (acessoMoeda.status === 200) res.__moeda = acessoMoeda.email;

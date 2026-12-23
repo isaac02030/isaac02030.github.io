@@ -382,6 +382,92 @@ function erroIdade(texto) {
   campo.removeAttribute("aria-invalid");
 }
 
+/* Senha por e-mail ⚠️ (PR 95). O endereço vem do /me ou da cópia guardada no
+   login; o estado só com o servidor novo (user.email_verified booleano). */
+function emailGuardado() {
+  try {
+    var u = JSON.parse(localStorage.getItem(CHAVE_USUARIO) || "{}");
+    return u && typeof u.email === "string" ? u.email : "";
+  } catch (erro) {
+    return "";
+  }
+}
+
+function pintarEmail(usuario) {
+  if (!window.NexusSenhaEmail) return;
+  var T = NexusSenhaEmail.TEXTOS;
+  var bloco = document.getElementById("conta-email");
+  var email = usuario && typeof usuario.email === "string" && usuario.email ? usuario.email : emailGuardado();
+  if (!email) return;
+  document.getElementById("email-endereco").textContent = email;
+  bloco.hidden = false;
+  var estado = document.getElementById("email-estado");
+  var confirmar = document.getElementById("email-confirmar");
+  var verificado = usuario ? usuario.email_verified : undefined;
+  if (verificado !== true && verificado !== false) {
+    /* /me falhou ou servidor antigo: só o endereço, sem estado nem botão. */
+    estado.hidden = true;
+    confirmar.hidden = true;
+    return;
+  }
+  estado.textContent = verificado ? T.confirmado : T.naoConfirmado;
+  estado.hidden = false;
+  confirmar.hidden = verificado;
+}
+
+function avisoEmail(qual, texto) {
+  var erro = document.getElementById("email-erro");
+  var ok = document.getElementById("email-ok");
+  erro.textContent = qual === "erro" ? texto : "";
+  erro.hidden = qual !== "erro";
+  ok.textContent = qual === "ok" ? texto : "";
+  ok.hidden = qual !== "ok";
+}
+
+var enviandoEmail = false;
+
+async function pedirConfirmacaoEmail() {
+  if (enviandoEmail || !window.NexusSenhaEmail) return;
+  var T = NexusSenhaEmail.TEXTOS;
+  var botao = document.getElementById("btn-confirmar-email");
+  var rotulo = botao.querySelector(".btn-rotulo");
+  avisoEmail("", "");
+  if (navigator.onLine === false || new URLSearchParams(location.search).get("rede") === "off" && /^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname)) {
+    avisoEmail("erro", T.semRedeLink);
+    return;
+  }
+  enviandoEmail = true;
+  botao.disabled = true;
+  botao.setAttribute("aria-busy", "true");
+  rotulo.textContent = T.enviando;
+  var r;
+  try {
+    r = await NexusApi.pedirConfirmacaoEmail();
+  } catch (erro) {
+    r = { ok: false, status: 0 };
+  }
+  enviandoEmail = false;
+  botao.disabled = false;
+  botao.setAttribute("aria-busy", "false");
+  rotulo.textContent = botao.getAttribute("data-texto");
+  if (r.sessaoEncerrada) return;
+  if (r.ok && r.dados && r.dados.email_verified === true) {
+    /* Já estava confirmado: nada foi enviado. */
+    pintarEmail({ email: document.getElementById("email-endereco").textContent, email_verified: true });
+    return;
+  }
+  if (r.ok) {
+    botao.setAttribute("data-texto", T.enviarDeNovo);
+    rotulo.textContent = T.enviarDeNovo;
+    avisoEmail("ok", T.enviado);
+    return;
+  }
+  if (r.semRede) return avisoEmail("erro", T.semRedeLink);
+  if (r.status === 429) return avisoEmail("erro", T.ajustes429);
+  /* 503, 404 (servidor antigo) ou outro erro: o e-mail não saiu. */
+  avisoEmail("erro", T.ajustes503);
+}
+
 async function verificarIdade() {
   var bloco = document.getElementById("bloco-idade");
   if (!bloco || !window.NexusApi || !NexusApi.eu) return;
@@ -393,6 +479,7 @@ async function verificarIdade() {
     /* Perfil: a linha aparece só com o servidor do PR 93 (campo avatar presente). */
     var perfil = document.getElementById("link-perfil");
     if (perfil && usuario && Object.prototype.hasOwnProperty.call(usuario, "avatar")) perfil.hidden = false;
+    pintarEmail(usuario);
   } catch (erro) {
     /* Sem resposta, o campo continua à mão para tentar de novo. */
   }
@@ -522,6 +609,11 @@ function iniciar() {
      convite de Duo e Rival (routes/invites.js). Com a Comunidade fora do beta
      (abas.js), o bloco fica e a primeira frase fala só do Duo e do Rival. */
   if (!NexusAbas.comunidadeAtiva()) document.getElementById("idade-quem").textContent = "O Duo e o Rival são só para maiores de 18 anos.";
+  if (window.NexusSenhaEmail) {
+    NexusSenhaEmail.aplicar(document);
+    pintarEmail(null);
+    document.getElementById("btn-confirmar-email").addEventListener("click", pedirConfirmacaoEmail);
+  }
   verificarIdade();
   document.getElementById("btn-baixar-chave").addEventListener("click", baixarChave);
   document.getElementById("btn-pedir-saida").addEventListener("click", pedirSaida);

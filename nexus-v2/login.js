@@ -126,7 +126,7 @@ function guardarSessao(dados) {
   /* Auditoria de 30/11 (item 7): antes do token novo, apaga tudo o que a
      conta anterior deixou neste aparelho (cópias da missão, do porquê, da
      nota...). Só o convite aberto nesta aba atravessa o login. */
-  nexusLimparSessao([CHAVE_CONVITE_PENDENTE]);
+  nexusLimparSessao([CHAVE_CONVITE_PENDENTE, NEXUS_CHAVE_CONFIRMAR_EMAIL]);
   try {
     localStorage.setItem(CHAVE_TOKEN, dados.token);
     localStorage.setItem(CHAVE_USUARIO, JSON.stringify(seguro));
@@ -145,12 +145,26 @@ function temMissaoAtiva(dados) {
   return false;
 }
 
+function temConfirmacaoPendente() {
+  try {
+    return !!sessionStorage.getItem(NEXUS_CHAVE_CONFIRMAR_EMAIL);
+  } catch (erro) {
+    return false;
+  }
+}
+
 /* Sem missão ativa, o começo. Com missão, o Hoje. */
 async function seguirDepoisDaSessao(alerta) {
   /* Convite aberto antes de entrar: volta para ele (o token está só nesta aba;
      a página do convite o apaga ao abrir). */
   if (window.NexusConvite && window.NexusConvite.pendente()) {
     location.href = "aceitar-convite.html" + location.search;
+    return true;
+  }
+  /* Link de confirmar o e-mail aberto antes de entrar: volta para ele, que
+     pede um toque para confirmar (o token está só nesta aba). */
+  if (temConfirmacaoPendente()) {
+    location.href = "confirmar-email.html" + location.search;
     return true;
   }
   var lista = await NexusApi.listarMissoes();
@@ -274,25 +288,30 @@ function mensagemDaApi(modo, resultado) {
 function mostrarVista(qual, moverFoco) {
   var entrar = document.getElementById("vista-entrar");
   var esqueci = document.getElementById("vista-esqueci");
+  var pedir = document.getElementById("vista-pedir-link");
   var cadastro = document.getElementById("vista-cadastro");
   var menor = document.getElementById("vista-menor");
   var reaceite = document.getElementById("vista-reaceite");
   var eEsqueci = qual === "esqueci";
+  var ePedir = qual === "pedir";
   var eCadastro = qual === "cadastro";
   var eMenor = qual === "menor";
   var eReaceite = qual === "reaceite";
-  entrar.hidden = eEsqueci || eCadastro || eMenor || eReaceite;
+  entrar.hidden = eEsqueci || ePedir || eCadastro || eMenor || eReaceite;
   esqueci.hidden = !eEsqueci;
+  pedir.hidden = !ePedir;
   cadastro.hidden = !eCadastro;
   menor.hidden = !eMenor;
   reaceite.hidden = !eReaceite;
   if (eMenor) document.title = TEXTOS_IDADE().TEXTOS.menorTitulo + " — Nexus";
   else if (eReaceite) document.title = TEXTOS_LEGAIS().TEXTOS.reaceiteTitulo + " — Nexus";
-  else if (eEsqueci) document.title = "Nova senha — Nexus";
+  else if (eEsqueci) document.title = "Usar a chave — Nexus";
+  else if (ePedir) document.title = "Nova senha — Nexus";
   else document.title = eCadastro ? "Criar conta — Nexus" : "Entrar — Nexus";
   if (moverFoco) {
     var titulo = "titulo-entrar";
     if (eEsqueci) titulo = "titulo-esqueci";
+    else if (ePedir) titulo = "titulo-pedir-link";
     else if (eMenor) titulo = "titulo-menor";
     else if (eCadastro) titulo = "titulo-cadastro";
     else if (eReaceite) titulo = "titulo-reaceite";
@@ -322,7 +341,9 @@ function temSessao() {
 
 /* Qual vista o endereço pede. #aceitar-termos só vale com sessão aberta. */
 function vistaDoEndereco() {
-  if (location.hash === "#esqueci-a-senha") return "esqueci";
+  /* «Esqueci a senha» pede o link por e-mail; a chave fica em #usar-chave. */
+  if (location.hash === "#esqueci-a-senha") return "pedir";
+  if (location.hash === "#usar-chave") return "esqueci";
   if (location.hash === "#criar-conta") return "cadastro";
   if (location.hash === "#aceitar-termos" && temSessao()) return "reaceite";
   return "entrar";
@@ -462,6 +483,8 @@ function limparCadastro(form) {
 function aoTrocarDeVista() {
   limparErros(document.getElementById("form-entrar"));
   limparErros(document.getElementById("form-esqueci"));
+  limparErros(document.getElementById("form-pedir-link"));
+  reabrirPedido();
   limparErros(document.getElementById("form-cadastro"));
   limparErros(document.getElementById("form-reaceite"));
   limparSenhas(document.getElementById("form-entrar"));
@@ -820,6 +843,75 @@ async function enviarEsqueci(form) {
   }
 }
 
+/* Senha por e-mail ⚠️ (PR 96): a resposta é sempre a mesma e não diz se a conta
+   existe. O site mostra a frase da spec, escolhida pelo status e pelo code. */
+function TEXTOS_SENHA() {
+  return window.NexusSenhaEmail.TEXTOS;
+}
+
+function reabrirPedido() {
+  var form = document.getElementById("form-pedir-link");
+  if (!form || form.dataset.ocupado === "sim") return;
+  form.hidden = false;
+  document.getElementById("pedido-feito").hidden = true;
+  esconderAviso(document.getElementById("alerta-pedir-link"));
+}
+
+function avisoDoPedido(resultado) {
+  var T = TEXTOS_SENHA();
+  var codigo = window.NexusSenhaEmail.codigo(resultado);
+  if (resultado.semRede) return { tipo: "rede", texto: T.semRedeLink };
+  if (resultado.status === 400 && codigo === "invalid_email") return { campo: true, texto: T.emailInvalido };
+  if (resultado.status === 429) return { tipo: "neutro", texto: T.pedir429 };
+  /* 503, 404 (servidor antigo, sem a rota) ou outro erro: diz a verdade e
+     lembra a chave, que continua valendo. */
+  return { tipo: "neutro", texto: T.pedir503 };
+}
+
+async function enviarPedidoDeLink(form) {
+  if (form.dataset.ocupado === "sim") return;
+  var T = TEXTOS_SENHA();
+  var email = document.getElementById("pedir-email");
+  var erroEmail = document.getElementById("pedir-email-erro");
+  var alerta = document.getElementById("alerta-pedir-link");
+  var botao = document.getElementById("btn-pedir-link");
+  limparErros(form);
+  esconderAviso(alerta);
+  if (problemaDoEmail(email.value)) {
+    definirErro(email, erroEmail, T.emailInvalido);
+    email.focus();
+    return;
+  }
+  if (navigator.onLine === false) {
+    mostrarAviso(alerta, "rede", T.semRedeLink);
+    return;
+  }
+  form.dataset.ocupado = "sim";
+  definirCarregando(botao, true);
+  try {
+    var resultado = await NexusApi.esqueciSenha(email.value.trim());
+    if (!resultado.ok) {
+      var aviso = avisoDoPedido(resultado);
+      if (aviso.campo) {
+        definirErro(email, erroEmail, aviso.texto);
+        email.focus();
+      } else {
+        mostrarAviso(alerta, aviso.tipo, aviso.texto);
+      }
+      return;
+    }
+    /* Troca: a mesma frase para todos, conta ou não. O e-mail sai do campo. */
+    email.value = "";
+    form.hidden = true;
+    var feito = document.getElementById("pedido-feito");
+    feito.hidden = false;
+    document.getElementById("titulo-pedir-link").focus();
+  } finally {
+    form.dataset.ocupado = "";
+    definirCarregando(botao, false);
+  }
+}
+
 function atualizarBarra() {
   var tema = document.documentElement.getAttribute("data-theme");
   var escuro = tema !== "light";
@@ -830,6 +922,7 @@ function atualizarBarra() {
 function iniciar() {
   TEXTOS_IDADE().aplicar(document);
   TEXTOS_LEGAIS().aplicar(document);
+  if (window.NexusSenhaEmail) window.NexusSenhaEmail.aplicar(document);
   var formEntrar = document.getElementById("form-entrar");
   var formEsqueci = document.getElementById("form-esqueci");
   var formCadastro = document.getElementById("form-cadastro");
@@ -842,6 +935,12 @@ function iniciar() {
     evento.preventDefault();
     enviarEsqueci(formEsqueci);
   });
+  var formPedir = document.getElementById("form-pedir-link");
+  formPedir.addEventListener("submit", function (evento) {
+    evento.preventDefault();
+    enviarPedidoDeLink(formPedir);
+  });
+  limparAoDigitar(document.getElementById("pedir-email"), document.getElementById("pedir-email-erro"));
   formCadastro.addEventListener("submit", function (evento) {
     evento.preventDefault();
     enviarCadastro(formCadastro);
