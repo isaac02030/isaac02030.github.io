@@ -379,6 +379,8 @@ async function criseNoQuando(m, quebra) {
     window.__quebrou = 0;
     Object.keys(NexusUrso).forEach(function (k) { if (typeof NexusUrso[k] === "function") NexusUrso[k] = function () { window.__quebrou += 1; throw new Error("erro forçado"); }; });
   });
+  /* Sem a trava geral do api.js (provada na comunidade), a da Missão vale sozinha. */
+  await t.p.evaluate(function () { nexusAjudaApareceu = function () {}; });
   await t.p.click("#btn-editar-janela");
   await t.p.fill("#campo-janela", "terças às 20h");
   await t.p.click("#btn-guardar-janela");
@@ -474,7 +476,8 @@ CASOS.sinalNoHoje = async function (m) {
       await t.p.evaluate(function () { sessionStorage.setItem("nexus_v2_urso_pula", "1"); });
       if (c.semRede) await t.ir("hoje.html?rede=off");
       else {
-        await t.p.evaluate(function () { location.href = "hoje.html?tema=claro"; });
+        /* Sem o sinal da aba, a trava de onde a pessoa veio vale sozinha. */
+        await t.p.evaluate(function () { sessionStorage.removeItem("nexus_v2_urso_parado"); location.href = "hoje.html?tema=claro"; });
         await t.p.waitForURL(/hoje/);
         await t.pronto();
       }
@@ -655,7 +658,7 @@ CASOS.compreendeParado = async function (m) {
   /* A ajuda abriu hoje: nada de gesto, também com a data apagada e voltando direto dela. */
   var a = await abrir("crise.html", Object.assign({ mutante: m }, dificil));
   if (await a.p.evaluate(function () { return !!document.querySelector("[class*=urso]"); })) e.push("tela de crise: nenhum urso");
-  await a.p.evaluate(function () { localStorage.removeItem("nexus_v2_urso_acenou"); location.href = "hoje.html?tema=claro"; });
+  await a.p.evaluate(function () { localStorage.removeItem("nexus_v2_urso_acenou"); sessionStorage.removeItem("nexus_v2_urso_parado"); location.href = "hoje.html?tema=claro"; });
   await a.p.waitForURL(/hoje/);
   await a.pronto();
   var s = await ver(a);
@@ -823,7 +826,7 @@ CASOS.comunidade = async function (m) {
     "há mais páginas": { rotas: [[POSTS, json(200, { posts: [], next_cursor: "abc" })]], vista: "vista-feed" },
     "bloqueou alguém": { rotas: [[BLOQUEIOS, json(200, { blocks: [{ block_id: 1, username: "x" }] })]], vista: "vista-feed" },
     "bloqueios com erro": { rotas: [[BLOQUEIOS, json(500, {})]], vista: "vista-feed" },
-    "comunidade fechada": { pagina: "comunidade.html?c=leitura&cenario=comunidade-fechada", vista: "" },
+    "comunidade fechada": { pagina: "comunidade.html?c=leitura&cenario=comunidade-fechada", rotas: [[DESTAQUES, json(200, { highlights: [] })], [POSTS, json(200, { posts: [], next_cursor: null })]], vista: "" },
     "área de Alimentação": { pagina: "comunidade.html?c=alimentacao&cenario=comunidade-vazia", vista: "vista-feed" },
     "erro ao abrir": { pagina: "comunidade.html?c=leitura&cenario=comunidade-erro", vista: "vista-aviso" },
     "confirmar 18+": { rotas: [[/^GET .*\/communities\/leitura(\?|$)/, json(403, { adult_confirmation_required: true })]], vista: "vista-idade" },
@@ -1151,7 +1154,7 @@ CASOS.semSurpresa = async function (m) {
     if (volta === "rede") await v.ir("hoje.html?rede=off");
     else {
       /* Sem a data (armazenamento limpo no meio), a trava do referrer vale sozinha. */
-      await v.p.evaluate(function () { localStorage.removeItem("nexus_v2_urso_acenou"); location.href = "hoje.html?tema=claro"; });
+      await v.p.evaluate(function () { localStorage.removeItem("nexus_v2_urso_acenou"); sessionStorage.removeItem("nexus_v2_urso_parado"); location.href = "hoje.html?tema=claro"; });
       await v.p.waitForURL(/hoje/);
       await v.pronto();
     }
