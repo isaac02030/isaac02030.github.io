@@ -282,6 +282,19 @@ function missaoPedidaDaLista(lista) {
   return null;
 }
 
+/* Num Rival antigo, a lista pode trazer a missão do outro: ela não é da pessoa.
+   No Duo, a missão é a mesma para os dois. */
+function missaoMinha(missao) {
+  if (!missao) return false;
+  if (missao.mode !== "rival") return true;
+  try {
+    var eu = JSON.parse(localStorage.getItem("nexus_v2_user") || "{}");
+    return !eu || eu.id == null || missao.user_id == null || String(eu.id) === String(missao.user_id);
+  } catch (erro) {
+    return true;
+  }
+}
+
 /* Crise da lista de transtorno alimentar (PR 66 do servidor): crisis_kind
    escolhe a frase da tela de ajuda. Só estes três valores; qualquer outro
    (ou nenhum) abre a tela de sempre. O aviso calmo (alimentar_aviso) não é
@@ -322,6 +335,7 @@ var NexusAbas = {
   comTipoDeCrise: comTipoDeCrise,
   missaoPedida: missaoPedida,
   missaoPedidaDaLista: missaoPedidaDaLista,
+  missaoMinha: missaoMinha,
   montar: montarAbas,
   iniciar: iniciarAba,
   busca: buscaDasAbas,
