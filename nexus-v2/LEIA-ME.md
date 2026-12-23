@@ -313,4 +313,6 @@ A checagem é `node nexus-v2/dev/checar-neon.js` (contraste AA medido e casos ne
 - O aparelho guarda só os nomes do que está em uso (`nexus_v2_cantinho`), e a cópia sai com a sessão. Nada vai para o par, rival ou comunidade.
 - Mock: `?cenario=` `moedas-antigo`, `itens-503`, `lugar-cheio`, `troca-erro`, `troca-lenta`, `troca-gravou-erro`, `usar-erro`.
 
-A checagem é `node nexus-v2/dev/checar-cantinho.js`.
+- Gorro e cachecol acompanham o urso no Hoje, Missão, Comunidade vazia, novo título, dia livre e Dia 30 (`vestir` e `vestirTela`, no `urso.js`). O Hoje, a Missão e o Dia 30 conferem com o servidor na mesma chamada da forma (`forma-trilha.js`). Na tela de crise, nunca.
+
+As checagens são `node nexus-v2/dev/checar-cantinho.js` e `node nexus-v2/dev/checar-roupa.js`.

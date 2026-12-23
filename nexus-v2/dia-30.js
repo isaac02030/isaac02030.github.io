@@ -31,6 +31,21 @@ function animarUrsoDoFim() {
 }
 
 document.addEventListener("DOMContentLoaded", animarUrsoDoFim);
+
+/* Gorro ou cachecol em uso no Cantinho: o <img> vira o mesmo urso, vestido. Sem
+   roupa, ou no meio do gesto, fica o <img>. Continua só no escuro. */
+function vestirUrsoDoFim() {
+  var urso = document.querySelector("img.urso-dia30");
+  var U = window.NexusUrso;
+  if (!urso || !U || urso.classList.contains("urso-anima")) return;
+  var emUso = U.cantinhoGuardado() || [];
+  if (emUso.indexOf("gorro") === -1 && emUso.indexOf("cachecol") === -1) return;
+  var caixa = U.trocar(urso, "contente");
+  if (caixa) caixa.classList.add("so-escuro");
+}
+
+vestirUrsoDoFim();
+document.addEventListener("nexus-cantinho", vestirUrsoDoFim);
 var CHAVE_ADIAR_FIM = "nexus_v2_adiar_fim";
 var MS_DIA = 24 * 60 * 60 * 1000;
 var TEXTO_ERRO_ABRIR = "Não foi possível abrir o fim do ciclo. Tente de novo.";
