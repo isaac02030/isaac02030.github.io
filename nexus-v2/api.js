@@ -47,6 +47,11 @@ function caminhoComCenario(caminho) {
 var NEXUS_TEXTO_SESSAO_ENCERRADA = "Sessão encerrada. Entre de novo.";
 var NEXUS_TEXTO_SESSAO_INDISPONIVEL = "Não foi possível conferir sua sessão agora. Tente de novo em instantes.";
 var NEXUS_CHAVE_AVISO_LOGIN = "nexus_v2_aviso_login";
+/* Senha por e-mail: o token do link de confirmar o e-mail fica só nesta aba
+   (sessionStorage) e atravessa o login e o 401, para a pessoa entrar e voltar
+   à confirmação. Nunca vai para localStorage, log nem endereço. «Sair da conta»
+   apaga. A página de confirmar apaga no 200 ou no 400. */
+var NEXUS_CHAVE_CONFIRMAR_EMAIL = "nexus_v2_confirmar_email";
 var NEXUS_CHAVE_ACEITE_OK = "nexus_v2_aceite_conferido";
 
 /* Opcional: uma lista de chaves da aba (sessionStorage) que atravessam a
@@ -250,7 +255,7 @@ var nexusSaindoDaSessao = null;
 
 function nexusSessaoEncerrada() {
   if (nexusSaindoDaSessao) return nexusSaindoDaSessao;
-  nexusLimparSessao();
+  nexusLimparSessao([NEXUS_CHAVE_CONFIRMAR_EMAIL]);
   try {
     sessionStorage.setItem(NEXUS_CHAVE_AVISO_LOGIN, "sessao_encerrada");
   } catch (erro) {}
@@ -782,6 +787,21 @@ var NexusApi = {
   chaveRecuperacao: function () {
     return nexusPedir("/api/users/recovery-key", null, { metodo: "POST", auth: true });
   },
+  /* Senha por e-mail (PRs 95 e 96). O token vai só no CORPO, nunca na URL
+     do servidor. Confirmar exige a sessão da própria pessoa (auth). */
+  pedirConfirmacaoEmail: function () {
+    return nexusPedir(caminhoComCenario("/api/users/email/verify-request"), {}, { metodo: "POST", auth: true });
+  },
+  confirmarEmail: function (token) {
+    return nexusPedir(caminhoComCenario("/api/users/email/verify"), { token: token }, { metodo: "POST", auth: true });
+  },
+  /* Sem sessão: o «esqueci» e a troca pelo link não mandam o cartão. */
+  esqueciSenha: function (email) {
+    return nexusPedir(caminhoComCenario("/api/users/forgot-password"), { email: email });
+  },
+  novaSenhaPorEmail: function (token, senha) {
+    return nexusPedir(caminhoComCenario("/api/users/reset-password"), { token: token, password: senha });
+  },
   redefinirSenha: function (email, chave, senha) {
     return nexusPedir("/api/users/recover", {
       email: email,
@@ -1162,11 +1182,15 @@ function nexusConferirAceite() {
   });
 }
 
-nexusConferirAceite();
+/* nova-senha.html não usa a sessão (NEXUS_PAGINA_SEM_SESSAO): conferir o
+   aceite ou os avisos ali levaria à entrada com um 401, e o link se perderia. */
+var NEXUS_SEM_SESSAO_AQUI = typeof window !== "undefined" && window.NEXUS_PAGINA_SEM_SESSAO === true;
+
+if (!NEXUS_SEM_SESSAO_AQUI) nexusConferirAceite();
 
 /* A inscrição do aviso pode ter sumido quando o aparelho limpou os dados
    do site. Refaz em silêncio em qualquer tela já com sessão. */
-nexusGarantirAvisos();
+if (!NEXUS_SEM_SESSAO_AQUI) nexusGarantirAvisos();
 
 /* Moedas (PR 94): o registro devolve coins_earned (1 ou 0). Só com 1 o Hoje
    diz «Você ganhou 1 moeda.» (uma vez, sessionStorage). */

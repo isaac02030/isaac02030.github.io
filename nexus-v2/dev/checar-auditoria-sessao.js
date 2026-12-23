@@ -59,7 +59,7 @@ function conferirSwAntigo(sw) {
   if (!/skipWaiting\(\)/.test(limpo)) erros.push("nexus/sw.js: precisa assumir na hora (skipWaiting)");
   var filtro = /\/\^nexus-\(static\|pages\|api\)-\//.exec(limpo);
   if (!filtro) erros.push("nexus/sw.js: só apaga os caches antigos (nexus-static, nexus-pages, nexus-api)");
-  else if (/^nexus-(static|pages|api)-/.test("nexus-v2-v111")) erros.push("nexus/sw.js: o filtro pegaria o cache do app novo");
+  else if (/^nexus-(static|pages|api)-/.test("nexus-v2-v112")) erros.push("nexus/sw.js: o filtro pegaria o cache do app novo");
   if (/caches\.open|cache\.put|addAll/.test(limpo)) erros.push("nexus/sw.js: não guarda nada");
   return erros;
 }
@@ -197,7 +197,7 @@ function casosDeLogin(fonteLogin) {
   return erros;
 }
 falhas = falhas.concat(casosDeLogin(login));
-var loginSemLimpar = login.replace("  nexusLimparSessao([CHAVE_CONVITE_PENDENTE]);\n", "");
+var loginSemLimpar = login.replace("  nexusLimparSessao([CHAVE_CONVITE_PENDENTE, NEXUS_CHAVE_CONFIRMAR_EMAIL]);\n", "");
 if (loginSemLimpar === login) falhas.push("caso negado não mudou nada (ajuste a checagem): login sem limpar");
 else if (!casosDeLogin(loginSemLimpar).length) falhas.push("caso negado não reprovou: login sem limpar a sessão anterior");
 /* O cadastro usa o mesmo guardarSessao. */
@@ -207,7 +207,8 @@ if (!/await nexusCancelarAvisos\(false\);\s*limparAparelho\(\);/.test(ler("meus-
 
 /* ---------- 4. 401 session_ended em todas as telas ---------- */
 var api = ler("api.js");
-var PUBLICAS = ["/api/users/login", "/api/users/recover", "/api/users/register", "/api/notifications/vapid-key"];
+/* Senha por e-mail (PR 96): o esqueci e a troca pelo link são sem sessão por desenho. */
+var PUBLICAS = ["/api/users/login", "/api/users/recover", "/api/users/register", "/api/notifications/vapid-key", "/api/users/forgot-password", "/api/users/reset-password"];
 function chamadasSemLogin(fonte) {
   var ruins = [];
   var i = 0;
@@ -314,7 +315,7 @@ async function casosDaSaidaDaSessao(fonteSessao) {
     falhas.push("não deu para rodar: " + e.message);
   }
   var sw = ler("sw.js");
-  if (sw.indexOf('CACHE = "nexus-v2-v111"') === -1) falhas.push("o cache não está em nexus-v2-v111");
+  if (sw.indexOf('CACHE = "nexus-v2-v112"') === -1) falhas.push("o cache não está em nexus-v2-v112");
   if (falhas.length) {
     console.error("FALHOU:\n- " + falhas.join("\n- "));
     process.exit(1);

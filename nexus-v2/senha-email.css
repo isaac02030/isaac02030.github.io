@@ -1,0 +1,17 @@
+/* Senha por e-mail ⚠️: confirmar-email.html e nova-senha.html.
+   Mesmo cartão da tela de entrar (login.css); sem urso e sem animação. */
+.vista-senha {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.texto-senha {
+  margin: 0;
+  color: var(--text);
+  font: var(--text-body);
+}
+
+.vista-senha .alerta {
+  margin: 0;
+}

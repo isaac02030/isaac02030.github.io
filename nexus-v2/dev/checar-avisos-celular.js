@@ -19,7 +19,7 @@ if (sw.indexOf("showNotification(") === -1) falhas.push("o service worker não m
 if (sw.indexOf('addEventListener("notificationclick"') === -1) falhas.push("o toque na notificação não abre o app");
 if (sw.indexOf("urlDoAviso(dados.url)") === -1) falhas.push("o destino da notificação não é conferido");
 if (sw.indexOf("self.clients.openWindow(destino)") === -1) falhas.push("sem app aberto, a notificação não abre janela nova");
-if (sw.indexOf('CACHE = "nexus-v2-v111"') === -1) falhas.push("o cache não está em nexus-v2-v111");
+if (sw.indexOf('CACHE = "nexus-v2-v112"') === -1) falhas.push("o cache não está em nexus-v2-v112");
 
 var garantir = (api.match(/async function nexusGarantirAvisos\(\) \{[\s\S]*?\n\}/) || [""])[0];
 if (!garantir) falhas.push("api.js não tem a rotina que refaz a inscrição ao entrar");
@@ -27,7 +27,9 @@ if (garantir.indexOf("nexusInscreverAvisos()") === -1) falhas.push("a rotina nã
 if (garantir.indexOf("localStorage.getItem(\"nexus_v2_token\")") === -1) falhas.push("a rotina não espera sessão aberta");
 if (garantir.indexOf("nexusEstadoDoAviso()") === -1) falhas.push("a rotina não respeita a permissão do aparelho");
 if (garantir.indexOf("mudarLembretes") !== -1) falhas.push("a rotina não pode ligar lembretes por conta própria");
-if (!/nexusConferirAceite\(\);\n\n\/\* A inscrição[\s\S]{0,160}\nnexusGarantirAvisos\(\);/.test(api)) {
+/* Senha por e-mail: só nova-senha.html (NEXUS_PAGINA_SEM_SESSAO) não confere a sessão. */
+if (!/if \(!NEXUS_SEM_SESSAO_AQUI\) nexusConferirAceite\(\);\n\n\/\* A inscrição[\s\S]{0,160}\nif \(!NEXUS_SEM_SESSAO_AQUI\) nexusGarantirAvisos\(\);/.test(api) ||
+    !/var NEXUS_SEM_SESSAO_AQUI = typeof window !== "undefined" && window\.NEXUS_PAGINA_SEM_SESSAO === true;/.test(api)) {
   falhas.push("a rotina não é chamada ao abrir uma tela logada");
 }
 

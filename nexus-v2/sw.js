@@ -1,7 +1,7 @@
 /* Service worker simples do v2.
    Só guarda os arquivos desta pasta. Não mexe no cache do app antigo
    e não guarda pedidos da API (login, cadastro e missão precisam da rede). */
-var CACHE = "nexus-v2-v111";
+var CACHE = "nexus-v2-v112";
 var ARQUIVOS = [
   "./",
   "./index.html",
@@ -120,6 +120,12 @@ var ARQUIVOS = [
   "./moedas.js",
   "./moedas-textos.js",
   "./forma-trilha.js",
+  "./confirmar-email.html",
+  "./confirmar-email.js",
+  "./nova-senha.html",
+  "./nova-senha.js",
+  "./senha-email.css",
+  "./senha-email-textos.js",
   "./pessoas-bloqueadas.css",
   "./pessoas-bloqueadas.js",
   "./conta-excluida.html",
@@ -231,8 +237,12 @@ self.addEventListener("fetch", function (event) {
   if (url.origin !== self.location.origin) return;
   if (url.pathname.indexOf("/api/") !== -1) return;
 
+  /* Senha por e-mail: as duas páginas do link ficam só na lista acima
+     (pré-guardadas). A navegação até elas nunca é gravada no cache. */
+  var paginaDoLink = /\/(confirmar-email|nova-senha)\.html$/.test(url.pathname);
+
   event.respondWith(fetch(pedido).then(function (resposta) {
-    if (resposta.ok) {
+    if (resposta.ok && !paginaDoLink) {
       var copia = resposta.clone();
       caches.open(CACHE).then(function (cache) {
         cache.put(pedido, copia);
@@ -252,6 +262,13 @@ self.addEventListener("fetch", function (event) {
       var legal = pedido.mode === "navigate" ? url.pathname.match(/\/(termos|privacidade)\.html$/) : null;
       if (legal) {
         return caches.match("./" + legal[1] + ".html").then(function (pagina) {
+          return pagina || caches.match("./offline.html");
+        });
+      }
+      /* Sem internet, a página do link abre a cópia pré-guardada e diz que
+         falta conexão (o token continua fora da barra e do cache). */
+      if (paginaDoLink) {
+        return caches.match("./" + url.pathname.split("/").pop()).then(function (pagina) {
           return pagina || caches.match("./offline.html");
         });
       }
