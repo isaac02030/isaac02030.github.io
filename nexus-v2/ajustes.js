@@ -382,7 +382,7 @@ function erroIdade(texto) {
   campo.removeAttribute("aria-invalid");
 }
 
-/* Senha por e-mail ⚠️ (PR 95). O endereço vem do /me ou da cópia guardada no
+/* Senha por e-mail (PR 95). O endereço vem do /me ou da cópia guardada no
    login; o estado só com o servidor novo (user.email_verified booleano). */
 function emailGuardado() {
   try {

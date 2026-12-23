@@ -197,7 +197,7 @@ function casosDeLogin(fonteLogin) {
   return erros;
 }
 falhas = falhas.concat(casosDeLogin(login));
-var loginSemLimpar = login.replace("  nexusLimparSessao([CHAVE_CONVITE_PENDENTE]);\n", "");
+var loginSemLimpar = login.replace("  nexusLimparSessao([CHAVE_CONVITE_PENDENTE, NEXUS_CHAVE_CONFIRMAR_EMAIL]);\n", "");
 if (loginSemLimpar === login) falhas.push("caso negado não mudou nada (ajuste a checagem): login sem limpar");
 else if (!casosDeLogin(loginSemLimpar).length) falhas.push("caso negado não reprovou: login sem limpar a sessão anterior");
 /* O cadastro usa o mesmo guardarSessao. */
@@ -207,7 +207,8 @@ if (!/await nexusCancelarAvisos\(false\);\s*limparAparelho\(\);/.test(ler("meus-
 
 /* ---------- 4. 401 session_ended em todas as telas ---------- */
 var api = ler("api.js");
-var PUBLICAS = ["/api/users/login", "/api/users/recover", "/api/users/register", "/api/notifications/vapid-key"];
+/* Senha por e-mail (PR 96): o esqueci e a troca pelo link são sem sessão por desenho. */
+var PUBLICAS = ["/api/users/login", "/api/users/recover", "/api/users/register", "/api/notifications/vapid-key", "/api/users/forgot-password", "/api/users/reset-password"];
 function chamadasSemLogin(fonte) {
   var ruins = [];
   var i = 0;

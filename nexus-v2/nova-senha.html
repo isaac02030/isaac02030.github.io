@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
   <meta charset="UTF-8">
-  <!-- ⚠️ Nova senha pelo link do e-mail (PR 96). Sem abas, sem nada de fora, sem referrer, fora do índice. -->
+  <!-- Nova senha pelo link do e-mail (PR 96). Sem abas, sem nada de fora, sem referrer, fora do índice. -->
   <meta name="referrer" content="no-referrer">
   <script>
     /* O token vem depois do # e sai da barra de endereço na hora. Fica só na
@@ -38,8 +38,9 @@
       }
       if (tema === "claro") document.documentElement.setAttribute("data-theme", "light");
       else document.documentElement.setAttribute("data-theme", "dark");
+      var escuro = tema !== "claro";
       var meta = document.getElementById("cor-da-barra");
-      if (meta) meta.setAttribute("content", tema !== "claro" ? "#000000" : "#0B5F52");
+      if (meta) meta.setAttribute("content", escuro ? "#000000" : "#0B5F52");
     })();
   </script>
   <link rel="preload" href="fonts/Figtree-Variable.woff2" as="font" type="font/woff2" crossorigin>

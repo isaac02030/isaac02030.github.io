@@ -1,4 +1,4 @@
-/* Confirmar e-mail ⚠️ (PR 95 do servidor; spec da Clara, seção 2).
+/* Confirmar e-mail (PR 95 do servidor; spec da Clara, seção 2).
    - O token já saiu da barra (script no começo do <head>) e está só nesta aba.
    - Confirmar exige a sessão da própria pessoa e um toque: nada é enviado sozinho.
    - Sem sessão, a página pede para entrar; o token atravessa o login e o 401.

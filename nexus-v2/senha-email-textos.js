@@ -1,4 +1,4 @@
-/* Senha por e-mail ⚠️ (spec da Clara, 22/12; PRs 95 e 96 do servidor).
+/* Senha por e-mail (spec da Clara, 22/12; PRs 95 e 96 do servidor).
    Textos fixos, sem IA. O site escolhe a frase pelo `code` da resposta.
    Nenhuma frase aqui leva o e-mail, o token ou o link. */
 (function () {

@@ -1,4 +1,4 @@
-/* Nova senha pelo link do e-mail ⚠️ (PR 96 do servidor; spec da Clara, seção 4).
+/* Nova senha pelo link do e-mail (PR 96 do servidor; spec da Clara, seção 4).
    - O token saiu da barra no começo do <head> e fica só na memória desta página.
    - Vai ao servidor só no CORPO do pedido, sem o cartão da sessão.
    - Depois do 200: as sessões antigas acabaram (no servidor) e a deste

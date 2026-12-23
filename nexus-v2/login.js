@@ -843,7 +843,7 @@ async function enviarEsqueci(form) {
   }
 }
 
-/* Senha por e-mail ⚠️ (PR 96): a resposta é sempre a mesma e não diz se a conta
+/* Senha por e-mail (PR 96): a resposta é sempre a mesma e não diz se a conta
    existe. O site mostra a frase da spec, escolhida pelo status e pelo code. */
 function TEXTOS_SENHA() {
   return window.NexusSenhaEmail.TEXTOS;

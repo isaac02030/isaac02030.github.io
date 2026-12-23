@@ -47,7 +47,7 @@ function caminhoComCenario(caminho) {
 var NEXUS_TEXTO_SESSAO_ENCERRADA = "Sessão encerrada. Entre de novo.";
 var NEXUS_TEXTO_SESSAO_INDISPONIVEL = "Não foi possível conferir sua sessão agora. Tente de novo em instantes.";
 var NEXUS_CHAVE_AVISO_LOGIN = "nexus_v2_aviso_login";
-/* Senha por e-mail ⚠️: o token do link de confirmar o e-mail fica só nesta aba
+/* Senha por e-mail: o token do link de confirmar o e-mail fica só nesta aba
    (sessionStorage) e atravessa o login e o 401, para a pessoa entrar e voltar
    à confirmação. Nunca vai para localStorage, log nem endereço. «Sair da conta»
    apaga. A página de confirmar apaga no 200 ou no 400. */
@@ -665,7 +665,7 @@ var NexusApi = {
   chaveRecuperacao: function () {
     return nexusPedir("/api/users/recovery-key", null, { metodo: "POST", auth: true });
   },
-  /* Senha por e-mail ⚠️ (PRs 95 e 96). O token vai só no CORPO, nunca na URL
+  /* Senha por e-mail (PRs 95 e 96). O token vai só no CORPO, nunca na URL
      do servidor. Confirmar exige a sessão da própria pessoa (auth). */
   pedirConfirmacaoEmail: function () {
     return nexusPedir(caminhoComCenario("/api/users/email/verify-request"), {}, { metodo: "POST", auth: true });

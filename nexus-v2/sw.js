@@ -235,7 +235,7 @@ self.addEventListener("fetch", function (event) {
   if (url.origin !== self.location.origin) return;
   if (url.pathname.indexOf("/api/") !== -1) return;
 
-  /* Senha por e-mail ⚠️: as duas páginas do link ficam só na lista acima
+  /* Senha por e-mail: as duas páginas do link ficam só na lista acima
      (pré-guardadas). A navegação até elas nunca é gravada no cache. */
   var paginaDoLink = /\/(confirmar-email|nova-senha)\.html$/.test(url.pathname);
 
