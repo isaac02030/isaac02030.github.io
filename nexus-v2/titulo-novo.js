@@ -79,6 +79,9 @@
     if (!visto || (visto.name === atual.name && visto.level === atual.level)) return false;
 
     salvar(CHAVE_PENDENTE, atual);
+    /* Entrou na comunidade (o título veio na resposta): o urso pode comemorar. O
+       check-in decide por conta própria (checkin.js). */
+    if (valido(tituloDaResposta) && typeof nexusMarcarUrso === "function") nexusMarcarUrso(true);
     var busca = window.NexusAbas && window.NexusAbas.busca ? window.NexusAbas.busca(["tema", "cenario", "rede"]) : "";
     location.assign("novo-titulo.html" + busca);
     return true;

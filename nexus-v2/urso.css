@@ -8,7 +8,8 @@
 }
 
 /* O miolo do desenho usa --bg; na Missão ele fica sobre o cartão. */
-.missao .urso {
+.missao .urso,
+.moedas .urso {
   --bg: var(--surface);
 }
 
@@ -68,19 +69,45 @@
   }
 }
 
+/* Moedas: no canto de cima do cartão, para a lista não descer quando ele entra. */
+.moedas.cartao {
+  position: relative;
+}
+
+.urso-moedas {
+  position: absolute;
+  top: var(--space-3);
+  right: var(--space-4);
+  width: 76px;
+  clip-path: inset(-40px -30px 0 -30px);
+}
+
+@media (max-width: 340px) {
+  .urso-moedas {
+    display: none;
+  }
+}
+
+/* Novo título: o mesmo lugar e os mesmos 140 px do <img>. */
+.urso-novo-titulo.urso {
+  height: auto;
+  clip-path: inset(-40px -30px 0 -30px);
+}
+
 .tela-hoje .urso-hoje.urso-fora {
   display: none;
 }
 
 /* Gestos da prévia que o Isaac viu (23/12), com os tempos dela: respiração de
    4,8 s ao dormir, pulinho de 1,1 s no dia registrado, aceno de 2 s, «sim» de
-   1,4 s e a mão surpresa de 3,4 s. Uma vez, e para. */
+   1,4 s, mão surpresa de 3,4 s e a cabeça inclinada de 2,2 s. Uma vez, e para. */
 .ud-corpo,
 .ud-cabeca,
 .ud-colar,
 .uc-pulo,
 .ua-braco,
-.uc-cabeca {
+.uc-cabeca,
+.uk-cabeca {
   transform-box: view-box;
 }
 
@@ -99,6 +126,10 @@
 .ua .uc-cabeca,
 .us .uc-cabeca {
   transform-origin: 46% 65%;
+}
+
+.uk-cabeca {
+  transform-origin: 50% 65%;
 }
 
 /* A mão surpresa parada fica escondida atrás do corpo. */
@@ -189,7 +220,16 @@
   animation: uh-cabeca 3.4s ease-in-out var(--espera, 2s) 1;
 }
 
+@keyframes uk-inclina {
+  45%, 60% { transform: rotate(6deg) translateY(2px); }
+}
+
+.urso-mexe .uk-cabeca {
+  animation: uk-inclina 2.2s ease-in-out 1;
+}
+
 @media (prefers-reduced-motion: reduce) {
+  .urso-mexe .uk-cabeca,
   .urso-mexe .ua-braco,
   .urso-mexe .ua .uc-cabeca,
   .urso-mexe .us .uc-cabeca,

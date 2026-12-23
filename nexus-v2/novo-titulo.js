@@ -30,6 +30,17 @@
     if (urso) urso.setAttribute("src", temaEscolhido() === "escuro" ? "icons/urso-contente.svg" : "icons/urso-contente-claro.svg");
   }
 
+  /* O mesmo urso, agora do urso.js, para poder pular uma vez. O sinal (nexusLerUrso)
+     vem do registro comum ou da entrada na comunidade; dia difícil, «passei do
+     limite», volta e ajuda não deixam sinal, e o urso fica parado. */
+  function comemorar() {
+    var pode = nexusLerUrso();
+    try {
+      var urso = window.NexusUrso ? NexusUrso.trocar(document.getElementById("urso"), "contente") : null;
+      if (urso && pode) NexusUrso.mexer(urso);
+    } catch (erro) {}
+  }
+
   function pintar(titulo) {
     var fita = document.getElementById("fita-titulo");
     fita.replaceChildren();
@@ -41,6 +52,7 @@
     texto.textContent = titulo.name;
     nome.appendChild(texto);
     document.getElementById("vista-titulo").hidden = false;
+    comemorar();
     NexusAbas.focar(document.getElementById("titulo"));
     NexusAbas.concluirRolagem();
   }

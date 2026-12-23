@@ -15,8 +15,12 @@
    acenando: SVG final da Eco (o contente com um braço). Com «-mao», o mesmo
    braço fica escondido atrás do corpo, para o aceno surpresa do Hoje.
 
-   Só hoje.html e missao.html carregam este arquivo. Sem ele, a tela funciona
-   igual: o Hoje fica com o <img> de sempre e o espaço do dia livre não abre. */
+   compreensivo: SVG final da Eco (rosto A), para o dia difícil, o «passei do
+   limite», o ontem sem registro e a volta. É o mesmo desenho em todos, de
+   propósito: quem olha a tela não sabe qual foi.
+
+   Carregam este arquivo: Hoje, Missão, Comunidade, Moedas e Novo título. Sem
+   ele, cada tela funciona igual, com o <img> de antes ou sem urso. */
 (function () {
   var SVG = "http://www.w3.org/2000/svg";
 
@@ -33,6 +37,11 @@
       degrade: [150, 760, 560, 1220], mexe: true,
       desenho: '<svg class="ud" viewBox="40 740 676 496" overflow="visible" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="13" stroke-linecap="round" stroke-linejoin="round"><path class="ud-almofada" fill="var(--bg,#000)" d="M158 1026C125 1036 104 1060 86 1093C62 1098 53 1106 54 1113C57 1124 74 1132 91 1135C135 1192 240 1221 375 1221S612 1190 667 1131C690 1127 703 1116 702 1107C699 1098 688 1091 672 1087C662 1072 652 1060 641 1051Z"/><path stroke-width="10" d="M133 1107C145 1104 160 1103 175 1106M234 1143C248 1129 262 1121 290 1119M368 1121C385 1124 397 1131 411 1139M407 1104H440M585 1097Q602 1093 622 1097"/><g class="ud-corpo"><path fill="var(--bg,#000)" d="M622 992C640 990 651 1008 651 1023C651 1045 635 1058 612 1055"/><path stroke="none" fill="var(--bg,#000)" d="M421 881C520 853 619 900 619 1007C619 1040 605 1068 584 1087L565 1112L325 1127L300 1000Z"/><path d="M421 881C520 853 619 900 619 1007C619 1040 605 1068 584 1085M537 964C490 964 474 1000 474 1030Q474 1050 485 1064"/></g><g class="ud-patas"><path fill="var(--bg,#000)" d="M581 1082C584 1097 580 1106 565 1112C540 1121 500 1124 480 1123C455 1122 442 1110 443 1095C445 1075 465 1063 490 1064Q500 1065 508 1070"/><path stroke="none" fill="var(--bg,#000)" d="M453 1038C445 1075 425 1092 400 1106C370 1121 345 1128 325 1127C305 1127 290 1112 291 1097C292 1080 302 1068 325 1058Z"/><path d="M453 1038C445 1075 425 1092 400 1106C370 1121 345 1128 325 1127C305 1127 290 1112 291 1097C292 1080 302 1068 325 1058L384 1032"/></g><g class="ud-colar"><path stroke-width="10" d="M424 884C456 905 468 950 453 990"/><rect stroke-width="10" fill="var(--bg,#000)" x="435" y="994" width="24" height="19" rx="5" transform="rotate(22 447 1003)"/></g><g class="ud-cabeca"><path fill="var(--bg,#000)" d="M298 808C250 808 205 830 175 865C150 845 118 855 102 878C85 905 90 935 108 950Q122 960 144 959C145 1000 160 1035 189 1052L275 1070C300 1070 330 1058 360 1040C405 1012 429 975 429 930C429 895 412 865 387 844C403 826 407 800 398 782C385 757 355 750 330 760C308 768 298 788 298 808Z"/><path stroke-width="10" opacity=".6" d="M158 892C140 884 124 892 122 910C122 925 132 932 146 932Q147 910 158 892ZM327 811C330 794 345 787 358 792C370 798 373 815 364 828Q348 815 327 811Z"/><path d="M208 972C222 981 238 973 238 957M317 921C331 929 348 922 348 906"/><path stroke-width="10" d="M246 1000C248 965 280 944 312 944C342 944 361 965 361 990C360 1020 325 1044 290 1044C262 1044 245 1025 246 1000ZM299 990L307 1008C323 1011 333 1003 333 991M307 1008C303 1020 288 1022 279 1015"/><path fill="currentColor" stroke="none" d="M271 977C275 965 295 958 305 959C315 962 312 975 305 983C298 991 275 991 271 977Z"/></g><g class="ud-pata"><path fill="var(--bg,#000)" d="M167 1036C150 1055 148 1090 170 1105C190 1108 205 1113 220 1119C240 1128 262 1125 275 1115C284 1105 286 1090 280 1077C270 1055 225 1044 186 1052"/><path stroke-width="8" d="M265 1090Q275 1097 276 1115M246 1102Q257 1110 257 1123M310 1093Q298 1104 300 1119M330 1104Q320 1112 321 1124M464 1092Q453 1102 455 1117M485 1099Q477 1108 477 1119"/></g></g></svg>'
     }
+  };
+
+  POSES.compreensivo = {
+    degrade: [30, 20, 170, 210], mexe: true,
+    desenho: '<svg class="uk" viewBox="0 0 200 224" overflow="visible" aria-hidden="true" focusable="false"><g class="uk-todo" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"><path class="uk-corpo" fill="var(--bg,#000)" d="M40 250V222Q38 166 100 160Q162 166 160 222V250"/><path stroke-width="3" d="M70 164Q100 214 130 164"/><rect x="91" y="196" width="18" height="13" rx="5" stroke-width="3.5" fill="var(--bg,#000)"/><g class="uk-cabeca"><circle cx="52" cy="52" r="22" fill="var(--bg,#000)"/><circle cx="148" cy="52" r="22" fill="var(--bg,#000)"/><path d="M44 54Q52 42 60 54M140 54Q148 42 156 54" stroke-width="3" opacity=".6"/><ellipse cx="100" cy="92" rx="64" ry="54" fill="var(--bg,#000)"/><ellipse cx="100" cy="112" rx="28" ry="21" stroke-width="3.5"/><ellipse cx="100" cy="100" rx="9" ry="6" fill="currentColor" stroke="none"/><path d="M67 70Q76 65 85 70M115 70Q124 65 133 70M100 104V110M87 115Q100 123 113 115"/><ellipse cx="76" cy="85" rx="6" ry="7" fill="currentColor" stroke="none"/><ellipse cx="124" cy="85" rx="6" ry="7" fill="currentColor" stroke="none"/></g></g></svg>'
   };
 
   /* O braço da Eco, no mesmo lugar em que ela o pôs: atrás do corpo. */
@@ -52,7 +61,7 @@
   /* O aceno surpresa que ainda espera a hora: { caixa, desistir }. */
   var espera = null;
   /* Quando um destes acaba, o gesto acabou. */
-  var FINAIS = ["ud-corpo", "uc-pulo", "ua-aceno", "us-sim", "uh-braco"];
+  var FINAIS = ["ud-corpo", "uc-pulo", "ua-aceno", "us-sim", "uh-braco", "uk-inclina"];
 
   function daPose(nome) {
     return Object.prototype.hasOwnProperty.call(POSES, nome) ? POSES[nome] : null;
@@ -120,6 +129,7 @@
   function podeMexer() {
     try {
       if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return false;
+      if (nexusUrsoParadoHoje()) return false;
       return nexusAnimacoesLigadas() === true;
     } catch (erro) {
       return false;
@@ -142,16 +152,17 @@
   }
 
   /* Um gesto, uma vez por abertura da tela, e só quando o urso está à vista.
-     diz === "sim": a cabeça diz que sim, com o rosto que o urso já tem. */
-  function mexer(caixa, diz) {
+     diz === "sim": a cabeça diz que sim, com o rosto que o urso já tem.
+     podeAgora (opcional) roda na hora de começar; se não der true, fica parado. */
+  function mexer(caixa, diz, podeAgora) {
     try {
-      return comecarGesto(caixa, diz);
+      return comecarGesto(caixa, diz, podeAgora);
     } catch (erro) {
       return false;
     }
   }
 
-  function comecarGesto(caixa, diz) {
+  function comecarGesto(caixa, diz, podeAgora) {
     if (!caixa || !podeMexer()) return false;
     var nome = caixa.getAttribute("data-pose");
     var pose = daPose(nome);
@@ -162,6 +173,8 @@
       if (!vistos.some(function (v) { return v.isIntersecting; })) return;
       olho.disconnect();
       if (caixa.getAttribute("data-pose") !== nome || !caixa.firstElementChild) return;
+      /* A ajuda pode ter aparecido depois de armar. */
+      if (nexusUrsoParadoHoje() || (podeAgora && podeAgora() !== true)) return;
       if (diz === "sim") caixa.firstElementChild.classList.add("us");
       soltarNoFim(caixa);
       caixa.classList.add("urso-mexe");

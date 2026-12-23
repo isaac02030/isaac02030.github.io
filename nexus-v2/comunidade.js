@@ -631,7 +631,40 @@ function atualizarVazio() {
   var vazio = document.getElementById("feed-vazio");
   var ol = document.getElementById("posts");
   vazio.hidden = ol.children.length > 0;
+  if (ol.children.length > 0) esconderUrsoDaVazia();
   vazio.textContent = podePostar() ? T.postsVaziosEscreva : T.postsVazios;
+}
+
+/* Comunidade sem nenhuma publicação: o urso acena uma vez e para. */
+function esconderUrsoDaVazia() {
+  var caixa = document.getElementById("urso-acena");
+  if (caixa) caixa.hidden = true;
+}
+
+/* Só com a lista e os destaques vindos vazios do servidor. Nunca na área de
+   Alimentação (tem a faixa de cuidado), nem na lista antiga de reserva. */
+function semNenhumaPublicacao(comunidade, destaques, pagina) {
+  if (!comunidade || comunidade.slug === "alimentacao" || areaDaComunidade() === "alimentacao") return false;
+  if (!pagina || !pagina.ok || !pagina.dados || !Array.isArray(pagina.dados.posts) || pagina.dados.posts.length || pagina.dados.next_cursor) return false;
+  return !!destaques && destaques.ok === true && !!destaques.dados && Array.isArray(destaques.dados.highlights) && destaques.dados.highlights.length === 0;
+}
+
+/* Quem bloqueou alguém pode ver a lista vazia só por isso: sem urso. Se não der
+   para conferir, também não. (Quando é o outro que bloqueou, o servidor não conta.) */
+async function pintarUrsoDaVazia(comunidade, acesso, destaques, pagina, meu) {
+  if (!window.NexusUrso || (acesso && acesso.can_read_forum === false) || !semNenhumaPublicacao(comunidade, destaques, pagina)) return;
+  if (/\/crise(\.html)?([?#]|$)/.test(document.referrer || "")) return;
+  var r = await NexusApi.listarBloqueios();
+  if (meu !== ciclo || !r || !r.ok || !r.dados || !Array.isArray(r.dados.blocks) || r.dados.blocks.length) return;
+  if (document.getElementById("vista-feed").hidden || document.getElementById("posts").children.length) return;
+  if (!document.getElementById("aviso-alimentar-post").hidden) return;
+  try {
+    var caixa = document.getElementById("urso-acena");
+    if (!NexusUrso.colocar(caixa, "acenando")) return;
+    caixa.hidden = false;
+    /* Já acenou hoje, ou a ajuda apareceu hoje (a mesma data): fica parado. */
+    if (!nexusUrsoJaAcenou()) NexusUrso.mexer(caixa);
+  } catch (erro) {}
 }
 
 function podePostar() {
@@ -1897,6 +1930,7 @@ async function carregar() {
     location.replace("comunidades.html" + busca());
     return;
   }
+  esconderUrsoDaVazia();
   mostrarVista("carregando");
   if (observador) observador.disconnect();
   esconderAviso(document.getElementById("alerta-mais"));
@@ -1920,6 +1954,7 @@ async function carregar() {
   var missao = pedidos[4].ok ? B.missaoAtiva(pedidos[4].dados) : null;
   missoesDaPessoa = pedidos[4].ok && Array.isArray(pedidos[4].dados) ? pedidos[4].dados : [];
   pintarComunidade(comunidade.dados, pedidos[2], pedidos[3], missao, pedidos[5]);
+  pintarUrsoDaVazia(comunidadeAtual, comunidade.dados && comunidade.dados.access, pedidos[2], pedidos[3], meu).catch(function () {});
   NexusAbas.concluirRolagem();
 }
 

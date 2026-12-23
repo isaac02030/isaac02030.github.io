@@ -928,7 +928,7 @@ function mostrarSucesso(dados) {
       : ontemPedido() ? "Ontem registrado. Obrigado por voltar." : (anunciarVolta ? TEXTO_VOLTOU : "Registro feito. Palavra cumprida hoje.");
     var desenho = icone("M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM8 12.5l2.6 2.6L16.5 9");
     /* Gesto curto no check-in feito (Parte 9): o desenho anima, uma vez. */
-    if (desenho && !reduzido && nexusAnimacoesLigadas() && podeAnimarUrsoDoCheckin()) {
+    if (desenho && !reduzido && nexusAnimacoesLigadas() && !nexusUrsoParadoHoje() && podeAnimarUrsoDoCheckin()) {
       desenho.classList.add("sucesso-anima");
       animou = true;
     }
@@ -993,6 +993,8 @@ async function tratarResposta(resultado) {
       irParaHoje(TEXTO_JA);
       return;
     }
+    /* Título novo: o urso de lá só comemora depois de um dia cumprido comum. */
+    nexusMarcarUrso(registroDeixaUrsoPular(dados, veioDaRecuperacao() || voltaPelaSequencia));
     if (window.NexusTituloNovo && await NexusTituloNovo.verificar()) return;
     mostrarSucesso(dados);
     return;
