@@ -40,7 +40,7 @@ quer(animCheckin && Number(animCheckin[1]) <= 0.5, "o fade do check-in tem de se
 quer(animCheckin && / 1;/.test(animCheckin[0]), "o fade roda uma vez");
 quer(!/urso-anima/.test(checkinCss + checkinJs), "o check-in não anima urso: a classe é do visto");
 quer(/desenho\.classList\.add\("sucesso-anima"\)/.test(checkinJs), "o visto do sucesso não anima");
-quer(/animou \? 800 : ESPERA_SUCESSO_MS/.test(checkinJs), "a tela tem de esperar ~800 ms antes de voltar");
+quer(/animou \|\| neutro \? 800 : ESPERA_SUCESSO_MS/.test(checkinJs), "a tela tem de esperar ~800 ms antes de voltar");
 quer(/matchMedia\("\(prefers-reduced-motion: reduce\)"\)/.test(checkinJs), "checkin.js não respeita o reduced-motion");
 quer(/@media \(prefers-reduced-motion: reduce\)[\s\S]*?\.sucesso-anima\s*\{\s*animation: none;/.test(checkinCss), "o reduced-motion tem de desligar o fade");
 
