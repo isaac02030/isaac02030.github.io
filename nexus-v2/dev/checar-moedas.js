@@ -627,8 +627,8 @@ async function casosDoNavegador() {
       return;
     }
     falhas = falhas.concat(await rodarCasos(Object.keys(CASOS), false));
-    /* No escuro, só as telas com print (a suíte tem 300 s por checagem). */
-    falhas = falhas.concat(await rodarCasos(["abrir", "trocar", "zoom", "meusDados"], true));
+    /* No escuro, as telas com print. */
+    falhas = falhas.concat(await rodarCasos(["abrir", "trocar", "zoom", "trilha", "erros", "meusDados"], true));
     if (falhas.length) return;
     var guarda = PASTA_PRINTS;
     PASTA_PRINTS = "";
