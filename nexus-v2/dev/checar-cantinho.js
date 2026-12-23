@@ -2,7 +2,7 @@
    1. Leitura: textos da spec, traço das peças igual ao desenho que o Isaac viu,
       Privacidade com o texto da spec e sem versão nova, sw.js com o cache novo.
    2. Navegador (mock local):
-      - abrir: ordem, saldo, grupos, nomes acessíveis, botões de 44 px, «Ver tudo»;
+      - abrir: ordem, saldo, grupos, nomes acessíveis, botões de 44 px, as 5 formas à vista;
       - experimentar: nenhum pedido e nada gravado; «Faltam 2 moedas.» sem botão;
         «Parar» volta atrás; a forma aparece em 5 quadrados;
       - trocar: foco em Cancelar; Cancelar e Esc não mandam nada; toque duplo manda
@@ -35,11 +35,11 @@ var caixa = { window: {} };
 vm.runInNewContext(ler("moedas-textos.js"), caixa);
 var TM = caixa.window.NexusMoedas.TEXTOS;
 var SPEC = {
-  titulo: "Cantinho do urso", noUrso: "No urso", noChao: "No chão", formaDosDias: "Forma dos dias", verTudo: "Ver tudo ({n})",
+  titulo: "Cantinho do urso", noUrso: "No urso", noChao: "No chão", formaDosDias: "Forma dos dias",
   linha: "Cantinho do urso · {n} moedas", saldo: "Você tem {n} moedas.", saldoUma: "Você tem 1 moeda.",
   regra: "Cada dia registrado vale 1 moeda, mesmo quando não saiu como o combinado.", gratisMudar: "Colocar e tirar é grátis.",
   experimentar: "Experimentar", colocar: "Colocar", tirar: "Tirar", usar: "Usar", parar: "Parar",
-  provando: "Só experimentando: {item}. Nada foi trocado.", trocarPor: "Trocar por {n} moedas", faltam: "Faltam {n} moedas.",
+  provando: "Só uma prova: {item}. Nada foi trocado.", trocarPor: "Trocar por {n} moedas", faltam: "Faltam {n} moedas.",
   trocar: "Trocar", cancelar: "Cancelar", trocadoSemColocar: "Trocado. Não deu para colocar agora.",
   chaoCheio: "Os dois lugares do chão estão ocupados. Tire um para colocar este.", lugarCheio: "Tire o que está aí para colocar este.",
   abrindo: "Abrindo o cantinho…", erroAbrir: "Não deu para abrir agora.", tentar: "Tentar de novo",
@@ -207,7 +207,7 @@ function tela() {
     grupos: Array.prototype.filter.call(document.querySelectorAll(".grupo"), ve).map(function (g) { return g.querySelector("h2").textContent; }).join(),
     prova: txt("prova-texto"), falta: txt("prova-falta"), provaTrocar: txt("btn-prova-trocar"), quadrados: document.querySelectorAll("#prova-amostra i").length,
     dialogo: d && d.open ? txt("trocar-titulo") : "", erroDialogo: txt("alerta-dialogo"), alerta: txt("alerta-troca"), erroAbrir: txt("alerta-abrir"),
-    tentar: ve(document.getElementById("btn-tentar")), verTudo: (document.querySelector(".btn-ver-tudo") || {}).textContent || "",
+    tentar: ve(document.getElementById("btn-tentar")),
     foco: foco ? foco.id || foco.getAttribute("aria-label") || foco.className : "", dito: (document.getElementById("cena-aviso") || {}).textContent,
     copia: localStorage.getItem("nexus_v2_cantinho"), forma: localStorage.getItem("nexus_v2_forma"),
     gestos: window.__gestos.join(), sai: document.documentElement.scrollWidth > window.innerWidth + 1
@@ -236,17 +236,14 @@ CASOS.abrir = async function (m) {
   var s = await t.ver();
   if (s.vista !== "vista-moedas" || s.saldo !== "Você tem 12 moedas." || s.regra !== SPEC.regra) e.push("abrir: saldo e regra (" + JSON.stringify([s.vista, s.saldo]) + ")");
   if (s.cena !== "Urso com caneca." || s.papel !== "img" || s.pecas !== "caneca" || s.gestos) e.push("abrir: a cena com o que está em uso (" + s.cena + ", " + s.pecas + ")");
-  if (s.grupos !== "No urso,No chão,Forma dos dias" || s.ordem !== "gorro,cachecol,caneca,vaso,padrao,bolinha,folha,arco") e.push("abrir: grupos e ordem (" + s.grupos + " | " + s.ordem + ")");
+  if (s.grupos !== "No urso,No chão,Forma dos dias" || s.ordem !== "gorro,cachecol,caneca,vaso,padrao,bolinha,folha,arco,costura") e.push("abrir: grupos e ordem (" + s.grupos + " | " + s.ordem + ")");
   var l = s.linhas;
   if (l.gorro.acao !== "Experimentar" || l.gorro.preco !== "14 moedas" || l.gorro.rotulo !== "Experimentar gorro" || l.caneca.rotulo !== "Tirar caneca" || l.vaso.nome !== "Planta" || l.padrao.acao !== "Em uso" || l.bolinha.rotulo !== "Experimentar forma Bolinha") e.push("abrir: um botão por linha, com o item no nome (" + JSON.stringify(l) + ")");
   if (Object.keys(l).some(function (k) { return l[k].alto && l[k].alto < 44; })) e.push("abrir: botões de 44 px");
-  if (s.verTudo !== "Ver tudo (5)") e.push("abrir: acima de 4, «Ver tudo (5)» (" + s.verTudo + ")");
+  if (!l.costura || l.costura.preco !== "9 moedas" || l.costura.rotulo !== "Experimentar forma Costura" || await t.p.locator("#grupo-formas button").filter({ hasText: "Ver tudo" }).count()) e.push("abrir: as 5 formas à vista, sem «Ver tudo»");
   if (s.copia !== '["caneca"]') e.push("abrir: a cópia do aparelho tem só o que está em uso (" + s.copia + ")");
   var acima = await t.p.evaluate(function () { return ["link-ajuda", "voltar", "titulo", "cena", "saldo", "regra", "grupo-urso"].map(function (id) { return document.getElementById(id).getBoundingClientRect().top; }); });
   if (acima.some(function (y, i) { return i && y <= acima[i - 1]; })) e.push("abrir: a ajuda vem primeiro e a ordem é a da spec");
-  await t.p.click(".btn-ver-tudo");
-  s = await t.ver();
-  if (!s.linhas.costura || s.linhas.costura.preco !== "9 moedas" || s.verTudo || s.foco !== "Experimentar forma Costura") e.push("«Ver tudo» mostra a costura e leva o foco a ela (" + s.foco + ")");
   if (t.erros.length) e.push("abrir: erro de script " + t.erros[0]);
   await t.ctx.close();
   var um = await abrir("moedas.html", { email: await contaCom(1), mutante: m });
@@ -263,14 +260,14 @@ CASOS.provar = async function (m) {
   var guardado = await t.p.evaluate(function () { return JSON.stringify([localStorage, sessionStorage].map(function (a) { return Object.keys(a).filter(function (k) { return !/rolagem/.test(k); }).sort().map(function (k) { return k + a.getItem(k); }); })); });
   await experimentar(t, "item=gorro");
   var s = await t.ver();
-  if (s.prova !== "Só experimentando: gorro. Nada foi trocado." || s.falta !== "Faltam 2 moedas." || s.provaTrocar || s.foco !== "prova") e.push("provar sem saldo: o texto, sem botão de trocar, com o foco na barra " + JSON.stringify([s.prova, s.falta, s.provaTrocar, s.foco]));
+  if (s.prova !== "Só uma prova: gorro. Nada foi trocado." || s.falta !== "Faltam 2 moedas." || s.provaTrocar || s.foco !== "prova") e.push("provar sem saldo: o texto, sem botão de trocar, com o foco na barra " + JSON.stringify([s.prova, s.falta, s.provaTrocar, s.foco]));
   if (s.cena !== "Urso com gorro e caneca." || s.pecas !== "caneca,gorro") e.push("provar: o urso com o gorro (" + s.cena + ")");
   await experimentar(t, "item=cachecol");
   s = await t.ver();
   if (s.pecas !== "cachecol,caneca" || s.provaTrocar !== "Trocar por 12 moedas" || s.falta) e.push("provar outra peça troca a prova (" + s.pecas + ", " + s.provaTrocar + ")");
   await experimentar(t, "forma=bolinha");
   s = await t.ver();
-  if (s.prova !== "Só experimentando: forma Bolinha. Nada foi trocado." || s.quadrados !== 5 || s.pecas !== "caneca") e.push("provar a forma: 5 quadrados (" + s.prova + ", " + s.quadrados + ")");
+  if (s.prova !== "Só uma prova: forma Bolinha. Nada foi trocado." || s.quadrados !== 5 || s.pecas !== "caneca") e.push("provar a forma: 5 quadrados (" + s.prova + ", " + s.quadrados + ")");
   await experimentar(t, "item=gorro");
   await t.p.click("#btn-prova-parar");
   s = await t.ver();
@@ -321,7 +318,6 @@ CASOS.trocar = async function (m) {
   if ((await t.ver()).dialogo !== "Trocar 4 moedas pela caneca?") e.push("confirmar: «pela caneca»");
   await t.ctx.close();
   var f = await abrir("moedas.html", { email: await contaCom(20), mutante: m });
-  await f.p.click(".btn-ver-tudo");
   await experimentar(f, "forma=costura");
   await f.p.click("#btn-prova-trocar");
   if ((await f.ver()).dialogo !== "Trocar 9 moedas pela forma Costura?") e.push("confirmar: «pela forma Costura»");
@@ -331,7 +327,7 @@ CASOS.trocar = async function (m) {
   if (!s.linhas.costura || s.linhas.costura.acao !== "Em uso" || s.forma !== "costura") e.push("trocar a forma: já fica em uso (" + JSON.stringify(s.linhas.costura) + ", " + s.forma + ")");
   await f.ir("moedas.html");
   s = await f.ver();
-  if (!s.linhas.costura || s.verTudo) e.push("a forma em uso nunca fica escondida no «Ver tudo»");
+  if (!s.linhas.costura || s.linhas.costura.acao !== "Em uso") e.push("a forma em uso continua à vista ao voltar");
   await f.ctx.close();
   return e;
 };
@@ -411,7 +407,7 @@ CASOS.semServidor = async function (m) {
   var e = [];
   var antigo = await abrir("moedas.html?cenario=moedas-antigo", { email: await contaCom(12), mutante: m, local: { nexus_v2_cantinho: '["gorro"]' } });
   var s = await antigo.ver();
-  if (s.vista !== "vista-moedas" || s.grupos !== "Forma dos dias" || s.ordem !== "padrao,bolinha,folha,arco" || s.cena !== "Urso." || s.verTudo || s.alerta || s.copia !== "[]" || antigo.erros.length) e.push("servidor antigo: só urso e formas, sem erro " + JSON.stringify([s.grupos, s.ordem, s.cena, s.copia, antigo.erros]));
+  if (s.vista !== "vista-moedas" || s.grupos !== "Forma dos dias" || s.ordem !== "padrao,bolinha,folha,arco" || s.cena !== "Urso." || s.alerta || s.copia !== "[]" || antigo.erros.length) e.push("servidor antigo: só urso e formas, sem erro " + JSON.stringify([s.grupos, s.ordem, s.cena, s.copia, antigo.erros]));
   await experimentar(antigo, "forma=bolinha");
   await confirmar(antigo);
   if ((await antigo.ver()).linhas.bolinha.acao !== "Em uso") e.push("servidor antigo: trocar a forma continua");
@@ -490,9 +486,26 @@ CASOS.proibidas = async function (m) {
   return e;
 };
 
+/* Palavra à vista que ocupa duas linhas. */
+function palavrasQuebradas() {
+  var achadas = [], n, m;
+  var w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+  while ((n = w.nextNode())) {
+    if (/^(SCRIPT|STYLE|NOSCRIPT)$/.test(n.parentNode.tagName) || n.parentNode.closest(".so-leitor, .saltar, .abas") || !n.parentNode.getClientRects().length) continue;
+    var re = /\S+/g;
+    while ((m = re.exec(n.data))) {
+      var f = document.createRange();
+      f.setStart(n, m.index);
+      f.setEnd(n, m.index + m[0].length);
+      var topos = Array.prototype.map.call(f.getClientRects(), function (r) { return Math.round(r.top); });
+      if (topos.some(function (y) { return Math.abs(y - topos[0]) > 4; })) achadas.push(m[0]);
+    }
+  }
+  return achadas;
+}
 CASOS.estreito = async function (m) {
   var e = [];
-  for (var par of [[320, 640, 1], [195, 422, 2]]) {
+  for (var par of [[320, 640, 1], [195, 422, 2], [160, 320, 2]]) {
     var t = await abrir("moedas.html", { email: await contaCom(20, ["cachecol", "caneca", "vaso"]), mutante: m, largura: par[0], altura: par[1], escala: par[2] });
     await experimentar(t, "item=gorro");
     var s = await t.ver();
@@ -515,11 +528,25 @@ CASOS.estreito = async function (m) {
         return r.width && r.right > x.closest(".alerta, .prova").getBoundingClientRect().right;
       }).map(function (x) { return x.textContent || "quadrado"; }).join(" | ");
     };
+    /* Com o erro dentro, a janela rola até o último botão. */
+    var rola = await t.p.evaluate(function () {
+      var d = document.getElementById("dialogo-trocar"), a = document.getElementById("alerta-dialogo"), b = document.getElementById("btn-confirmar-troca");
+      mostrarAviso(a, "falha", TM.erroTrocar);
+      d.scrollTop = d.scrollHeight;
+      var r = b.getBoundingClientRect(), c = d.getBoundingClientRect();
+      return r.bottom <= Math.min(c.bottom, window.innerHeight) && r.top >= c.top;
+    });
+    if (!rola) e.push(par[0] + " px: com erro, a confirmação não rola até os botões");
+    var quebradas = await t.p.evaluate(palavrasQuebradas);
+    var corta = await t.p.evaluate(cabeTexto);
+    await t.p.evaluate(function () { esconderAviso(document.getElementById("alerta-dialogo")); });
     await t.p.click("#btn-cancelar-troca");
     await experimentar(t, "forma=bolinha");
-    var corta = await t.p.evaluate(cabeTexto);
+    corta += await t.p.evaluate(cabeTexto);
     await t.p.evaluate(function () { ["semRede", "chaoCheio", "erroTrocar", "trocadoSemColocar"].forEach(function (k) { var a = document.getElementById("alerta-troca").cloneNode(); document.getElementById("vista-moedas").prepend(a); mostrarAviso(a, "falha", TM[k]); }); });
     corta += await t.p.evaluate(cabeTexto);
+    quebradas = quebradas.concat(await t.p.evaluate(palavrasQuebradas));
+    if (quebradas.length) e.push(par[0] + " px: palavra quebrada no meio (" + quebradas.join(", ") + ")");
     if (corta) e.push(par[0] + " px: texto fora da caixa (" + corta + ")");
     await t.ctx.close();
   }
@@ -550,8 +577,10 @@ var MUTANTES = [
   { nome: "sem internet pede ao servidor", caso: "semServidor", arquivo: "moedas.js", de: "    if (semRedeAgora()) return abrirSemRede();", para: "" },
   { nome: "sair deixa a cópia", caso: "sair", arquivo: "api.js", de: 'chave !== "nexus_v2_urso_acenou") localStorage', para: 'chave !== "nexus_v2_urso_acenou" && chave !== "nexus_v2_cantinho") localStorage' },
   { nome: "resposta atrasada fica", caso: "sair", arquivo: "moedas.js", de: "  if (!estado.dono || tokenAgora() !== estado.dono) return;", para: "  estado.dono = tokenAgora() || \"x\";" },
-  { nome: "forma em uso escondida", caso: "trocar", arquivo: "moedas.js", de: "estado.tudo[grupo] = true;\n  var mostra", para: "estado.tudo[grupo] = false;\n  var mostra" },
+  { nome: "só 4 formas à vista", caso: "abrir", arquivo: "moedas.js", de: "coisas.map(linha)", para: "coisas.slice(0, 4).map(linha)" },
+  { nome: "palavra quebra a 320 px com 200%", caso: "estreito", arquivo: "moedas.css", de: "@media (max-width: 200px) {", para: "@media (max-width: 20px) {" },
   { nome: "urso some no estreito", caso: "estreito", arquivo: "moedas.css", de: "  .forma .btn,", para: "  .cena { display: none; }\n  .forma .btn," },
+  { nome: "aviso da janela sai da caixa", caso: "estreito", arquivo: "moedas.css", de: "    flex-direction: column;\n    align-items: flex-start;\n", para: "" },
   { nome: "linha não empilha", caso: "estreito", arquivo: "moedas.css", de: "  .forma .btn,\n", para: "" }
 ];
 
@@ -566,7 +595,7 @@ async function tirarPrints() {
   var telas = [
     ["vazio", 0, []], ["cheio", 9, TUDO], ["prova", 20, ["caneca"], async function (t) { await experimentar(t, "item=gorro"); }],
     ["prova-sem-saldo", 12, [], async function (t) { await experimentar(t, "item=gorro"); }],
-    ["prova-costura", 20, [], async function (t) { await t.p.click(".btn-ver-tudo"); await experimentar(t, "forma=costura"); }],
+    ["prova-costura", 20, [], async function (t) { await experimentar(t, "forma=costura"); }],
     ["confirmacao", 20, [], async function (t) { await experimentar(t, "item=gorro"); await t.p.click("#btn-prova-trocar"); }],
     ["erro-troca", 20, [], async function (t) { await experimentar(t, "item=gorro"); await confirmar(t); }, "?cenario=troca-erro"],
     ["lugar-cheio", 20, [], async function (t) { await experimentar(t, "item=vaso"); await confirmar(t); }, "?cenario=lugar-cheio"],
@@ -574,7 +603,7 @@ async function tirarPrints() {
     ["erro-abrir", 9, [], null, "?cenario=moedas-erro"], ["servidor-antigo", 12, [], null, "?cenario=moedas-antigo"]
   ];
   await emLotes(telas, 4, async function (x) {
-    for (var escuro of [false, true]) for (var tam of [["390", 390, 844, 2], ["320", 320, 640, 2], ["200", 195, 422, 4]]) {
+    for (var escuro of [false, true]) for (var tam of [["390", 390, 844, 2], ["320", 320, 640, 2], ["200", 195, 422, 4], ["320-200", 160, 320, 4]]) {
       var t = await abrir("moedas.html" + (x[4] || ""), { email: await contaCom(x[1], x[2]), escuro: escuro, largura: tam[1], altura: tam[2], escala: tam[3], reduzido: true, local: x[5] });
       if (x[3]) await x[3](t);
       await print(t, "cantinho-" + x[0] + "-" + (escuro ? "escuro" : "claro") + "-" + tam[0], !x[3]);
