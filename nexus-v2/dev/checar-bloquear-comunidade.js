@@ -73,7 +73,7 @@ var comHtml = ler("comunidade.html");
 quer(/<dialog class="folha dialogo-sair dialogo-bloquear" id="dialogo-bloquear" aria-labelledby="titulo-bloquear" aria-describedby="texto-bloquear">/.test(comHtml), "a confirmação precisa ser um dialog com título e texto");
 quer(/id="alerta-bloquear" class="alerta" role="alert" hidden/.test(comHtml), "o erro do bloqueio precisa de role=alert");
 quer(/id="aviso-bloqueio" role="status"/.test(comHtml), "a frase do servidor precisa de role=status");
-quer(ler("sw.js").indexOf('CACHE = "nexus-v2-v103"') !== -1, "o cache não está em nexus-v2-v103");
+quer(ler("sw.js").indexOf('CACHE = "nexus-v2-v104"') !== -1, "o cache não está em nexus-v2-v104");
 var css = ler("comunidade.css");
 quer(/\.folha-mais \.btn-mais-bloquear \{\n  color: var\(--text\);\n\}/.test(css), "«Bloquear» no menu sem vermelho");
 

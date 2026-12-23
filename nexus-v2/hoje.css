@@ -419,6 +419,14 @@ body:has(.tela-hoje) {
   filter: var(--glow-urso);
 }
 
+/* Tela estreita (ou 200%): o atalho de ajuda quebra em duas linhas e o urso
+   ficaria em cima dele. O urso é decorativo; o atalho fica. Até 340 px. */
+@media (max-width: 340px) {
+  .tela-hoje .urso-hoje.so-escuro {
+    display: none;
+  }
+}
+
 /* O urso fica no topo, ao lado do título «Hoje» (spec: 76 px, uma vez). */
 .tela-hoje {
   position: relative;

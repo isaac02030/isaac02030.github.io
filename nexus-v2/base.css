@@ -525,3 +525,20 @@ input:-webkit-autofill {
   color: var(--text);
   overflow-wrap: break-word;
 }
+
+/* Atalho de ajuda (reunião 15, 22/12): o mesmo «Precisa de ajuda agora?» de
+   Ajustes, no topo de cada tela, longe das abas e do «Registrar o dia».
+   Link de texto, 44 px, sem vermelho, sem ícone, sem animação. */
+.link-ajuda-topo {
+  /* Linha própria, mesmo em container que não é coluna (Maratona). */
+  display: flex;
+  width: fit-content;
+  max-width: 100%;
+  justify-content: flex-start;
+  align-self: flex-start;
+  min-height: var(--target);
+  margin: 0 0 var(--space-2);
+  padding: 0;
+  text-align: left;
+  white-space: normal;
+}

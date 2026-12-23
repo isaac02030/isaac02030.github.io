@@ -315,3 +315,11 @@ var NexusAbas = {
   comunidadeAtiva: comunidadeAtiva,
   fecharComunidadeSeDesligada: fecharComunidadeSeDesligada
 };
+
+/* Atalho de ajuda (reunião 15): o link do topo leva o tema junto para a tela
+   de ajuda. Não guarda o clique. Sem abas.js (tela de entrar), fica
+   crise.html, que já funciona. */
+(function () {
+  var link = document.getElementById("link-ajuda");
+  if (link && link.classList.contains("link-ajuda-topo")) link.href = "crise.html" + buscaDasAbas(["tema", "cenario", "rede"]);
+})();

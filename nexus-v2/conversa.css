@@ -380,3 +380,8 @@
     box-shadow: none;
   }
 }
+
+/* Teclado aberto: o atalho de ajuda cede o lugar e volta ao fechar (conversa.js). */
+.tela-conversa.com-teclado .link-ajuda-topo {
+  display: none;
+}
