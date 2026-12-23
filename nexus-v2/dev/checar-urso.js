@@ -96,7 +96,7 @@ Object.keys(FINAIS).forEach(function (nome) {
 var sw = ler("sw.js");
 quer(sw.indexOf('CACHE = "nexus-v2-v108"') !== -1, "o cache não está em nexus-v2-v108");
 ["./urso.js", "./urso.css"].forEach(function (a) { quer(sw.indexOf('"' + a + '"') !== -1, "sw.js não guarda " + a); });
-quer(ler("privacidade.html").indexOf("preferências (tema, se as animações estão desligadas, a data da última animação de surpresa,") !== -1, "a Privacidade tem de citar a escolha das animações e a data do aceno");
+quer(ler("privacidade.html").indexOf("preferências (tema, se as animações estão desligadas, a data que evita repetir o aceno do urso no mesmo dia,") !== -1, "a Privacidade tem de citar a escolha das animações e a data do aceno");
 /* O que vai para a cópia do dia no aparelho não leva a recaída. */
 quer(!/recaida/i.test(ler("hoje.js").slice(ler("hoje.js").indexOf("function guardarCache("), ler("hoje.js").indexOf("function lerCache("))), "hoje.js: a recaída não pode ir para a cópia do aparelho");
 
@@ -180,6 +180,13 @@ async function abrir(pagina, o) {
     if (typeof d.sorte === "number") Math.random = function () { return d.sorte; };
     document.addEventListener("animationstart", function (e) { if (/^u[adchs]-/.test(e.animationName)) window.__gestos.push(e.animationName); }, true);
   }, Object.assign({}, s, { local: o.local || {}, sessao: o.sessao || {}, sorte: o.sorte, manha: o.manha }));
+  if (o.trava === "cheio" || o.trava === "finge") await ctx.addInitScript(function (modo) {
+    var real = Storage.prototype.setItem;
+    Storage.prototype.setItem = function (k, v) {
+      if (k !== "nexus_v2_urso_acenou") return real.call(this, k, v);
+      if (modo === "cheio") throw new DOMException("cheio", "QuotaExceededError");
+    };
+  }, o.trava);
   /* quebra: "gesto" estoura dentro do mexer; "tudo" estoura em toda função do urso. */
   if (o.quebra) await ctx.addInitScript(function (qual) {
     window.__quebrou = 0;
@@ -189,14 +196,16 @@ async function abrir(pagina, o) {
     Object.defineProperty(window, "NexusUrso", { get: function () { return real; }, set: function (v) { real = {}; Object.keys(v).forEach(function (k) { real[k] = typeof v[k] === "function" ? estoura : v[k]; }); } });
   }, o.quebra);
   var t = { ctx: ctx, erros: [], registrou: false, mutou: false, marcou: false };
-  if (o.mutante) await ctx.route("**/nexus-v2/" + o.mutante.arquivo, async function (route) {
-    var r = await route.fetch();
+  if (o.mutante) await ctx.route(new RegExp("/nexus-v2/" + o.mutante.arquivo.replace(/\./g, "\\.") + "(\\?|$)"), async function (route) {
+    /* A tela pode fechar no meio do pedido: não é falha do caso. */
+    var r = await route.fetch().catch(function () { return null; });
+    if (!r) return route.abort().catch(function () {});
     var texto = (await r.text()).replace(/\r\n/g, "\n");
     /* mais: segundo trecho no mesmo arquivo, quando há duas travas para a mesma regra. */
     var trocas = [o.mutante].concat(o.mutante.mais || []);
     if (trocas.every(function (x) { return texto.indexOf(x.de) !== -1; })) { t.mutou = true; o.mutante.usado = true; }
     trocas.forEach(function (x) { texto = texto.replace(x.de, function () { return x.para; }); });
-    await route.fulfill({ response: r, body: texto });
+    await route.fulfill({ response: r, body: texto }).catch(function () {});
   });
   if (o.sem) await ctx.route("**/nexus-v2/" + o.sem, function (route) { return route.fulfill({ status: 404, body: "" }); });
   await ctx.route("http://localhost:3000/**", async function (route) {
@@ -246,7 +255,9 @@ async function abrir(pagina, o) {
     await t.p.waitForFunction(function () { var c = document.getElementById("conteudo"); return !!c && c.getAttribute("aria-busy") !== "true" && !document.querySelector("#vista-carregando:not([hidden])"); });
     await t.p.waitForTimeout(450);
   };
-  await t.ir(pagina);
+  t.url = function (pg) { return "http://127.0.0.1:" + PORTA_SITE + "/nexus-v2/" + pg + "?tema=claro"; };
+  if (o.semEspera) await t.p.goto(t.url(pagina), { waitUntil: "load" });
+  else await t.ir(pagina);
   return t;
 }
 function estado() {
@@ -412,6 +423,11 @@ var SEM_PULO = {
 };
 CASOS.naoPula = async function (m) {
   var e = [];
+  var velho = await abrir("equipe.html", { email: COMUM, sessao: { nexus_v2_urso_pula: "1" }, mutante: m, semEspera: true });
+  await velho.p.goto(velho.url("checkin.html"), { waitUntil: "load" });
+  await velho.p.waitForTimeout(500);
+  if (await velho.p.evaluate(function () { return sessionStorage.getItem("nexus_v2_urso_pula"); }) !== null) e.push("abrir o check-in apaga um sinal antigo");
+  await velho.ctx.close();
   await Promise.all(Object.keys(SEM_PULO).map(async function (nome) {
     var t = await registrar(Object.assign({ mutante: m }, SEM_PULO[nome]));
     var s = await ver(t);
@@ -759,7 +775,8 @@ CASOS.semSurpresa = async function (m) {
     var v = await abrir(volta === "rede" ? "hoje.html" : "crise.html", { email: COMUM, sorte: 0, mutante: m });
     if (volta === "rede") await v.ir("hoje.html?rede=off");
     else {
-      await v.p.evaluate(function () { location.href = "hoje.html?tema=claro"; });
+      /* Sem a data (armazenamento limpo no meio), a trava do referrer vale sozinha. */
+      await v.p.evaluate(function () { localStorage.removeItem("nexus_v2_urso_acenou"); location.href = "hoje.html?tema=claro"; });
       await v.p.waitForURL(/hoje/);
       await v.pronto();
     }
@@ -769,13 +786,14 @@ CASOS.semSurpresa = async function (m) {
   return e;
 };
 
-/* Durante a espera: esconder a aba, sair ou abrir a ajuda cancela, e o dia não conta. */
+/* Durante a espera: esconder a aba ou sair cancela, e o dia não conta. A ajuda
+   cancela e encerra os gestos do dia. */
 CASOS.desiste = async function (m) {
   var e = [];
-  async function conferir(t, nome) {
+  async function conferir(t, nome, ajuda) {
     await t.p.waitForTimeout(2300);
     var a = await t.p.evaluate(mao);
-    if (a.armado || a.acenou || a.data !== null) e.push(nome + ": cancela e não conta o dia (" + JSON.stringify(a) + ")");
+    if (a.armado || a.acenou || a.data !== (ajuda ? hojeLocal() : null)) e.push(nome + (ajuda ? ": cancela e não acena mais hoje (" : ": cancela e não conta o dia (") + "(" + JSON.stringify(a) + ")");
     await t.ctx.close();
   }
   await Promise.all([
@@ -804,9 +822,81 @@ CASOS.desiste = async function (m) {
       await t.p.waitForSelector(".assistente.crise");
       /* Nem se o urso voltar a aparecer. */
       await t.p.evaluate(function () { document.getElementById("urso-hoje").hidden = false; });
-      await conferir(t, "crise na conversa");
+      await conferir(t, "crise na conversa", true);
     })()
   ]);
+  return e;
+};
+
+/* Ajuda de crise em qualquer lugar: nenhum gesto depois, mesmo voltando ao Hoje por
+   outra tela (sem o referrer de crise.html). A marca é a do aceno comum, só a data. */
+var ALERTA = { crisis: true, crisis_level: "alto", message: "Texto de ajuda.", source: "crisis" };
+var LUGARES = {
+  "conversa do Hoje": { pagina: "hoje.html", rotas: [[/^POST .*\/api\/assistant/, json(200, ALERTA)]], fazer: async function (t) {
+    await t.p.evaluate(function () {
+      document.getElementById("assistente-pergunta").value = "uma pergunta";
+      document.getElementById("assistente-form").requestSubmit();
+    });
+    await t.p.waitForSelector(".assistente.crise");
+  } },
+  "quando e onde da Missão": { pagina: "missao.html", rotas: [[/^(PATCH|PUT) .*\/api\/missions/, json(200, ALERTA)]], fazer: async function (t) {
+    await t.p.click("#btn-editar-janela");
+    await t.p.fill("#campo-janela", "terças às 20h");
+    await t.p.click("#btn-guardar-janela");
+    await t.p.waitForFunction(function () { return document.getElementById("janela-alerta").textContent === "Texto de ajuda."; });
+  } },
+  "check-in": { pagina: "checkin.html", posta: ALERTA, fazer: async function (t) {
+    await t.p.fill("#nota", "Fiz a minha parte hoje com calma");
+    await t.p.evaluate(function () { document.getElementById("form-nota").requestSubmit(); });
+    await t.p.waitForURL(/crise/);
+  } },
+  "tela de ajuda": { pagina: "crise.html", fazer: async function () {} },
+  "qualquer resposta com o alerta": { pagina: "ajustes.html", rotas: [[/^POST .*\/api\/feedback/, json(200, ALERTA)]], fazer: async function (t) {
+    await t.p.evaluate(function () { return nexusPedir("/api/feedback", { message: "x" }, { auth: true }); });
+  } },
+  "aviso calmo de alimentação": { pagina: "ajustes.html", rotas: [[/^POST .*\/api\/feedback/, json(200, { crisis: false, crisis_kind: "alimentar_aviso" })]], fazer: async function (t) {
+    await t.p.evaluate(function () { return nexusPedir("/api/feedback", { message: "x" }, { auth: true }); });
+  } }
+};
+CASOS.depoisDaAjuda = async function (m) {
+  var e = [];
+  await emLotes(Object.keys(LUGARES), 3, async function (nome) {
+    var c = LUGARES[nome];
+    var t = await abrir("equipe.html", { email: COMUM, sorte: 0, posta: c.posta, rotas: c.rotas, mutante: m, semEspera: true });
+    await t.p.goto(t.url(c.pagina), { waitUntil: "load" });
+    await t.p.waitForTimeout(500);
+    await t.p.evaluate(function () { sessionStorage.setItem("nexus_v2_urso_pula", "1"); sessionStorage.setItem("nexus_v2_urso_sim", "1"); });
+    if (c.pagina === "crise.html") await t.p.reload({ waitUntil: "load" });
+    await c.fazer(t);
+    await t.p.waitForTimeout(300);
+    var g = await t.p.evaluate(function () {
+      return { data: localStorage.getItem("nexus_v2_urso_acenou"), sinais: [sessionStorage.getItem("nexus_v2_urso_pula"), sessionStorage.getItem("nexus_v2_urso_sim")].join(""), chaves: Object.keys(localStorage).filter(function (k) { return /urso|cris|ajuda/i.test(k); }).join() };
+    });
+    if (g.data !== hojeLocal() || g.chaves !== "nexus_v2_urso_acenou") e.push(nome + ": fica só a data de hoje, igual à do aceno comum (" + JSON.stringify(g) + ")");
+    if (g.sinais) e.push(nome + ": o pulo e o «sim» que esperavam somem");
+    await t.ir("missao.html");
+    await t.ir("hoje.html");
+    await t.p.waitForTimeout(2300);
+    var a = await t.p.evaluate(mao);
+    if (a.armado || a.gestos) e.push(nome + ": de volta ao Hoje pela Missão, nenhum gesto (" + JSON.stringify([a.pose, a.gestos]) + ")");
+    if (t.erros.length) e.push(nome + ": erro de script " + t.erros[0]);
+    await t.ctx.close();
+  });
+  return e;
+};
+
+/* Armazenamento cheio (a escrita falha) ou que finge guardar: a mão não sai. */
+CASOS.semGuardar = async function (m) {
+  var e = [];
+  await Promise.all(["cheio", "finge", "outra janela"].map(async function (modo) {
+    var t = await abrir("hoje.html", { email: COMUM, sorte: 0, trava: modo, mutante: m });
+    if (modo === "outra janela") await t.p.evaluate(function (d) { localStorage.setItem("nexus_v2_urso_acenou", d); }, hojeLocal());
+    await t.p.waitForTimeout(2500);
+    var a = await t.p.evaluate(mao);
+    if (a.armado || a.tempos || a.pose !== "firme") e.push("armazenamento, " + modo + ": sem a data guardada, não acena (" + JSON.stringify([a.armado, a.pose, a.data]) + ")");
+    if (t.erros.length) e.push("armazenamento, " + modo + ": erro de script " + t.erros[0]);
+    await t.ctx.close();
+  }));
   return e;
 };
 
@@ -830,8 +920,14 @@ CASOS.vazia = async function (m) {
   }
   var estreita = await abrir("hoje.html", { email: VAZIO, largura: 160, altura: 320, escala: 2, mutante: m });
   s = await estreita.p.evaluate(vazia);
-  if (!s.ve || !s.dentro || s.largura > 80) e.push("sem missão a 320 px e 200%: o urso cabe");
+  if (s.vista !== "vista-vazia" || s.ve || s.gestos) e.push("sem missão a 320 px e 200%: sem urso, para o botão subir");
   await estreita.ctx.close();
+  for (var largura of [340, 341]) {
+    var beira = await abrir("hoje.html", { email: VAZIO, largura: largura, mutante: m });
+    s = await beira.p.evaluate(vazia);
+    if (s.ve !== (largura > 340) || !s.dentro) e.push("sem missão a " + largura + " px: o urso " + (largura > 340 ? "aparece" : "sai"));
+    await beira.ctx.close();
+  }
   var negados = {
     "encerrou uma missão": { rotas: [[LISTA, json(200, [{ id: 1, status: "abandoned", title: "x" }])]], vista: "vista-vazia" },
     "resposta estranha": { rotas: [[LISTA, json(200, { ok: true })]], vista: "vista-vazia" },
@@ -892,6 +988,16 @@ CASOS.sim = async function (m) {
 };
 
 var MUTANTES = [
+  { nome: "a conversa não lembra da ajuda", caso: "depoisDaAjuda", arquivo: "api.js", de: "  if (nexusRespostaDeAjuda(dados)) nexusAjudaApareceu();\n", para: "" },
+  { nome: "a tela de ajuda não lembra", caso: "depoisDaAjuda", arquivo: "crise.html", de: "NexusAbas.semGestoHoje();", para: "" },
+  { nome: "pulo espera depois da ajuda", caso: "depoisDaAjuda", arquivo: "abas.js", de: '    sessionStorage.removeItem("nexus_v2_urso_pula");\n', para: "" },
+  { nome: "«sim» espera depois da ajuda", caso: "depoisDaAjuda", arquivo: "api.js", de: "  nexusLerUrsoSim();\n  try", para: "  try" },
+  { nome: "o aviso de alimentação não conta", caso: "depoisDaAjuda", arquivo: "api.js", de: ' || (typeof dados.crisis_kind === "string" && dados.crisis_kind !== "")', para: "" },
+  { nome: "a marca revela a ajuda", caso: "depoisDaAjuda", arquivo: "api.js", de: "function nexusAjudaApareceu() {\n", para: 'function nexusAjudaApareceu() {\n  localStorage.setItem("nexus_v2_ajuda", "1");\n' },
+  { nome: "acena com o armazenamento cheio", caso: "semGuardar", arquivo: "urso.js", de: "if (aoComecar() !== true) desarmar();", para: "aoComecar();" },
+  { nome: "acredita na escrita sem ler", caso: "semGuardar", arquivo: "api.js", de: "    return nexusUrsoJaAcenou();\n  } catch", para: "    return true;\n  } catch" },
+  { nome: "acena de novo em outra janela", caso: "semGuardar", arquivo: "hoje.js", de: "return !nexusUrsoJaAcenou() && nexusMarcarAceno();", para: "return nexusMarcarAceno();" },
+  { nome: "urso empurra o botão a 200%", caso: "vazia", arquivo: "urso.css", de: "  .urso-acena {\n    display: none;\n  }", para: "" },
   { nome: "acena mais de uma vez por dia", caso: "semSurpresa", arquivo: "hoje.js", de: "veioDaAjuda() || nexusUrsoJaAcenou()", para: "veioDaAjuda()" },
   { nome: "acena depois do pulo", caso: "semSurpresa", arquivo: "hoje.js", de: "!urso || ursoMexeuAgora ||", para: "!urso ||" },
   { nome: "acena na volta da ajuda", caso: "semSurpresa", arquivo: "hoje.js", de: "veioDaAjuda() || nexusUrsoJaAcenou()", para: "nexusUrsoJaAcenou()" },
@@ -899,13 +1005,12 @@ var MUTANTES = [
   { nome: "acena depois de falta", caso: "semSurpresa", arquivo: "hoje.js", de: 'return m.missedYesterday === true || m.recuperacao === true || m.recaidaHoje === true || hojeEhDificil(m); })) return;\n  var avisos = ["cartao-ontem", "recomeco", ', para: 'return m.recaidaHoje === true || hojeEhDificil(m); })) return;\n  var avisos = [', mais: { de: "if (modelo && (modelo.recuperacao === true || podeRegistrarOntem(modelo))) return true;", para: "" } },
   { nome: "acena com a missão parada", caso: "semSurpresa", arquivo: "hoje.js", de: 'semRede || modelo.status !== "active" || modelo.cicloEncerrado', para: "semRede || modelo.cicloEncerrado" },
   { nome: "acena com o urso dormindo", caso: "semSurpresa", arquivo: "hoje.js", de: "  return temDiaHoje(modelo);\n}", para: "  return true;\n}" },
-  { nome: "conta o dia antes do gesto", caso: "surpresa", arquivo: "hoje.js", de: "U.surpreender(urso, nexusMarcarAceno);", para: "nexusMarcarAceno(); U.surpreender(urso, nexusMarcarAceno);" },
+  { nome: "conta o dia antes do gesto", caso: "surpresa", arquivo: "hoje.js", de: "    U.surpreender(urso, function ()", para: "    nexusMarcarAceno(); U.surpreender(urso, function ()" },
   { nome: "mão fica de fora no fim", caso: "surpresa", arquivo: "urso.js", de: "soltarNoFim(caixa, desarmar);", para: "soltarNoFim(caixa);" },
   { nome: "urso muda de lugar com a mão", caso: "surpresa", arquivo: "urso.css", de: "margin-right: -6.08px;", para: "" },
   { nome: "sair zera o aceno do dia", caso: "surpresa", arquivo: "api.js", de: ' && chave !== "nexus_v2_urso_acenou"', para: "" },
   { nome: "aba escondida não cancela", caso: "desiste", arquivo: "urso.js", de: 'document.addEventListener("visibilitychange", sumiu);', para: "" },
   { nome: "sair não cancela", caso: "desiste", arquivo: "urso.js", de: 'window.addEventListener("pagehide", sumir);', para: "" },
-  { nome: "crise na conversa não cancela", caso: "desiste", arquivo: "assistente.js", de: "if (window.NexusUrso) window.NexusUrso.esconder(urso);", para: "" },
   { nome: "acena para quem encerrou missão", caso: "vazia", arquivo: "hoje.js", de: "Array.isArray(lista) && lista.length === 0 &&", para: "Array.isArray(lista) &&" },
   { nome: "acena com resposta estranha", caso: "vazia", arquivo: "hoje.js", de: "Array.isArray(lista) && lista.length === 0 &&", para: "!lista.length &&" },
   { nome: "«sim» sem a confirmação", caso: "sim", arquivo: "onboarding.js", de: "    var resultado = await NexusApi.criarMissao(pedido);", para: "    nexusMarcarUrsoSim();\n    var resultado = await NexusApi.criarMissao(pedido);" },
@@ -919,7 +1024,7 @@ var MUTANTES = [
   { nome: "o urso do tema volta", caso: "some", arquivo: "hoje.js", de: 'toggle("urso-fora", dorme || some)', para: 'toggle("urso-fora", dorme)' },
   { nome: "contente no não cumprido", caso: "naoCumprido", arquivo: "hoje.js", de: "var hojeFeito = !!(sequencia && sequencia.today_done);", para: "var hojeFeito = !!(sequencia && sequencia.today_done) || (grupos(progresso)[0] || { checkins: [] }).checkins.some(function (c) { return Number(c.day) === dia; });" },
   { nome: "erro do urso para o Hoje", caso: "falhaSegura", arquivo: "hoje.js", de: "  try {\n    pintarUrsoVivo(modelo, semRede, some);\n  } catch (erro) {}", para: "  pintarUrsoVivo(modelo, semRede, some);" },
-  { nome: "erro da mão surpresa vaza", caso: "falhaSegura", arquivo: "hoje.js", de: "    U.surpreender(urso, nexusMarcarAceno);\n  } catch (erro) {}", para: "    U.surpreender(urso, nexusMarcarAceno);\n  } finally {}" },
+  { nome: "erro da mão surpresa vaza", caso: "falhaSegura", arquivo: "hoje.js", de: "nexusMarcarAceno(); });\n  } catch (erro) {}", para: "nexusMarcarAceno(); });\n  } finally {}" },
   { nome: "erro do aceno esconde a tela sem missão", caso: "falhaSegura", arquivo: "hoje.js", de: "    if (acena) U.mexer(caixa);\n  } catch (erro) {}", para: "    if (acena) U.mexer(caixa);\n  } finally {}" },
   { nome: "erro do urso engole o texto de ajuda", caso: "falhaSegura", arquivo: "assistente.js", de: "window.NexusUrso.esconder(urso);\n    } catch (erro) {}", para: "window.NexusUrso.esconder(urso);\n    } finally {}" },
   { nome: "mão surpresa logo depois do contrato", caso: "semSurpresa", arquivo: "hoje.js", de: "  if (ursoPodeDizerSim) ursoMexeuAgora = true;\n", para: "", mais: { de: 'ursoMexeuAgora = U.mexer(canto, "sim")', para: 'U.mexer(canto, "sim")' } },

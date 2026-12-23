@@ -143,8 +143,29 @@ function nexusUrsoJaAcenou() {
   try { return localStorage.getItem(NEXUS_CHAVE_URSO_ACENOU) === nexusDataDeHoje(); } catch (erro) { return true; }
 }
 
+/* true só se a data ficou mesmo guardada (lida de volta). */
 function nexusMarcarAceno() {
-  try { localStorage.setItem(NEXUS_CHAVE_URSO_ACENOU, nexusDataDeHoje()); } catch (erro) {}
+  try {
+    localStorage.setItem(NEXUS_CHAVE_URSO_ACENOU, nexusDataDeHoje());
+    return nexusUrsoJaAcenou();
+  } catch (erro) {
+    return false;
+  }
+}
+
+/* A ajuda de crise apareceu (qualquer resposta do servidor com o alerta): nada de
+   gesto do urso hoje neste aparelho. A marca é a mesma do aceno comum, só a data:
+   não diz que houve crise. O pulo e o «sim» que esperavam somem. A tela de ajuda
+   (crise.html) não carrega este arquivo e faz o mesmo por conta própria. */
+function nexusAjudaApareceu() {
+  nexusMarcarAceno();
+  nexusMarcarUrso(false);
+  nexusLerUrsoSim();
+  try { if (window.NexusUrso) window.NexusUrso.desistir(); } catch (erro) {}
+}
+
+function nexusRespostaDeAjuda(dados) {
+  return !!dados && (dados.crisis === true || dados.source === "crisis" || (typeof dados.crisis_kind === "string" && dados.crisis_kind !== ""));
 }
 
 /* Mantém só o ?tema= ao trocar de tela (como a saída de Ajustes). */
@@ -495,6 +516,7 @@ async function nexusPedir(caminho, corpo, opcoes) {
   }
 
   var dados = await nexusLerJson(resposta);
+  if (nexusRespostaDeAjuda(dados)) nexusAjudaApareceu();
   var erro = dados && typeof dados.error === "string" ? dados.error : "";
   var codigo = dados && typeof dados.code === "string" ? dados.code : "";
   if (extras.auth && !extras.semTratarSessao && resposta.status === 401 && codigo === "session_ended") {

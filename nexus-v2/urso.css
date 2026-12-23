@@ -61,6 +61,13 @@
   clip-path: inset(-40px -30px 0 -30px);
 }
 
+/* Tela muito estreita ou texto a 200%: o botão «Começar uma missão» vem antes. */
+@media (max-width: 340px) {
+  .urso-acena {
+    display: none;
+  }
+}
+
 .tela-hoje .urso-hoje.urso-fora {
   display: none;
 }

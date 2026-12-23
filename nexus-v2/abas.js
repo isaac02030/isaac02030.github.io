@@ -299,7 +299,22 @@ function comTipoDeCrise(busca, dados) {
   return (busca ? busca + "&" : "?") + "tipo=" + tipo;
 }
 
+/* A tela de ajuda não carrega o api.js. Ela deixa a mesma data do aceno comum do
+   urso (nexusMarcarAceno), que não diz que a ajuda abriu, e apaga o pulo e o
+   «sim» que esperavam. Assim nenhum gesto alegre vem depois. */
+function semGestoHoje() {
+  try {
+    sessionStorage.removeItem("nexus_v2_urso_pula");
+    sessionStorage.removeItem("nexus_v2_urso_sim");
+  } catch (erroSinal) {}
+  try {
+    var d = new Date();
+    localStorage.setItem("nexus_v2_urso_acenou", d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"));
+  } catch (erroData) {}
+}
+
 var NexusAbas = {
+  semGestoHoje: semGestoHoje,
   tipoDeCrise: tipoDeCrise,
   comTipoDeCrise: comTipoDeCrise,
   missaoPedida: missaoPedida,

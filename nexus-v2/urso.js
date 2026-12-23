@@ -186,7 +186,8 @@
     function comecou(evento) {
       if (evento.animationName !== "uh-braco") return;
       largar();
-      aoComecar();
+      /* A mão ainda está escondida: se o dia não ficou guardado, não acena. */
+      if (aoComecar() !== true) desarmar();
     }
     function largar() {
       espera = null;
@@ -231,11 +232,15 @@
     return true;
   }
 
+  function desistir() {
+    if (espera) espera.desistir();
+  }
+
   function esconder(caixa) {
     if (!caixa) return;
     caixa.hidden = true;
     parar(caixa);
   }
 
-  window.NexusUrso = { POSES: POSES, colocar: colocar, trocar: trocar, mexer: mexer, surpreender: surpreender, esconder: esconder };
+  window.NexusUrso = { POSES: POSES, colocar: colocar, trocar: trocar, mexer: mexer, surpreender: surpreender, desistir: desistir, esconder: esconder };
 })();

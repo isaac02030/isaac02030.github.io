@@ -743,7 +743,7 @@ function agendarAceno(modelos) {
   var avisos = ["cartao-ontem", "recomeco", "aviso-dupla-fim"];
   if (avisos.some(function (id) { var el = document.getElementById(id); return !!el && !el.hidden; })) return;
   try {
-    U.surpreender(urso, nexusMarcarAceno);
+    U.surpreender(urso, function () { return !nexusUrsoJaAcenou() && nexusMarcarAceno(); });
   } catch (erro) {}
 }
 
