@@ -77,7 +77,7 @@ quer(gps.length === 0, "pedido de GPS em: " + gps.join(", "));
 /* ---------- Texto e cache ---------- */
 quer(!/innerHTML|outerHTML|insertAdjacentHTML/.test(missaoJs.slice(missaoJs.indexOf("function pintarJanela"), missaoJs.indexOf("function iniciar"))), "o bloco da janela usa innerHTML");
 quer(ler("ajustes.js").indexOf('sessionStorage.removeItem("nexus_v2_onboarding")') !== -1, "o logout não apaga o rascunho do onboarding");
-quer(sw.indexOf('CACHE = "nexus-v2-v106"') !== -1, "o cache não está em nexus-v2-v106");
+quer(sw.indexOf('CACHE = "nexus-v2-v107"') !== -1, "o cache não está em nexus-v2-v107");
 
 if (falhas.length) {
   console.error("FALHOU:\n- " + falhas.join("\n- "));

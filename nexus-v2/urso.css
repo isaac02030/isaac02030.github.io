@@ -1,0 +1,105 @@
+/* Urso do Nexus (urso.js). As cores saem dos tokens: no claro, --neon-aqua e
+   --neon-cyan são o verde #0B5F52 e --glow-urso é nenhum; no escuro, o degradê
+   aqua-ciano com o halo. Só transform se mexe. */
+.urso {
+  color: var(--neon-aqua);
+  filter: var(--glow-urso);
+  pointer-events: none;
+}
+
+/* O miolo do desenho usa --bg; na Missão ele fica sobre o cartão. */
+.missao .urso {
+  --bg: var(--surface);
+}
+
+.urso[hidden] {
+  display: none;
+}
+
+.urso svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+}
+
+.urso-tom-1 {
+  stop-color: var(--neon-aqua);
+}
+
+.urso-tom-2 {
+  stop-color: var(--neon-cyan);
+}
+
+/* Sentado: o corpo continua abaixo da caixa (para o pulo) e é cortado ali. */
+.urso-hoje.urso {
+  clip-path: inset(-40px -30px 0 -30px);
+}
+
+/* Dia livre: dorme abaixo da frase, no lugar do urso do canto. A altura segue
+   a proporção do desenho. */
+.urso-livre {
+  width: min(200px, 60vw);
+  margin: var(--space-4) auto;
+}
+
+.missao .urso-livre {
+  width: min(160px, 60vw);
+}
+
+.tela-hoje .urso-hoje.urso-fora {
+  display: none;
+}
+
+/* Gestos da prévia que o Isaac viu (23/12): uma respiração de 4,8 s ao dormir e
+   um pulinho de 1,1 s no dia registrado. Uma vez, e para. */
+.ud-corpo,
+.ud-cabeca,
+.ud-colar,
+.uc-pulo {
+  transform-box: view-box;
+}
+
+.ud-corpo {
+  transform-origin: 50% 76%;
+}
+
+.uc-pulo {
+  transform-origin: 50% 100%;
+}
+
+@keyframes ud-corpo {
+  50% { transform: scaleY(1.035); }
+}
+
+@keyframes ud-sobe {
+  50% { transform: translateY(-5px); }
+}
+
+@keyframes uc-pulo {
+  18% { transform: scaleY(0.95); }
+  48% { transform: translateY(-20px) scaleY(1.02); }
+  78% { transform: scaleY(0.97); }
+}
+
+.urso-mexe .ud-corpo {
+  animation: ud-corpo 4.8s ease-in-out 1;
+}
+
+.urso-mexe .ud-cabeca,
+.urso-mexe .ud-colar {
+  animation: ud-sobe 4.8s ease-in-out 1;
+}
+
+.urso-mexe .uc-pulo {
+  animation: uc-pulo 1.1s ease-in-out 1;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .urso-mexe .ud-corpo,
+  .urso-mexe .ud-cabeca,
+  .urso-mexe .ud-colar,
+  .urso-mexe .uc-pulo {
+    animation: none;
+  }
+}

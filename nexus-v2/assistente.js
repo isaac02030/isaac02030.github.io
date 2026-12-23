@@ -145,6 +145,8 @@
     /* Crise nunca mostra urso, nem no escuro. */
     var urso = elemento("urso-hoje");
     if (urso) urso.hidden = true;
+    var dorme = elemento("urso-livre");
+    if (dorme) dorme.hidden = true;
     var form = elemento("assistente-form");
     if (form) form.hidden = true;
     var limite = elemento("assistente-limite");

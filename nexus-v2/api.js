@@ -58,7 +58,7 @@ function nexusLimparSessao() {
     while (i > 0) {
       i -= 1;
       var chave = localStorage.key(i);
-      if (chave && chave.indexOf("nexus_v2_") === 0 && chave !== "nexus_v2_tema") localStorage.removeItem(chave);
+      if (chave && chave.indexOf("nexus_v2_") === 0 && chave !== "nexus_v2_tema" && chave !== "nexus_v2_animacoes") localStorage.removeItem(chave);
     }
   } catch (erroLocal) {}
   try {
@@ -69,6 +69,46 @@ function nexusLimparSessao() {
       if (chaveSessao && chaveSessao.indexOf("nexus_v2_") === 0 && manter.indexOf(chaveSessao) === -1) sessionStorage.removeItem(chaveSessao);
     }
   } catch (erroSessao) {}
+}
+
+/* Animações (reunião 18): escolha só deste aparelho, em Ajustes. Ligada por
+   padrão; só o «nao» fica guardado. Como o tema, continua depois de sair. */
+var NEXUS_CHAVE_ANIMACOES = "nexus_v2_animacoes";
+
+function nexusAnimacoesLigadas() {
+  try { return localStorage.getItem(NEXUS_CHAVE_ANIMACOES) !== "nao"; } catch (erro) { return true; }
+}
+
+function nexusGuardarAnimacoes(ligar) {
+  try {
+    if (ligar) localStorage.removeItem(NEXUS_CHAVE_ANIMACOES);
+    else localStorage.setItem(NEXUS_CHAVE_ANIMACOES, "nao");
+    return true;
+  } catch (erro) {
+    return false;
+  }
+}
+
+/* Sinal de «o urso pode pular», do registro para o Hoje: só um 1, nesta aba,
+   apagado na primeira leitura. Sem motivo, sem missão e sem data. Quando não
+   pode (dia difícil, «passei do limite», volta, crise), não fica nada. */
+var NEXUS_CHAVE_URSO_PULA = "nexus_v2_urso_pula";
+
+function nexusMarcarUrso(pode) {
+  try {
+    if (pode === true) sessionStorage.setItem(NEXUS_CHAVE_URSO_PULA, "1");
+    else sessionStorage.removeItem(NEXUS_CHAVE_URSO_PULA);
+  } catch (erro) {}
+}
+
+function nexusLerUrso() {
+  try {
+    var pode = sessionStorage.getItem(NEXUS_CHAVE_URSO_PULA) === "1";
+    sessionStorage.removeItem(NEXUS_CHAVE_URSO_PULA);
+    return pode;
+  } catch (erro) {
+    return false;
+  }
 }
 
 /* Mantém só o ?tema= ao trocar de tela (como a saída de Ajustes). */

@@ -757,6 +757,8 @@ function atualizarBarra() {
 }
 
 function iniciar() {
+  /* Nenhum sinal antigo do urso passa por aqui: crise e dia difícil saem sem ele. */
+  nexusMarcarUrso(false);
   window.NEXUS_CENARIO = cenarioDaPagina();
   ligarLinks();
   document.getElementById("form-nota").addEventListener("submit", enviar);

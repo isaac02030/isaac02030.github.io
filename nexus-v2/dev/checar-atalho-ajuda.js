@@ -89,7 +89,7 @@ var base = ler("base.css");
 var bloco = (base.match(/\.link-ajuda-topo \{[\s\S]*?\n\}/) || [""])[0];
 quer(bloco && !/color|background|animation|transition|border/.test(bloco), "o atalho não tem cor própria, fundo, borda nem animação (sem vermelho)");
 quer(/min-height: var\(--target\)/.test(bloco), "o atalho precisa de 44 px");
-quer(ler("sw.js").indexOf('CACHE = "nexus-v2-v106"') !== -1, "o cache não está em nexus-v2-v106");
+quer(ler("sw.js").indexOf('CACHE = "nexus-v2-v107"') !== -1, "o cache não está em nexus-v2-v107");
 quer(ler("sw.js").indexOf('"./crise.html"') !== -1, "a tela de ajuda precisa ficar guardada para abrir sem internet");
 
 /* ---------- 2. Navegador ---------- */
@@ -428,7 +428,7 @@ var MUTANTES = [
   { nome: "atalho some em tela alta", arquivo: "conversa.js", de: "var ALTURA_COM_TECLADO = 600;", para: "var ALTURA_COM_TECLADO = 99999;", casos: ["teclado"] },
   { nome: "Maratona com o atalho na linha do Voltar", arquivo: "base.css", de: "  display: flex;\n  width: fit-content;", para: "  display: inline-flex;\n  width: auto;", casos: ["telas"], telas: ["maratona"] },
   { nome: "Meus dados sem o atalho", arquivo: "meus-dados.html", de: LINK, para: "", casos: ["telas"], telas: ["meus-dados"] },
-  { nome: "urso em cima do atalho a 200%", arquivo: "hoje.css", de: "@media (max-width: 340px) {\n  .tela-hoje .urso-hoje.so-escuro {\n    display: none;", para: "@media (max-width: 1px) {\n  .tela-hoje .urso-hoje.so-escuro {\n    display: none;", casos: ["zoom"], telas: ["hoje"] },
+  { nome: "urso em cima do atalho a 200%", arquivo: "hoje.css", de: "@media (max-width: 340px) {\n  .tela-hoje .urso-hoje.so-escuro,\n  .tela-hoje .urso-hoje.urso {\n    display: none;", para: "@media (max-width: 1px) {\n  .tela-hoje .urso-hoje.so-escuro,\n  .tela-hoje .urso-hoje.urso {\n    display: none;", casos: ["zoom"], telas: ["hoje"] },
   { nome: "atalho vermelho", arquivo: "base.css", de: ".link-ajuda-topo {\n", para: ".link-ajuda-topo {\n  color: var(--danger) !important;\n", casos: ["telas"], telas: ["hoje"] },
   { nome: "atalho baixinho", arquivo: "base.css", de: "  min-height: var(--target);\n  margin: 0 0 var(--space-2);", para: "  min-height: 0 !important;\n  height: 20px;\n  margin: 0 0 var(--space-2);", casos: ["telas"], telas: ["hoje"] },
   { nome: "atalho sai da tela a 200%", arquivo: "base.css", de: "  max-width: 100%;\n  justify-content: flex-start;", para: "  max-width: none;\n  white-space: nowrap !important;\n  min-width: 260px;\n  justify-content: flex-start;", casos: ["zoom"], telas: ["hoje"] },
