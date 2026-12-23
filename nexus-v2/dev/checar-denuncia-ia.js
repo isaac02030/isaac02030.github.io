@@ -4,7 +4,7 @@
    de crise no Solo (PR 89).
    1. Leitura: o diálogo monta tudo por textContent; nada fica no aparelho;
       só { answer, reason } vai ao servidor; os 4 motivos são os do servidor;
-      grande-irmao.html (frase fixa) não tem botão; cache nexus-v2-v107 com os
+      grande-irmao.html (frase fixa) não tem botão; cache nexus-v2-v110 com os
       arquivos novos; Privacidade com sessão de 30 dias, pausa pela resposta
       da IA e a denúncia (90 dias, sai com a conta).
    2. No navegador, com o mock (e a rota do Solo simulada na página):
@@ -67,7 +67,7 @@ quer(!/localStorage|sessionStorage|indexedDB|document\.cookie/.test(denSem), "a 
 quer((denSem.match(/codigo: "/g) || []).length === 4, "a denúncia não tem exatamente 4 motivos");
 quer(den.indexOf('aviso: "O texto desta resposta vai para a equipe do Nexus."') !== -1, "falta o aviso de que o texto vai para a equipe");
 quer(/denunciarRespostaIa: function \(resposta, motivo\) \{\n\s+return nexusPedir\(caminhoComCenario\("\/api\/feedback\/ai-report"\), \{ answer: resposta, reason: motivo \}, \{ metodo: "POST", auth: true \}\);/.test(api), "a chamada não manda só { answer, reason } com login para /api/feedback/ai-report");
-quer(sw.indexOf('CACHE = "nexus-v2-v107"') !== -1, "o cache não está em nexus-v2-v107");
+quer(sw.indexOf('CACHE = "nexus-v2-v110"') !== -1, "o cache não está em nexus-v2-v110");
 ["./denuncia-ia.js", "./denuncia-ia.css"].forEach(function (a) {
   quer(sw.indexOf('"' + a + '"') !== -1, "o cache não guarda " + a);
 });

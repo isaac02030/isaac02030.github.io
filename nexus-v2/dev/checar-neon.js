@@ -95,7 +95,10 @@ var PERMITIDOS = [".btn-luz", ".btn-luz:hover", ".logo-fita", ".urso-hoje", '.ab
   ".dia-30 .btn-primario.btn-luz", ".urso-dia30",
   /* Maratona: a trilha é o assunto daquela tela. São os dois pontos da mesma
      luz (fio e ponta), com o botão principal contando à parte. */
-  ".trilha-maratona .lk-on::after", ".trilha-maratona .hoje i"];
+  ".trilha-maratona .lk-on::after", ".trilha-maratona .hoje i",
+  /* Urso animado (reunião 18): é o mesmo ponto de luz do urso do canto, que some
+     quando o dormindo aparece. Só em urso.css. */
+  ".urso", ".urso-tom-1", ".urso-tom-2"];
 fs.readdirSync(raiz).filter(function (n) { return /\.css$/.test(n) && n !== "tokens.css"; }).forEach(function (nome) {
   var css = semComentarios(ler(nome));
   var re = /([^{}]+)\{([^{}]*)\}/g, m;
@@ -114,6 +117,14 @@ var SOBRIAS = ["crise.html", "equipe.html", "termos.html", "privacidade.html", "
 SOBRIAS.forEach(function (nome) {
   var html = semComentarios(ler(nome));
   if (/btn-luz/.test(html)) falhas.push(nome + ": tela sóbria sem botão de luz");
+  /* Missão: só o urso do dia livre (reunião 18) e o do canto (reunião 19), que começam vazios e escondidos. */
+  if (nome === "missao.html") {
+    ['<link rel="stylesheet" href="urso.css">', '<div class="urso-livre" id="urso-livre" aria-hidden="true" hidden></div>', '<div class="urso-missao" id="urso-missao" aria-hidden="true" hidden></div>', '<script src="urso.js"></script>'].forEach(function (peca) {
+      html = html.replace(peca, "");
+    });
+  }
+  /* A Privacidade cita o aceno só nesta frase exata; desenho nenhum. */
+  if (nome === "privacidade.html") html = html.replace("a data que evita repetir o gesto do urso no mesmo dia", "");
   if (/urso/i.test(html)) falhas.push(nome + ": o urso não aparece em tela sóbria");
   if (/fita-|logo-fita|linearGradient/.test(html)) falhas.push(nome + ": logo sem degradê nem halo em tela sóbria");
 });
@@ -132,8 +143,13 @@ var folhaDenuncia = comunidadeHtml.slice(comunidadeHtml.indexOf('id="folha-denun
 if (!folhaDenuncia || /btn-luz|urso|linearGradient/.test(folhaDenuncia)) falhas.push("comunidade.html: a folha de denúncia é sóbria");
 /* O texto da imagem de prévia cita o urso. A tela em si continua sem desenho de urso. */
 var comunidadeSemAlt = comunidadeHtml.replace(/<meta\b[^>]*(?:property="og:image:alt"|name="twitter:image:alt")[^>]*>/gi, "");
+/* Leva 3 do urso: sem nenhuma publicação, só estas peças exatas, uma vez cada. */
+['<link rel="stylesheet" href="urso.css">', '<div class="urso-acena" id="urso-acena" aria-hidden="true" hidden></div>', '<script src="urso.js"></script>'].forEach(function (peca) {
+  if (comunidadeSemAlt.split(peca).length !== 2) falhas.push("comunidade.html: falta ou repete " + peca);
+  comunidadeSemAlt = comunidadeSemAlt.replace(peca, "");
+});
 if (/\burso|fita-|logo-fita|linearGradient/i.test(comunidadeSemAlt)) falhas.push("comunidade.html: sem urso nem logo com luz");
-if (/btn-luz|\burso/.test(semComentarios(ler("comunidade.js")))) falhas.push("comunidade.js: os posts não ganham luz nem urso");
+if (/btn-luz|\burso/.test(semComentarios(ler("comunidade.js")).split('document.getElementById("urso-acena")').join(""))) falhas.push("comunidade.js: os posts não ganham luz nem urso");
 
 /* Partes sóbrias dentro de telas com luz. */
 function secao(html, id) {
@@ -152,8 +168,13 @@ var checkin = semComentarios(ler("checkin.html"));
   if (/btn-luz|urso/.test(secao(checkin, id))) falhas.push("checkin.html: " + id + " é sóbria");
 });
 var hoje = semComentarios(ler("hoje.html"));
+/* Leva 2 do urso (23/12): na tela sem missão só entra esta caixa vazia, exata. */
+var CAIXA_ACENA = '<div class="urso-acena" id="urso-acena" aria-hidden="true" hidden></div>';
+if (hoje.split(CAIXA_ACENA).length !== 2 || secao(hoje, "vista-vazia").indexOf(CAIXA_ACENA) === -1) falhas.push("hoje.html: a caixa do aceno fica uma vez, na tela sem missão");
 ["vista-erro", "vista-vazia", "vista-carregando"].forEach(function (id) {
-  if (/urso|btn-luz/.test(secao(hoje, id))) falhas.push("hoje.html: " + id + " sem urso e sem luz");
+  var s = secao(hoje, id);
+  if (id === "vista-vazia") s = s.replace(CAIXA_ACENA, "");
+  if (/urso|btn-luz/.test(s)) falhas.push("hoje.html: " + id + " sem urso e sem luz");
 });
 if (!/<img class="urso-hoje so-escuro" id="urso-hoje" src="icons\/urso-firme\.svg" alt="" aria-hidden="true"/.test(secao(hoje, "vista-dia"))) falhas.push("hoje.html: o urso (decorativo) fica só no dia, no escuro");
 if ((hoje.match(/<img class="urso-hoje/g) || []).length !== 1) falhas.push("hoje.html: o urso aparece uma vez só");
@@ -204,7 +225,7 @@ fs.readdirSync(raiz).filter(function (n) { return /\.(html|js)$/.test(n); }).for
   if (/#161411/.test(ler(nome))) falhas.push(nome + ": theme-color antigo do escuro (#161411); agora #000000");
 });
 var sw = ler("sw.js");
-if (sw.indexOf('CACHE = "nexus-v2-v107"') === -1) falhas.push("o cache não está em nexus-v2-v107");
+if (sw.indexOf('CACHE = "nexus-v2-v110"') === -1) falhas.push("o cache não está em nexus-v2-v110");
 ["./icons/urso-firme.svg", "./icons/urso-contente.svg", "./icons/urso-firme-16.svg", "./icons/urso-firme-32.svg", "./icons/urso-contente-16.svg", "./icons/urso-contente-32.svg", "./icons/logo-16.svg", "./icons/logo-32.svg", "./icons/favicon-16.png", "./icons/favicon-32.png"].forEach(function (a) {
   if (sw.indexOf('"' + a + '"') === -1) falhas.push("sw.js não guarda " + a);
 });

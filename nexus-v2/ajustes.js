@@ -55,6 +55,19 @@ function atualizarBotoesTema() {
   });
 }
 
+/* Animações: escolha só deste aparelho (api.js). Desligadas, os desenhos ficam parados. */
+function pintarAnimacoes() {
+  var ligadas = nexusAnimacoesLigadas();
+  document.getElementById("sw-animacoes").setAttribute("aria-checked", String(ligadas));
+  document.getElementById("animacoes-estado").textContent = ligadas ? "Ligadas neste aparelho" : "Desligadas neste aparelho";
+}
+
+function alternarAnimacoes() {
+  var guardou = nexusGuardarAnimacoes(!nexusAnimacoesLigadas());
+  pintarAnimacoes();
+  if (!guardou) document.getElementById("animacoes-estado").textContent = "Não deu para guardar a escolha. Tente de novo.";
+}
+
 function escolherTema(valor) {
   try {
     localStorage.setItem(CHAVE_TEMA, valor);
@@ -624,6 +637,8 @@ function iniciar() {
 
   atualizarBarra();
   atualizarBotoesTema();
+  pintarAnimacoes();
+  document.getElementById("sw-animacoes").addEventListener("click", alternarAnimacoes);
   window.addEventListener("pageshow", irParaEntrarSeSemSessao);
 
   if (window.NexusDados) NexusDados.aplicar(document);

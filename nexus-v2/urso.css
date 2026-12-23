@@ -1,0 +1,247 @@
+/* Urso do Nexus (urso.js). As cores saem dos tokens: no claro, --neon-aqua e
+   --neon-cyan são o verde #0B5F52 e --glow-urso é nenhum; no escuro, o degradê
+   aqua-ciano com o halo. Só transform se mexe. */
+.urso {
+  color: var(--neon-aqua);
+  filter: var(--glow-urso);
+  pointer-events: none;
+}
+
+/* O miolo do desenho usa --bg; na Missão ele fica sobre o cartão. */
+.missao .urso,
+.moedas .urso {
+  --bg: var(--surface);
+}
+
+.urso[hidden] {
+  display: none;
+}
+
+.urso svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+}
+
+.urso-tom-1 {
+  stop-color: var(--neon-aqua);
+}
+
+.urso-tom-2 {
+  stop-color: var(--neon-cyan);
+}
+
+/* Sentado: o corpo continua abaixo da caixa (para o pulo) e é cortado ali. */
+.urso-hoje.urso {
+  clip-path: inset(-40px -30px 0 -30px);
+}
+
+/* Dia livre: dorme abaixo da frase, no lugar do urso do canto. A altura segue
+   a proporção do desenho. */
+.urso-livre {
+  width: min(200px, 60vw);
+  margin: var(--space-4) auto;
+}
+
+.missao .urso-livre {
+  width: min(160px, 60vw);
+}
+
+/* Com o braço, a caixa do desenho é 216 em vez de 200: cresce só para a direita,
+   e o urso não sai do lugar. */
+.urso-hoje.urso-mao {
+  width: 82.08px;
+  margin-right: -6.08px;
+}
+
+/* Quem ainda não tem missão: o urso acena acima da frase. */
+.urso-acena {
+  width: min(140px, 50vw);
+  margin: 0 auto;
+  clip-path: inset(-40px -30px 0 -30px);
+}
+
+/* Tela muito estreita ou texto a 200%: o botão «Começar uma missão» vem antes. */
+@media (max-width: 340px) {
+  .urso-acena {
+    display: none;
+  }
+}
+
+/* Missão e Moedas: no canto de cima do cartão, para nada descer quando ele entra. */
+.missao.cartao,
+.moedas.cartao {
+  position: relative;
+}
+
+.urso-missao,
+.urso-moedas {
+  position: absolute;
+  top: var(--space-3);
+  right: var(--space-4);
+  width: 76px;
+  clip-path: inset(-40px -30px 0 -30px);
+}
+
+@media (max-width: 340px) {
+  .urso-missao,
+  .urso-moedas {
+    display: none;
+  }
+}
+
+/* Novo título: o mesmo lugar e os mesmos 140 px do <img>. */
+.urso-novo-titulo.urso {
+  height: auto;
+  clip-path: inset(-40px -30px 0 -30px);
+}
+
+.tela-hoje .urso-hoje.urso-fora {
+  display: none;
+}
+
+/* Gestos da prévia que o Isaac viu (23/12), com os tempos dela: respiração de
+   4,8 s ao dormir, pulinho de 1,1 s no dia registrado, aceno de 2 s, «sim» de
+   1,4 s, mão surpresa de 3,4 s e a cabeça inclinada de 2,2 s. Uma vez, e para. */
+.ud-corpo,
+.ud-cabeca,
+.ud-colar,
+.uc-pulo,
+.ua-braco,
+.uc-cabeca,
+.uk-cabeca {
+  transform-box: view-box;
+}
+
+.ud-corpo {
+  transform-origin: 50% 76%;
+}
+
+.uc-pulo {
+  transform-origin: 50% 100%;
+}
+
+.ua-braco {
+  transform-origin: 70.4% 85.7%;
+}
+
+.ua .uc-cabeca,
+.us .uc-cabeca {
+  transform-origin: 46% 65%;
+}
+
+.uk-cabeca {
+  transform-origin: 50% 65%;
+}
+
+/* A mão surpresa parada fica escondida atrás do corpo. */
+.uh .ua-braco {
+  transform: translate(-75px, 52px);
+}
+
+@keyframes ud-corpo {
+  50% { transform: scaleY(1.035); }
+}
+
+@keyframes ud-sobe {
+  50% { transform: translateY(-5px); }
+}
+
+@keyframes uc-pulo {
+  18% { transform: scaleY(0.95); }
+  48% { transform: translateY(-20px) scaleY(1.02); }
+  78% { transform: scaleY(0.97); }
+}
+
+.urso-mexe .ud-corpo {
+  animation: ud-corpo 4.8s ease-in-out 1;
+}
+
+.urso-mexe .ud-cabeca,
+.urso-mexe .ud-colar {
+  animation: ud-sobe 4.8s ease-in-out 1;
+}
+
+.urso-mexe .uc-pulo {
+  animation: uc-pulo 1.1s ease-in-out 1;
+}
+
+.urso-mexe .ua .uc-pulo,
+.urso-mexe .us .uc-pulo {
+  animation: none;
+}
+
+@keyframes ua-aceno {
+  15%, 55% { transform: rotate(16deg); }
+  35%, 75% { transform: rotate(-12deg); }
+}
+
+@keyframes ua-cabeca {
+  25%, 75% { transform: rotate(-4deg); }
+}
+
+@keyframes us-sim {
+  20%, 60% { transform: translateY(9px); }
+  40% { transform: translateY(-3px); }
+}
+
+@keyframes uh-braco {
+  0%, 100% { transform: translate(-75px, 52px); }
+  12% { transform: translate(3px, -5px) rotate(12deg); }
+  18% { transform: rotate(0); }
+  30%, 54% { transform: rotate(16deg); }
+  42%, 66% { transform: rotate(-12deg); }
+  78% { transform: rotate(4deg); }
+  92% { transform: translate(-75px, 52px); }
+}
+
+@keyframes uh-cabeca {
+  12% { transform: translateY(-4px); }
+  30%, 54% { transform: rotate(-4deg); }
+  42%, 66% { transform: rotate(1deg); }
+  85% { transform: none; }
+}
+
+.urso-mexe .ua-braco {
+  animation: ua-aceno 2s ease-in-out 1;
+}
+
+.urso-mexe .ua .uc-cabeca {
+  animation: ua-cabeca 2s ease-in-out 1;
+}
+
+.urso-mexe .us .uc-cabeca {
+  animation: us-sim 1.4s ease-in-out 1;
+}
+
+.urso-mexe .uh .ua-braco {
+  animation: uh-braco 3.4s ease-in-out var(--espera, 2s) 1;
+}
+
+.urso-mexe .uh .uc-cabeca {
+  animation: uh-cabeca 3.4s ease-in-out var(--espera, 2s) 1;
+}
+
+@keyframes uk-inclina {
+  45%, 60% { transform: rotate(6deg) translateY(2px); }
+}
+
+.urso-mexe .uk-cabeca {
+  animation: uk-inclina 2.2s ease-in-out 1;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .urso-mexe .uk-cabeca,
+  .urso-mexe .ua-braco,
+  .urso-mexe .ua .uc-cabeca,
+  .urso-mexe .us .uc-cabeca,
+  .urso-mexe .uh .ua-braco,
+  .urso-mexe .uh .uc-cabeca,
+  .urso-mexe .ud-corpo,
+  .urso-mexe .ud-cabeca,
+  .urso-mexe .ud-colar,
+  .urso-mexe .uc-pulo {
+    animation: none;
+  }
+}

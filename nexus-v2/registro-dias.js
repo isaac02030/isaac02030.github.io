@@ -125,7 +125,27 @@ function diasFeitos(meus, dia, hojeFeito) {
     };
   }
 
+  /* Rosto do urso no Hoje e na Missão, a mesma regra. Só lê os dados da própria
+     pessoa (sequência e check-ins dela), nunca os do par. */
+  function dificilOuLimite(m) {
+    return !!m && (m.recaidaHoje === true || (Array.isArray(m.dificeis) && m.dificeis.map(Number).indexOf(Number(m.dia)) !== -1));
+  }
+
+  /* Dia difícil, «passei do limite», recuperação, ontem sem registro ou a volta. */
+  function pedeCuidado(m) {
+    if (!m) return false;
+    if (m.recuperacao === true || dificilOuLimite(m)) return true;
+    return m.missedYesterday === true && (m.hojeFeito === true || m.diaLivre !== true);
+  }
+
+  function rostoDoUrso(cuidado, hojeFeito) {
+    return cuidado ? "compreensivo" : hojeFeito ? "contente" : "firme";
+  }
+
   window.NexusRegistro = {
+    dificilOuLimite: dificilOuLimite,
+    pedeCuidado: pedeCuidado,
+    rostoDoUrso: rostoDoUrso,
     checkinsMeus: checkinsMeus,
     diasFeitos: diasFeitos,
   diasTardios: diasTardios,

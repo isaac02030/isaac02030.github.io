@@ -63,7 +63,7 @@ function nexusLimparSessao() {
     while (i > 0) {
       i -= 1;
       var chave = localStorage.key(i);
-      if (chave && chave.indexOf("nexus_v2_") === 0 && chave !== "nexus_v2_tema") localStorage.removeItem(chave);
+      if (chave && chave.indexOf("nexus_v2_") === 0 && chave !== "nexus_v2_tema" && chave !== "nexus_v2_animacoes" && chave !== "nexus_v2_urso_acenou") localStorage.removeItem(chave);
     }
   } catch (erroLocal) {}
   try {
@@ -71,9 +71,130 @@ function nexusLimparSessao() {
     while (j > 0) {
       j -= 1;
       var chaveSessao = sessionStorage.key(j);
-      if (chaveSessao && chaveSessao.indexOf("nexus_v2_") === 0 && manter.indexOf(chaveSessao) === -1) sessionStorage.removeItem(chaveSessao);
+      if (chaveSessao && chaveSessao.indexOf("nexus_v2_") === 0 && chaveSessao !== "nexus_v2_urso_parado" && manter.indexOf(chaveSessao) === -1) sessionStorage.removeItem(chaveSessao);
     }
   } catch (erroSessao) {}
+}
+
+/* Animações (reunião 18): escolha só deste aparelho, em Ajustes. Ligada por
+   padrão; só o «nao» fica guardado. Como o tema, continua depois de sair. */
+var NEXUS_CHAVE_ANIMACOES = "nexus_v2_animacoes";
+
+function nexusAnimacoesLigadas() {
+  try { return localStorage.getItem(NEXUS_CHAVE_ANIMACOES) !== "nao"; } catch (erro) { return true; }
+}
+
+function nexusGuardarAnimacoes(ligar) {
+  try {
+    if (ligar) localStorage.removeItem(NEXUS_CHAVE_ANIMACOES);
+    else localStorage.setItem(NEXUS_CHAVE_ANIMACOES, "nao");
+    return true;
+  } catch (erro) {
+    return false;
+  }
+}
+
+/* Sinal de «o urso pode pular», do registro para o Hoje: só um 1, nesta aba,
+   apagado na primeira leitura. Sem motivo, sem missão e sem data. Quando não
+   pode (dia difícil, «passei do limite», volta, crise), não fica nada. */
+var NEXUS_CHAVE_URSO_PULA = "nexus_v2_urso_pula";
+
+function nexusMarcarUrso(pode) {
+  try {
+    if (pode === true) sessionStorage.setItem(NEXUS_CHAVE_URSO_PULA, "1");
+    else sessionStorage.removeItem(NEXUS_CHAVE_URSO_PULA);
+  } catch (erro) {}
+}
+
+function nexusLerUrso() {
+  try {
+    var pode = sessionStorage.getItem(NEXUS_CHAVE_URSO_PULA) === "1";
+    sessionStorage.removeItem(NEXUS_CHAVE_URSO_PULA);
+    return pode;
+  } catch (erro) {
+    return false;
+  }
+}
+
+/* Contrato assinado (só com a confirmação do servidor): o urso do Hoje diz que
+   sim uma vez. O mesmo tipo de sinal: um 1, nesta aba, apagado na leitura. */
+var NEXUS_CHAVE_URSO_SIM = "nexus_v2_urso_sim";
+
+function nexusMarcarUrsoSim() {
+  try { sessionStorage.setItem(NEXUS_CHAVE_URSO_SIM, "1"); } catch (erro) {}
+}
+
+function nexusLerUrsoSim() {
+  try {
+    var pode = sessionStorage.getItem(NEXUS_CHAVE_URSO_SIM) === "1";
+    sessionStorage.removeItem(NEXUS_CHAVE_URSO_SIM);
+    return pode;
+  } catch (erro) {
+    return false;
+  }
+}
+
+/* Aceno surpresa: uma vez por dia neste aparelho. Só a data fica guardada, e
+   continua depois de sair (senão entrar de novo repetiria). Sem armazenamento
+   não dá para garantir uma vez só: não acena. */
+var NEXUS_CHAVE_URSO_ACENOU = "nexus_v2_urso_acenou";
+
+function nexusDataDeHoje() {
+  var d = new Date();
+  return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+}
+
+function nexusUrsoJaAcenou() {
+  try { return localStorage.getItem(NEXUS_CHAVE_URSO_ACENOU) === nexusDataDeHoje(); } catch (erro) { return true; }
+}
+
+/* true só se a data ficou mesmo guardada (lida de volta). */
+function nexusMarcarAceno() {
+  try {
+    localStorage.setItem(NEXUS_CHAVE_URSO_ACENOU, nexusDataDeHoje());
+    return nexusUrsoJaAcenou();
+  } catch (erro) {
+    return false;
+  }
+}
+
+/* Dia sem nenhum gesto do urso (nem pulo, nem o visto do registro, nem o Dia 30).
+   Só a data, só nesta aba: fechar o app apaga, para nada permanente contar que a
+   ajuda abriu. Sair e entrar na mesma aba não apaga. */
+var NEXUS_CHAVE_URSO_PARADO = "nexus_v2_urso_parado";
+var nexusUrsoParadoEm = "";
+
+function nexusUrsoParadoHoje() {
+  var hoje = nexusDataDeHoje();
+  if (nexusUrsoParadoEm === hoje) return true;
+  try { return sessionStorage.getItem(NEXUS_CHAVE_URSO_PARADO) === hoje; } catch (erro) { return false; }
+}
+
+/* A ajuda veio como resposta nesta abertura da tela: a frase pode estar à vista,
+   e uma nova pintura não traz o urso de volta. */
+function nexusAjudaNestaTela() {
+  return nexusUrsoParadoEm !== "";
+}
+
+/* A ajuda de crise apareceu (qualquer resposta do servidor com o alerta): nada de
+   gesto do urso hoje nesta aba, e nada de aceno neste aparelho (a data do aceno
+   comum, que não diz que houve crise). O pulo e o «sim» que esperavam somem. A tela de ajuda
+   (crise.html) não carrega este arquivo e faz o mesmo por conta própria. */
+function nexusAjudaApareceu() {
+  nexusUrsoParadoEm = nexusDataDeHoje();
+  try { sessionStorage.setItem(NEXUS_CHAVE_URSO_PARADO, nexusUrsoParadoEm); } catch (erroAba) {}
+  nexusMarcarAceno();
+  nexusMarcarUrso(false);
+  nexusLerUrsoSim();
+  try { if (window.NexusUrso) window.NexusUrso.desistir(); } catch (erro) {}
+  /* Com a ajuda na tela, nenhum urso (Hoje, Missão ou Comunidade). */
+  try {
+    Array.prototype.forEach.call(document.querySelectorAll(".urso"), function (caixa) { caixa.hidden = true; });
+  } catch (erroTela) {}
+}
+
+function nexusRespostaDeAjuda(dados) {
+  return !!dados && (dados.crisis === true || dados.source === "crisis" || (typeof dados.crisis_kind === "string" && dados.crisis_kind !== ""));
 }
 
 /* Mantém só o ?tema= ao trocar de tela (como a saída de Ajustes). */
@@ -424,6 +545,7 @@ async function nexusPedir(caminho, corpo, opcoes) {
   }
 
   var dados = await nexusLerJson(resposta);
+  if (nexusRespostaDeAjuda(dados)) nexusAjudaApareceu();
   var erro = dados && typeof dados.error === "string" ? dados.error : "";
   var codigo = dados && typeof dados.code === "string" ? dados.code : "";
   if (extras.auth && !extras.semTratarSessao && resposta.status === 401 && codigo === "session_ended") {

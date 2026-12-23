@@ -301,5 +301,6 @@ A checagem é `node nexus-v2/dev/checar-meus-dados.js`.
 - Telas sóbrias, sem luz nem urso: crise, erros e 503, denúncia, equipe, exclusão, consentimentos, Meus dados, Termos e Privacidade.
 - Logo v2 (fita em N) no cabeçalho: versão clara no claro, neon no escuro (sóbria nas telas de erro e de consentimento). Ícones do PWA gerados do símbolo; `theme-color` #000 no escuro.
 - O urso (`icons/urso-*.svg`) é rascunho da Clara, usado como está.
+- Urso animado (`urso.js` + `urso.css`, só em `hoje.html` e `missao.html`): dorme no dia livre e dá um pulinho no Hoje depois do registro, nos dois temas. Também acena para quem ainda não tem missão, diz que sim depois do contrato e, uma vez por dia (`nexus_v2_urso_acenou`, só a data), acena de surpresa no canto do Hoje. No dia difícil, no «passei do limite», com ontem sem registro e na volta, o canto mostra o rosto compreensivo, igual em todos. Acena também na comunidade sem nenhuma publicação e pula na troca de moedas confirmada e no título novo. Para trocar o desenho de uma pose, veja o começo de `urso.js`. Ajustes › Animações desliga (`nexus_v2_animacoes`, só no aparelho).
 
 A checagem é `node nexus-v2/dev/checar-neon.js` (contraste AA medido e casos negados).

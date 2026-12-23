@@ -12,7 +12,7 @@
   <meta name="apple-mobile-web-app-title" content="Nexus">
   <script>
     /* A ajuda abre para qualquer pessoa, com ou sem login (ou com a sessão
-       vencida): a tela só mostra números públicos e não guarda nada.
+       vencida): a tela só mostra números públicos e não guarda nada sobre a visita.
        Aqui só se escolhe o tema. */
     (function () {
       var tema = "";
@@ -234,6 +234,8 @@
     if ("serviceWorker" in navigator) {
       navigator.serviceWorker.register("sw.js").catch(function () {});
     }
+    /* Enfeites: nenhum gesto alegre hoje neste aparelho (abas.js). Por último. */
+    try { NexusAbas.semGestoHoje(); } catch (erroGesto) {}
   </script>
 </body>
 </html>

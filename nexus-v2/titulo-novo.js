@@ -65,6 +65,44 @@
     } catch (erro) {}
   }
 
+  /* Sair da tela derruba o pedido, e a resposta volta como «sem rede» com a página
+     ainda viva. Aí não decide nada: vale o limite de 2,5 s, e quem saiu, saiu. */
+  function semPressa(pedido) {
+    return pedido.then(function (r) {
+      return r && r.semRede ? new Promise(function () {}) : r;
+    });
+  }
+
+  /* Dia calmo em todas as missões ativas, confirmado pelo servidor: sem dia
+     difícil, «passei do limite» nem falta. Na dúvida, não. Nada fica guardado. */
+  async function diaCalmo() {
+    var lista = await semPressa(window.NexusApi.listarMissoes());
+    var missoes = lista && lista.ok && (Array.isArray(lista.dados) ? lista.dados : lista.dados && lista.dados.missions);
+    if (!Array.isArray(missoes)) return false;
+    var respostas = await Promise.all(missoes.filter(function (m) { return m && m.status === "active"; }).map(function (m) {
+      return semPressa(window.NexusApi.sequenciaDaMissao(m.id));
+    }));
+    return respostas.every(function (r) {
+      var s = r && r.ok && r.dados;
+      var dia = Number(s && s.day);
+      function temHoje(dias) { return Array.isArray(dias) && dias.map(Number).indexOf(dia) !== -1; }
+      return !!s && dia > 0 && !temHoje(s.difficult_days) && !temHoje(s.relapse_days) && s.recovery_needed !== true && s.missed_yesterday !== true;
+    });
+  }
+
+  /* A tela não espera por isso mais de 2,5 s: passou, o urso fica parado. */
+  function podeComemorar() {
+    return Promise.race([
+      diaCalmo().catch(function () { return false; }),
+      new Promise(function (pronto) { setTimeout(function () { pronto(false); }, 2500); })
+    ]);
+  }
+
+  function repetido(atual) {
+    var visto = ler(CHAVE_VISTO);
+    return !visto || (visto.name === atual.name && visto.level === atual.level);
+  }
+
   async function verificar(tituloDaResposta) {
     var atual = valido(tituloDaResposta);
     if (!atual && window.NexusApi && window.NexusApi.meuMerito) {
@@ -74,10 +112,20 @@
     }
     if (!atual) return false;
 
-    var visto = ler(CHAVE_VISTO);
+    if (repetido(atual)) {
+      registrar(atual);
+      return false;
+    }
+    /* Entrou na comunidade (o título veio na resposta): o urso só comemora em
+       dia calmo. O check-in decide por conta própria (checkin.js).
+       A espera vem antes de guardar: quem sai no meio ainda vê a tela depois. */
+    if (valido(tituloDaResposta) && typeof nexusMarcarUrso === "function") {
+      var comemora = await podeComemorar();
+      /* Outra chamada (ou outra aba) já abriu a tela durante a espera. */
+      if (repetido(atual)) return true;
+      nexusMarcarUrso(comemora);
+    }
     registrar(atual);
-    if (!visto || (visto.name === atual.name && visto.level === atual.level)) return false;
-
     salvar(CHAVE_PENDENTE, atual);
     var busca = window.NexusAbas && window.NexusAbas.busca ? window.NexusAbas.busca(["tema", "cenario", "rede"]) : "";
     location.assign("novo-titulo.html" + busca);

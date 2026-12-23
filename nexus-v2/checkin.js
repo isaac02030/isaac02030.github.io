@@ -892,7 +892,18 @@ function talvezPedirAviso(seguir) {
   return true;
 }
 
-function mostrarSucesso() {
+/* O urso do Hoje só pula depois de um dia cumprido comum. A regra é fechada:
+   sem a confirmação do servidor, não pula. */
+function registroDeixaUrsoPular(dados, volta) {
+  var feito = dados && dados.checkin;
+  if (!feito || feito.completed !== true) return false;
+  if (feito.difficult === true || feito.is_difficult === true) return false;
+  if (sucessoRecaida || dados.relapse === true || feito.relapse === true) return false;
+  if (respostaIndicaCrise(dados)) return false;
+  return !volta && !ontemPedido();
+}
+
+function mostrarSucesso(dados) {
   limparRascunho();
   limparNota();
   var caixa = document.getElementById("sucesso");
@@ -917,7 +928,7 @@ function mostrarSucesso() {
       : ontemPedido() ? "Ontem registrado. Obrigado por voltar." : (anunciarVolta ? TEXTO_VOLTOU : "Registro feito. Palavra cumprida hoje.");
     var desenho = icone("M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM8 12.5l2.6 2.6L16.5 9");
     /* Gesto curto no check-in feito (Parte 9): o desenho anima, uma vez. */
-    if (desenho && !reduzido && podeAnimarUrsoDoCheckin()) {
+    if (desenho && !reduzido && nexusAnimacoesLigadas() && !nexusUrsoParadoHoje() && podeAnimarUrsoDoCheckin()) {
       desenho.classList.add("sucesso-anima");
       animou = true;
     }
@@ -935,6 +946,7 @@ function mostrarSucesso() {
       guardarAvisoDeVolta("voltou");
     }
     if (NexusAbas.abrirTelaIa()) guardarPassoGrandeIrmao("checkin", fraseVolta);
+    nexusMarcarUrso(registroDeixaUrsoPular(dados, fraseVolta));
     /* Várias missões: o Hoje abre a próxima pendente e leva o foco a ela. */
     try { sessionStorage.setItem("nexus_v2_registrou", "1"); } catch (erroMarca) {}
     location.replace(destinoDepoisDoRegistro());
@@ -981,8 +993,10 @@ async function tratarResposta(resultado) {
       irParaHoje(TEXTO_JA);
       return;
     }
+    /* Título novo: o urso de lá só comemora depois de um dia cumprido comum. */
+    if (window.NexusTituloNovo) nexusMarcarUrso(registroDeixaUrsoPular(dados, veioDaRecuperacao() || voltaPelaSequencia));
     if (window.NexusTituloNovo && await NexusTituloNovo.verificar()) return;
-    mostrarSucesso();
+    mostrarSucesso(dados);
     return;
   }
   var erro = typeof resultado.erro === "string" ? resultado.erro : "";
@@ -1092,6 +1106,8 @@ function atualizarBarra() {
 }
 
 function iniciar() {
+  /* Nenhum sinal antigo do urso passa por aqui: crise e dia difícil saem sem ele. */
+  nexusMarcarUrso(false);
   window.NEXUS_CENARIO = cenarioDaPagina();
   NexusDados.aplicar(document);
   ligarLinks();

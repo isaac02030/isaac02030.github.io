@@ -34,11 +34,13 @@ var semComentario = html.replace(/<!--[\s\S]*?-->/g, "");
 if (semComentario.indexOf("Grande Irmão") !== -1) {
   falhas.push("a tela mostra texto do Grande Irmão");
 }
-/* N1 (21/12): um interruptor só, o dos avisos. Nenhum outro (nem caixa). */
+/* N1 (21/12) e reunião 18 (23/12): dois interruptores, o dos avisos (começa
+   desligado) e o das animações (começa ligado). Nenhum outro (nem caixa). */
 if (/type\s*=\s*"checkbox"/i.test(semComentario)) falhas.push("há uma caixa de marcar na tela");
 var interruptores = semComentario.match(/role\s*=\s*"switch"/gi) || [];
-if (interruptores.length !== 1 || !/<button type="button" class="interruptor" id="sw-avisos" role="switch" aria-checked="false"/.test(semComentario)) {
-  falhas.push("Ajustes deve ter um interruptor só, o dos avisos (sw-avisos), começando desligado");
+if (interruptores.length !== 2 || !/<button type="button" class="interruptor" id="sw-avisos" role="switch" aria-checked="false"/.test(semComentario) ||
+    !/<button type="button" class="interruptor" id="sw-animacoes" role="switch" aria-checked="true"/.test(semComentario)) {
+  falhas.push("Ajustes deve ter só dois interruptores: avisos (sw-avisos, desligado) e animações (sw-animacoes, ligado)");
 }
 
 /* Instrução do iPhone numa chave só (dados-textos.js), em 3 passos, igual no
@@ -115,7 +117,7 @@ if (api.indexOf("function lerReminderTime") === -1) {
   falhas.push("api.js não lê GET /api/users/me/reminder");
 }
 
-if (sw.indexOf('CACHE = "nexus-v2-v107"') === -1) falhas.push("o cache não está em nexus-v2-v107");
+if (sw.indexOf('CACHE = "nexus-v2-v110"') === -1) falhas.push("o cache não está em nexus-v2-v110");
 if (sw.indexOf("./ajustes.css") === -1 || sw.indexOf("./ajustes.js") === -1) {
   falhas.push("o cache não inclui os arquivos novos de Ajustes");
 }

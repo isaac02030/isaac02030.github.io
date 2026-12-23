@@ -31,7 +31,7 @@ function quer(ok, msg) {
 }
 
 /* ---------- 1. Textos e estrutura ---------- */
-quer(ler("sw.js").indexOf('CACHE = "nexus-v2-v107"') !== -1, "o cache não está em nexus-v2-v107");
+quer(ler("sw.js").indexOf('CACHE = "nexus-v2-v110"') !== -1, "o cache não está em nexus-v2-v110");
 var abas = semComentarios(ler("abas.js"));
 quer(/id: "missao",\s*href: "minhas-missoes\.html",\s*texto: "Missões"/.test(abas), "a aba não é «Missões» abrindo Minhas missões");
 var hojeJs = semComentarios(ler("hoje.js"));
@@ -377,7 +377,7 @@ async function casosDoNavegador() {
     quer(vaos.length === 2 && vaos.every(function (v) { return v >= 0 && v <= 16; }), "200%: vão entre o nome e o botão/estado " + vaos.join(", "));
     await hv.contexto.close();
 
-    /* Escuro: a frase de contagem não passa por baixo do urso (390 e 200%). */
+    /* A frase de contagem não passa por baixo do urso, no escuro e no claro (390 e 200%). */
     var sobrepoe = function () {
       var u = document.getElementById("urso-hoje").getBoundingClientRect();
       var c = document.getElementById("contagem-missoes");
@@ -387,14 +387,14 @@ async function casosDoNavegador() {
         return u.width > 0 && r.left < u.right && r.right > u.left && r.top < u.bottom && r.bottom > u.top;
       });
     };
-    for (var lu of [390, 195]) {
-      var hu = await abrir("hoje.html?tema=escuro", "tres@exemplo.com", lu);
-      quer(!(await hu.pagina.evaluate(sobrepoe)), "escuro a " + lu + " px: o urso cobre a frase de contagem");
+    for (var tu of ["escuro", "claro"]) for (var lu of [390, 195]) {
+      var hu = await abrir("hoje.html?tema=" + tu, "tres@exemplo.com", lu);
+      quer(!(await hu.pagina.evaluate(sobrepoe)), tu + " a " + lu + " px: o urso cobre a frase de contagem");
       if (lu === 195) {
         /* O atalho de ajuda no topo (reunião 15) empurra o título para baixo;
            sem ele, o mutante volta a pôr a frase embaixo do urso. Até 340 px
            o urso some (#112, para não cobrir o atalho); o mutante o traz de volta. */
-        await hu.pagina.addStyleTag({ content: ".hoje-titulo{min-height:0!important} #link-ajuda{display:none!important} .tela-hoje .urso-hoje.so-escuro{display:block!important}" });
+        await hu.pagina.addStyleTag({ content: ".hoje-titulo{min-height:0!important} #link-ajuda{display:none!important} .tela-hoje .urso-hoje.urso{display:block!important}" });
         quer(await hu.pagina.evaluate(sobrepoe), "o teste não reprovou o mutante com o urso por cima da frase");
       }
       await hu.contexto.close();

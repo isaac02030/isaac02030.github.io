@@ -228,6 +228,26 @@ function formaDe(dados, key) {
   return dados ? dados.formas.filter(function (f) { return f.key === key; })[0] || null : null;
 }
 
+/* Troca confirmada: o urso contente dá um pulinho no canto. Só depois da resposta
+   do servidor com a forma na conta. Se falhar, a troca segue igual. */
+function esconderUrso() {
+  var caixa = document.getElementById("urso-moedas");
+  if (caixa) caixa.hidden = true;
+}
+
+function comemorarTroca(dados, key) {
+  var forma = formaDe(dados, key);
+  if (!window.NexusUrso || !forma || !forma.minha) return;
+  try {
+    var caixa = document.getElementById("urso-moedas");
+    if (!NexusUrso.colocar(caixa, "contente")) return;
+    /* Cada troca é um pulo. */
+    caixa.removeAttribute("data-mexeu");
+    caixa.hidden = false;
+    NexusUrso.mexer(caixa);
+  } catch (erro) {}
+}
+
 /* ---------- Trocar (passo 1, com confirmação) ---------- */
 function abrirDialogo(d) {
   if (typeof d.showModal === "function") d.showModal();
@@ -241,6 +261,7 @@ function fecharDialogo(d) {
 
 function abrirTroca(f, origem) {
   if (estado.ocupado) return;
+  esconderUrso();
   esconderAviso(document.getElementById("alerta-troca"));
   esconderAviso(document.getElementById("alerta-dialogo"));
   estado.pendente = { forma: f, origem: origem };
@@ -288,6 +309,7 @@ async function confirmarTroca() {
     /* Trocar não muda a forma em uso: o próximo passo é «Usar», com o foco nele. */
     var usar = document.querySelector('.forma[data-forma="' + f.key + '"] .btn-usar');
     focar(usar || document.getElementById("saldo"));
+    comemorarTroca(dados, f.key);
     return;
   }
   mostrarAviso(alerta, r && r.semRede ? "rede" : "falha", r && r.semRede ? TM.semRede : TM.erroTrocar);
@@ -311,6 +333,7 @@ async function confirmarTroca() {
 async function usar(f, b) {
   if (estado.ocupado) return;
   var alerta = document.getElementById("alerta-troca");
+  esconderUrso();
   esconderAviso(alerta);
   if (semRedeAgora()) {
     mostrarAviso(alerta, "rede", TM.semRede);

@@ -41,6 +41,7 @@
   <link rel="stylesheet" href="base.css">
   <link rel="stylesheet" href="abas.css">
   <link rel="stylesheet" href="trilha.css">
+  <link rel="stylesheet" href="urso.css">
   <link rel="stylesheet" href="missao.css">
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icons/favicon-32.png" type="image/png" sizes="32x32">
@@ -88,6 +89,8 @@
       </section>
 
       <section class="vista" id="vista-missao" hidden>
+        <!-- Urso do canto, parado (urso.js). Decorativo; vazio, não ocupa espaço. -->
+        <div class="urso-missao" id="urso-missao" aria-hidden="true" hidden></div>
         <div class="cabeca">
           <h1 class="titulo" id="titulo" tabindex="-1"></h1>
           <p class="modo" id="modo"></p>
@@ -106,6 +109,8 @@
           <button type="button" class="btn btn-secundario" id="btn-dias" hidden>Tentar de novo</button>
         </div>
         <p class="minimo" id="minimo" hidden></p>
+        <!-- Dia livre: o urso dorme aqui (urso.js). Decorativo; vazio, não ocupa espaço. -->
+        <div class="urso-livre" id="urso-livre" aria-hidden="true" hidden></div>
         <p class="porque" id="porque" hidden></p>
         <!-- Contexto da missão (decisão de 01/12): ver e editar. O Nexus usa para não chutar. -->
         <section class="contexto-missao" id="contexto-missao" aria-labelledby="contexto-titulo" hidden>
@@ -222,6 +227,7 @@
   <script src="abas.js"></script>
   <script src="dias-da-missao.js"></script>
   <script src="trilha.js"></script>
+  <script src="urso.js"></script>
   <script src="forma-trilha.js"></script>
   <script src="registro-dias.js"></script>
   <script src="avatares.js"></script>
