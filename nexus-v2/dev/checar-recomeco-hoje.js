@@ -35,7 +35,7 @@ if (/innerHTML|outerHTML|insertAdjacentHTML/.test(semComentarios(hojeJs))) falha
 if (/--danger/.test(css.slice(css.indexOf(".recomeco")))) falhas.push("o recomeço não pode usar a cor de erro");
 if (html.indexOf('<script src="recomeco-hoje.js"></script>') === -1) falhas.push("hoje.html não carrega recomeco-hoje.js");
 if (sw.indexOf('"./recomeco-hoje.js"') === -1) falhas.push("o cache não guarda recomeco-hoje.js");
-if (sw.indexOf('CACHE = "nexus-v2-v113"') === -1) falhas.push("o cache não está em nexus-v2-v113");
+if (sw.indexOf('CACHE = "nexus-v2-v116"') === -1) falhas.push("o cache não está em nexus-v2-v116");
 if (js.indexOf("PROPOSTAS") === -1) falhas.push("as frases têm de estar marcadas como propostas");
 ["Recomeçar também conta.", "Um dia sem registro não apaga o que você já fez."].forEach(function (frase) {
   if (js.indexOf('"' + frase + '"') === -1) falhas.push("falta a frase proposta: " + frase);

@@ -134,16 +134,6 @@ function normalizar(checkins) {
   return saida;
 }
 
-/* Só os check-ins da própria pessoa: o progresso vem separado pelo id de cada um.
-   Quem ainda não registrou não aparece ali, e então são zero dias; os do par (ou
-   de um par antigo) nunca entram no lugar. */
-function checkinsMeus(progresso) {
-  var todos = progresso && progresso.progress;
-  var eu = NexusAbas.meuId();
-  var meu = eu && todos && typeof todos === "object" && Object.prototype.hasOwnProperty.call(todos, eu) ? todos[eu] : null;
-  return meu && Array.isArray(meu.checkins) ? normalizar(meu.checkins) : [];
-}
-
 /* Cada dia completed entra uma vez, só dentro do ciclo.
    dificeis fica null quando o servidor não manda o campo. */
 function resumirDias(meus, duracao) {
@@ -484,7 +474,7 @@ function modeloDe(missao, progresso) {
   var duracao = duracaoDe(missao);
   var dia = numeroDoDia(missao, [progresso]);
   var status = typeof missao.status === "string" ? missao.status : "";
-  var resumo = resumirDias(checkinsMeus(progresso), duracao);
+  var resumo = resumirDias(normalizar(NexusAbas.meusRegistros(progresso)), duracao);
   return {
     id: missao.id,
     status: status,

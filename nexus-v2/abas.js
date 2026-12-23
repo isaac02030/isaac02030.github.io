@@ -295,6 +295,16 @@ function meuId() {
   }
 }
 
+/* ⚠️ Só os check-ins da própria pessoa. O progresso vem num grupo por id de quem
+   registrou, e quem ainda não registrou não aparece: aí são zero, nunca «o que
+   sobrou», que são os dias do par (ou de um par que já saiu). */
+function meusRegistros(progresso) {
+  var todos = progresso && progresso.progress;
+  var eu = meuId();
+  var meu = eu && todos && typeof todos === "object" && Object.prototype.hasOwnProperty.call(todos, eu) ? todos[eu] : null;
+  return meu && Array.isArray(meu.checkins) ? meu.checkins : [];
+}
+
 /* A missão é da pessoa se foi ela que criou, ou no Duo em que ela é o par (a
    missão é a mesma para os dois). Num Rival antigo a lista pode trazer a missão
    do outro: essa não é. Sem saber quem é a pessoa, nenhuma é. */
@@ -347,6 +357,7 @@ var NexusAbas = {
   missaoPedidaDaLista: missaoPedidaDaLista,
   missaoMinha: missaoMinha,
   meuId: meuId,
+  meusRegistros: meusRegistros,
   montar: montarAbas,
   iniciar: iniciarAba,
   busca: buscaDasAbas,

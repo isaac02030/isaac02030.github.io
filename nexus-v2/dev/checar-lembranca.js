@@ -43,7 +43,7 @@ quer(!/dificil|difícil|falta|livre\(|note|minimum|partner|why_/i.test(js), "lem
 var CONTENTE = (ler("urso.js").match(/contente: \{\s*degrade[^\n]*\n\s*desenho: '(<svg.*?<\/svg>)'/) || [])[1] || "";
 quer(CONTENTE && ler("lembranca.js").indexOf("var URSO = '" + CONTENTE + "';") !== -1, "o urso da lembrança não é, letra por letra, o contente de urso.js");
 quer(ler("sw.js").indexOf('"./lembranca.js"') !== -1, "sw.js: falta lembranca.js para abrir sem internet");
-quer(ler("sw.js").indexOf('CACHE = "nexus-v2-v113"') !== -1, "o cache não está em nexus-v2-v113");
+quer(ler("sw.js").indexOf('CACHE = "nexus-v2-v116"') !== -1, "o cache não está em nexus-v2-v116");
 var htmlDia = ler("dia-30.html");
 quer(htmlDia.indexOf('id="link-ajuda"') < htmlDia.indexOf('id="lembranca"'), "⚠️ a ajuda vem antes da lembrança");
 quer(htmlDia.indexOf('id="ritmo"') < htmlDia.indexOf('id="lembranca"') && htmlDia.indexOf('id="lembranca"') < htmlDia.indexOf('id="link-outra-missao"'), "a lembrança fica depois da frase final e antes de «Começar outra missão»");
@@ -766,7 +766,7 @@ var MUTANTES = [
   { nome: "sem id, tudo é da pessoa", casos: ["doOutro"], arquivo: "abas.js", de: "if (!eu || !missao) return false;", para: "if (!eu) return true;" },
   { nome: "Hoje e Dia 30 em círculo", casos: ["doOutro"], arquivo: "dia-30.js", de: " && minhas.length < lista.dados.length) adiarOFim();", para: " && false) adiarOFim();" },
   { nome: "convidado perde o Duo", casos: ["meusDias"], arquivo: "abas.js", de: 'return missao.mode === "parceiro" && ', para: "return false && " },
-  { nome: "dias do par no lugar dos meus", casos: ["meusDias"], arquivo: "dia-30.js", de: "? todos[eu] : null;", para: "? todos[eu] : (todos || {})[Object.keys(todos || {})[0]];" },
+  { nome: "dias do par no lugar dos meus", casos: ["meusDias"], arquivo: "abas.js", de: "? todos[eu] : null;", para: "? todos[eu] : (todos || {})[Object.keys(todos || {})[0]];" },
   { nome: "cópia antiga aceita", casos: ["meusDias"], arquivo: "dia-30.js", de: "dados.versao !== 3", para: "dados.versao < 2" },
   { nome: "cópia do Hoje com total", casos: ["meusDias"], arquivo: "dia-30.js", de: "hidden = modelo.incerto === true;", para: "hidden = false;" },
   { nome: "cópia de outra missão", casos: ["chegar"], arquivo: "dia-30.js", de: "  if (pediuMissao() && (!NexusAbas.missaoPedida() || String(copia.id) !== NexusAbas.missaoPedida())) return null;\n", para: "" },

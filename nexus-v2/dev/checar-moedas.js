@@ -1,6 +1,6 @@
 /* Moedas (spec da Clara, 22/12, parte 1; contrato no PR 94 do servidor).
    1. Leitura: frases da spec; a tela nova tem o atalho de ajuda; sw.js guarda os
-      arquivos novos (cache v113); a forma só muda .s-f e .s-d (nunca o dia de
+      arquivos novos (cache v116); a forma só muda .s-f e .s-d (nunca o dia de
       hoje); a linha da Comunidade fica fora do portão 18+.
    2. Navegador (mock local):
       - Comunidade: «Moedas · 12» acima de «Meu mérito»; some sem a rota; aparece
@@ -58,7 +58,7 @@ quer(ler("hoje.js").indexOf('var TEXTO_MOEDA_GANHA = "Você ganhou 1 moeda.";') 
 var LINK = '<a class="btn btn-texto link-ajuda-topo" id="link-ajuda" href="crise.html">Precisa de ajuda agora?</a>';
 quer(ler("moedas.html").split(LINK).length === 2, "moedas.html precisa do atalho de ajuda");
 var sw = ler("sw.js");
-quer(sw.indexOf('CACHE = "nexus-v2-v113"') !== -1, "o cache não está em nexus-v2-v113");
+quer(sw.indexOf('CACHE = "nexus-v2-v116"') !== -1, "o cache não está em nexus-v2-v116");
 ["./moedas.html", "./moedas.css", "./moedas.js", "./moedas-textos.js", "./forma-trilha.js"].forEach(function (a) {
   quer(sw.indexOf('"' + a + '"') !== -1, "sw.js não guarda " + a);
 });
