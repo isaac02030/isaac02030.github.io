@@ -196,7 +196,8 @@ function pintarPerfil(usuario) {
   var nome = typeof usuario.username === "string" ? usuario.username : "";
   var figura = AV.desenho(chave, "desenho-nome") || AV.inicial(nome, "desenho-nome");
   document.getElementById("perfil-mini").replaceChildren(figura);
-  document.getElementById("perfil-desenho").textContent = TP.dadosDesenho.replace("{nome}", chave ? AV.nomeDe(chave) : TP.semDesenho);
+  /* Sem desenho: só «Sem desenho» (Clara). */
+  document.getElementById("perfil-desenho").textContent = chave ? TP.dadosDesenho.replace("{nome}", AV.nomeDe(chave)) : TP.semDesenho;
   document.getElementById("link-mudar-perfil").href = "perfil.html" + NexusAbas.busca(["tema", "cenario", "rede"]);
   secao.hidden = false;
 }

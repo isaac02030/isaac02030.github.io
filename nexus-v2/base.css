@@ -589,3 +589,12 @@ span.com-desenho {
 .linha-ranking > .desenho-nome {
   align-self: center;
 }
+
+/* Ranking: quem não tem desenho guarda o espaço (32 px), sem nada desenhado. */
+.desenho-vazio {
+  display: block;
+  flex: none;
+  width: 32px;
+  height: 32px;
+  align-self: center;
+}
