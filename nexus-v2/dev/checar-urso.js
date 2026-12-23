@@ -1693,9 +1693,10 @@ async function tirarPrints() {
         try { (await CASOS[nome]()).forEach(function (x) { falhas.push(x); }); } catch (erro) { falhas.push(nome + ": não rodou (" + erro.message.split("\n")[0] + ")"); }
       });
       if (!falhas.length) await emLotes(MUTANTES, 4, async function (m) {
-        var r;
-        try { r = await CASOS[m.caso](m); } catch (erro) { r = [erro.message]; }
-        if (!m.usado) falhas.push("mutante «" + m.nome + "»: o trecho não existe mais no arquivo");
+        var r, caiu = "";
+        try { r = await CASOS[m.caso](m); } catch (erro) { caiu = erro.message.split("\n")[0]; r = [caiu]; }
+        if (!m.usado && caiu) falhas.push("mutante «" + m.nome + "»: não rodou (" + caiu + ")");
+        else if (!m.usado) falhas.push("mutante «" + m.nome + "»: o trecho não existe mais no arquivo");
         else if (!r.length) falhas.push("mutante passou: " + m.nome);
       });
     } catch (erro) {
