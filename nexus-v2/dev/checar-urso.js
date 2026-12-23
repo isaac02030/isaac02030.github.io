@@ -1022,6 +1022,9 @@ CASOS.moedas = async function (m) {
   await emLotes(Object.keys(negados), 4, async function (nome) {
     var n = await abrir("moedas.html", { email: COMUM, mutante: m, rotas: [[COINS, json(200, moedas([], 30))]].concat(negados[nome]) });
     await trocar(n, "bolinha");
+    /* Com a cena à vista: fora dela, o pulo ficaria só esperando. */
+    await n.p.evaluate(function () { window.scrollTo(0, 0); });
+    await n.p.waitForTimeout(250);
     var x = await n.p.evaluate(urso, "urso-moedas");
     if (x.gestos) e.push("Cantinho, " + nome + ": sem pulo");
     await n.ctx.close();
@@ -1610,7 +1613,7 @@ var MUTANTES = [
   { nome: "o limite vai para o aparelho", caso: "missaoCanto", arquivo: "missao.js", de: "function rostoNaMissao(modelo) {\n", para: 'function rostoNaMissao(modelo) {\n  if ((sequenciaAtual.relapse_days || []).length) localStorage.setItem("nexus_v2_recaida", "1");\n' },
   { nome: "o urso da Missão se mexe", caso: "missaoCanto", arquivo: "missao.js", de: "rostoNaMissao(modelo)));\n", para: "rostoNaMissao(modelo)));\n    U.mexer(canto);\n" },
   { nome: "o urso da Missão empurra a tela", caso: "missaoCanto", arquivo: "urso.css", de: ".urso-missao {\n  position: absolute;", para: ".urso-missao {" },
-  { nome: "o urso da Missão fica até 320 px", caso: "missaoCanto", arquivo: "urso.css", de: "(max-width: 340px) {\n  .urso-missao,\n", para: "(max-width: 340px) {\n" },
+  { nome: "o urso da Missão fica até 320 px", caso: "missaoCanto", arquivo: "urso.css", de: "(max-width: 340px) {\n  .urso-missao {", para: "(max-width: 340px) {\n  .nenhum {" },
   { nome: "erro do urso troca a frase de crise", caso: "criseNaMissao", arquivo: "missao.js", de: "} catch (erroUrso) {}", para: "} finally {}" },
   { nome: "urso quebrado fica junto da frase de crise", caso: "criseNaMissao", arquivo: "missao.js", de: '        document.getElementById("urso-livre").hidden = true;\n', para: "" },
   { nome: "dois ursos no Hoje", caso: "dorme", arquivo: "hoje.js", de: 'canto.classList.toggle("urso-fora", dorme || some);', para: "" },
