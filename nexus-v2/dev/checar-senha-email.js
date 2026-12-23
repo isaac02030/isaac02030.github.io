@@ -556,7 +556,7 @@ CASOS.esqueci = async function (escuro) {
   await t.contexto.close();
   if (escuro) return e;
   /* A entrada continua com «Esqueci a senha». */
-  var ent = await abrir("index.html", {});
+  var ent = await abrir("index.html#entrar", {});
   if (!(await ent.pagina.evaluate(function () { var a = document.querySelector('#vista-entrar a[href="#esqueci-a-senha"]'); return !!(a && a.getClientRects().length); }))) e.push("Entrar: o link «Esqueci a senha» continua");
   await ent.contexto.close();
   var erros = [["forgot-429", SPEC.pedir429], ["forgot-503", SPEC.pedir503], ["forgot-sem-rota", SPEC.pedir503]];
