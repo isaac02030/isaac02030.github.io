@@ -147,6 +147,8 @@
     if (urso) urso.hidden = true;
     var dorme = elemento("urso-livre");
     if (dorme) dorme.hidden = true;
+    /* Se o aceno surpresa esperava a hora, desiste. */
+    if (window.NexusUrso) window.NexusUrso.esconder(urso);
     var form = elemento("assistente-form");
     if (form) form.hidden = true;
     var limite = elemento("assistente-limite");

@@ -161,8 +161,13 @@ var checkin = semComentarios(ler("checkin.html"));
   if (/btn-luz|urso/.test(secao(checkin, id))) falhas.push("checkin.html: " + id + " é sóbria");
 });
 var hoje = semComentarios(ler("hoje.html"));
+/* Leva 2 do urso (23/12): na tela sem missão só entra esta caixa vazia, exata. */
+var CAIXA_ACENA = '<div class="urso-acena" id="urso-acena" aria-hidden="true" hidden></div>';
+if (hoje.split(CAIXA_ACENA).length !== 2 || secao(hoje, "vista-vazia").indexOf(CAIXA_ACENA) === -1) falhas.push("hoje.html: a caixa do aceno fica uma vez, na tela sem missão");
 ["vista-erro", "vista-vazia", "vista-carregando"].forEach(function (id) {
-  if (/urso|btn-luz/.test(secao(hoje, id))) falhas.push("hoje.html: " + id + " sem urso e sem luz");
+  var s = secao(hoje, id);
+  if (id === "vista-vazia") s = s.replace(CAIXA_ACENA, "");
+  if (/urso|btn-luz/.test(s)) falhas.push("hoje.html: " + id + " sem urso e sem luz");
 });
 if (!/<img class="urso-hoje so-escuro" id="urso-hoje" src="icons\/urso-firme\.svg" alt="" aria-hidden="true"/.test(secao(hoje, "vista-dia"))) falhas.push("hoje.html: o urso (decorativo) fica só no dia, no escuro");
 if ((hoje.match(/<img class="urso-hoje/g) || []).length !== 1) falhas.push("hoje.html: o urso aparece uma vez só");
@@ -213,7 +218,7 @@ fs.readdirSync(raiz).filter(function (n) { return /\.(html|js)$/.test(n); }).for
   if (/#161411/.test(ler(nome))) falhas.push(nome + ": theme-color antigo do escuro (#161411); agora #000000");
 });
 var sw = ler("sw.js");
-if (sw.indexOf('CACHE = "nexus-v2-v107"') === -1) falhas.push("o cache não está em nexus-v2-v107");
+if (sw.indexOf('CACHE = "nexus-v2-v108"') === -1) falhas.push("o cache não está em nexus-v2-v108");
 ["./icons/urso-firme.svg", "./icons/urso-contente.svg", "./icons/urso-firme-16.svg", "./icons/urso-firme-32.svg", "./icons/urso-contente-16.svg", "./icons/urso-contente-32.svg", "./icons/logo-16.svg", "./icons/logo-32.svg", "./icons/favicon-16.png", "./icons/favicon-32.png"].forEach(function (a) {
   if (sw.indexOf('"' + a + '"') === -1) falhas.push("sw.js não guarda " + a);
 });

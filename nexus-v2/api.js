@@ -58,7 +58,7 @@ function nexusLimparSessao() {
     while (i > 0) {
       i -= 1;
       var chave = localStorage.key(i);
-      if (chave && chave.indexOf("nexus_v2_") === 0 && chave !== "nexus_v2_tema" && chave !== "nexus_v2_animacoes") localStorage.removeItem(chave);
+      if (chave && chave.indexOf("nexus_v2_") === 0 && chave !== "nexus_v2_tema" && chave !== "nexus_v2_animacoes" && chave !== "nexus_v2_urso_acenou") localStorage.removeItem(chave);
     }
   } catch (erroLocal) {}
   try {
@@ -109,6 +109,42 @@ function nexusLerUrso() {
   } catch (erro) {
     return false;
   }
+}
+
+/* Contrato assinado (só com a confirmação do servidor): o urso do Hoje diz que
+   sim uma vez. O mesmo tipo de sinal: um 1, nesta aba, apagado na leitura. */
+var NEXUS_CHAVE_URSO_SIM = "nexus_v2_urso_sim";
+
+function nexusMarcarUrsoSim() {
+  try { sessionStorage.setItem(NEXUS_CHAVE_URSO_SIM, "1"); } catch (erro) {}
+}
+
+function nexusLerUrsoSim() {
+  try {
+    var pode = sessionStorage.getItem(NEXUS_CHAVE_URSO_SIM) === "1";
+    sessionStorage.removeItem(NEXUS_CHAVE_URSO_SIM);
+    return pode;
+  } catch (erro) {
+    return false;
+  }
+}
+
+/* Aceno surpresa: uma vez por dia neste aparelho. Só a data fica guardada, e
+   continua depois de sair (senão entrar de novo repetiria). Sem armazenamento
+   não dá para garantir uma vez só: não acena. */
+var NEXUS_CHAVE_URSO_ACENOU = "nexus_v2_urso_acenou";
+
+function nexusDataDeHoje() {
+  var d = new Date();
+  return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+}
+
+function nexusUrsoJaAcenou() {
+  try { return localStorage.getItem(NEXUS_CHAVE_URSO_ACENOU) === nexusDataDeHoje(); } catch (erro) { return true; }
+}
+
+function nexusMarcarAceno() {
+  try { localStorage.setItem(NEXUS_CHAVE_URSO_ACENOU, nexusDataDeHoje()); } catch (erro) {}
 }
 
 /* Mantém só o ?tema= ao trocar de tela (como a saída de Ajustes). */

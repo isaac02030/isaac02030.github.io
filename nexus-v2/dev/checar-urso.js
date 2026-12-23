@@ -1,9 +1,9 @@
-/* Urso animado, leva 1 (reunião 18, 23/12).
+/* Urso animado, levas 1 e 2 (reunião 18, 23/12).
    1. Leitura: só hoje.html e missao.html carregam urso.js/urso.css; só transform,
-      sem laço, até 5 s; sem biblioteca, texto ou cor fixa no desenho; cache v107;
+      sem laço, até 5 s; sem biblioteca, texto ou cor fixa no desenho; cache v108;
       Privacidade cita a escolha das animações.
-   2. Os traços de dormindo e contente são os SVG finais que o Isaac viu (resumo
-      sha256); acenando e «dizendo que sim» ficam fora deste PR.
+   2. Os traços de dormindo, contente e acenando são os SVG finais que o Isaac viu
+      (resumo sha256).
    3. Navegador (mock local):
       - dia livre: dorme no Hoje (200 px, o do canto some) e na Missão (160 px),
         uma respiração de 4,8 s; claro #0B5F52 sem halo, escuro em degradê com halo;
@@ -14,6 +14,9 @@
         ontem, resposta sem confirmação, passagem pela ajuda, sem internet;
       - Animações desligadas e movimento reduzido: desenho parado; a escolha fica
         depois de sair; sem urso.js a tela funciona igual; 320 px a 200%.
+      - leva 2: mão surpresa no canto do Hoje (3,4 s, espera de 2 a 6 s, uma vez por
+        dia no aparelho, conta quando começa), aceno de 2 s para quem nunca teve
+        missão e «sim» de 1,4 s depois do contrato, com os negados de cada um.
    Mutantes no arquivo servido têm de reprovar.
    Com --prints <pasta>, guarda prints. Rode na raiz: node nexus-v2/dev/checar-urso.js */
 
@@ -52,7 +55,7 @@ quer(!/infinite/.test(css), "urso.css: nada em laço");
 var animacoes = css.match(/animation:[^;]+;/g) || [];
 quer(animacoes.length >= 4, "urso.css: não achei os gestos");
 animacoes.filter(function (a) { return !/none/.test(a); }).forEach(function (a) {
-  var d = a.match(/ ([0-9.]+)s /);
+  var d = a.match(/^animation: [a-z-]+ ([0-9.]+)s ease-in-out (?:var\(--espera, 2s\) )?1;$/);
   quer(d && Number(d[1]) <= 5 && / 1;$/.test(a), "urso.css: o gesto dura até 5 s e roda uma vez (" + a + ")");
 });
 (css.match(/@keyframes[^{]+\{(?:[^{}]*\{[^}]*\})+\s*\}/g) || []).forEach(function (k) {
@@ -65,7 +68,7 @@ quer(!/innerHTML|fetch\(|XMLHttp|https?:\/\/(?!www\.w3\.org)/.test(semComentario
 var caixaVm = { window: {} };
 vm.runInNewContext(js, caixaVm);
 var POSES = caixaVm.window.NexusUrso.POSES;
-quer(Object.keys(POSES).sort().join() === "contente,dormindo,firme", "poses: firme, contente e dormindo");
+quer(Object.keys(POSES).sort().join() === "acenando,contente,contente-mao,dormindo,firme,firme-mao", "poses: firme, contente, dormindo, acenando e as duas com a mão escondida");
 Object.keys(POSES).forEach(function (nome) {
   var d = POSES[nome].desenho;
   quer(!/#(?!000\))[0-9a-f]{3,8}|rgba?\(|style=|\bid=|<text|<image|<script|href|\son\w+=/i.test(d), "pose " + nome + ": sem cor fixa, id, style, texto, bitmap ou link");
@@ -73,15 +76,16 @@ Object.keys(POSES).forEach(function (nome) {
 });
 var FINAIS = {
   dormindo: "f58ed4709d680f3852c40b7156faa1f5a976df020051c428086f08ade891b035",
+  acenando: "06f4b9e5a7acc3a2f5a45a680ce9786571a56cc24ba19df144bca92a4ec65d25",
   contente: "34361a26ab7e42bcf2a04aab1229b671fcfda7ee98731c8324b474d0f3860457"
 };
 Object.keys(FINAIS).forEach(function (nome) {
   quer(crypto.createHash("sha256").update(POSES[nome].desenho).digest("hex") === FINAIS[nome], "pose " + nome + ": o traço não é o SVG final que o Isaac viu");
 });
 var sw = ler("sw.js");
-quer(sw.indexOf('CACHE = "nexus-v2-v107"') !== -1, "o cache não está em nexus-v2-v107");
+quer(sw.indexOf('CACHE = "nexus-v2-v108"') !== -1, "o cache não está em nexus-v2-v108");
 ["./urso.js", "./urso.css"].forEach(function (a) { quer(sw.indexOf('"' + a + '"') !== -1, "sw.js não guarda " + a); });
-quer(ler("privacidade.html").indexOf("preferências (tema, se as animações estão desligadas,") !== -1, "a Privacidade tem de citar a escolha das animações");
+quer(ler("privacidade.html").indexOf("preferências (tema, se as animações estão desligadas, a data da última animação de surpresa,") !== -1, "a Privacidade tem de citar a escolha das animações e a data do aceno");
 /* O que vai para a cópia do dia no aparelho não leva a recaída. */
 quer(!/recaida/i.test(ler("hoje.js").slice(ler("hoje.js").indexOf("function guardarCache("), ler("hoje.js").indexOf("function lerCache("))), "hoje.js: a recaída não pode ir para a cópia do aparelho");
 
@@ -139,6 +143,7 @@ function acharPlaywright() {
 var navegador = null;
 var LIVRE = "dia-livre@exemplo.com";
 var COMUM = "semana-livre@exemplo.com";
+var VAZIO = "vazio@exemplo.com";
 
 /* o: email, escuro, largura, altura, escala, reduzido, local, sessao, extra (busca),
    seq (muda a resposta do /streak), lista (muda cada missão), posta (resposta do registro),
@@ -159,8 +164,9 @@ async function abrir(pagina, o) {
       }
     } catch (e) {}
     window.__gestos = [];
-    document.addEventListener("animationstart", function (e) { if (/^u[dc]-/.test(e.animationName)) window.__gestos.push(e.animationName); }, true);
-  }, Object.assign({}, s, { local: o.local || {}, sessao: o.sessao || {} }));
+    if (typeof d.sorte === "number") Math.random = function () { return d.sorte; };
+    document.addEventListener("animationstart", function (e) { if (/^u[adchs]-/.test(e.animationName)) window.__gestos.push(e.animationName); }, true);
+  }, Object.assign({}, s, { local: o.local || {}, sessao: o.sessao || {}, sorte: o.sorte }));
   var t = { ctx: ctx, erros: [], registrou: false, mutou: false };
   if (o.mutante) await ctx.route("**/nexus-v2/" + o.mutante.arquivo, async function (route) {
     var r = await route.fetch();
@@ -220,10 +226,11 @@ function estado() {
     caminho: location.pathname.split("/").pop(),
     vista: (document.querySelector(".vista:not([hidden])") || {}).id || "",
     dorme: ve(livre) && livre.getAttribute("data-pose") === "dormindo",
-    canto: ve(canto) ? canto.getAttribute("data-pose") || (canto.getAttribute("src") || "").replace(/.*urso-|\.svg/g, "") : "",
+    /* O rosto do canto; a mão escondida («-mao») tem os casos dela, na leva 2. */
+    canto: ve(canto) ? (canto.getAttribute("data-pose") || "").replace(/-mao$/, "") || (canto.getAttribute("src") || "").replace(/.*urso-|\.svg/g, "") : "",
     largura: alvo ? alvo.offsetWidth : 0, altura: alvo ? alvo.offsetHeight : 0, dentro: r.left >= -1 && r.right <= window.innerWidth + 1,
     gestos: window.__gestos.slice(),
-    tempos: document.getAnimations().filter(function (a) { return /^u[dc]-/.test(a.animationName || ""); }).map(function (a) { var t = a.effect.getComputedTiming(); return t.duration + "x" + t.iterations; }),
+    tempos: document.getAnimations().filter(function (a) { return /^u[adchs]-/.test(a.animationName || ""); }).map(function (a) { var t = a.effect.getComputedTiming(); return t.duration + "x" + t.iterations; }),
     mudo: !!alvo && alvo.getAttribute("aria-hidden") === "true" && !alvo.textContent.trim(),
     tons: alvo ? Array.prototype.map.call(alvo.querySelectorAll("stop[class]"), function (s) { return getComputedStyle(s).stopColor; }).join("|") : "",
     traco: g ? getComputedStyle(g).stroke : "",
@@ -488,7 +495,257 @@ CASOS.estreito = async function (m) {
   return e;
 };
 
+/* ---------- Leva 2 ---------- */
+var CORS = { "Access-Control-Allow-Origin": "*" };
+function json(status, corpo) { return function (r) { return r.fulfill({ status: status, contentType: "application/json", headers: CORS, body: JSON.stringify(corpo) }); }; }
+var LISTA = /^GET .*\/api\/missions(\?|$)/;
+function hojeLocal(menos) {
+  var d = new Date();
+  d.setDate(d.getDate() - (menos || 0));
+  return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+}
+function mao() {
+  var u = document.getElementById("urso-hoje");
+  return {
+    armado: !!u && (u.classList.contains("urso-mao") || u.classList.contains("urso-mexe")),
+    pose: u ? u.getAttribute("data-pose") || "" : "",
+    espera: u && u.style ? u.style.getPropertyValue("--espera") : "",
+    x: u ? Math.round(u.getBoundingClientRect().left * 10) / 10 : 0,
+    alto: u ? Math.round(u.getBoundingClientRect().height) : 0,
+    tempos: document.getAnimations().filter(function (a) { return /^uh-/.test(a.animationName || ""); }).map(function (a) { var t = a.effect.getComputedTiming(); return t.delay + "+" + t.duration + "x" + t.iterations; }).join(),
+    data: localStorage.getItem("nexus_v2_urso_acenou"),
+    acenou: window.__gestos.indexOf("uh-braco") !== -1,
+    gestos: window.__gestos.join(),
+    largo: document.documentElement.scrollWidth > window.innerWidth
+  };
+}
+
+CASOS.surpresa = async function (m) {
+  var e = [];
+  var casos = [["pendente claro", {}, "firme"], ["registrado escuro", { escuro: true, seq: { today_done: true } }, "contente"]];
+  await Promise.all(casos.map(async function (c) {
+    var t = await abrir("hoje.html", Object.assign({ email: COMUM, sorte: 0, mutante: m }, c[1]));
+    var a = await t.p.evaluate(mao);
+    if (a.pose !== c[2] + "-mao" || a.espera !== "2.00s" || a.tempos !== "2000+3400x1,2000+3400x1") e.push(c[0] + ": mão escondida, espera sorteada e 3,4 s (" + JSON.stringify(a) + ")");
+    if (a.data !== null || a.acenou) e.push(c[0] + ": só conta quando o gesto começa");
+    if (a.largo) e.push(c[0] + ": criou rolagem lateral");
+    await t.p.waitForFunction(function () { return window.__gestos.indexOf("uh-braco") !== -1; }, null, { timeout: 4000 }).catch(function () { e.push(c[0] + ": não acenou"); });
+    var b = await t.p.evaluate(mao);
+    if (b.data !== hojeLocal()) e.push(c[0] + ": guarda só a data de hoje (" + b.data + ")");
+    if (b.largo) e.push(c[0] + ": rolagem lateral no aceno");
+    await t.p.waitForTimeout(3700);
+    var f = await t.p.evaluate(mao);
+    if (f.armado || f.pose !== c[2] || Math.abs(f.x - a.x) > 0.2 || f.alto !== a.alto) e.push(c[0] + ": no fim volta ao urso sem mão, no mesmo lugar (" + JSON.stringify([a.x, a.alto, f]) + ")");
+    await t.p.reload({ waitUntil: "load" });
+    await t.pronto();
+    if ((await t.p.evaluate(mao)).armado) e.push(c[0] + ": uma vez por dia");
+    if (t.erros.length) e.push(c[0] + ": erro de script " + t.erros[0]);
+    await t.ctx.close();
+  }));
+  var tarde = await abrir("hoje.html", { email: COMUM, sorte: 0.9999, local: { nexus_v2_urso_acenou: hojeLocal(1) }, mutante: m });
+  var x = await tarde.p.evaluate(mao);
+  if (!x.armado || x.espera !== "6.00s") e.push("outro dia acena de novo, espera de até 6 s (" + x.espera + ")");
+  await tarde.p.evaluate(function () { nexusMarcarAceno(); nexusLimparSessao(); });
+  if (await tarde.p.evaluate(function () { return localStorage.getItem("nexus_v2_urso_acenou"); }) !== hojeLocal()) e.push("sair da conta não pode zerar o «uma vez por dia» do aparelho");
+  await tarde.ctx.close();
+  return e;
+};
+
+var SEM_SURPRESA = {
+  "já acenou hoje": { local: { nexus_v2_urso_acenou: hojeLocal() } },
+  "pulou nesta abertura": { seq: { today_done: true }, sessao: { nexus_v2_urso_pula: "1" }, pulou: "uc-pulo" },
+  "disse que sim nesta abertura": { sessao: { nexus_v2_urso_sim: "1" }, pulou: "us-sim" },
+  "dia livre": { email: LIVRE },
+  "recuperação": { seq: { recovery_needed: true } },
+  "recuperação com o dia feito": { seq: { recovery_needed: true, today_done: true } },
+  "ontem sem registro": { seq: { missed_yesterday: true, missed_days_before_today: 1 } },
+  "dia difícil": { seq: { today_done: true, difficult_days: [10] } },
+  "passei do limite": { seq: { today_done: true, relapse_days: [10] } },
+  "missão parada": { lista: { status: "waiting" } },
+  "ciclo encerrado": { seq: { day: 31 }, lista: { day: 31 }, sessao: { nexus_v2_adiar_fim: "1" } },
+  "erro": { rotas: [[/^GET .*\/streak/, json(500, {})]] },
+  "outra missão em dia difícil": { email: "tres-todas@exemplo.com" },
+  "Animações desligadas": { local: { nexus_v2_animacoes: "nao" } },
+  "movimento reduzido": { reduzido: true }
+};
+CASOS.semSurpresa = async function (m) {
+  var e = [];
+  await Promise.all(Object.keys(SEM_SURPRESA).map(async function (nome) {
+    var c = SEM_SURPRESA[nome];
+    var t = await abrir("hoje.html", Object.assign({ email: COMUM, sorte: 0, mutante: m }, c));
+    var a = await t.p.evaluate(mao);
+    if (c.pulou && a.gestos !== c.pulou) e.push(nome + ": o gesto da abertura era " + c.pulou + " (" + a.gestos + ")");
+    if (nome === "dia livre") {
+      /* Mesmo que o urso do canto voltasse a aparecer: nada estava à espera. */
+      await t.p.evaluate(function () { document.getElementById("urso-hoje").classList.remove("urso-fora"); });
+      await t.p.waitForTimeout(300);
+      a = await t.p.evaluate(mao);
+    }
+    if (/-mao$/.test(a.pose) || a.tempos || a.acenou) e.push(nome + ": não pode acenar");
+    if (c.pulou) {
+      await t.p.waitForTimeout(1500);
+      if ((await t.p.evaluate(mao)).armado) e.push(nome + ": depois do gesto, parado");
+    }
+    if (t.erros.length) e.push(nome + ": erro de script " + t.erros[0]);
+    await t.ctx.close();
+  }));
+  /* Sem internet e volta da ajuda, na mesma aba. */
+  for (var volta of ["rede", "ajuda"]) {
+    var v = await abrir(volta === "rede" ? "hoje.html" : "crise.html", { email: COMUM, sorte: 0, mutante: m });
+    if (volta === "rede") await v.ir("hoje.html?rede=off");
+    else {
+      await v.p.evaluate(function () { location.href = "hoje.html?tema=claro"; });
+      await v.p.waitForURL(/hoje/);
+      await v.pronto();
+    }
+    if ((await v.p.evaluate(mao)).armado) e.push(volta === "rede" ? "sem internet: não acena" : "volta da ajuda: não acena");
+    await v.ctx.close();
+  }
+  return e;
+};
+
+/* Durante a espera: esconder a aba, sair ou abrir a ajuda cancela, e o dia não conta. */
+CASOS.desiste = async function (m) {
+  var e = [];
+  async function conferir(t, nome) {
+    await t.p.waitForTimeout(2300);
+    var a = await t.p.evaluate(mao);
+    if (a.armado || a.acenou || a.data !== null) e.push(nome + ": cancela e não conta o dia (" + JSON.stringify(a) + ")");
+    await t.ctx.close();
+  }
+  await Promise.all([
+    (async function () {
+      var t = await abrir("hoje.html", { email: COMUM, sorte: 0, mutante: m });
+      if (!(await t.p.evaluate(mao)).armado) e.push("aba escondida: a espera tinha de estar valendo");
+      await t.p.evaluate(function () {
+        Object.defineProperty(document, "visibilityState", { configurable: true, get: function () { return "hidden"; } });
+        document.dispatchEvent(new Event("visibilitychange"));
+        delete document.visibilityState;
+        document.dispatchEvent(new Event("visibilitychange"));
+      });
+      await conferir(t, "aba escondida");
+    })(),
+    (async function () {
+      var t = await abrir("hoje.html", { email: COMUM, sorte: 0, mutante: m });
+      await t.p.evaluate(function () { window.dispatchEvent(new Event("pagehide")); });
+      await conferir(t, "saiu da tela");
+    })(),
+    (async function () {
+      var t = await abrir("hoje.html", { email: COMUM, sorte: 0, mutante: m, rotas: [[/^POST .*\/api\/assistant/, json(200, { crisis: true, message: "Texto de ajuda.", source: "crisis" })]] });
+      await t.p.evaluate(function () {
+        document.getElementById("assistente-pergunta").value = "uma pergunta";
+        document.getElementById("assistente-form").requestSubmit();
+      });
+      await t.p.waitForSelector(".assistente.crise");
+      /* Nem se o urso voltar a aparecer. */
+      await t.p.evaluate(function () { document.getElementById("urso-hoje").hidden = false; });
+      await conferir(t, "crise na conversa");
+    })()
+  ]);
+  return e;
+};
+
+function vazia() {
+  var c = document.getElementById("urso-acena");
+  var r = c.getBoundingClientRect();
+  return { vista: (document.querySelector(".vista:not([hidden])") || {}).id || "", ve: c.getClientRects().length > 0, pose: c.getAttribute("data-pose") || "", largura: c.offsetWidth, mudo: c.getAttribute("aria-hidden") === "true" && !c.textContent.trim(), dentro: r.right <= window.innerWidth && r.left >= 0,
+    ursos: Array.prototype.filter.call(document.querySelectorAll(".urso, .urso-hoje"), function (u) { return u.getClientRects().length > 0; }).length,
+    gestos: window.__gestos.join(), tempos: document.getAnimations().filter(function (a) { return /^ua-/.test(a.animationName || ""); }).map(function (a) { var t = a.effect.getComputedTiming(); return t.duration + "x" + t.iterations; }).join() };
+}
+CASOS.vazia = async function (m) {
+  var e = [];
+  for (var escuro of [false, true]) {
+    var t = await abrir("hoje.html", { email: VAZIO, escuro: escuro, mutante: m });
+    var s = await t.p.evaluate(vazia);
+    if (s.vista !== "vista-vazia" || !s.ve || s.pose !== "acenando" || s.largura !== 140 || !s.mudo || s.ursos !== 1 || s.tempos !== "2000x1,2000x1") e.push("sem missão: um urso de 140 px acena 2 s, uma vez (" + JSON.stringify(s) + ")");
+    await t.p.waitForTimeout(2100);
+    s = await t.p.evaluate(vazia);
+    if (!s.ve || s.gestos.split(",").length !== 2 || await t.p.evaluate(function () { return document.getElementById("urso-acena").classList.contains("urso-mexe"); })) e.push("sem missão: depois do aceno fica parado");
+    await t.ctx.close();
+  }
+  var estreita = await abrir("hoje.html", { email: VAZIO, largura: 160, altura: 320, escala: 2, mutante: m });
+  s = await estreita.p.evaluate(vazia);
+  if (!s.ve || !s.dentro || s.largura > 80) e.push("sem missão a 320 px e 200%: o urso cabe");
+  await estreita.ctx.close();
+  var negados = {
+    "encerrou uma missão": { rotas: [[LISTA, json(200, [{ id: 1, status: "abandoned", title: "x" }])]], vista: "vista-vazia" },
+    "resposta estranha": { rotas: [[LISTA, json(200, { ok: true })]], vista: "vista-vazia" },
+    "erro no servidor": { rotas: [[LISTA, json(500, {})]], vista: "vista-erro" },
+    "sem urso.js": { sem: "urso.js", vista: "vista-vazia" }
+  };
+  for (var nome of Object.keys(negados)) {
+    var n = await abrir("hoje.html", Object.assign({ email: VAZIO, mutante: m }, negados[nome]));
+    s = await n.p.evaluate(vazia);
+    if (s.vista !== negados[nome].vista || s.ve || s.gestos || n.erros.length) e.push(nome + ": sem aceno, com a tela de sempre (" + JSON.stringify(s) + ")");
+    await n.ctx.close();
+  }
+  for (var modo of [{ local: { nexus_v2_animacoes: "nao" } }, { reduzido: true }]) {
+    var q = await abrir("hoje.html", Object.assign({ email: VAZIO, mutante: m }, modo));
+    s = await q.p.evaluate(vazia);
+    if (!s.ve || s.gestos) e.push("sem missão, " + (modo.reduzido ? "movimento reduzido" : "Animações desligadas") + ": o urso aparece parado");
+    await q.ctx.close();
+  }
+  return e;
+};
+
+var RASCUNHO = JSON.stringify({ passo: 4, category: "outro", title: "Escrever um pouco", area: "rotina", direcao: "mais", why_it_matters: "Quero terminar", daily_minimum: "Uma frase", duration_days: 30, mission_weekdays: [1, 2, 3, 4, 5, 6, 7], diasVistos: true });
+async function assinar(o) {
+  var t = await abrir("onboarding.html", Object.assign({ email: COMUM, sessao: { nexus_v2_onboarding: RASCUNHO }, sorte: 0 }, o));
+  await t.p.evaluate(function () { document.getElementById("form-4").requestSubmit(); });
+  return t;
+}
+var CRIAR = /^POST .*\/api\/missions(\?|$)/;
+CASOS.sim = async function (m) {
+  var e = [];
+  for (var escuro of [false, true]) {
+    var t = await assinar({ escuro: escuro, mutante: m, rotas: [[CRIAR, json(201, { mission: { id: 999, title: "x" } })]] });
+    await t.p.waitForURL(/hoje/);
+    await t.pronto();
+    var s = await ver(t);
+    if (s.canto !== "firme" || s.gestos.join() !== "us-sim" || s.tempos.join() !== "1400x1") e.push("contrato assinado: o urso do Hoje diz que sim, 1,4 s, uma vez (" + JSON.stringify([s.canto, s.gestos, s.tempos]) + ")");
+    if (await t.p.evaluate(function () { return sessionStorage.getItem("nexus_v2_urso_sim"); }) !== null) e.push("contrato: o sinal some na leitura");
+    await t.p.reload({ waitUntil: "load" });
+    await t.pronto();
+    if ((await ver(t)).gestos.indexOf("us-sim") !== -1) e.push("contrato: recarregar não repete");
+    await t.ctx.close();
+  }
+  var negados = { "crise no contrato": json(200, { crisis: true, crisis_level: "alto" }), "erro do servidor": json(500, {}), "resposta sem a missão": json(200, {}) };
+  for (var nome of Object.keys(negados)) {
+    var n = await assinar({ mutante: m, rotas: [[CRIAR, negados[nome]]] });
+    if (/crise/.test(nome)) await n.p.waitForURL(/crise\.html/);
+    else await n.p.waitForSelector("#alerta-4:not([hidden])");
+    if (await n.p.evaluate(function () { return sessionStorage.getItem("nexus_v2_urso_sim"); }) !== null) e.push(nome + ": sem o «sim» do urso");
+    await n.ctx.close();
+  }
+  var hoje = { "dia livre": { email: LIVRE }, "difícil hoje": { seq: { today_done: true, difficult_days: [10] } }, "Animações desligadas": { local: { nexus_v2_animacoes: "nao" } }, "movimento reduzido": { reduzido: true } };
+  for (var h of Object.keys(hoje)) {
+    var d = await abrir("hoje.html", Object.assign({ email: COMUM, sessao: { nexus_v2_urso_sim: "1" }, mutante: m }, hoje[h]));
+    if ((await ver(d)).gestos.indexOf("us-sim") !== -1) e.push(h + ": o urso não diz que sim");
+    await d.ctx.close();
+  }
+  return e;
+};
+
 var MUTANTES = [
+  { nome: "acena mais de uma vez por dia", caso: "semSurpresa", arquivo: "hoje.js", de: "veioDaAjuda() || nexusUrsoJaAcenou()", para: "veioDaAjuda()" },
+  { nome: "acena depois do pulo", caso: "semSurpresa", arquivo: "hoje.js", de: "!urso || ursoMexeuAgora ||", para: "!urso ||" },
+  { nome: "acena na volta da ajuda", caso: "semSurpresa", arquivo: "hoje.js", de: "veioDaAjuda() || nexusUrsoJaAcenou()", para: "nexusUrsoJaAcenou()" },
+  { nome: "acena em dia difícil ou no limite", caso: "semSurpresa", arquivo: "hoje.js", de: "m.recaidaHoje === true || hojeEhDificil(m); })) return;", para: "false; })) return;" },
+  { nome: "acena depois de falta", caso: "semSurpresa", arquivo: "hoje.js", de: 'return m.missedYesterday === true || m.recuperacao === true || m.recaidaHoje === true || hojeEhDificil(m); })) return;\n  var avisos = ["cartao-ontem", "recomeco", ', para: 'return m.recaidaHoje === true || hojeEhDificil(m); })) return;\n  var avisos = [' },
+  { nome: "acena com a missão parada", caso: "semSurpresa", arquivo: "hoje.js", de: 'semRede || modelo.status !== "active" || modelo.cicloEncerrado', para: "semRede || modelo.cicloEncerrado" },
+  { nome: "acena com o urso dormindo", caso: "semSurpresa", arquivo: "hoje.js", de: "  return temDiaHoje(modelo);\n}", para: "  return true;\n}" },
+  { nome: "conta o dia antes do gesto", caso: "surpresa", arquivo: "hoje.js", de: "U.surpreender(urso, nexusMarcarAceno);", para: "nexusMarcarAceno(); U.surpreender(urso, nexusMarcarAceno);" },
+  { nome: "mão fica de fora no fim", caso: "surpresa", arquivo: "urso.js", de: "soltarNoFim(caixa, desarmar);", para: "soltarNoFim(caixa);" },
+  { nome: "urso muda de lugar com a mão", caso: "surpresa", arquivo: "urso.css", de: "margin-right: -6.08px;", para: "" },
+  { nome: "sair zera o aceno do dia", caso: "surpresa", arquivo: "api.js", de: ' && chave !== "nexus_v2_urso_acenou"', para: "" },
+  { nome: "aba escondida não cancela", caso: "desiste", arquivo: "urso.js", de: 'document.addEventListener("visibilitychange", sumiu);', para: "" },
+  { nome: "sair não cancela", caso: "desiste", arquivo: "urso.js", de: 'window.addEventListener("pagehide", sumir);', para: "" },
+  { nome: "crise na conversa não cancela", caso: "desiste", arquivo: "assistente.js", de: "if (window.NexusUrso) window.NexusUrso.esconder(urso);", para: "" },
+  { nome: "acena para quem encerrou missão", caso: "vazia", arquivo: "hoje.js", de: "Array.isArray(lista) && lista.length === 0 &&", para: "Array.isArray(lista) &&" },
+  { nome: "acena com resposta estranha", caso: "vazia", arquivo: "hoje.js", de: "Array.isArray(lista) && lista.length === 0 &&", para: "!lista.length &&" },
+  { nome: "«sim» sem a confirmação", caso: "sim", arquivo: "onboarding.js", de: "    var resultado = await NexusApi.criarMissao(pedido);", para: "    nexusMarcarUrsoSim();\n    var resultado = await NexusApi.criarMissao(pedido);" },
+  { nome: "«sim» repete ao recarregar", caso: "sim", arquivo: "api.js", de: "    sessionStorage.removeItem(NEXUS_CHAVE_URSO_SIM);\n    return pode;", para: "    return pode;" },
+  { nome: "«sim» em dia difícil", caso: "sim", arquivo: "hoje.js", de: "if (ursoPodeDizerSim && !dorme && ursoPodeBrincar(modelo, semRede))", para: "if (ursoPodeDizerSim && !dorme)" },
   { nome: "dorme sem conferir o registro", caso: "naoDorme", arquivo: "hoje.js", de: "modelo.diaLivre !== true || modelo.hojeFeito === true) return false;\n  if (semRede", para: "modelo.diaLivre !== true) return false;\n  if (semRede" },
   { nome: "dorme fora do dia livre", caso: "naoDorme", arquivo: "hoje.js", de: "if (!modelo || modelo.diaLivre !== true || modelo.hojeFeito === true) return false;", para: "if (!modelo || modelo.hojeFeito === true) return false;" },
   { nome: "dorme na recuperação", caso: "naoDorme", arquivo: "hoje.js", de: "semRede || modelo.recuperacao === true || modelo.cicloEncerrado === true || modelo", para: "semRede || modelo.cicloEncerrado === true || modelo" },
@@ -510,7 +767,7 @@ var MUTANTES = [
   { nome: "dia difícil deixa sinal antigo", caso: "naoPula", arquivo: "dia-dificil.js", de: "  nexusMarcarUrso(false);\n", para: "" },
   { nome: "Hoje pula no dia difícil", caso: "sinalNoHoje", arquivo: "hoje.js", de: " && !hojeEhDificil(modelo);\n}", para: ";\n}" },
   { nome: "Hoje pula depois do limite", caso: "sinalNoHoje", arquivo: "hoje.js", de: "modelo.recaidaHoje !== true && ", para: "" },
-  { nome: "pula depois da ajuda", caso: "sinalNoHoje", arquivo: "hoje.js", de: 'return pode && !/', para: 'return pode || !/' },
+  { nome: "pula depois da ajuda", caso: "sinalNoHoje", arquivo: "hoje.js", de: "return pode && !veioDaAjuda();", para: "return pode;" },
   { nome: "a escolha de Ajustes não vale", caso: "parado", arquivo: "urso.js", de: "return nexusAnimacoesLigadas() === true;", para: "return true;" },
   { nome: "sair apaga a escolha", caso: "ajustes", arquivo: "api.js", de: ' && chave !== "nexus_v2_animacoes"', para: "" },
   { nome: "Hoje exige o urso.js", caso: "semScript", arquivo: "hoje.js", de: "  if (!U) return;\n  var livre", para: "  var livre" },
@@ -523,21 +780,27 @@ async function emLotes(lista, n, fazer) {
   await Promise.all(Array.from({ length: n }, async function () { while (fila.length) await fazer(fila.shift()); }));
 }
 
+/* Gestos congelados no meio, para dar para ver no print. */
+async function congelar(t, ms) {
+  await t.p.evaluate(function (n) { document.getAnimations().filter(function (a) { return /^u[adchs]-/.test(a.animationName || ""); }).forEach(function (a) { a.pause(); a.currentTime = a.effect.getComputedTiming().delay + n; }); }, ms);
+}
 async function tirarPrints() {
   for (var escuro of [false, true]) {
     for (var tam of [["390", 390, 844, 2], ["320-a-200", 160, 320, 4]]) {
-      var base = { escuro: escuro, largura: tam[1], altura: tam[2], escala: tam[3], reduzido: true };
       var fim = "-" + (escuro ? "escuro" : "claro") + "-" + tam[0];
       var lista = [
-        ["hoje-dia-livre", "hoje.html", {}, "#urso-livre"],
-        ["missao-dia-livre", "missao.html", {}, "#urso-livre"],
-        ["hoje-registrado", "hoje.html", { email: COMUM, seq: { today_done: true } }, ""],
-        ["hoje-pendente", "hoje.html", { email: COMUM }, ""],
-        ["ajustes-animacoes", "ajustes.html", {}, "#sw-animacoes"]
+        ["hoje-antes-do-aceno", { email: COMUM, reduzido: true }, null],
+        ["hoje-mao-surpresa-pendente", { email: COMUM }, 1000],
+        ["hoje-mao-surpresa-registrado", { email: COMUM, seq: { today_done: true } }, 1400],
+        ["hoje-sem-missao-acenando", { email: VAZIO }, 700],
+        ["hoje-contrato-assinado-sim", { email: COMUM, sessao: { nexus_v2_urso_sim: "1" } }, 280]
       ];
       for (var it of lista) {
-        var t = await abrir(it[1], Object.assign({}, base, it[2]));
-        if (it[3] && (tam[1] < 300 || it[3] === "#sw-animacoes")) await t.p.evaluate(function (q) { document.querySelector(q).scrollIntoView({ block: "center" }); }, it[3]);
+        /* A 320 px e 200% o urso do canto não aparece: só o da tela vazia. */
+        if (tam[1] < 300 && it[1].email !== VAZIO) continue;
+        var t = await abrir("hoje.html", Object.assign({ escuro: escuro, largura: tam[1], altura: tam[2], escala: tam[3], sorte: 0.9 }, it[1]));
+        if (it[2] !== null) await congelar(t, it[2]);
+        if (tam[1] < 300) await t.p.evaluate(function () { document.getElementById("urso-acena").scrollIntoView({ block: "center" }); });
         await t.p.waitForTimeout(150);
         await print(t, it[0] + fim);
         await t.ctx.close();
@@ -556,6 +819,8 @@ async function tirarPrints() {
       await esperarMock(80);
       await login(LIVRE);
       await login(COMUM);
+      await login(VAZIO);
+      await login("tres-todas@exemplo.com");
       navegador = await chromium.launch();
       if (PASTA_PRINTS) fs.mkdirSync(PASTA_PRINTS, { recursive: true });
       if (PASTA_PRINTS) await tirarPrints();
@@ -580,5 +845,5 @@ async function tirarPrints() {
     console.error("FALHOU:\n- " + falhas.join("\n- "));
     process.exit(1);
   }
-  console.log("ok: urso no dia livre e no dia registrado, negados sem urso, Animações e movimento reduzido parados; " + MUTANTES.length + " mutantes reprovados");
+  console.log("ok: urso no dia livre e no dia registrado, mão surpresa, aceno e «sim» da leva 2, negados sem urso, Animações e movimento reduzido parados; " + MUTANTES.length + " mutantes reprovados");
 })();
