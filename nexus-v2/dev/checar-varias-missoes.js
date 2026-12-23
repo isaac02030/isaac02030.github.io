@@ -391,7 +391,9 @@ async function casosDoNavegador() {
       var hu = await abrir("hoje.html?tema=escuro", "tres@exemplo.com", lu);
       quer(!(await hu.pagina.evaluate(sobrepoe)), "escuro a " + lu + " px: o urso cobre a frase de contagem");
       if (lu === 195) {
-        await hu.pagina.addStyleTag({ content: ".hoje-titulo{min-height:0!important}" });
+        /* O atalho de ajuda no topo (reunião 15) empurra o título para baixo;
+           sem ele, o mutante volta a pôr a frase embaixo do urso. */
+        await hu.pagina.addStyleTag({ content: ".hoje-titulo{min-height:0!important} #link-ajuda{display:none!important}" });
         quer(await hu.pagina.evaluate(sobrepoe), "o teste não reprovou o mutante com o urso por cima da frase");
       }
       await hu.contexto.close();
