@@ -501,6 +501,11 @@ body:has(.tela-comunidade) {
   margin: var(--space-2) 0 0;
 }
 
+/* 12px entre o texto e a caixa de erro ou sem internet (Clara, 23/12). */
+.dialogo-bloquear #alerta-bloquear {
+  margin-top: 12px;
+}
+
 .aviso-bloqueio {
   margin: 0 0 var(--space-3);
   font: var(--text-small);

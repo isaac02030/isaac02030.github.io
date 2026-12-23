@@ -1696,6 +1696,8 @@ function abrirBloqueio(post, comentario, gatilho) {
   alvoDoBloqueio = { post: post, comentario: comentario || null, gatilho: gatilho || null };
   esconderAviso(document.getElementById("alerta-bloquear"));
   definirBloqueando(false);
+  document.getElementById("btn-bloquear-confirmar").hidden = false;
+  document.getElementById("btn-bloquear-cancelar").textContent = T.cancelar;
   if (typeof dialogo.showModal === "function") dialogo.showModal();
   else dialogo.setAttribute("open", "");
   /* A ação segura vem primeiro no foco. */
@@ -1719,12 +1721,28 @@ function fecharDialogoBloqueio() {
 
 /* Só depois do 200 com blocked: true. A lista volta do servidor já sem a
    pessoa, e a frase do servidor fica no topo, com o foco. */
-async function recarregarComAviso(texto) {
+async function recarregarComAviso(texto, bloqueou) {
   await carregar();
+  if (document.getElementById("vista-feed").hidden) {
+    /* A recarga falhou: se o servidor já bloqueou, a tela diz isso e que a
+       lista não atualizou (revisão do Argos, 23/12). */
+    if (bloqueou && !document.getElementById("vista-aviso").hidden) {
+      mostrarAviso(document.getElementById("alerta"), "falha", T.bloquearSemLista);
+    }
+    return;
+  }
   var aviso = document.getElementById("aviso-bloqueio");
   aviso.textContent = texto;
   aviso.hidden = false;
-  if (!document.getElementById("vista-feed").hidden) NexusAbas.focar(aviso);
+  NexusAbas.focar(aviso);
+}
+
+/* Se a confirmação foi fechada no meio do envio, ela volta para mostrar o erro. */
+function reabrirParaErro(dialogo, alvo) {
+  if (dialogo.open) return;
+  alvoDoBloqueio = alvo;
+  if (typeof dialogo.showModal === "function") dialogo.showModal();
+  else dialogo.setAttribute("open", "");
 }
 
 async function confirmarBloqueio() {
@@ -1747,8 +1765,9 @@ async function confirmarBloqueio() {
   var codigo = typeof dados.code === "string" ? dados.code : "";
   if (resultado.ok && dados.blocked === true) {
     fecharDialogoBloqueio();
-    return recarregarComAviso(typeof dados.message === "string" && dados.message ? dados.message : T.bloquearOk);
+    return recarregarComAviso(typeof dados.message === "string" && dados.message ? dados.message : T.bloquearOk, true);
   }
+  reabrirParaErro(document.getElementById("dialogo-bloquear"), alvo);
   /* 2xx sem blocked: true não conta como bloqueado. */
   if (resultado.ok) return mostrarAviso(alerta, "falha", TX.bloquearErro);
   if (resultado.semRede) return mostrarAviso(alerta, "rede", TX.bloquearSemRede);
@@ -1765,7 +1784,14 @@ async function confirmarBloqueio() {
   /* 404 sem code: a rota ainda não está no ar. Nada foi bloqueado. */
   if (resultado.status === 404) return mostrarAviso(alerta, "falha", TX.bloquearIndisponivel);
   if (resultado.status === 400) return mostrarAviso(alerta, "falha", resultado.erro || T.bloquearMeu);
-  if (resultado.status === 409) return mostrarAviso(alerta, "falha", resultado.erro || T.bloquearPar);
+  if (resultado.status === 409) {
+    /* Par ativo: «Bloquear» sempre falharia aqui. Fica só «Fechar» (Clara). */
+    botao.hidden = true;
+    document.getElementById("btn-bloquear-cancelar").textContent = T.fechar;
+    mostrarAviso(alerta, "falha", resultado.erro || T.bloquearPar);
+    document.getElementById("btn-bloquear-cancelar").focus();
+    return;
+  }
   if (resultado.status === 503) return mostrarAviso(alerta, "falha", resultado.erro || TX.bloquearIndisponivel);
   mostrarAviso(alerta, "falha", resultado.erro || TX.bloquearErro);
 }
@@ -1778,9 +1804,18 @@ function ligarBloqueio() {
   document.getElementById("btn-bloquear-cancelar").addEventListener("click", fecharDialogoBloqueio);
   document.getElementById("btn-bloquear-confirmar").addEventListener("click", confirmarBloqueio);
   /* Esc fecha, mas não no meio do envio. */
+  /* Esc não fecha no meio do envio (nem apertado duas vezes). */
+  function enviando() {
+    return document.getElementById("btn-bloquear-confirmar").getAttribute("aria-busy") === "true";
+  }
   dialogo.addEventListener("cancel", function (evento) {
-    if (document.getElementById("btn-bloquear-confirmar").getAttribute("aria-busy") === "true") evento.preventDefault();
+    if (enviando()) evento.preventDefault();
   });
+  /* No documento: durante o envio o botão fica desligado e o foco pode sair
+     dele; o Chromium só não fecha se o Esc for segurado já no keydown. */
+  document.addEventListener("keydown", function (evento) {
+    if (evento.key === "Escape" && dialogo.open && enviando()) evento.preventDefault();
+  }, true);
   dialogo.addEventListener("close", function () {
     var alvo = alvoDoBloqueio;
     alvoDoBloqueio = null;

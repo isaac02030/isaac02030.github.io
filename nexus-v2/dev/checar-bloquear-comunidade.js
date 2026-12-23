@@ -46,6 +46,8 @@ var ESPERADOS = {
   bloquearConfirmar: "Bloquear",
   bloqueando: "Bloqueando…",
   bloquearOk: "Pronto. Você não vai mais ver o que essa pessoa publica, e ela não vai ver o que você publica. Para desfazer, vá em Ajustes, Pessoas bloqueadas.",
+  bloquearSemLista: "Pessoa bloqueada, mas a lista não atualizou. Toque em “Tentar de novo”.",
+  fechar: "Fechar",
   bloquearSumiu: "Não encontramos este conteúdo. Ele pode ter sido removido.",
   bloquearMeu: "Este conteúdo é seu. Não dá para bloquear a si mesmo.",
   bloquearPar: "Vocês estão numa missão juntos. Para bloquear, use “Bloquear” no chat da missão: isso encerra a dupla e o outro lado fica sabendo que acabou.",
@@ -333,12 +335,73 @@ async function falha(nome, esperado, extra) {
   var depois = (await contagem()).total;
   if (extra && extra.offline && depois !== antes) e.push(nome + ": sem internet não pode mandar pedido");
   if (extra && extra.print) await print(t, extra.print);
+  if (extra && extra.depois) e = e.concat(await extra.depois(t));
   if (t.erros.length) e.push(nome + ": erro de script " + t.erros.join("; "));
   await t.contexto.close();
   return e;
 }
 /* A frase do servidor chega como ele manda (com « »); a cópia local só troca as aspas. */
-CASOS.par = function () { return falha("bloquear-par", ESPERADOS.bloquearPar.replace("“Bloquear”", "«Bloquear»"), { print: "erro-par" }); };
+CASOS.par = async function () {
+  var e = await falha("bloquear-par", ESPERADOS.bloquearPar.replace("“Bloquear”", "«Bloquear»"), { print: "erro-par", depois: async function (t) {
+    var b = await t.pagina.evaluate(function () {
+      return { bloquear: !document.getElementById("btn-bloquear-confirmar").hidden, fechar: document.getElementById("btn-bloquear-cancelar").textContent.trim(), foco: document.activeElement ? document.activeElement.id : "" };
+    });
+    var r = [];
+    if (b.bloquear || b.fechar !== ESPERADOS.fechar) r.push("par ativo: fica só «Fechar» depois do 409 " + JSON.stringify(b));
+    if (b.foco !== "btn-bloquear-cancelar") r.push("par ativo: o foco vai para «Fechar»");
+    /* Abrir de novo traz «Bloquear» e «Cancelar» de volta. */
+    await t.pagina.click("#btn-bloquear-cancelar");
+    await abrirMenuDoPost(t, "64");
+    await t.pagina.click("#btn-mais-bloquear");
+    await t.pagina.waitForTimeout(150);
+    var c = await t.pagina.evaluate(function () { return { bloquear: !document.getElementById("btn-bloquear-confirmar").hidden, cancelar: document.getElementById("btn-bloquear-cancelar").textContent.trim() }; });
+    if (!c.bloquear || c.cancelar !== "Cancelar") r.push("par ativo: ao abrir de novo, «Bloquear» e «Cancelar» não voltaram " + JSON.stringify(c));
+    return r;
+  } });
+  return e;
+};
+/* Esc duas vezes no meio do envio não fecha; o erro aparece. */
+CASOS.escEnviando = async function () {
+  var e = [];
+  var t = await abrir(PAGINA, {});
+  await abrirMenuDoPost(t, "64");
+  await t.pagina.click("#btn-mais-bloquear");
+  await t.pagina.waitForTimeout(150);
+  await cenario(t, "bloquear-lento-bloquear-erro");
+  await t.pagina.click("#btn-bloquear-confirmar");
+  await t.pagina.waitForTimeout(80);
+  await t.pagina.keyboard.press("Escape");
+  await t.pagina.waitForTimeout(60);
+  await t.pagina.keyboard.press("Escape");
+  await t.pagina.waitForTimeout(60);
+  if (!(await t.pagina.evaluate(function () { return document.getElementById("dialogo-bloquear").open; }))) e.push("Esc fechou a confirmação no meio do envio");
+  await t.pagina.waitForTimeout(1200);
+  var alerta = await t.pagina.evaluate(textoVisivel, "#alerta-bloquear");
+  if (alerta !== "Não foi possível bloquear agora. Tente de novo daqui a pouco.") e.push("depois do Esc, o erro não aparece (" + alerta + ")");
+  await t.contexto.close();
+  return e;
+};
+/* 200 e a recarga falha: diz que bloqueou e que a lista não atualizou. */
+CASOS.recargaFalha = async function () {
+  var e = [];
+  var t = await abrir(PAGINA, {});
+  var cortar = false;
+  await t.contexto.route(/http:\/\/localhost:3000\/api\/communities\/leitura(\?|$)/, async function (route) {
+    if (cortar) return route.abort();
+    return route.fallback();
+  });
+  await abrirMenuDoPost(t, "64");
+  await t.pagina.click("#btn-mais-bloquear");
+  await t.pagina.waitForTimeout(150);
+  cortar = true;
+  await confirmar(t);
+  var estado = await t.pagina.evaluate(function () {
+    return { aviso: !document.getElementById("vista-aviso").hidden, texto: (document.getElementById("alerta").textContent || "").trim() };
+  });
+  if (!estado.aviso || estado.texto !== ESPERADOS.bloquearSemLista) e.push("recarga falhou: a tela não diz que bloqueou e que a lista não atualizou " + JSON.stringify(estado));
+  await t.contexto.close();
+  return e;
+};
 CASOS.indisponivel = function () { return falha("bloquear-503", "Ainda não dá para bloquear pessoas. Tente de novo mais tarde."); };
 CASOS.erro = function () { return falha("bloquear-erro", "Não foi possível bloquear agora. Tente de novo daqui a pouco."); };
 CASOS.semRota = function () { return falha("bloquear-sem-rota", ESPERADOS.bloquearIndisponivel); };
@@ -388,16 +451,19 @@ CASOS.comentario = async function (escuro) {
 };
 
 var MUTANTES = [
+  { nome: "409 deixa «Bloquear»", arquivo: "comunidade.js", de: "    botao.hidden = true;\n", para: "", casos: ["par"] },
+  { nome: "Esc fecha no envio", arquivo: "comunidade.js", de: '    if (evento.key === "Escape" && dialogo.open && enviando()) evento.preventDefault();', para: "", casos: ["escEnviando"] },
+  { nome: "recarga falha sem dizer que bloqueou", arquivo: "comunidade.js", de: "      mostrarAviso(document.getElementById(\"alerta\"), \"falha\", T.bloquearSemLista);", para: "", casos: ["recargaFalha"] },
   { nome: "Bloquear no próprio post", arquivo: "comunidade.js", de: "  if (bloquear) bloquear.hidden = ehMeu(post);", para: "  if (bloquear) bloquear.hidden = false;", casos: ["menuDoPost"] },
   { nome: "sem confirmação", arquivo: "comunidade.js", de: '  document.getElementById("btn-bloquear-cancelar").focus();\n}', para: '  document.getElementById("btn-bloquear-cancelar").focus();\n  confirmarBloqueio();\n}', casos: ["bloqueiaPost"] },
   { nome: "foco em Bloquear", arquivo: "comunidade.js", de: '  document.getElementById("btn-bloquear-cancelar").focus();\n}', para: '  document.getElementById("btn-bloquear-confirmar").focus();\n}', casos: ["bloqueiaPost"] },
   { nome: "toque duplo", arquivo: "comunidade.js", de: '  botao.disabled = ligado;\n  botao.setAttribute("aria-busy", ligado ? "true" : "false");\n  botao.querySelector(".btn-rotulo").textContent = ligado ? TX.bloqueando', para: '  botao.disabled = false;\n  botao.querySelector(".btn-rotulo").textContent = ligado ? TX.bloqueando', casos: ["bloqueiaPost"] },
   { nome: "manda user_id", arquivo: "api.js", de: '"/block"), null, { metodo: "POST", auth: true });', para: '"/block"), { user_id: 1 }, { metodo: "POST", auth: true });', casos: ["bloqueiaPost"] },
-  { nome: "não recarrega", arquivo: "comunidade.js", de: "async function recarregarComAviso(texto) {\n  await carregar();", para: "async function recarregarComAviso(texto) {", casos: ["bloqueiaPost"] },
+  { nome: "não recarrega", arquivo: "comunidade.js", de: "async function recarregarComAviso(texto, bloqueou) {\n  await carregar();", para: "async function recarregarComAviso(texto, bloqueou) {", casos: ["bloqueiaPost"] },
   { nome: "frase local no lugar da do servidor", arquivo: "comunidade.js", de: 'typeof dados.message === "string" && dados.message ? dados.message : T.bloquearOk', para: '"Bloqueado."', casos: ["bloqueiaPost"] },
   { nome: "200 sem blocked conta", arquivo: "comunidade.js", de: "  if (resultado.ok && dados.blocked === true) {", para: "  if (resultado.ok) {", casos: ["vazio"] },
   { nome: "rota fora do ar parece sumiço", arquivo: "comunidade.js", de: '  if (resultado.status === 404 && codigo === "not_found") {', para: "  if (resultado.status === 404) {", casos: ["semRota"] },
-  { nome: "409 sem a frase do servidor", arquivo: "comunidade.js", de: '  if (resultado.status === 409) return mostrarAviso(alerta, "falha", resultado.erro || T.bloquearPar);', para: '  if (resultado.status === 409) return mostrarAviso(alerta, "falha", TX.bloquearErro);', casos: ["par"] },
+  { nome: "409 sem a frase do servidor", arquivo: "comunidade.js", de: '    mostrarAviso(alerta, "falha", resultado.erro || T.bloquearPar);', para: '    mostrarAviso(alerta, "falha", TX.bloquearErro);', casos: ["par"] },
   { nome: "503 genérico", arquivo: "comunidade.js", de: '  if (resultado.status === 503) return mostrarAviso(alerta, "falha", resultado.erro || TX.bloquearIndisponivel);', para: '  if (resultado.status === 503) return mostrarAviso(alerta, "falha", TX.bloquearErro);', casos: ["indisponivel"] },
   { nome: "sem internet com frase de erro", arquivo: "comunidade.js", de: '  if (semRedeAgora()) return mostrarAviso(alerta, "rede", TX.bloquearSemRede);\n  var alvo = alvoDoBloqueio;', para: '  if (semRedeAgora()) return mostrarAviso(alerta, "rede", TX.bloquearErro);\n  var alvo = alvoDoBloqueio;', casos: ["semRede"] },
   { nome: "Compartilhar no comentário", arquivo: "comunidade.js", de: "  if (compartilhar) compartilhar.hidden = !!doComentario;", para: "  if (compartilhar) compartilhar.hidden = false;", casos: ["comentario"] },

@@ -1,22 +1,25 @@
 /* Pessoas bloqueadas (spec da Clara, parte 2, 26/11/2026).
    Textos novos: esperam o sim do Isaac junto com o PR.
-   O 429 não estava na lista da spec; a frase segue o mesmo tom calmo. */
+   O 429 não estava na lista da spec; a frase segue o mesmo tom calmo.
+   23/12 (PR do bloqueio na Comunidade, revisão do Argos): apoio,
+   confirmarTexto e vazioApoio valem para dupla e comunidade (frases da Clara,
+   visual/orfeu-2026-12-23/pr111/clara.md); esperam o sim. */
 
 (function () {
   var TEXTOS = {
     titulo: "Pessoas bloqueadas",
     voltar: "Voltar",
-    apoio: "Quem está nesta lista não forma Duo nem Rival com você.",
+    apoio: "Com quem está nesta lista, você não forma Duo nem Rival, e um não vê o que o outro publica na comunidade.",
     bloqueioEm: "Bloqueio em {data}",
     desbloquear: "Desbloquear",
     desbloquearQuem: "Desbloquear {apelido}",
     confirmarTitulo: "Desbloquear {apelido}?",
-    confirmarTexto: "Vocês poderão voltar a formar Duo ou Rival. A conversa antiga não volta. Depois, só dá para bloquear de novo se vocês formarem dupla outra vez.",
+    confirmarTexto: "Vocês voltam a ver o que o outro publica na comunidade e podem formar Duo ou Rival. A conversa antiga não volta.",
     cancelar: "Cancelar",
     desbloqueando: "Desbloqueando…",
     desbloqueada: "Pessoa desbloqueada.",
     vazio: "Você não bloqueou ninguém.",
-    vazioApoio: "Para bloquear alguém, use as opções de uma mensagem no chat.",
+    vazioApoio: "Para bloquear alguém, toque nos três pontos de uma publicação na comunidade ou use o chat da dupla.",
     carregando: "Carregando a lista…",
     semRede: "Sem internet. A lista não abriu.",
     erro: "Não foi possível abrir a lista. Tente de novo.",
