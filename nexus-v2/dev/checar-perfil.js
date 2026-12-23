@@ -185,6 +185,7 @@ async function abrir(pagina, opcoes) {
       await route.abort();
     }
   });
+  contexto.setDefaultTimeout(5000);
   var aba = await contexto.newPage();
   var erros = [];
   aba.on("pageerror", function (e) { erros.push(e.message); });
@@ -497,6 +498,16 @@ CASOS.nomes = async function (escuro) {
   await m.pagina.waitForSelector(".linha-ranking", { timeout: 6000 }).catch(function () {});
   var ranking = await m.pagina.evaluate(desenhosAoLado, ".linha-ranking");
   if (!ranking.some(function (x) { return x.svg; })) e.push("ranking: o desenho não aparece ao lado do nome " + JSON.stringify(ranking));
+  /* Quem não tem desenho guarda o espaço de 32 px (pagina_10 está sem desenho). */
+  var vazios = await m.pagina.evaluate(function () {
+    return Array.prototype.map.call(document.querySelectorAll(".linha-ranking"), function (li) {
+      var v = li.querySelector(".desenho-vazio");
+      return { svg: !!li.querySelector("svg.desenho-nome"), vazio: v ? Math.round(v.getBoundingClientRect().width) : 0, nomeX: Math.round(li.querySelector(".ranking-nome").getBoundingClientRect().left), texto: v ? v.textContent + v.childElementCount : "" };
+    });
+  });
+  var semDesenho = vazios.filter(function (v) { return !v.svg; });
+  if (!semDesenho.length || semDesenho.some(function (v) { return v.vazio !== 32 || v.texto !== "0"; })) e.push("ranking: sem desenho, o espaço vazio de 32 px " + JSON.stringify(vazios));
+  if (vazios.some(function (v) { return v.nomeX !== vazios[0].nomeX; })) e.push("ranking: os nomes ficam alinhados " + JSON.stringify(vazios));
   if (PASTA_PRINTS) {
     await m.pagina.evaluate(function () { var b = document.getElementById("bloco-ranking"); if (b) b.scrollIntoView({ block: "start" }); });
     await m.pagina.screenshot({ path: path.join(PASTA_PRINTS, "ranking-desenho" + (escuro ? "-escuro" : "") + ".png") });
@@ -542,6 +553,12 @@ CASOS.meusDados = async function (escuro) {
   }
   await t.contexto.close();
   await limpar(email);
+  /* Sem desenho: só «Sem desenho», sem «Desenho:» antes (Clara). */
+  var sem = await abrir("meus-dados.html", { email: email });
+  await sem.pagina.waitForSelector("#vista-dados:not([hidden])", { timeout: 6000 }).catch(function () {});
+  var ts = await sem.pagina.evaluate(function () { return (document.getElementById("perfil-desenho") || {}).textContent; });
+  if (ts !== "Sem desenho") e.push("Meus dados sem desenho: só «Sem desenho» (" + ts + ")");
+  await sem.contexto.close();
   var velho = await abrir("meus-dados.html", { email: email, rotas: [[/\/api\/users\/me(\?|$)/, async function (route, url) {
     var resposta = await route.fetch({ url: url.replace("/api/users/me", "/api/users/me?cenario=perfil-sem-rota") });
     await route.fulfill({ response: resposta });
@@ -566,6 +583,8 @@ var MUTANTES = [
   { nome: "servidor antigo abre a grade", arquivo: "perfil.js", de: '    if (!usuario || !Object.prototype.hasOwnProperty.call(usuario, "avatar")) {', para: "    if (!usuario) {", casos: ["abrirComFalha"] },
   { nome: "sem «Sem desenho»", arquivo: "perfil.js", de: "  itens.push(sem);", para: "", casos: ["abrir"] },
   { nome: "post sem desenho", arquivo: "comunidade.js", de: "  if (figura) cabeca.appendChild(figura);", para: "", casos: ["nomes"] },
+  { nome: "ranking sem o espaço vazio", arquivo: "merito.js", de: "    else if (rankingComDesenho) {", para: "    else if (false) {", casos: ["nomes"] },
+  { nome: "«Desenho: Sem desenho»", arquivo: "meus-dados.js", de: '.textContent = chave ? TP.dadosDesenho.replace("{nome}", AV.nomeDe(chave)) : TP.semDesenho;', para: '.textContent = TP.dadosDesenho.replace("{nome}", chave ? AV.nomeDe(chave) : TP.semDesenho);', casos: ["meusDados"] },
   { nome: "ranking sem desenho", arquivo: "merito.js", de: "    if (figura) item.appendChild(figura);", para: "", casos: ["nomes"] },
   { nome: "conversa sem desenho", arquivo: "conversa.js", de: "  if (figura) h1.insertBefore(figura, h1.firstChild);", para: "", casos: ["nomes"] },
   { nome: "placar sem desenho", arquivo: "missao.js", de: "      nome.insertBefore(figura, nome.firstChild);", para: "", casos: ["nomes"] },
@@ -629,7 +648,7 @@ if (falhas.length) {
 }
 if (PASTA_PRINTS) fs.mkdirSync(PASTA_PRINTS, { recursive: true });
 /* Nomes de exemplo (não são pessoas reais) com desenho, para a comunidade, o ranking e a Ana. */
-var EXEMPLOS = { Ana: "gato", caderno_azul: "barco", leitura_lenta: "xicara", estante_baixa: "pipa", marcador_verde: "cacto", pagina_10: "peixe", treino_cedo: "bicicleta" };
+var EXEMPLOS = { Ana: "gato", caderno_azul: "barco", leitura_lenta: "xicara", estante_baixa: "pipa", marcador_verde: "cacto", treino_cedo: "bicicleta" };
 var filho = spawn(process.execPath, [path.join(__dirname, "mock-api.js")], {
   env: Object.assign({}, process.env, { NEXUS_MOCK_PORTA: String(PORTA), NEXUS_MOCK_AVATARES: JSON.stringify(EXEMPLOS) }),
   stdio: "ignore"

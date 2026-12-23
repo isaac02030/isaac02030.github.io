@@ -298,7 +298,8 @@ CASOS.zoom = async function () {
   var e = [];
   for (var i = 0; i < TELAS.length; i++) {
     if (!telaDaVez(TELAS[i])) continue;
-    /* A 200% no escuro: o caso mais apertado (claro já sai em CASOS.telas). */
+    /* A 200% no claro e no escuro (no escuro entra o urso do Hoje). */
+    e = e.concat(await conferirTela(TELAS[i], { zoom: true, print: TELAS[i].nome + "-200" }, TELAS[i].nome + " a 200%"));
     e = e.concat(await conferirTela(TELAS[i], { zoom: true, escuro: true, print: TELAS[i].nome + "-200-escuro" }, TELAS[i].nome + " a 200% (escuro)"));
   }
   return e;
