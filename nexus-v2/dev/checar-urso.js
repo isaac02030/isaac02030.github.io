@@ -104,7 +104,7 @@ Object.keys(FINAIS).forEach(function (nome) {
 var sw = ler("sw.js");
 quer(sw.indexOf('CACHE = "nexus-v2-v109"') !== -1, "o cache não está em nexus-v2-v109");
 ["./urso.js", "./urso.css"].forEach(function (a) { quer(sw.indexOf('"' + a + '"') !== -1, "sw.js não guarda " + a); });
-quer(ler("privacidade.html").indexOf("preferências (tema, se as animações estão desligadas, a data que evita repetir o aceno do urso no mesmo dia,") !== -1, "a Privacidade tem de citar a escolha das animações e a data do aceno");
+quer(ler("privacidade.html").indexOf("preferências (tema, se as animações estão desligadas, a data que evita repetir o gesto do urso no mesmo dia,") !== -1, "a Privacidade tem de citar a escolha das animações e a data do aceno");
 /* O que vai para a cópia do dia no aparelho não leva a recaída. */
 quer(!/recaida/i.test(ler("hoje.js").slice(ler("hoje.js").indexOf("function guardarCache("), ler("hoje.js").indexOf("function lerCache("))), "hoje.js: a recaída não pode ir para a cópia do aparelho");
 
@@ -977,12 +977,32 @@ CASOS.titulo = async function (m) {
     if (await r.p.evaluate(function () { return sessionStorage.getItem("nexus_v2_urso_pula"); }) !== null) e.push("título novo: o sinal some na leitura");
     await r.ctx.close();
   });
-  var entrada = await abrir("comunidades.html", { email: COMUM, local: ANTES, mutante: m });
-  await entrada.p.evaluate(function (t) { NexusTituloNovo.verificar(t); }, TITULO);
-  await entrada.p.waitForURL(/novo-titulo/, { timeout: 5000 });
-  await entrada.pronto();
-  if ((await entrada.p.evaluate(urso, "urso")).gestos !== "uc-pulo") e.push("entrou na comunidade com título novo: pula");
-  await entrada.ctx.close();
+  var STREAK = /^GET .*\/streak(\?|$)/;
+  var entradas = {
+    "dia comum": [{}, "uc-pulo"],
+    "sem missão": [{ email: VAZIO }, "uc-pulo"],
+    "dia difícil": [SOME["dia difícil"], ""],
+    "passei do limite": [SOME["passei do limite"], ""],
+    "outra missão em dia difícil": [SOME["outra missão em dia difícil"], ""],
+    "recuperação": [{ seq: { recovery_needed: true } }, ""],
+    "volta depois da falta": [SOME["volta depois da falta"], ""],
+    "sem o dia": [{ seq: function (s) { delete s.day; } }, ""],
+    "missões com erro": [{ rotas: [[LISTA, json(500, {})]] }, ""],
+    "sequência com erro": [{ rotas: [[STREAK, json(500, {})]] }, ""],
+    "servidor sem responder": [{ rotas: [[STREAK, function () {}]] }, ""]
+  };
+  await emLotes(Object.keys(entradas), 3, async function (nome) {
+    var c = entradas[nome];
+    var t = await abrir("comunidades.html", Object.assign({ email: COMUM, local: ANTES, mutante: m }, c[0]));
+    await t.p.evaluate(function (x) { NexusTituloNovo.verificar(x); }, TITULO);
+    await t.p.waitForURL(/novo-titulo/, { timeout: 6000 });
+    await t.pronto();
+    var x = await t.p.evaluate(urso, "urso");
+    if (!x.ve || x.gestos !== c[1]) e.push("entrou na comunidade com título novo (" + nome + "): gesto «" + c[1] + "» (" + x.gestos + ")");
+    var sobra = await t.p.evaluate(function () { return Object.keys(localStorage).concat(Object.keys(sessionStorage)).filter(function (k) { return /urso|dificil|limite/.test(k); }).join(); });
+    if (sobra) e.push("entrou na comunidade (" + nome + "): nada novo guardado (" + sobra + ")");
+    await t.ctx.close();
+  });
   return e;
 };
 
@@ -1434,6 +1454,12 @@ var MUTANTES = [
   { nome: "moedas: urso no «Usar»", caso: "moedas", arquivo: "moedas.js", de: "  esconderUrso();\n  esconderAviso(alerta);\n", para: "  esconderAviso(alerta);\n" },
   { nome: "moedas: a segunda troca não pula", caso: "moedas", arquivo: "moedas.js", de: '    caixa.removeAttribute("data-mexeu");\n', para: "" },
   { nome: "moedas: o urso empurra a lista", caso: "moedas", arquivo: "urso.css", de: ".urso-moedas {\n  position: absolute;", para: ".urso-moedas {" },
+  { nome: "entrada: pula sem conferir o dia", caso: "titulo", arquivo: "titulo-novo.js", de: "nexusMarcarUrso(await podeComemorar());", para: "nexusMarcarUrso(true);" },
+  { nome: "entrada: pula no dia difícil", caso: "titulo", arquivo: "titulo-novo.js", de: "!temHoje(s.difficult_days) && ", para: "" },
+  { nome: "entrada: pula depois do limite", caso: "titulo", arquivo: "titulo-novo.js", de: "!temHoje(s.relapse_days) && ", para: "" },
+  { nome: "entrada: pula na recuperação", caso: "titulo", arquivo: "titulo-novo.js", de: "s.recovery_needed !== true && ", para: "" },
+  { nome: "entrada: pula na volta", caso: "titulo", arquivo: "titulo-novo.js", de: " && s.missed_yesterday !== true", para: "" },
+  { nome: "entrada: pula sem saber o dia", caso: "titulo", arquivo: "titulo-novo.js", de: "dia > 0 && ", para: "" },
   { nome: "título: pula sem o sinal", caso: "titulo", arquivo: "novo-titulo.js", de: "if (urso && pode)", para: "if (urso)" },
   { nome: "título: o registro não avisa", caso: "titulo", arquivo: "checkin.js", de: "    if (window.NexusTituloNovo) nexusMarcarUrso(registroDeixaUrsoPular(dados, veioDaRecuperacao() || voltaPelaSequencia));\n", para: "" },
   { nome: "título: pula depois do limite", caso: "titulo", arquivo: "checkin.js", de: "nexusMarcarUrso(registroDeixaUrsoPular(dados, veioDaRecuperacao() || voltaPelaSequencia));", para: "nexusMarcarUrso(true);" },

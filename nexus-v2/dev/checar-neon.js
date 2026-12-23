@@ -124,7 +124,7 @@ SOBRIAS.forEach(function (nome) {
     });
   }
   /* A Privacidade cita o aceno só nesta frase exata; desenho nenhum. */
-  if (nome === "privacidade.html") html = html.replace("a data que evita repetir o aceno do urso no mesmo dia", "");
+  if (nome === "privacidade.html") html = html.replace("a data que evita repetir o gesto do urso no mesmo dia", "");
   if (/urso/i.test(html)) falhas.push(nome + ": o urso não aparece em tela sóbria");
   if (/fita-|logo-fita|linearGradient/.test(html)) falhas.push(nome + ": logo sem degradê nem halo em tela sóbria");
 });
