@@ -485,16 +485,17 @@ function fecharDialogo() {
   document.getElementById("btn-excluir").focus();
 }
 
-/* Depois de excluir: nada do Nexus fica neste aparelho (nexus_v2_*). */
+/* Depois de excluir: nada do Nexus fica neste aparelho (nexus_v2_* e o app
+   antigo, nexus_*, que guardava nome e e-mail). Primeiro lista, depois apaga,
+   como em nexusLimparSessao (api.js). */
 function limparAparelho() {
   [localStorage, sessionStorage].forEach(function (area) {
     try {
-      var i = area.length;
-      while (i > 0) {
-        i -= 1;
-        var chave = area.key(i);
-        if (chave && chave.indexOf("nexus_v2_") === 0) area.removeItem(chave);
-      }
+      var chaves = [];
+      for (var i = 0; i < area.length; i += 1) chaves.push(area.key(i));
+      chaves.forEach(function (chave) {
+        if (chave && chave.indexOf("nexus_") === 0) area.removeItem(chave);
+      });
     } catch (erro) {}
   });
 }

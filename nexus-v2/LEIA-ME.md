@@ -209,7 +209,7 @@ Entre o título e o fato fica a mesma grade do Hoje, só para leitura. O nome ú
 
 «Agora não» não chama o servidor. Não há rota de fim de ciclo no `api.js`. O botão só volta para o Hoje. A missão continua como estava. Quando essa rota existir, o rótulo volta a ser «Encerrar esta missão», com uma frase de confirmação, como em Sair da conta.
 
-### De quem são os dias (cache v117)
+### De quem são os dias (cache v116)
 
 Hoje, Missão e Dia 30 usam uma regra só, `NexusAbas.meusRegistros` (`abas.js`): valem os registros no próprio id do progresso. Quem ainda não registrou não vem na resposta do servidor e fica com zero dias; os do par, ou de um par que já saiu, nunca entram no lugar. O nome guardado no aparelho não decide nada.
 
@@ -219,7 +219,7 @@ As cópias guardadas antes desta regra são conferidas uma vez, ao abrir (`regis
 
 Checagem: `node nexus-v2/dev/checar-dias-do-par.js` (com `--prints <pasta>`, guarda as telas).
 
-### Lembrança (cache v117)
+### Lembrança (cache v113)
 
 Depois da frase final e antes dos caminhos do fim fica «Sua lembrança»: uma imagem PNG de 1080 por 1350, grátis, desenhada neste aparelho num `canvas` (`lembranca.js`). Não há pedido de rede, biblioteca nem cópia guardada. Com zero dias registrados, o bloco não aparece.
 
