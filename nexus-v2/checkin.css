@@ -127,6 +127,11 @@ textarea[aria-invalid="true"] {
   transition: opacity var(--dur) var(--ease), transform var(--dur) var(--ease);
 }
 
+/* «Passei do limite»: sem a cor de sucesso. */
+.sucesso-neutro {
+  color: var(--text);
+}
+
 .sucesso.visivel {
   opacity: 1;
   transform: none;

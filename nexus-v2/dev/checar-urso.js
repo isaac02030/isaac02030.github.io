@@ -1,6 +1,6 @@
 /* Urso animado, levas 1 a 4 (reuniões 18 e 19, 23/12).
    1. Leitura: só hoje.html e missao.html carregam urso.js/urso.css; só transform,
-      sem laço, até 5 s; sem biblioteca, texto ou cor fixa no desenho; cache v115;
+      sem laço, até 5 s; sem biblioteca, texto ou cor fixa no desenho; cache v116;
       Privacidade cita a escolha das animações.
    2. Os traços de dormindo, contente e acenando são os SVG finais que o Isaac viu
       (resumo sha256).
@@ -105,7 +105,7 @@ Object.keys(FINAIS).forEach(function (nome) {
   quer(crypto.createHash("sha256").update(POSES[nome].desenho).digest("hex") === FINAIS[nome], "pose " + nome + ": o traço não é o SVG final que o Isaac viu");
 });
 var sw = ler("sw.js");
-quer(sw.indexOf('CACHE = "nexus-v2-v115"') !== -1, "o cache não está em nexus-v2-v115");
+quer(sw.indexOf('CACHE = "nexus-v2-v116"') !== -1, "o cache não está em nexus-v2-v116");
 ["./urso.js", "./urso.css"].forEach(function (a) { quer(sw.indexOf('"' + a + '"') !== -1, "sw.js não guarda " + a); });
 quer(ler("privacidade.html").indexOf("preferências (tema, se as animações estão desligadas, a data que evita repetir o gesto do urso no mesmo dia,") !== -1, "a Privacidade tem de citar a escolha das animações e a data do aceno");
 /* O que vai para a cópia do dia no aparelho não leva a recaída. */
@@ -1624,7 +1624,7 @@ var MUTANTES = [
   { nome: "recarregar repete o pulo", caso: "pula", arquivo: "api.js", de: '    sessionStorage.removeItem(NEXUS_CHAVE_URSO_PULA);\n    return pode;', para: "    return pode;" },
   { nome: "pula sem o servidor confirmar", caso: "naoPula", arquivo: "checkin.js", de: "if (!feito || feito.completed !== true) return false;", para: "if (!feito) return true;" },
   { nome: "pula no dia difícil", caso: "naoPula", arquivo: "checkin.js", de: "if (feito.difficult === true || feito.is_difficult === true) return false;", para: "" },
-  { nome: "pula depois do limite", caso: "naoPula", arquivo: "checkin.js", de: "if (sucessoRecaida || dados.relapse === true || feito.relapse === true) return false;", para: "" },
+  { nome: "pula depois do limite", caso: "naoPula", arquivo: "checkin.js", de: "if (registroPassouDoLimite(dados)) return false;", para: "" },
   { nome: "pula na volta", caso: "naoPula", arquivo: "checkin.js", de: "return !volta && !ontemPedido();", para: "return !ontemPedido();" },
   { nome: "sinal sobra na crise", caso: "naoPula", arquivo: "checkin.js", de: "  nexusMarcarUrso(false);\n", para: "" },
   { nome: "dia difícil deixa sinal antigo", caso: "naoPula", arquivo: "dia-dificil.js", de: "  nexusMarcarUrso(false);\n", para: "" },

@@ -349,6 +349,7 @@ function guardarCache(modelo) {
       diasSemana: Array.isArray(modelo.diasSemana) ? modelo.diasSemana : null,
       semanaDia1: typeof modelo.semanaDia1 === "number" ? modelo.semanaDia1 : null,
       diaLivre: modelo.diaLivre === true,
+      proprios: true,
       feitos: feitos,
       dificeis: dificeis,
       hojeFeito: hojeFeito,
@@ -641,7 +642,7 @@ function pintarRastro(modelo) {
 }
 
 function aplicarDias(modelo, missao, progresso, sequencia) {
-  var meus = NexusRegistro.checkinsMeus(missao, progresso);
+  var meus = NexusRegistro.checkinsMeus(progresso);
   var hojeFeito = !!(sequencia && sequencia.today_done);
   modelo.hojeFeito = hojeFeito;
   modelo.feitos = NexusRegistro.diasFeitos(meus, modelo.dia, hojeFeito);
@@ -1143,7 +1144,8 @@ async function carregar() {
     return;
   }
 
-  var resumo = escolherMissao(lista.dados);
+  NexusRegistro.esquecerDoOutro(lista.dados);
+  var resumo = escolherMissao(NexusAbas.missoesMinhas(lista.dados));
   if (!resumo || resumo.id == null) {
     mostrarVazia();
     return;

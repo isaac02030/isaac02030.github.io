@@ -70,7 +70,7 @@ var priv = ler("privacidade.html");
   quer(priv.split(f).length === 2, "Privacidade sem o texto do Cantinho: " + f.slice(0, 50));
 });
 quer(/VERSAO_PRIVACIDADE = "beta-4"/.test(ler("legal-textos.js")), "a versão da política não pode mudar");
-quer(ler("sw.js").indexOf('CACHE = "nexus-v2-v115"') !== -1, "o cache não está em nexus-v2-v115");
+quer(ler("sw.js").indexOf('CACHE = "nexus-v2-v116"') !== -1, "o cache não está em nexus-v2-v116");
 quer(!/@keyframes|animation|transition/.test(ler("moedas.css")), "Cantinho: sem animação própria");
 quer(!/innerHTML/.test(ler("moedas.js")), "Cantinho: sem innerHTML");
 /* As telas proibidas não carregam o urso nem leem a cópia. */
@@ -575,7 +575,7 @@ var MUTANTES = [
   { nome: "servidor antigo é erro", caso: "semServidor", arquivo: "moedas.js", de: "|| !formas.length) return null;", para: "|| !formas.length || !bruto.items) return null;" },
   { nome: "grupo vazio à vista", caso: "semServidor", arquivo: "moedas.js", de: "  document.getElementById(grupo).hidden = !coisas.length;", para: "" },
   { nome: "sem internet pede ao servidor", caso: "semServidor", arquivo: "moedas.js", de: "    if (semRedeAgora()) return abrirSemRede();", para: "" },
-  { nome: "sair deixa a cópia", caso: "sair", arquivo: "api.js", de: 'chave !== "nexus_v2_urso_acenou") localStorage', para: 'chave !== "nexus_v2_urso_acenou" && chave !== "nexus_v2_cantinho") localStorage' },
+  { nome: "sair deixa a cópia", caso: "sair", arquivo: "api.js", de: 'chave.indexOf("nexus_v2_") === 0 && chave !== "nexus_v2_tema"', para: 'chave.indexOf("nexus_v2_") === 0 && chave !== "nexus_v2_cantinho" && chave !== "nexus_v2_tema"' },
   { nome: "resposta atrasada fica", caso: "sair", arquivo: "moedas.js", de: "  if (!estado.dono || tokenAgora() !== estado.dono) return;", para: "  estado.dono = tokenAgora() || \"x\";" },
   { nome: "só 4 formas à vista", caso: "abrir", arquivo: "moedas.js", de: "coisas.map(linha)", para: "coisas.slice(0, 4).map(linha)" },
   { nome: "palavra quebra a 320 px com 200%", caso: "estreito", arquivo: "moedas.css", de: "@media (max-width: 200px) {", para: "@media (max-width: 20px) {" },

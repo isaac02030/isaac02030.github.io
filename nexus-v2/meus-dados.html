@@ -102,8 +102,8 @@
           </ul>
           <p class="dica" data-texto-perfil="apoio"></p>
         </section>
-        <!-- Moedas e Cantinho (PRs 94 e 98): saldo, forma, itens guardados e em uso, e as
-             trocas. Só para a própria pessoa; só aparece quando /api/coins responde. -->
+        <!-- Moedas e Cantinho (PRs 94 e 98): saldo, forma, itens guardados e em uso, as
+             trocas e, num bloco que abre, cada registro que valeu moeda. Só para a própria pessoa; só aparece quando /api/coins responde. -->
         <section class="secao" id="secao-moedas" aria-labelledby="titulo-moedas" hidden>
           <h2 class="secao-titulo" id="titulo-moedas" data-texto-moedas="dadosTitulo"></h2>
           <ul class="linhas">
@@ -120,6 +120,13 @@
             <li class="linha-aceite" id="linha-moedas-trocas" hidden>
               <p class="linha-texto" id="moedas-trocas-titulo" data-texto-moedas="dadosTrocas"></p>
               <ul class="lista-trocas" id="moedas-trocas" aria-labelledby="moedas-trocas-titulo"></ul>
+            </li>
+            <li class="linha-aceite" id="linha-moedas-dias" hidden>
+              <details class="dias-moedas" id="moedas-dias">
+                <summary><span id="moedas-dias-titulo"></span><svg class="seta" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M9 6l6 6-6 6"/></svg></summary>
+                <p class="dica" data-texto-moedas="dadosHora"></p>
+                <ul class="lista-trocas" id="moedas-dias-lista" aria-labelledby="moedas-dias-titulo"></ul>
+              </details>
             </li>
             <li class="linha-aceite">
               <a class="link-ler" id="link-abrir-moedas" href="moedas.html" aria-describedby="moedas-saldo" data-texto-moedas="dadosAbrir"></a>
