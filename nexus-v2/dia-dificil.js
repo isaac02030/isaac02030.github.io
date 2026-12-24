@@ -478,7 +478,7 @@ function missaoTerminou(missao) {
 
 function decidirMissao(missao, sequencia, semRede) {
   missaoAtual = missao;
-  /* ⚠️ «Registrar o dia normal» e «Voltar» ficam nesta missão. */
+  /* «Registrar o dia normal» e «Voltar» ficam nesta missão. */
   if (missao && missao.id != null) {
     ["voltar", "btn-dia-normal"].forEach(function (id) {
       document.getElementById(id).href = "checkin.html" + NexusAbas.comMissao(busca(), missao.id);
