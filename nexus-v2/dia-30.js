@@ -134,16 +134,6 @@ function normalizar(checkins) {
   return saida;
 }
 
-/* Só os check-ins da própria pessoa: o progresso vem separado pelo id de cada um.
-   Quem ainda não registrou não aparece ali, e então são zero dias; os do par (ou
-   de um par antigo) nunca entram no lugar. */
-function checkinsMeus(progresso) {
-  var todos = progresso && progresso.progress;
-  var eu = NexusAbas.meuId();
-  var meu = eu && todos && typeof todos === "object" && Object.prototype.hasOwnProperty.call(todos, eu) ? todos[eu] : null;
-  return meu && Array.isArray(meu.checkins) ? normalizar(meu.checkins) : [];
-}
-
 /* Cada dia completed entra uma vez, só dentro do ciclo.
    dificeis fica null quando o servidor não manda o campo. */
 function resumirDias(meus, duracao) {
@@ -484,7 +474,7 @@ function modeloDe(missao, progresso) {
   var duracao = duracaoDe(missao);
   var dia = numeroDoDia(missao, [progresso]);
   var status = typeof missao.status === "string" ? missao.status : "";
-  var resumo = resumirDias(checkinsMeus(progresso), duracao);
+  var resumo = resumirDias(normalizar(NexusAbas.meusRegistros(progresso)), duracao);
   return {
     id: missao.id,
     status: status,
@@ -533,13 +523,11 @@ async function carregar() {
 
   /* ID de outra pessoa, inválido, em curso ou abandonado: volta ao Hoje, sempre
      igual e sem dizer por quê. O pedido da missão nem sai. */
-  var minhas = Array.isArray(lista.dados) ? lista.dados.filter(NexusAbas.missaoMinha) : [];
+  var minhas = NexusAbas.missoesMinhas(lista.dados);
   var resumo = pediuMissao()
     ? escolherTerminadaPedida(minhas)
     : escolherAtiva(minhas) || escolherConcluida(minhas);
-  /* O Hoje manda para cá também por causa da missão de um Rival antigo. Ela não
-     abre: o Hoje segue sem voltar para esta tela, para as duas não se chamarem. */
-  if (!pediuMissao() && Array.isArray(lista.dados) && minhas.length < lista.dados.length) adiarOFim();
+  /* O Hoje usa a mesma lista (missoesMinhas): as duas telas não se chamam. */
   if (!resumo) {
     irParaHoje();
     return;

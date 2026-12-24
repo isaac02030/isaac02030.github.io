@@ -368,7 +368,14 @@ var CENARIO_POR_EMAIL = {
   "post-quatro@exemplo.com": "post-quatro",
   "quatro-e-seguidos@exemplo.com": "quatro-e-seguidos",
   "dia-livre@exemplo.com": "dia-livre",
-  "semana-livre@exemplo.com": "semana-livre"
+  "semana-livre@exemplo.com": "semana-livre",
+  "convidado-zero@exemplo.com": "convidado-zero",
+  "convidado-com-dias@exemplo.com": "convidado-com-dias",
+  "convidado-dia1@exemplo.com": "convidado-dia1",
+  "dona-do-duo@exemplo.com": "dona-do-duo",
+  "solo-com-dias@exemplo.com": "solo-com-dias",
+  "ex-par-zero@exemplo.com": "ex-par-zero",
+  "ex-par-com-dias@exemplo.com": "ex-par-com-dias"
 };
 
 /* Dias da missão, como lib/mission-days.js do servidor (relógio deste processo). */
@@ -431,6 +438,16 @@ var CENARIOS = {
   "chat-vazio": { dia: 5, feitos: [1, 2, 3, 4], modo: "parceiro", parNome: "Ana", parFeitos: [1, 2], chat: true, chatVazio: true },
   "chat-sem-par": { dia: 5, feitos: [1, 2, 3, 4], chat: true },
   "chat-parceiro": { dia: 5, feitos: [1, 2, 3, 4], modo: "parceiro", parNome: "Ana", parFeitos: [1, 2, 3], chat: true, souParceiro: true },
+  /* Duo por convite, do lado do convidado: a missão é do par, que tem registros. */
+  "convidado-zero": { dia: 5, feitos: [], dificeis: [], restantes: 4, modo: "parceiro", parNome: "Ana", parFeitos: [1, 2, 3, 5], parDificeis: [2, 5], souParceiro: true },
+  "convidado-com-dias": { dia: 5, feitos: [2, 4], dificeis: [4], restantes: 3, modo: "parceiro", parNome: "Ana", parFeitos: [1, 2, 3, 5], parDificeis: [2, 5], souParceiro: true },
+  "convidado-dia1": { dia: 1, feitos: [], dificeis: [], restantes: 4, modo: "parceiro", parNome: "Ana", parFeitos: [1], parDificeis: [1], souParceiro: true },
+  "dona-do-duo": { dia: 5, feitos: [2, 4], dificeis: [4], restantes: 3, modo: "parceiro", parNome: "Ana", parFeitos: [1, 2, 3, 5], parDificeis: [2, 5] },
+  "solo-com-dias": { dia: 5, feitos: [2, 4], dificeis: [4], restantes: 3 },
+  /* O par saiu e a missão ficou Solo para quem tinha aceitado: os registros dele
+     continuam na missão, e o progresso do servidor ainda os devolve. */
+  "ex-par-zero": { dia: 5, feitos: [], dificeis: [], restantes: 4, modo: "parceiro", parNome: "Ana", parFeitos: [1, 2, 3, 5], parDificeis: [2, 5], souParceiro: true, parSaiu: true },
+  "ex-par-com-dias": { dia: 5, feitos: [2, 4], dificeis: [4], restantes: 3, modo: "parceiro", parNome: "Ana", parFeitos: [1, 2, 3, 5], parDificeis: [2, 5], souParceiro: true, parSaiu: true },
   "chat-crise": { dia: 5, feitos: [1, 2, 3, 4], modo: "parceiro", parNome: "Ana", parFeitos: [1, 2], chat: true },
   "chat-429": { dia: 5, feitos: [1, 2, 3, 4], modo: "parceiro", parNome: "Ana", parFeitos: [1, 2], chat: true },
   "chat-lento": { dia: 5, feitos: [1, 2, 3, 4], modo: "parceiro", parNome: "Ana", parFeitos: [1, 2], chat: true },
@@ -1814,13 +1831,15 @@ function montarCenario(nome, usuario) {
   });
   if (spec.aguardando) mission.pending_invite = spec.aguardando;
   /* Chat: depois de bloquear, o par acabou (a missão fica em Solo). */
-  if (chatBloqueados[usuario.email + "|" + nome]) {
+  if (spec.parSaiu || chatBloqueados[usuario.email + "|" + nome]) {
     mission.mode = "solo";
     mission.partner_id = null;
     mission.partner_name = null;
     mission.pair_started_at = null;
   } else if (spec.souParceiro && partner) {
-    /* Duo na missão da outra pessoa: ela é a dona, eu sou o par. */
+    /* Duo na missão da outra pessoa: ela é a dona, eu sou o par (os ids também). */
+    mission.user_id = partner.id;
+    mission.partner_id = usuario.id;
     mission.user_name = partner.name;
     mission.partner_name = usuario.username;
   }
@@ -1840,8 +1859,10 @@ function montarCenario(nome, usuario) {
     if (mission.status === "completed") mission.status = "active";
   }
 
+  /* Como no servidor (GET /api/checkins/:id): um grupo por id de quem registrou.
+     Quem não tem registro não aparece. */
   var progress = {};
-  progress[String(usuario.id)] = {
+  if (feitos.length) progress[String(usuario.id)] = {
     username: usuario.username,
     checkins: feitos.map(function (diaFeito) {
       var item = {
@@ -1855,11 +1876,12 @@ function montarCenario(nome, usuario) {
       return item;
     })
   };
-  if (partner) {
+  if (partner && (spec.parFeitos || []).length) {
+    /* Do par: o dia, se fez e se foi difícil; nunca a nota. */
     progress[String(partner.id)] = {
       username: partner.name,
-      checkins: (spec.parFeitos || []).map(function (diaFeito) {
-        return { day: diaFeito, completed: true, note: null };
+      checkins: spec.parFeitos.map(function (diaFeito) {
+        return { day: diaFeito, completed: true, difficult: (spec.parDificeis || []).indexOf(diaFeito) !== -1, logged_late: false };
       })
     };
   }

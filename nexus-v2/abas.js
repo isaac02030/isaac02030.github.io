@@ -295,6 +295,16 @@ function meuId() {
   }
 }
 
+/* ⚠️ Só os check-ins da própria pessoa. O progresso vem num grupo por id de quem
+   registrou, e quem ainda não registrou não aparece: aí são zero, nunca «o que
+   sobrou», que são os dias do par (ou de um par que já saiu). */
+function meusRegistros(progresso) {
+  var todos = progresso && progresso.progress;
+  var eu = meuId();
+  var meu = eu && todos && typeof todos === "object" && Object.prototype.hasOwnProperty.call(todos, eu) ? todos[eu] : null;
+  return meu && Array.isArray(meu.checkins) ? meu.checkins : [];
+}
+
 /* A missão é da pessoa se foi ela que criou, ou no Duo em que ela é o par (a
    missão é a mesma para os dois). Num Rival antigo a lista pode trazer a missão
    do outro: essa não é. Sem saber quem é a pessoa, nenhuma é. */
@@ -303,6 +313,12 @@ function missaoMinha(missao) {
   if (!eu || !missao) return false;
   if (missao.user_id != null && String(missao.user_id) === eu) return true;
   return missao.mode === "parceiro" && missao.partner_id != null && String(missao.partner_id) === eu;
+}
+
+/* A lista sem as missões do outro (Rival antigo). O Hoje e as telas que escolhem
+   missão usam a mesma, para o registro nunca cair na missão de outra pessoa. */
+function missoesMinhas(lista) {
+  return Array.isArray(lista) ? lista.filter(missaoMinha) : [];
 }
 
 /* Crise da lista de transtorno alimentar (PR 66 do servidor): crisis_kind
@@ -346,7 +362,9 @@ var NexusAbas = {
   missaoPedida: missaoPedida,
   missaoPedidaDaLista: missaoPedidaDaLista,
   missaoMinha: missaoMinha,
+  missoesMinhas: missoesMinhas,
   meuId: meuId,
+  meusRegistros: meusRegistros,
   montar: montarAbas,
   iniciar: iniciarAba,
   busca: buscaDasAbas,
