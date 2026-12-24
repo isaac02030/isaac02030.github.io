@@ -141,7 +141,7 @@ if (!caixa || /checked/.test(caixa)) falhas.push("a confirmação dos lembretes 
 var obJs = ler("onboarding.js");
 if (!/if \(document\.getElementById\("quero-lembretes"\)\.checked\) \{[\s\S]{0,80}NexusApi\.mudarLembretes\(true\)/.test(obJs)) falhas.push("os lembretes só ligam com a confirmação marcada");
 if ((obJs.match(/mudarLembretes\(/g) || []).length !== 1) falhas.push("o começo da missão liga os lembretes em um lugar só");
-var inscrever = obJs.slice(obJs.indexOf("async function inscreverSeAceito"), obJs.indexOf("function travarPasso4"));
+var inscrever = obJs.slice(obJs.indexOf("async function inscreverSeAceito"), obJs.indexOf("function travarPasso5"));
 if (/mudarLembretes/.test(inscrever)) falhas.push("ativar o push sozinho não pode ligar os lembretes");
 
 /* ---------- Ajustes da revisão (Argos e Clara, PR 24) ---------- */

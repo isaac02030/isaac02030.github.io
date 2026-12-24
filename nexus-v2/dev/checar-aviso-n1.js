@@ -52,10 +52,10 @@ quer(sw.indexOf('CACHE = "nexus-v2-v119"') !== -1, "o cache não está em nexus-
 quer(sw.indexOf("horario.js") === -1 && !fs.existsSync(path.join(raiz, "horario.js")), "horario.js saiu do site e do cache");
 quer(!/horario\.js|id="horario|reminder_time/.test(ob + aj), "sobrou campo ou script de horário no onboarding ou em Ajustes");
 quer(!/reminder_time|saveReminderTime|NexusHorario|nexus_v2_lembrete|HORA_PADRAO/.test(obJs + ajJs), "sobrou código morto do horário (reminder_time) em onboarding.js ou ajustes.js");
-quer(ob.indexOf(">Quer receber avisos?</h1>") !== -1 && obJs.indexOf('"Quer receber avisos? — Nexus"') !== -1, "o passo 4 não pergunta «Quer receber avisos?»");
-quer(ob.indexOf("Um toque no horário") === -1 && ob.indexOf("Quando lembramos você?") === -1, "o passo 4 ainda fala de horário");
-quer(ob.indexOf("Até 3 por dia, nunca de noite. Você não precisa escolher horário") !== -1, "o passo 4 não diz «até 3 por dia, nunca de noite»");
-quer(ob.indexOf("O aparelho só pede a permissão depois do seu primeiro registro.") !== -1, "o passo 4 não diz quando a permissão é pedida");
+quer(ob.indexOf(">Quer receber avisos?</h1>") !== -1 && obJs.indexOf('"Quer receber avisos? — Nexus"') !== -1, "o passo dos avisos não pergunta «Quer receber avisos?»");
+quer(ob.indexOf("Um toque no horário") === -1 && ob.indexOf("Quando lembramos você?") === -1, "o passo dos avisos ainda fala de horário");
+quer(ob.indexOf("Até 3 por dia, nunca de noite. Você não precisa escolher horário") !== -1, "o passo dos avisos não diz «até 3 por dia, nunca de noite»");
+quer(ob.indexOf("O aparelho só pede a permissão depois do seu primeiro registro.") !== -1, "o passo dos avisos não diz quando a permissão é pedida");
 quer(!/requestPermission/.test(semComentarios(obJs)), "o onboarding não pede permissão (N1: só depois do 1.º registro)");
 quer(ck.indexOf(">Agora não</button>") !== -1 && ck.indexOf('<span class="btn-rotulo">Permitir avisos</span>') !== -1, "o pedido do check-in precisa de «Permitir avisos» e «Agora não»");
 quer(ck.indexOf("Até 3 por dia, nunca de noite. Dá para desligar em Ajustes.") !== -1, "o pedido não diz «até 3 por dia» nem que dá para desligar");
@@ -453,7 +453,7 @@ var MUTANTES = [
     console.error("FALHOU:\n- " + falhas.join("\n- "));
     process.exit(1);
   }
-  console.log("ok: N1 no site — passo 4 e Ajustes sem horário, pedido de aviso uma vez só depois do registro (com «Agora não»), inscrição e escolha ligadas, interruptor em Ajustes, casos negados e " + MUTANTES.length + " mutantes reprovados");
+  console.log("ok: N1 no site — passo dos avisos e Ajustes sem horário, pedido de aviso uma vez só depois do registro (com «Agora não»), inscrição e escolha ligadas, interruptor em Ajustes, casos negados e " + MUTANTES.length + " mutantes reprovados");
 })().catch(function (erro) {
   console.error(erro && erro.stack ? erro.stack : erro);
   process.exit(1);
