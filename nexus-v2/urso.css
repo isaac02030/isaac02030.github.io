@@ -9,7 +9,8 @@
 
 /* O miolo do desenho usa --bg; na Missão ele fica sobre o cartão. */
 .missao .urso,
-.moedas .urso {
+.moedas .urso,
+.dia-30 .urso {
   --bg: var(--surface);
 }
 
@@ -69,14 +70,12 @@
   }
 }
 
-/* Missão e Moedas: no canto de cima do cartão, para nada descer quando ele entra. */
-.missao.cartao,
-.moedas.cartao {
+/* Missão: no canto de cima do cartão, para nada descer quando ele entra. */
+.missao.cartao {
   position: relative;
 }
 
-.urso-missao,
-.urso-moedas {
+.urso-missao {
   position: absolute;
   top: var(--space-3);
   right: var(--space-4);
@@ -85,14 +84,14 @@
 }
 
 @media (max-width: 340px) {
-  .urso-missao,
-  .urso-moedas {
+  .urso-missao {
     display: none;
   }
 }
 
-/* Novo título: o mesmo lugar e os mesmos 140 px do <img>. */
-.urso-novo-titulo.urso {
+/* Novo título e Dia 30: o mesmo lugar e o mesmo tamanho do <img>. */
+.urso-novo-titulo.urso,
+.urso-dia30.urso {
   height: auto;
   clip-path: inset(-40px -30px 0 -30px);
 }

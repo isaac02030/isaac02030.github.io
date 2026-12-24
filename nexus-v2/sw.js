@@ -40,6 +40,7 @@ var ARQUIVOS = [
   "./dia-30.html",
   "./dia-30.css",
   "./dia-30.js",
+  "./lembranca.js",
   "./crise.html",
   "./crise.css",
   "./recuperacao.html",

@@ -1,19 +1,13 @@
-/* Moedas (spec da Clara, 22/12, parte 1; contrato no PR 94 do servidor).
-   1. Leitura: frases da spec; a tela nova tem o atalho de ajuda; sw.js guarda os
-      arquivos novos (cache v118); a forma só muda .s-f e .s-d (nunca o dia de
-      hoje); a linha da Comunidade fica fora do portão 18+.
+/* Moedas fora da tela do Cantinho (a tela é do checar-cantinho.js).
+   1. Leitura: a forma só muda .s-f e .s-d, nunca o dia de hoje; os arquivos no
+      sw.js; os preços vêm do servidor.
    2. Navegador (mock local):
-      - Comunidade: «Moedas · 12» acima de «Meu mérito»; some sem a rota; aparece
-        também para quem não confirmou 18+;
-      - tela: saldo, 4 linhas, «Trocar por 7 moedas», «Faltam 2 moedas.» sem botão
-        apagado, «Em uso», vazio, «Você tem 1 moeda.», «Falta 1 moeda.»;
-      - trocar: confirmação com o foco em Cancelar; botão desligado e Esc preso
-        durante o envio; trocar NÃO muda a forma em uso; depois «Usar»;
-      - a trilha (Hoje, Missão) usa a forma em uso; o dia de hoje não muda; sem
-        internet, fica a última forma salva;
-      - erros calmos (abrir 500/503/404, trocar 500, usar 500), sem internet sem
-        pedido; «Você ganhou 1 moeda.» só com coins_earned 1 (registro de verdade);
-      - Meus dados mostra saldo e forma; negados no mock.
+      - Comunidade: «Cantinho do urso · 12 moedas» acima de «Meu mérito»; some
+        sem a rota; aparece também para quem não confirmou 18+;
+      - a trilha (Hoje, Missão) usa a forma em uso, também a Costura; o dia de
+        hoje não muda; sem internet, fica a última forma salva;
+      - «Você ganhou 1 moeda.» só com coins_earned 1 (registro de verdade);
+      - Meus dados mostra saldo, forma, itens guardados e as trocas; negados.
    Mutantes no arquivo servido têm de reprovar.
    Com --prints <pasta>, guarda prints. Rode na raiz: node nexus-v2/dev/checar-moedas.js */
 
@@ -40,20 +34,7 @@ function quer(ok, msg) {
 global.window = {};
 require(path.join(raiz, "moedas-textos.js"));
 var M = global.window.NexusMoedas;
-var TM = M.TEXTOS;
-var FRASES = {
-  titulo: "Moedas", linha: "Moedas · {n}", saldoUma: "Você tem 1 moeda.", saldo: "Você tem {n} moedas.",
-  vazio: "Você ainda não tem moedas. A primeira vem no próximo registro.",
-  regra: "Cada dia registrado vale 1 moeda, mesmo quando não saiu como o combinado.",
-  forma: "A forma muda os dias cumpridos na sua trilha.", trocarPor: "Trocar por {n} moedas", usar: "Usar", emUso: "Em uso",
-  falta: "Falta 1 moeda.", faltam: "Faltam {n} moedas.", confirmar: "Trocar {n} moedas pela forma {forma}?",
-  trocar: "Trocar", cancelar: "Cancelar", ganhou: "Você ganhou 1 moeda.", abrindo: "Abrindo as moedas…",
-  erroAbrir: "Não deu para abrir agora.", tentar: "Tentar de novo",
-  erroTrocar: "Não deu para trocar agora. Confira seu saldo e tente de novo.",
-  semRede: "Sem internet. Para trocar, conecte e tente de novo.",
-  semRedeAbrir: "Sem internet. Conecte para ver suas moedas."
-};
-Object.keys(FRASES).forEach(function (k) { quer(TM[k] === FRASES[k], "frase da spec mudou: " + k); });
+var FRASES = { ganhou: "Você ganhou 1 moeda." };
 quer(ler("hoje.js").indexOf('var TEXTO_MOEDA_GANHA = "Você ganhou 1 moeda.";') !== -1, "Hoje: «Você ganhou 1 moeda.» igual à spec");
 var LINK = '<a class="btn btn-texto link-ajuda-topo" id="link-ajuda" href="crise.html">Precisa de ajuda agora?</a>';
 quer(ler("moedas.html").split(LINK).length === 2, "moedas.html precisa do atalho de ajuda");
@@ -202,29 +183,6 @@ function textoDe(sel) {
 }
 
 
-function estadoMoedas() {
-  var linhas = Array.prototype.map.call(document.querySelectorAll("#formas .forma"), function (li) {
-    var b = li.querySelector("button");
-    var amostra = li.querySelector(".amostra i");
-    return {
-      key: li.dataset.forma,
-      nome: li.querySelector(".forma-nome").textContent,
-      preco: (li.querySelector(".forma-preco") || {}).textContent || "",
-      botao: b ? b.textContent.trim() : "",
-      botaoAlto: b ? Math.round(b.getBoundingClientRect().height) : 0,
-      apagado: li.querySelectorAll("button[disabled], button[aria-disabled=true]").length,
-      estado: (li.querySelector(".forma-estado") || {}).textContent || "",
-      falta: (li.querySelector(".forma-falta") || {}).textContent || "",
-      amostras: li.querySelectorAll(".amostra i").length,
-      raio: amostra ? getComputedStyle(amostra).borderTopLeftRadius : ""
-    };
-  });
-  var saldo = document.getElementById("saldo");
-  return { saldo: saldo && !saldo.closest("[hidden]") ? saldo.textContent : "", linhas: linhas, sai: document.documentElement.scrollWidth > window.innerWidth + 1 };
-}
-function porChave(st, key) {
-  return st.linhas.filter(function (l) { return l.key === key; })[0] || {};
-}
 function sem503(route) { return route.fulfill({ status: 503, contentType: "application/json", body: JSON.stringify({ error: "x", code: "coins_unavailable" }) }); }
 function sem404(route) { return route.fulfill({ status: 404, contentType: "application/json", body: JSON.stringify({ error: "Não encontrado." }) }); }
 var SO_MOEDAS = /\/api\/coins(\?|$)/;
@@ -243,7 +201,7 @@ CASOS.entrada = async function () {
     var m = document.getElementById("link-meu-merito");
     return { ve: !!(a && !a.closest("[hidden]") && a.getClientRects().length), texto: a ? a.textContent.trim() : "", antes: !!(a && m && (a.compareDocumentPosition(m) & Node.DOCUMENT_POSITION_FOLLOWING)), href: a ? a.getAttribute("href") : "" };
   });
-  if (!r.ve || r.texto !== "Moedas · 12" || !r.antes || !/^moedas\.html/.test(r.href)) e.push("Comunidade: «Moedas · 12» acima de «Meu mérito» (" + JSON.stringify(r) + ")");
+  if (!r.ve || r.texto !== "Cantinho do urso · 12 moedas" || !r.antes || !/^moedas\.html/.test(r.href)) e.push("Comunidade: «Cantinho do urso · 12 moedas» acima de «Meu mérito» (" + JSON.stringify(r) + ")");
   await print(t, "comunidade-moedas");
   await t.contexto.close();
   var velho = await abrir("comunidades.html", { email: "registrado@exemplo.com", rotas: [[SO_MOEDAS, sem404]] });
@@ -262,124 +220,6 @@ CASOS.entrada = async function () {
   if (!vi) e.push("Comunidade: sem confirmar 18+, a linha das moedas também aparece");
   await print(idade, "comunidade-moedas-sem-idade");
   await idade.contexto.close();
-  return e;
-};
-
-CASOS.abrir = async function (escuro) {
-  var e = [];
-  var t = await abrir("moedas.html", { email: "registrado@exemplo.com", escuro: escuro });
-  await t.pagina.waitForSelector("#vista-moedas:not([hidden])", { timeout: 6000 }).catch(function () {});
-  var st = await t.pagina.evaluate(estadoMoedas);
-  if (st.saldo !== "Você tem 12 moedas.") e.push("moedas: saldo «Você tem 12 moedas.» (" + st.saldo + ")");
-  if (st.linhas.map(function (l) { return l.key; }).join() !== "padrao,bolinha,folha,arco") e.push("moedas: 4 linhas na ordem da spec");
-  var p = porChave(st, "padrao"), b = porChave(st, "bolinha"), f = porChave(st, "folha"), a = porChave(st, "arco");
-  if (p.estado !== "Em uso" || p.preco !== "Grátis") e.push("moedas: Padrão grátis e «Em uso» " + JSON.stringify(p));
-  if (b.botao !== "Trocar por 7 moedas" || b.botaoAlto < 44) e.push("moedas: Bolinha com «Trocar por 7 moedas» de 44 px " + JSON.stringify(b));
-  if (f.falta !== "Faltam 2 moedas." || f.botao) e.push("moedas: Folha sem saldo diz «Faltam 2 moedas.», sem botão " + JSON.stringify(f));
-  if (a.falta !== "Faltam 9 moedas." || a.botao) e.push("moedas: Arco «Faltam 9 moedas.» " + JSON.stringify(a));
-  if (st.linhas.some(function (l) { return l.apagado; })) e.push("moedas: nenhum botão apagado");
-  if (st.linhas.some(function (l) { return l.amostras !== 5; })) e.push("moedas: amostra de 5 quadrados");
-  if (b.raio !== "50%" || p.raio !== "4px") e.push("moedas: a amostra mostra a forma (" + p.raio + ", " + b.raio + ")");
-  if (st.sai) e.push("moedas: algo sai da tela");
-  if (!(await t.pagina.evaluate(visivel, "#link-ajuda"))) e.push("moedas: sem o atalho de ajuda");
-  if (t.erros.length) e.push("moedas: erro de script " + t.erros.join("; "));
-  await print(t, "moedas" + (escuro ? "-escuro" : ""));
-  await t.contexto.close();
-  return e;
-};
-
-CASOS.saldos = async function () {
-  var e = [];
-  var v = await abrir("moedas.html", { email: "vazio@exemplo.com" });
-  await v.pagina.waitForSelector("#vista-moedas:not([hidden])", { timeout: 6000 }).catch(function () {});
-  var sv = await v.pagina.evaluate(estadoMoedas);
-  if (sv.saldo !== FRASES.vazio) e.push("moedas vazio: «" + FRASES.vazio + "» (" + sv.saldo + ")");
-  if (porChave(sv, "bolinha").falta !== "Faltam 7 moedas.") e.push("moedas vazio: Bolinha «Faltam 7 moedas.»");
-  await print(v, "moedas-vazio");
-  await v.contexto.close();
-  var u = await abrir("moedas.html", { email: "solo@exemplo.com" });
-  await u.pagina.waitForSelector("#vista-moedas:not([hidden])", { timeout: 6000 }).catch(function () {});
-  var su = await u.pagina.evaluate(estadoMoedas);
-  if (su.saldo !== "Você tem 1 moeda.") e.push("moedas: «Você tem 1 moeda.» (" + su.saldo + ")");
-  await u.contexto.close();
-  var seis = await abrir("moedas.html", { email: "estudo@exemplo.com" });
-  await seis.pagina.waitForSelector("#vista-moedas:not([hidden])", { timeout: 6000 }).catch(function () {});
-  var s6 = await seis.pagina.evaluate(estadoMoedas);
-  if (porChave(s6, "bolinha").falta !== "Falta 1 moeda.") e.push("moedas: «Falta 1 moeda.» com 6 moedas " + JSON.stringify(porChave(s6, "bolinha")));
-  await print(seis, "moedas-sem-saldo");
-  await seis.contexto.close();
-  return e;
-};
-
-CASOS.trocar = async function (escuro) {
-  var e = [];
-  var email = escuro ? "academia@exemplo.com" : "duo@exemplo.com";
-  var t = await abrir("moedas.html?cenario=troca-lenta", { email: email, escuro: escuro });
-  await t.pagina.waitForSelector("#vista-moedas:not([hidden])", { timeout: 6000 }).catch(function () {});
-  await t.pagina.click('.forma[data-forma="bolinha"] .btn-trocar');
-  await t.pagina.waitForTimeout(150);
-  var d = await t.pagina.evaluate(function () {
-    var dl = document.getElementById("dialogo-trocar");
-    return { aberto: dl.open, titulo: document.getElementById("trocar-titulo").textContent, foco: document.activeElement && document.activeElement.id };
-  });
-  if (!d.aberto || d.titulo !== "Trocar 7 moedas pela forma Bolinha?" || d.foco !== "btn-cancelar-troca") e.push("trocar: confirmação com o foco em Cancelar " + JSON.stringify(d));
-  if (PASTA_PRINTS) await t.pagina.screenshot({ path: path.join(PASTA_PRINTS, "moedas-confirmar" + (escuro ? "-escuro" : "") + ".png") });
-  await t.pagina.click("#btn-cancelar-troca");
-  await t.pagina.waitForTimeout(150);
-  var depoisCancelar = await t.pagina.evaluate(function () { return { aberto: document.getElementById("dialogo-trocar").open, foco: document.activeElement && document.activeElement.className }; });
-  if (depoisCancelar.aberto || !/btn-trocar/.test(depoisCancelar.foco || "")) e.push("trocar: Cancelar fecha e devolve o foco " + JSON.stringify(depoisCancelar));
-  if (t.pedidosMoedas.some(function (x) { return /buy/.test(x); })) e.push("trocar: Cancelar não pode mandar nada");
-  await t.pagina.click('.forma[data-forma="bolinha"] .btn-trocar');
-  await t.pagina.click("#btn-confirmar-troca");
-  await t.pagina.waitForTimeout(300);
-  var durante = await t.pagina.evaluate(function () { var b = document.getElementById("btn-confirmar-troca"); return { desligado: b.disabled, texto: b.textContent.trim(), busy: b.getAttribute("aria-busy") }; });
-  if (!durante.desligado || durante.texto !== "Trocando…" || durante.busy !== "true") e.push("trocar: durante o envio o botão fica desligado " + JSON.stringify(durante));
-  await t.pagina.keyboard.press("Escape");
-  await t.pagina.waitForTimeout(150);
-  if (!(await t.pagina.evaluate(function () { return document.getElementById("dialogo-trocar").open; }))) e.push("trocar: Esc fechou a confirmação durante o envio");
-  await t.pagina.waitForFunction(function () { return !document.getElementById("dialogo-trocar").open; }, null, { timeout: 6000 }).catch(function () {});
-  var st = await t.pagina.evaluate(estadoMoedas);
-  var b = porChave(st, "bolinha");
-  if (st.saldo !== "Você tem 5 moedas.") e.push("trocar: saldo depois «Você tem 5 moedas.» (" + st.saldo + ")");
-  if (b.botao !== "Usar" || porChave(st, "padrao").estado !== "Em uso") e.push("trocar: trocar não muda a forma em uso; aparece «Usar» " + JSON.stringify(b));
-  var foco = await t.pagina.evaluate(function () { return document.activeElement && document.activeElement.className; });
-  if (!/btn-usar/.test(foco || "")) e.push("trocar: o foco vai para «Usar» (" + foco + ")");
-  if (t.pedidosMoedas.filter(function (x) { return /buy/.test(x); }).length !== 1) e.push("trocar: um toque, um pedido");
-  /* Passo 2: Usar. */
-  await t.pagina.click('.forma[data-forma="bolinha"] .btn-usar');
-  await t.pagina.waitForFunction(function () { var l = document.querySelector('.forma[data-forma="bolinha"] .forma-estado'); return !!l; }, null, { timeout: 4000 }).catch(function () {});
-  var usado = await t.pagina.evaluate(function () {
-    return { estado: (document.querySelector('.forma[data-forma="bolinha"] .forma-estado') || {}).textContent, guardada: localStorage.getItem("nexus_v2_forma"), attr: document.documentElement.getAttribute("data-forma") };
-  });
-  if (usado.estado !== "Em uso" || usado.guardada !== "bolinha" || usado.attr !== "bolinha") e.push("usar: Bolinha em uso e guardada " + JSON.stringify(usado));
-  await print(t, "moedas-em-uso" + (escuro ? "-escuro" : ""));
-  await t.contexto.close();
-  return e;
-};
-
-/* A 200%: nada sai da tela, a lista e a confirmação cabem (claro e escuro). */
-CASOS.zoom = async function (escuro) {
-  var e = [];
-  var t = await abrir("moedas.html", { email: "registrado@exemplo.com", escuro: escuro, zoom: true });
-  await t.pagina.waitForSelector("#vista-moedas:not([hidden])", { timeout: 6000 }).catch(function () {});
-  var st = await t.pagina.evaluate(estadoMoedas);
-  if (st.sai) e.push("moedas a 200%: algo sai da tela");
-  var quebra = await t.pagina.evaluate(function () {
-    return Array.prototype.filter.call(document.querySelectorAll(".forma button, .forma-nome, .forma-falta"), function (el) { return el.scrollWidth > el.clientWidth + 1; }).length;
-  });
-  if (quebra) e.push("moedas a 200%: texto cortado em " + quebra + " lugar(es)");
-  if (porChave(st, "bolinha").botaoAlto < 44) e.push("moedas a 200%: botão com 44 px");
-  if (PASTA_PRINTS) await t.pagina.screenshot({ path: path.join(PASTA_PRINTS, "moedas-200" + (escuro ? "-escuro" : "") + ".png") });
-  await t.pagina.click('.forma[data-forma="bolinha"] .btn-trocar');
-  await t.pagina.waitForTimeout(150);
-  var d = await t.pagina.evaluate(function () {
-    var dl = document.getElementById("dialogo-trocar").getBoundingClientRect();
-    var bs = Array.prototype.map.call(document.querySelectorAll("#dialogo-trocar button"), function (b) { var r = b.getBoundingClientRect(); return { dentro: r.left >= dl.left - 1 && r.right <= dl.right + 1 && r.right <= window.innerWidth + 1, alto: r.height, cabe: b.scrollWidth <= b.clientWidth + 1 }; });
-    return { cabe: dl.left >= -1 && dl.right <= window.innerWidth + 1, bs: bs, sai: document.documentElement.scrollWidth > window.innerWidth + 1 };
-  });
-  if (!d.cabe || d.sai || d.bs.some(function (b) { return !b.dentro || b.alto < 44 || !b.cabe; })) e.push("confirmação a 200%: cabe na tela, botões de 44 px " + JSON.stringify(d));
-  if (PASTA_PRINTS) await t.pagina.screenshot({ path: path.join(PASTA_PRINTS, "moedas-confirmar-200" + (escuro ? "-escuro" : "") + ".png") });
-  await t.contexto.close();
   return e;
 };
 
@@ -415,6 +255,17 @@ CASOS.trilha = async function (escuro) {
   var rm = await m.pagina.evaluate(raiosDaTrilha);
   if (rm.attr !== "folha" || !/^11px/.test(rm.feito)) e.push("Missão: a trilha na forma Folha " + JSON.stringify(rm));
   await m.contexto.close();
+  await pedir("POST", "/api/coins/buy", { shape: "costura" }, s.token).catch(function () {});
+  await pedir("POST", "/api/coins/use", { shape: "costura" }, s.token);
+  var cost = await abrir("hoje.html", { email: email, escuro: escuro });
+  await cost.pagina.waitForTimeout(400);
+  var rc = await cost.pagina.evaluate(function () {
+    function ponto(sel) { var i = document.querySelector(sel); return i ? getComputedStyle(i, "::before").borderTopStyle : ""; }
+    return [ponto(".trilha30 .s-f:not(.e-hoje) i"), ponto(".trilha30 .e-hoje i"), ponto(".trilha30 .s-x i")];
+  });
+  if (rc[0] !== "dashed" || rc[1] === "dashed" || rc[2] === "dashed") e.push("Hoje: o pesponto só nos dias cumpridos " + JSON.stringify(rc));
+  await print(cost, "hoje-costura" + (escuro ? "-escuro" : ""));
+  await cost.contexto.close();
   await pedir("POST", "/api/coins/use", { shape: "padrao" }, s.token);
   /* Sem internet: fica a última forma guardada neste aparelho. */
   var off = await abrir("hoje.html?rede=off", { email: email, local: { nexus_v2_forma: "arco" } });
@@ -433,71 +284,6 @@ CASOS.trilha = async function (escuro) {
   return e;
 };
 
-async function erroAoAbrir(rotas, cenario, rotulo, esperado) {
-  var t = await abrir("moedas.html" + (cenario ? "?cenario=" + cenario : ""), { email: "registrado@exemplo.com", rotas: rotas });
-  var r = await t.pagina.evaluate(function () {
-    return { texto: (document.getElementById("alerta-abrir") || {}).textContent, tentar: !!document.getElementById("btn-tentar").getClientRects().length, lista: !document.getElementById("vista-moedas").hidden };
-  });
-  await t.contexto.close();
-  if ((r.texto || "").trim() !== esperado || !r.tentar || r.lista) return [rotulo + ": «" + esperado + "» com «Tentar de novo» (" + JSON.stringify(r) + ")"];
-  return [];
-}
-CASOS.erros = async function (escuro) {
-  var e = [];
-  if (!escuro && !RAPIDO) {
-    e = e.concat(await erroAoAbrir([], "moedas-erro", "abrir com 500", FRASES.erroAbrir));
-    e = e.concat(await erroAoAbrir([], "moedas-503", "abrir com 503", FRASES.erroAbrir));
-    e = e.concat(await erroAoAbrir([], "moedas-sem-rota", "abrir sem a rota", FRASES.erroAbrir));
-  }
-  var off = await abrir("moedas.html?rede=off", { email: "registrado@exemplo.com", escuro: escuro });
-  var to = await off.pagina.evaluate(textoDe, "#alerta-abrir");
-  if (to !== FRASES.semRedeAbrir) e.push("abrir sem internet: «" + FRASES.semRedeAbrir + "» (" + to + ")");
-  if (off.pedidosMoedas.length) e.push("abrir sem internet: não pede nada");
-  await print(off, "moedas-sem-internet" + (escuro ? "-escuro" : ""));
-  await off.contexto.close();
-  /* Troca com 500: a confirmação mostra o erro e o saldo não muda. */
-  var t = await abrir("moedas.html?cenario=troca-erro", { email: "registrado@exemplo.com", escuro: escuro });
-  await t.pagina.waitForSelector("#vista-moedas:not([hidden])", { timeout: 6000 }).catch(function () {});
-  var antes = (await t.pagina.evaluate(estadoMoedas)).saldo;
-  await t.pagina.click('.forma[data-forma="bolinha"] .btn-trocar');
-  await t.pagina.click("#btn-confirmar-troca");
-  await t.pagina.waitForSelector("#alerta-dialogo:not([hidden])", { timeout: 4000 }).catch(function () {});
-  var r = await t.pagina.evaluate(function () { var a = document.getElementById("alerta-dialogo"); return { texto: a.hidden ? "" : a.textContent.trim(), role: a.getAttribute("role"), botao: document.getElementById("btn-confirmar-troca").disabled }; });
-  if (r.texto !== FRASES.erroTrocar || r.role !== "alert" || r.botao) e.push("trocar com 500: «" + FRASES.erroTrocar + "» " + JSON.stringify(r));
-  await print(t, "moedas-erro-troca" + (escuro ? "-escuro" : ""));
-  await t.pagina.click("#btn-cancelar-troca");
-  if ((await t.pagina.evaluate(estadoMoedas)).saldo !== antes) e.push("trocar com 500: o saldo mudou");
-  await t.contexto.close();
-  if (!escuro && !RAPIDO) {
-    /* Trocar sem internet: nada sai. */
-    var so = await abrir("moedas.html", { email: "registrado@exemplo.com" });
-    await so.pagina.waitForSelector("#vista-moedas:not([hidden])", { timeout: 6000 }).catch(function () {});
-    await so.pagina.evaluate(function () {
-      window.__pedidos = 0;
-      var original = window.fetch;
-      window.fetch = function (url) { if (String(url).indexOf("/api/coins/") !== -1) window.__pedidos += 1; return original.apply(this, arguments); };
-    });
-    await so.contexto.setOffline(true);
-    await so.pagina.click('.forma[data-forma="bolinha"] .btn-trocar');
-    await so.pagina.click("#btn-confirmar-troca");
-    await so.pagina.waitForTimeout(300);
-    var tso = await so.pagina.evaluate(textoDe, "#alerta-dialogo");
-    if (tso !== FRASES.semRede || await so.pagina.evaluate(function () { return window.__pedidos; })) e.push("trocar sem internet: «" + FRASES.semRede + "» e nenhum pedido (" + tso + ")");
-    await so.contexto.close();
-    /* Usar com 500. */
-    var s = await login("duo-sem@exemplo.com");
-    await pedir("POST", "/api/coins/buy", { shape: "bolinha" }, s.token);
-    var u = await abrir("moedas.html?cenario=usar-erro", { email: "duo-sem@exemplo.com" });
-    await u.pagina.waitForSelector("#vista-moedas:not([hidden])", { timeout: 6000 }).catch(function () {});
-    await u.pagina.click('.forma[data-forma="bolinha"] .btn-usar');
-    await u.pagina.waitForSelector("#alerta-troca:not([hidden])", { timeout: 4000 }).catch(function () {});
-    var ru = await u.pagina.evaluate(function () { return { texto: (document.getElementById("alerta-troca") || {}).textContent.trim(), uso: (document.querySelector('.forma[data-forma="padrao"] .forma-estado') || {}).textContent, botao: (document.querySelector('.forma[data-forma="bolinha"] .btn-usar') || {}).disabled }; });
-    if (ru.texto !== FRASES.erroTrocar || ru.uso !== "Em uso" || ru.botao !== false) e.push("usar com 500: o Padrão continua em uso e o botão volta " + JSON.stringify(ru));
-    await u.contexto.close();
-  }
-  return e;
-};
-
 /* Registro de verdade: o Hoje diz «Você ganhou 1 moeda.» só com coins_earned 1. */
 CASOS.ganho = async function () {
   var e = [];
@@ -511,6 +297,12 @@ CASOS.ganho = async function () {
   var aviso = await t.pagina.evaluate(textoDe, "#aviso-volta");
   if (aviso !== FRASES.ganhou) e.push("registro: o Hoje diz «Você ganhou 1 moeda.» (" + aviso + ") em " + t.pagina.url());
   await print(t, "hoje-ganhou");
+  /* O mesmo registro aparece em Meus dados, com o dia e a hora. */
+  var dados = await abrir("meus-dados.html", { email: email });
+  await dados.pagina.waitForSelector("#linha-moedas-dias:not([hidden])", { timeout: 6000 }).catch(function () {});
+  var dia = await dados.pagina.evaluate(textoDe, "#moedas-dias-lista");
+  if (!/^\d\d\/\d\d\/\d{4}, 1 moeda, guardado em \d\d\/\d\d\/\d{4}, \d\d:\d\d$/.test(dia)) e.push("Meus dados: o registro que valeu moeda, com o dia e a hora (" + dia + ")");
+  await dados.contexto.close();
   /* Recarregar não repete o aviso. */
   await t.pagina.reload({ waitUntil: "load" });
   await t.pagina.waitForTimeout(500);
@@ -533,55 +325,49 @@ CASOS.ganho = async function () {
 
 CASOS.meusDados = async function (escuro) {
   var e = [];
-  var t = await abrir("meus-dados.html", { email: "registrado@exemplo.com", escuro: escuro });
+  var s = await login("academia@exemplo.com");
+  await pedir("POST", "/api/coins/buy", { item: "gorro" }, s.token);
+  await pedir("POST", "/api/coins/buy", { item: "caneca" }, s.token);
+  await pedir("POST", "/api/coins/buy", { shape: "bolinha" }, s.token);
+  await pedir("POST", "/api/coins/use", { item: "caneca" }, s.token);
+  var t = await abrir("meus-dados.html", { email: "academia@exemplo.com", escuro: escuro });
   await t.pagina.waitForSelector("#vista-dados:not([hidden])", { timeout: 6000 }).catch(function () {});
   await t.pagina.waitForTimeout(300);
   var r = await t.pagina.evaluate(function () {
     var s = document.getElementById("secao-moedas");
-    return { ve: !!(s && !s.hidden), saldo: (document.getElementById("moedas-saldo") || {}).textContent, forma: (document.getElementById("moedas-forma") || {}).textContent };
+    return { ve: !!(s && !s.hidden), saldo: (document.getElementById("moedas-saldo") || {}).textContent, forma: (document.getElementById("moedas-forma") || {}).textContent, itens: document.getElementById("moedas-itens").textContent, uso: document.getElementById("moedas-em-uso").textContent, trocas: Array.prototype.map.call(document.querySelectorAll("#moedas-trocas li"), function (x) { return x.textContent.replace(/\d\d\/\d\d\/\d{4}$/, "DATA"); }).join(" | ") };
   });
   if (!r.ve || !/^Saldo: \d+$/.test(r.saldo || "") || !/^Forma da trilha: (Padrão|Bolinha|Folha|Arco)$/.test(r.forma || "")) e.push("Meus dados: saldo e forma " + JSON.stringify(r));
+  if (r.itens !== "Itens guardados: gorro e caneca" || r.uso !== "Em uso no Cantinho: caneca" || r.trocas !== "Forma Bolinha, 7 moedas, em DATA | Caneca, 4 moedas, em DATA | Gorro, 14 moedas, em DATA") e.push("Meus dados: itens guardados, em uso e as trocas como itens " + JSON.stringify(r));
   if (PASTA_PRINTS) {
     await t.pagina.evaluate(function () { document.getElementById("secao-moedas").scrollIntoView({ block: "start" }); });
     await t.pagina.screenshot({ path: path.join(PASTA_PRINTS, "meus-dados-moedas" + (escuro ? "-escuro" : "") + ".png") });
   }
   await t.contexto.close();
+  /* Os registros que valeram moeda: fechados, na ordem do servidor. O que não tem
+     dia ou hora de verdade não entra, e o que vier a mais nunca aparece. */
+  var LEDGER = [{ kind: "dia", date: "2026-12-23", amount: 1, created_at: "2026-12-24T00:10:00Z" }, { kind: "item", item: "gorro", amount: -14, created_at: "2026-12-23T12:00:00Z" }, { kind: "dia", date: "2026-12-22", amount: 1, created_at: "2026-12-22T21:04:00Z", status: "MOTIVO", note: "MOTIVO" }, { kind: "dia", date: "<b>x</b>", amount: 1, created_at: "2026-12-21T21:04:00Z" }, { kind: "dia", date: "2026-12-20", amount: 1, created_at: null }];
+  var dias = await abrir("meus-dados.html", { email: "academia@exemplo.com", escuro: escuro, rotas: [[/\/api\/coins\/ledger/, function (route) { return route.fulfill({ status: 200, contentType: "application/json", headers: { "Access-Control-Allow-Origin": "*" }, body: JSON.stringify({ entries: LEDGER, max: 1000 }) }); }]] });
+  await dias.pagina.waitForSelector("#linha-moedas-dias:not([hidden])", { timeout: 6000 }).catch(function () {});
+  var lista = function () { return { titulo: document.getElementById("moedas-dias-titulo").textContent, aberto: document.getElementById("moedas-dias").open, dias: Array.prototype.map.call(document.querySelectorAll("#moedas-dias-lista li"), function (x) { return x.textContent; }).join(" | "), alto: document.querySelector("#moedas-dias summary").offsetHeight, motivo: document.body.innerHTML.indexOf("MOTIVO") !== -1, trocas: document.querySelectorAll("#moedas-trocas li").length }; };
+  var ld = await dias.pagina.evaluate(lista);
+  if (ld.titulo !== "Registros que valeram moeda (2)" || ld.aberto || ld.alto < 44 || ld.motivo || ld.trocas !== 1 || ld.dias !== "23/12/2026, 1 moeda, guardado em 24/12/2026, 00:10 | 22/12/2026, 1 moeda, guardado em 22/12/2026, 21:04") e.push("Meus dados: os registros que valeram moeda " + JSON.stringify(ld));
+  await dias.pagina.click("#moedas-dias summary");
+  if (!(await dias.pagina.evaluate(lista)).aberto) e.push("Meus dados: a lista dos registros abre com um toque");
+  if (PASTA_PRINTS) {
+    await dias.pagina.evaluate(function () { document.getElementById("secao-moedas").scrollIntoView({ block: "start" }); });
+    await dias.pagina.screenshot({ path: path.join(PASTA_PRINTS, "meus-dados-registros" + (escuro ? "-escuro" : "") + ".png") });
+  }
+  await dias.contexto.close();
+  var antigo = await abrir("meus-dados.html", { email: "registrado@exemplo.com", rotas: [[SO_MOEDAS, function (route) { return route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ balance: 3, in_use: "padrao", shapes: [] }) }); }]] });
+  await antigo.pagina.waitForTimeout(300);
+  if (await antigo.pagina.evaluate(function () { return document.getElementById("secao-moedas").hidden || !document.getElementById("linha-moedas-itens").hidden || !document.getElementById("linha-moedas-trocas").hidden || !document.getElementById("linha-moedas-dias").hidden; })) e.push("Meus dados, servidor antigo: só saldo e forma");
+  await antigo.contexto.close();
   var velho = await abrir("meus-dados.html", { email: "registrado@exemplo.com", rotas: [[SO_MOEDAS, sem503]] });
   await velho.pagina.waitForSelector("#vista-dados:not([hidden])", { timeout: 6000 }).catch(function () {});
   await velho.pagina.waitForTimeout(300);
   if (!(await velho.pagina.evaluate(function () { var s = document.getElementById("secao-moedas"); return !s || s.hidden; }))) e.push("Meus dados: sem as moedas no servidor, a seção some");
   await velho.contexto.close();
-  return e;
-};
-
-/* Erro depois de o servidor gravar (a resposta se perdeu): o site pede o saldo
-   de novo e mostra o que vale (Argos, #114). */
-var rodadaGravou = 0;
-CASOS.gravou = async function () {
-  var e = [];
-  rodadaGravou += 1;
-  var email = "gravou-" + rodadaGravou + "@exemplo.com";
-  var t = await abrir("moedas.html?cenario=troca-gravou-erro", { email: email });
-  await t.pagina.waitForSelector("#vista-moedas:not([hidden])", { timeout: 6000 }).catch(function () {});
-  await t.pagina.click('.forma[data-forma="bolinha"] .btn-trocar');
-  await t.pagina.click("#btn-confirmar-troca");
-  await t.pagina.waitForFunction(function () { return !document.getElementById("dialogo-trocar").open; }, null, { timeout: 4000 }).catch(function () {});
-  var r = await t.pagina.evaluate(function () {
-    return { aberto: document.getElementById("dialogo-trocar").open, saldo: document.getElementById("saldo").textContent, foco: document.activeElement && document.activeElement.className, usar: !!document.querySelector('.forma[data-forma="bolinha"] .btn-usar') };
-  });
-  if (r.aberto || r.saldo !== "Você tem 5 moedas." || !r.usar || !/btn-usar/.test(r.foco || "")) e.push("troca gravada com erro: pede o saldo de novo e leva ao «Usar» " + JSON.stringify(r));
-  if (t.pedidosMoedas.filter(function (x) { return x === "GET /api/coins"; }).length < 2) e.push("troca gravada com erro: pede GET /api/coins de novo");
-  await t.contexto.close();
-  var u = await abrir("moedas.html?cenario=usar-gravou-erro", { email: email });
-  await u.pagina.waitForSelector("#vista-moedas:not([hidden])", { timeout: 6000 }).catch(function () {});
-  await u.pagina.click('.forma[data-forma="bolinha"] .btn-usar');
-  await u.pagina.waitForSelector("#alerta-troca:not([hidden])", { timeout: 4000 }).catch(function () {});
-  await u.pagina.waitForTimeout(300);
-  var ru = await u.pagina.evaluate(function () {
-    return { aviso: (document.getElementById("alerta-troca") || {}).textContent.trim(), uso: (document.querySelector('.forma[data-forma="bolinha"] .forma-estado') || {}).textContent, forma: localStorage.getItem("nexus_v2_forma") };
-  });
-  if (ru.aviso !== FRASES.erroTrocar || ru.uso !== "Em uso" || ru.forma !== "bolinha") e.push("usar gravado com erro: o aviso fica e a tela mostra a forma que vale " + JSON.stringify(ru));
-  await u.contexto.close();
   return e;
 };
 
@@ -629,25 +415,20 @@ CASOS.negados = async function () {
 };
 
 var MUTANTES = [
-  { nome: "erro na troca sem pedir o saldo de novo", arquivo: "moedas.js", de: "  if (r && r.semRede) return;\n  var novos = await conferirDeNovo();\n  if (!novos || !estado.pendente) return;", para: "  return;\n  var novos;", casos: ["gravou"] },
-  { nome: "erro no usar sem pedir o saldo de novo", arquivo: "moedas.js", de: "  if (r && r.semRede) return;\n  var novos = await conferirDeNovo();\n  if (!novos) return;", para: "  return;\n  var novos;", casos: ["gravou"] },
   { nome: "sair deixa a forma no aparelho", arquivo: "api.js", de: 'chave !== "nexus_v2_urso_acenou"', para: 'chave !== "nexus_v2_urso_acenou" && chave !== "nexus_v2_forma"', casos: ["sair"] },
   { nome: "linha das moedas com servidor antigo", arquivo: "comunidades.js", de: "      if (!isFinite(saldo) || saldo < 0) return;", para: "      if (!isFinite(saldo)) saldo = 0;", casos: ["entrada"] },
   { nome: "linha das moedas atrás do portão 18+", arquivo: "comunidades.js", de: '    if (qual === "idade") document.getElementById("vista-idade").appendChild(linha);', para: "    if (false) {}", casos: ["entrada"] },
-  { nome: "sem saldo com botão apagado", arquivo: "moedas.js", de: "  } else if (f.falta > 0) {", para: "  } else if (false) {", casos: ["abrir"] },
-  { nome: "trocar sem confirmação", arquivo: "moedas.js", de: '  abrirDialogo(document.getElementById("dialogo-trocar"));\n  document.getElementById("btn-cancelar-troca").focus();', para: '  abrirDialogo(document.getElementById("dialogo-trocar"));\n  confirmarTroca();', casos: ["trocar"] },
-  { nome: "trocar já usa a forma", arquivo: "moedas.js", de: "    pintar(dados);\n    /* Trocar não muda", para: "    await NexusApi.usarForma(f.key); dados = lerDados((await NexusApi.moedas()).dados) || dados;\n    pintar(dados);\n    /* Trocar não muda", casos: ["trocar"] },
-  { nome: "botão ligado durante a troca", arquivo: "moedas.js", de: "  b.disabled = ligado;", para: "", casos: ["trocar"] },
-  { nome: "Esc fecha durante a troca", arquivo: "moedas.js", de: '    if (evento.key === "Escape" && estado.ocupado && d.open) {', para: "    if (false) {", casos: ["trocar"] },
   { nome: "forma muda o dia de hoje", arquivo: "trilha.css", de: '[data-forma="folha"] .trilha30 .s-f:not(.e-hoje) i,', para: '[data-forma="folha"] .trilha30 .e-hoje i,\n[data-forma="folha"] .trilha30 .s-f i,', casos: ["trilha"] },
   { nome: "Missão não confere a forma", arquivo: "missao.js", de: "  if (window.NexusForma && !semRedeAgora()) NexusForma.conferir();", para: "", casos: ["trilha"] },
   { nome: "Hoje não confere a forma", arquivo: "hoje.js", de: "  if (window.NexusForma && !semRedeAgora()) NexusForma.conferir();", para: "", casos: ["trilha"] },
   { nome: "sem internet esquece a forma", arquivo: "forma-trilha.js", de: "  aplicar(guardada());", para: "", casos: ["trilha"] },
-  { nome: "erro de troca muda o saldo", arquivo: "moedas.js", de: "  var dados = r && r.ok ? lerDados(r.dados) : null;\n  if (dados) {\n    estado.pendente = null;", para: "  var dados = lerDados(r && r.dados) || Object.assign({}, estado.dados, { saldo: 0 });\n  if (dados) {\n    estado.pendente = null;", casos: ["erros"] },
-  { nome: "sem internet abre com a frase errada", arquivo: "moedas.js", de: '      mostrarAviso(alerta, "rede", TM.semRedeAbrir);\n      mostrarVista("erro");', para: '      mostrarAviso(alerta, "rede", TM.semRede);\n      mostrarVista("erro");', casos: ["erros"] },
   { nome: "aviso da moeda com coins_earned 0", arquivo: "api.js", de: "    if (dados && dados.coins_earned === 1) sessionStorage", para: "    if (dados) sessionStorage", casos: ["ganho"] },
   { nome: "registro não guarda o ganho", arquivo: "checkin.js", de: "  if (resultado.ok) {\n    if (typeof nexusGuardarMoedaGanha === \"function\") nexusGuardarMoedaGanha(dados);\n    /* A nota", para: "  if (resultado.ok) {\n    /* A nota", casos: ["ganho"] },
-  { nome: "Meus dados com servidor antigo", arquivo: "meus-dados.js", de: "  if (!isFinite(saldo) || saldo < 0) return;\n  secao.querySelectorAll", para: "  if (!isFinite(saldo)) saldo = 0;\n  secao.querySelectorAll", casos: ["meusDados"] }
+  { nome: "Meus dados com servidor antigo", arquivo: "meus-dados.js", de: "  if (!isFinite(saldo) || saldo < 0) return;\n  secao.querySelectorAll", para: "  if (!isFinite(saldo)) saldo = 0;\n  secao.querySelectorAll", casos: ["meusDados"] },
+  { nome: "Meus dados sem as trocas", arquivo: "meus-dados.js", de: "  carregarTrocas(M);\n", para: "", casos: ["meusDados"] },
+  { nome: "Meus dados sem os registros que valeram moeda", arquivo: "meus-dados.js", de: "  pintarDiasDeMoeda(M, registros);\n", para: "", casos: ["meusDados"] },
+  { nome: "registro sem hora aparece", arquivo: "meus-dados.js", de: "    if (!quando) return;\n    var li = document.createElement(\"li\");\n    li.textContent = M.preencher(M.TEXTOS.dadosDia", para: "    if (!dia) return;\n    var li = document.createElement(\"li\");\n    li.textContent = M.preencher(M.TEXTOS.dadosDia", casos: ["meusDados"] },
+  { nome: "pesponto no dia de hoje", arquivo: "trilha.css", de: '[data-forma="costura"] .trilha30 .s-f:not(.e-hoje) i::before,', para: '[data-forma="costura"] .trilha30 i::before,', casos: ["trilha"] }
 ];
 
 async function rodarCasos(nomes, escuro) {
@@ -683,7 +464,7 @@ async function casosDoNavegador() {
     }
     falhas = falhas.concat(await rodarCasos(Object.keys(CASOS), false));
     /* No escuro, as telas com print. */
-    falhas = falhas.concat(await rodarCasos(["abrir", "trocar", "zoom", "trilha", "erros", "meusDados"], true));
+    falhas = falhas.concat(await rodarCasos(["trilha", "meusDados"], true));
     if (falhas.length) return;
     var guarda = PASTA_PRINTS;
     PASTA_PRINTS = "";
@@ -711,7 +492,7 @@ if (falhas.length) {
 }
 if (PASTA_PRINTS) fs.mkdirSync(PASTA_PRINTS, { recursive: true });
 /* Saldos iniciais das contas de teste (nenhuma é pessoa real). */
-var SALDOS = { "gravou-1@exemplo.com": 12, "gravou-2@exemplo.com": 12, "gravou-3@exemplo.com": 12, "gravou-4@exemplo.com": 12, "gravou-5@exemplo.com": 12, "recuperacao@exemplo.com": 40, "registrado@exemplo.com": 12, "solo@exemplo.com": 1, "estudo@exemplo.com": 6, "duo@exemplo.com": 12, "academia@exemplo.com": 12, "duo-sem@exemplo.com": 10, "esperando@exemplo.com": 8, "falta-1@exemplo.com": 9, "sem-idade@exemplo.com": 3 };
+var SALDOS = { "gravou-1@exemplo.com": 12, "gravou-2@exemplo.com": 12, "gravou-3@exemplo.com": 12, "gravou-4@exemplo.com": 12, "gravou-5@exemplo.com": 12, "recuperacao@exemplo.com": 40, "registrado@exemplo.com": 12, "solo@exemplo.com": 1, "estudo@exemplo.com": 6, "duo@exemplo.com": 12, "academia@exemplo.com": 40, "duo-sem@exemplo.com": 10, "esperando@exemplo.com": 8, "falta-1@exemplo.com": 9, "sem-idade@exemplo.com": 3 };
 var filho = spawn(process.execPath, [path.join(__dirname, "mock-api.js")], {
   env: Object.assign({}, process.env, { NEXUS_MOCK_PORTA: String(PORTA), NEXUS_MOCK_MOEDAS: JSON.stringify(SALDOS) }),
   stdio: "ignore"
@@ -724,5 +505,5 @@ esperarMock(50).then(function () { return casosDoNavegador(); }).catch(function 
     console.error("FALHOU:\n- " + falhas.join("\n- "));
     process.exit(1);
   }
-  console.log("ok: moedas (Comunidade fora do portão 18+, 4 linhas, sem saldo sem botão apagado, trocar com confirmação e usar em dois passos, trilha na forma em uso sem mudar hoje, erros calmos, sem internet sem pedido, ganho só com coins_earned 1, erro depois de gravar pede o saldo de novo, forma sai ao sair da conta, Meus dados, negados), " + reprovados + " mutantes reprovados, claro e escuro");
+  console.log("ok: moedas (linha da Comunidade fora do portão 18+, trilha na forma em uso sem mudar hoje, ganho só com coins_earned 1, forma sai ao sair da conta, Meus dados com itens e trocas, negados), " + reprovados + " mutantes reprovados, claro e escuro");
 });

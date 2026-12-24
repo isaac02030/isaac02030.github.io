@@ -1,6 +1,8 @@
 /* Minhas missões (aba «Missões», decisão de 01/12). Linhas curtas: nome,
    dia N de 30 e modo. O toque abre o detalhe (missao.html?missao=ID).
-   «Nova missão» no fim; com 3 ativas, a frase do limite no lugar dele. */
+   «Nova missão» no fim; com 3 ativas, a frase do limite no lugar dele.
+   Depois, «Missões terminadas»: cada uma abre o fim do ciclo dela
+   (dia-30.html?missao=ID), também para quem já tem outra ativa. */
 
 (function () {
   var MS_DIA = 24 * 60 * 60 * 1000;
@@ -30,8 +32,11 @@
     return dia;
   }
 
-  function diaDe(missao) {
-    var duracao = Number(missao && missao.duration_days) || 30;
+  function duracaoDe(missao) {
+    return Number(missao && missao.duration_days) || 30;
+  }
+
+  function diaSemTeto(missao) {
     var informado = diaInformado(missao);
     var dia;
     if (informado === null) dia = 1;
@@ -40,8 +45,11 @@
       var bloco = diaPorBloco(missao && missao.started_at);
       dia = bloco == null ? 1 : bloco;
     }
-    if (dia > duracao) return duracao;
     return dia;
+  }
+
+  function diaDe(missao) {
+    return Math.min(diaSemTeto(missao), duracaoDe(missao));
   }
 
   function modoDe(missao) {
@@ -69,22 +77,37 @@
     return svg;
   }
 
-  function linha(missao) {
-    var item = document.createElement("li");
-    var link = document.createElement("a");
-    link.className = "linha-missao";
-    /* A tela de detalhe que já existe abre a missão tocada, pelo id; sem rota nova. */
+  function endereco(pagina, missao) {
     var partes = [];
     var e = extra();
     if (e) partes.push(e.replace(/^\?/, ""));
     partes.push("missao=" + encodeURIComponent(missao.id));
-    link.href = "missao.html?" + partes.join("&");
+    return pagina + partes.join("&");
+  }
+
+  /* O ciclo acabou sem o registro do último dia: no servidor ela segue ativa e
+     conta no limite, então a linha continua abrindo a Missão (para registrar
+     ontem ou abandonar), e o fim do ciclo ganha um link próprio. */
+  function linkDoFim(missao) {
+    var link = document.createElement("a");
+    link.className = "btn btn-texto link-fim";
+    link.href = endereco("dia-30.html?", missao);
+    link.textContent = "Ver o fim dos " + duracaoDe(missao) + " dias";
+    return link;
+  }
+
+  function linha(missao, terminada) {
+    var item = document.createElement("li");
+    var link = document.createElement("a");
+    link.className = "linha-missao";
+    /* As telas que já existem abrem a missão tocada, pelo id; sem rota nova. */
+    link.href = endereco(terminada ? "dia-30.html?" : "missao.html?", missao);
     var nome = document.createElement("span");
     nome.className = "nome";
     nome.textContent = typeof missao.title === "string" ? missao.title : "";
     var dia = document.createElement("span");
     dia.className = "detalhe";
-    dia.textContent = "Dia " + diaDe(missao) + " de " + (Number(missao.duration_days) || 30);
+    dia.textContent = terminada ? duracaoDe(missao) + " dias" : "Dia " + diaDe(missao) + " de " + duracaoDe(missao);
     var modo = document.createElement("span");
     modo.className = "detalhe";
     modo.textContent = modoDe(missao);
@@ -93,7 +116,22 @@
     link.appendChild(modo);
     link.appendChild(seta());
     item.appendChild(link);
+    if (!terminada && missao.status === "active" && NexusAbas.missaoMinha(missao) && diaSemTeto(missao) > duracaoDe(missao)) {
+      item.className = "com-fim";
+      item.appendChild(linkDoFim(missao));
+    }
     return item;
+  }
+
+  function pintarTerminadas(dados) {
+    var terminadas = dados.filter(function (m) {
+      return m && m.status === "completed" && NexusAbas.missaoMinha(m);
+    });
+    document.getElementById("lista-terminadas").replaceChildren.apply(
+      document.getElementById("lista-terminadas"),
+      terminadas.map(function (m) { return linha(m, true); })
+    );
+    document.getElementById("terminadas").hidden = !terminadas.length;
   }
 
   function pintarNova(quantas) {
@@ -120,6 +158,7 @@
   function falhar(semRede) {
     var lista = document.getElementById("lista");
     lista.replaceChildren();
+    pintarTerminadas([]);
     esconderNova();
     document.getElementById("erro-lista").textContent = semRede ? TEXTO_SEM_REDE : TEXTO_ERRO;
     document.getElementById("erro-lista").hidden = false;
@@ -142,11 +181,13 @@
     });
     var lista = document.getElementById("lista");
     lista.replaceChildren();
-    ativas.forEach(function (missao) {
+    /* O limite conta todas; na lista só entram as da pessoa. */
+    NexusAbas.missoesMinhas(ativas).forEach(function (missao) {
       lista.appendChild(linha(missao));
     });
     document.getElementById("btn-tentar").hidden = true;
     pintarNova(ativas.length);
+    pintarTerminadas(resultado.dados);
     NexusAbas.focar(document.getElementById("titulo"));
     NexusAbas.concluirRolagem();
   }

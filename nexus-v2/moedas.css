@@ -1,5 +1,5 @@
-/* Moedas (spec da Clara, 22/12, parte 1). Tela sóbria: sem comemoração,
-   contagem animada nem brilho novo. A amostra usa as cores da trilha. */
+/* Cantinho do urso (spec da Clara, 23/12). Sem contagem animada nem brilho
+   novo: a luz é a do urso. A amostra usa as cores da trilha. */
 
 .moedas.cartao {
   display: flex;
@@ -55,7 +55,132 @@
   cursor: wait;
 }
 
-/* ---------- As 4 linhas ---------- */
+/* ---------- A cena ----------
+   As proporções são as da prévia que o Isaac viu: urso 170, planta 78,2 e
+   caneca 54,4. O urso fica no meio, com ou sem peças no chão. */
+.cena {
+  --bg: var(--surface);
+  display: grid;
+  grid-template-columns: 23fr 54fr 23fr;
+  align-items: end;
+  width: 100%;
+  max-width: 315px;
+  margin: var(--space-3) auto 0;
+  border-bottom: 2px solid var(--accent-standout);
+  /* Ao experimentar, a tela sobe até aqui: o gorro inteiro à vista. */
+  scroll-margin-top: var(--space-6);
+}
+
+.cena[hidden] {
+  display: none;
+}
+
+/* O corpo continua abaixo da caixa (para o pulo) e é cortado no chão. */
+.urso-moedas {
+  grid-column: 2;
+  grid-row: 1;
+  min-width: 0;
+  clip-path: inset(-40px -30px 0 -30px);
+}
+
+.cena-esquerda,
+.cena-direita {
+  position: relative;
+  z-index: 1;
+  grid-row: 1;
+  min-width: 0;
+}
+
+.cena-esquerda {
+  grid-column: 1;
+}
+
+.cena-direita {
+  grid-column: 3;
+}
+
+.cena .cena-esquerda svg {
+  width: 108%;
+  margin-left: 3%;
+}
+
+.cena .cena-direita svg {
+  width: 75%;
+  margin-left: -8%;
+}
+
+/* ---------- A barra de prova ---------- */
+.prova {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-3);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+}
+
+.prova[hidden] {
+  display: none;
+}
+
+.prova-texto,
+.prova-falta {
+  margin: 0;
+  color: var(--text);
+}
+
+.prova-falta {
+  color: var(--text-muted);
+}
+
+.prova-botoes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.prova-botoes .btn[hidden] {
+  display: none;
+}
+
+/* ---------- Os grupos ---------- */
+.grupo {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin-top: var(--space-3);
+}
+
+.grupo[hidden] {
+  display: none;
+}
+
+.grupo-titulo {
+  margin: 0;
+  font-size: 1.125rem;
+  font-weight: 700;
+  line-height: 1.3;
+  color: var(--text);
+}
+
+.peca {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 48px;
+  height: 44px;
+  color: var(--accent-standout);
+  --bg: var(--surface);
+}
+
+.peca svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+/* ---------- As linhas ---------- */
 .formas {
   margin: 0;
   padding: 0;
@@ -78,14 +203,13 @@
 
 .amostra {
   display: inline-flex;
+  flex-wrap: wrap;
   gap: 4px;
   flex: none;
 }
 
 .amostra i {
   display: block;
-  width: 16px;
-  height: 16px;
   /* Padrão: canto de 4 px, para não parecer a Bolinha (Clara). */
   border-radius: 4px;
   background: color-mix(in srgb, var(--trilha-a), var(--trilha-b) 50%);
@@ -96,11 +220,35 @@
 }
 
 [data-amostra="folha"] i {
-  border-radius: 8px 2px;
+  border-radius: 11px 2px;
 }
 
 [data-amostra="arco"] i {
-  border-radius: 8px 8px 2px 2px;
+  border-radius: 11px 11px 3px 3px;
+}
+
+/* Costura: o mesmo pesponto da trilha (trilha.css). */
+[data-amostra="costura"] i {
+  position: relative;
+}
+
+[data-amostra="costura"] i::before {
+  content: "";
+  position: absolute;
+  inset: 2px;
+  border: 1.5px dashed var(--ponto-dificil);
+  border-radius: 3px;
+}
+
+/* Na linha, um quadrado só, no tamanho do dia na trilha. */
+.forma .amostra {
+  width: 48px;
+  justify-content: center;
+}
+
+.amostra i {
+  width: 22px;
+  height: 22px;
 }
 
 .forma-textos {
@@ -120,13 +268,8 @@
   color: var(--text-muted);
 }
 
-.forma-estado,
-.forma-falta {
-  font-size: 0.9375rem;
-  color: var(--text-muted);
-}
-
 .forma-estado {
+  font-size: 0.9375rem;
   color: var(--text);
   font-weight: 700;
 }
@@ -182,4 +325,55 @@
 
 .dialogo-botoes .btn[disabled] {
   cursor: wait;
+}
+
+/* 320 px (ou o texto a 200%): a linha empilha e o botão ocupa a largura toda. */
+@media (max-width: 340px) {
+  .forma .btn,
+  .prova-botoes .btn {
+    flex: 1 1 100%;
+    width: 100%;
+  }
+}
+
+/* 390 px a 200%: as palavras mais longas («Experimentar», «combinado») cabem. */
+@media (max-width: 240px) {
+  .moedas .alerta,
+  .moedas .prova,
+  .dialogo .alerta {
+    gap: var(--space-2);
+    padding: var(--space-2);
+  }
+
+  .dialogo {
+    padding: var(--space-4);
+  }
+}
+
+/* 320 px a 200% (160 px): menos margem, para nenhuma palavra quebrar no meio. */
+@media (max-width: 200px) {
+  .pagina {
+    padding-inline: var(--space-2);
+  }
+
+  .moedas.cartao {
+    padding: var(--space-2);
+  }
+
+  .moedas .btn,
+  .dialogo .btn {
+    padding-inline: var(--space-2);
+  }
+
+  /* O ícone em cima do texto, que fica com a largura toda. */
+  .moedas .alerta,
+  .dialogo .alerta {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .dialogo {
+    width: calc(100% - 2 * var(--space-2));
+    padding: var(--space-3);
+  }
 }
