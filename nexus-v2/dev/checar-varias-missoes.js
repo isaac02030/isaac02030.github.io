@@ -55,7 +55,7 @@ var FRASES = [
   [minhasHtml, ">Nova missão</a>"],
   [minhasJs, '"Você já tem {n} missões ativas. Termine ou abandone uma para abrir outra."'],
   [onboardingJs, '"Você já tem {n} missões ativas. Termine ou abandone uma para abrir outra."'],
-  [missaoHtml, ">Voltar para Minhas missões</a>"],
+  [missaoHtml, 'id="link-voltar-lista" href="minhas-missoes.html">Voltar</a>'],
   [textosCom, '"Para participar, cumpra 7 dias numa missão de {area}. Faltam {n}."'],
   [textosCom, '"Para participar, cumpra 7 dias numa missão de {area}. Falta 1."'],
   [textosCom, '"Para participar, comece uma missão de {area} e cumpra 7 dias."'],
@@ -455,7 +455,7 @@ async function casosDoNavegador() {
     /* O detalhe abre a missão tocada; id estranho cai na primeira (negado). */
     var md = await abrir("missao.html" + hrefLinha.replace(/^missao\.html/, ""), "tres@exemplo.com");
     var mdTexto = (await medir(md)).texto;
-    quer(mdTexto.indexOf("Caminhar depois do almoço") !== -1 && mdTexto.indexOf("Voltar para Minhas missões") !== -1, "o detalhe não abriu a missão tocada ou falta «Voltar para Minhas missões»");
+    quer(mdTexto.indexOf("Caminhar depois do almoço") !== -1 && /^Voltar$/m.test(mdTexto), "o detalhe não abriu a missão tocada ou falta «Voltar»");
     await md.contexto.close();
     var mx = await abrir("missao.html?missao=999999", "tres@exemplo.com");
     quer((await medir(mx)).texto.indexOf("Ler dez páginas") !== -1, "caso negado: missão de outra pessoa (id estranho) não caiu na primeira");
