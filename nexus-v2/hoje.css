@@ -208,6 +208,12 @@ body:has(.tela-hoje) {
   color: var(--accent);
 }
 
+/* «Passei do limite»: texto e ícone na cor do texto, sem a cor de sucesso. */
+.estado-neutro,
+.linha-outra-estado.linha-outra-neutra .icone {
+  color: var(--text);
+}
+
 .link-escrever {
   align-self: stretch;
   max-width: 100%;

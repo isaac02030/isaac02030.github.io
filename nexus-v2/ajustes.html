@@ -182,6 +182,20 @@
 
       <section class="bloco" aria-labelledby="titulo-sair">
         <h2 class="bloco-titulo" id="titulo-sair">Conta</h2>
+        <!-- Senha por e-mail (PR 95): o e-mail e o estado, em texto comum.
+             Sem o estado no servidor (antigo ou fora do ar), só o endereço. -->
+        <div class="conta-email" id="conta-email" hidden>
+          <p class="conta-email-linha"><span class="conta-email-rotulo" data-texto-senha="emailRotulo">E-mail</span> <span class="conta-email-endereco" id="email-endereco"></span></p>
+          <p class="dica conta-email-estado" id="email-estado" hidden></p>
+          <div class="conta-email-confirmar" id="email-confirmar" hidden>
+            <p class="dica" data-texto-senha="porQueConfirmar"></p>
+            <div id="email-erro" class="aviso-campo" role="alert" hidden></div>
+            <div id="email-ok" class="aviso-campo" aria-live="polite" hidden></div>
+            <button type="button" class="btn btn-secundario btn-bloco" id="btn-confirmar-email" data-texto="Confirmar e-mail" aria-busy="false">
+              <span class="btn-rotulo" data-texto-senha="confirmarEmail"></span>
+            </button>
+          </div>
+        </div>
         <button type="button" class="btn btn-secundario btn-bloco" id="btn-pedir-saida" aria-expanded="false" aria-controls="confirma-sair">Sair da conta</button>
         <div id="confirma-sair" class="confirma" role="alertdialog" aria-labelledby="pergunta-sair" aria-describedby="explica-sair" aria-live="assertive" hidden>
           <p class="pergunta" id="pergunta-sair">Sair da conta?</p>
@@ -196,6 +210,7 @@
   </main>
   <nav class="abas" id="abas" aria-label="Seções"></nav>
   <script src="dados-textos.js"></script>
+  <script src="senha-email-textos.js"></script>
   <script src="api.js"></script>
   <script src="abas.js"></script>
   <script src="ajustes.js"></script>

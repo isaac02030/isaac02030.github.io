@@ -34,6 +34,9 @@ var TEXTO_FAIXA_REDE = "Sem internet. Mostrando o que o aparelho guardou.";
 var TEXTO_REGISTRO_OFF = "O registro não foi enviado. Tente de novo quando a conexão voltar.";
 var TEXTO_PENDENTE = "Ainda não registrou o dia.";
 var TEXTO_FEITO = "Registro feito. Palavra cumprida hoje.";
+/* «Passei do limite» (frase aprovada pelo Isaac em 23/12): só o estado, sem elogio
+   nem culpa, e sem revelar o motivo a quem olha a tela. */
+var TEXTO_LIMITE = "Dia registrado. O ciclo continua.";
 var TEXTO_DIFICIL = "Dia difícil registrado. O mínimo de hoje era pequeno, e você o cumpriu.";
 /* Várias missões (frases aprovadas pelo Isaac em 01/12; «Registrado.» e
    «Dia difícil registrado.» reaproveitadas, spec da Clara). */
@@ -457,7 +460,7 @@ function modeloDe(missao, progresso, sequencia) {
     restantes: lerRestantes(sequencia, missao),
     parNome: mostrarPar ? nomePar : "",
     esperando: esperandoPar(missao),
-    /* «Passei do limite» hoje: só para o urso não pular. Não entra no cache. */
+    /* «Passei do limite» hoje: para o urso não pular e a frase não elogiar. Não entra no cache. */
     recaidaHoje: !!(sequencia && Array.isArray(sequencia.relapse_days) && sequencia.relapse_days.map(Number).indexOf(dia) !== -1),
     status: typeof missao.status === "string" ? missao.status : "",
     /* Missão de parar (Parte 5): só o que as regras de parar.js leem. Não
@@ -669,8 +672,18 @@ function hojeEhDificil(modelo) {
 var DESENHO_CIRCULO = "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18z";
 var DESENHO_CHECK = "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM8 12.5l2.6 2.6L16.5 9";
 var DESENHO_LUA = "M20 14.5A8.5 8.5 0 1 1 9.5 4a7 7 0 0 0 10.5 10.5z";
+/* Círculo com ponto: nem o check do dia feito, nem o círculo vazio do pendente. */
+var DESENHO_PONTO = "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 13a1 1 0 1 0 0-2 1 1 0 0 0 0 2z";
 
-function pintarEstado(modelo) {
+/* Dia feito que não leva elogio: «passei do limite» nesta missão. Sem internet, a
+   cópia do aparelho não sabe (dado de saúde, não fica guardado): a frase neutra
+   vale para todo dia feito, menos o difícil. */
+function registroNeutro(modelo, semRede) {
+  if (!modelo || modelo.hojeFeito !== true) return false;
+  return modelo.recaidaHoje === true || (!!semRede && !hojeEhDificil(modelo));
+}
+
+function pintarEstado(modelo, semRede) {
   var el = document.getElementById("estado");
   var texto = document.createElement("span");
   if (modelo && modelo.diaLivre === true && !modelo.hojeFeito) {
@@ -678,6 +691,12 @@ function pintarEstado(modelo) {
     el.className = "estado estado-livre";
     texto.textContent = NexusDias.TEXTOS.hojeLivre;
     el.replaceChildren(texto);
+    return;
+  }
+  if (registroNeutro(modelo, semRede)) {
+    el.className = "estado estado-neutro";
+    texto.textContent = TEXTO_LIMITE;
+    el.replaceChildren(icone(DESENHO_PONTO), texto);
     return;
   }
   if (modelo && modelo.hojeFeito && hojeEhDificil(modelo)) {
@@ -1024,7 +1043,7 @@ function pintarDia(modelo, semRede) {
     blocoMinimo.hidden = true;
     minimo.textContent = "";
   }
-  pintarEstado(modelo);
+  pintarEstado(modelo, semRede);
 
   /* Registrar ontem (Parte 3): só se ontem era dia da missão e ficou sem
      registro, até as 12h, e hoje ainda não feito. O servidor decide de novo. */
@@ -1223,9 +1242,11 @@ function linhaDaMissao(modelo, semRede) {
       texto.textContent = TEXTO_LIVRE_LINHA;
       estado.appendChild(texto);
     } else {
-      var dificil = hojeEhDificil(modelo);
+      var neutro = registroNeutro(modelo, semRede);
+      var dificil = !neutro && hojeEhDificil(modelo);
+      if (neutro) estado.classList.add("linha-outra-neutra");
       texto.textContent = dificil ? TEXTO_DIFICIL_LINHA : TEXTO_REGISTRADO;
-      estado.appendChild(icone(dificil ? DESENHO_LUA : DESENHO_CHECK));
+      estado.appendChild(icone(neutro ? DESENHO_PONTO : dificil ? DESENHO_LUA : DESENHO_CHECK));
       estado.appendChild(texto);
     }
     item.appendChild(estado);
@@ -1400,7 +1421,7 @@ async function carregar() {
   }
   var merito = respostas[ordem.length * 3];
   if (window.NexusTituloNovo && merito && merito.ok) {
-    NexusTituloNovo.registrar(merito.dados && merito.dados.title);
+    NexusTituloNovo.acompanhar(merito.dados && merito.dados.title);
   }
   var modelos = [];
   for (i = 0; i < ordem.length; i++) {
