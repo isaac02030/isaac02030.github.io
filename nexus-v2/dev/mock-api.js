@@ -2196,6 +2196,9 @@ async function criarMissao(email, corpo) {
   if (!assunto.ok) return { status: assunto.status, dados: assunto.dados };
   var duracao = lerDuracaoMissao(corpo.duration_days);
   if (!duracao.ok) return { status: duracao.status, dados: duracao.dados };
+  /* «Quando e onde»: como o servidor, aparado, até 120 letras. */
+  var janela = typeof corpo.commitment_window === "string" ? corpo.commitment_window.trim() : "";
+  if (Array.from(janela).length > 120) return { status: 400, dados: { error: "O «quando e onde» passou do limite de 120 letras. Encurte um pouco e guarde de novo.", code: "commitment_window_too_long" } };
   if (title === "falha") {
     return { status: 500, dados: { error: "Erro ao criar missao." } };
   }
@@ -2233,6 +2236,7 @@ async function criarMissao(email, corpo) {
     mission_weekdays: dias.valor,
     area: area.valor,
     subject: assunto.valor,
+    commitment_window: janela || null,
     duration_days: duracao.valor
   });
   usuarios[email].missoes.unshift(mission);

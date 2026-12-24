@@ -53,6 +53,7 @@ quer(/id="combinado"/.test(hojeHtml), "falta a linha no Hoje");
 quer(hojeJs.indexOf('"Quando e onde: " + onde') !== -1, "o Hoje não escreve a linha do combinado");
 
 /* ---------- API ---------- */
+quer(/corpo\.commitment_window = dados\.commitment_window\.trim\(\);/.test(api), "api.js não manda o «quando e onde» ao criar a missão (o caminho todo é do checar-comeco.js)");
 quer(/guardarJanela: function/.test(api) && /\/commitment-window/.test(api), "falta o PATCH na api.js");
 
 /* ---------- Nunca GPS ---------- */
@@ -77,7 +78,7 @@ quer(gps.length === 0, "pedido de GPS em: " + gps.join(", "));
 /* ---------- Texto e cache ---------- */
 quer(!/innerHTML|outerHTML|insertAdjacentHTML/.test(missaoJs.slice(missaoJs.indexOf("function pintarJanela"), missaoJs.indexOf("function iniciar"))), "o bloco da janela usa innerHTML");
 quer(ler("ajustes.js").indexOf('sessionStorage.removeItem("nexus_v2_onboarding")') !== -1, "o logout não apaga o rascunho do onboarding");
-quer(sw.indexOf('CACHE = "nexus-v2-v119"') !== -1, "o cache não está em nexus-v2-v119");
+quer(sw.indexOf('CACHE = "nexus-v2-v120"') !== -1, "o cache não está em nexus-v2-v120");
 
 if (falhas.length) {
   console.error("FALHOU:\n- " + falhas.join("\n- "));

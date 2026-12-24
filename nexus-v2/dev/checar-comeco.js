@@ -192,13 +192,34 @@ CASOS.cria = async function () {
   await preencher(t, 5);
   await t.p.click("#btn-comecar");
   await t.p.waitForURL(/hoje\.html/).catch(function () {});
-  /* «Quando e onde» ainda não sai de api.js ao criar (defeito anterior a esta
-     tela, relatado no PR): fica fora da comparação, para a correção não reprovar aqui. */
-  t.pedidos.forEach(function (c) { delete c.commitment_window; });
   var veio = t.pedidos.map(function (c) { return JSON.stringify(Object.keys(c).sort().reduce(function (o, k) { o[k] = c[k]; return o; }, {})); });
-  var certo = JSON.stringify({ area: "mente", category: "aprendizagem", daily_minimum: "Tocar cinco minutos", direction: "mais", duration_days: 14, mission_weekdays: [1, 2, 3, 5], mode: "solo", proof_mode: "study_note", subject: "violão", title: FRASE, why_it_matters: "Quero tocar com a família" });
+  var certo = JSON.stringify({ area: "mente", category: "aprendizagem", commitment_window: "À noite, na sala", daily_minimum: "Tocar cinco minutos", direction: "mais", duration_days: 14, mission_weekdays: [1, 2, 3, 5], mode: "solo", proof_mode: "study_note", subject: "violão", title: FRASE, why_it_matters: "Quero tocar com a família" });
   if (veio.length !== 1 || veio[0] !== certo) e.push("a missão nasce com o que foi escrito e sem context " + veio.join());
   if (!/hoje\.html/.test(t.p.url()) || (await t.p.evaluate(function (c) { return sessionStorage.getItem(c); }, CHAVE)) !== null) e.push("depois de criar: vai ao Hoje e o rascunho sai do aparelho");
+  await t.contexto.close();
+  return e;
+};
+
+/* «Quando e onde» (24/12): vai junto na criação, num pedido só. Vazio não vai. */
+CASOS.quandoOnde = async function () {
+  var e = [];
+  var lista = { "  Terças às 20h,\n na biblioteca  ": "Terças às 20h, na biblioteca", "   ": undefined, "": undefined };
+  await Promise.all(Object.keys(lista).map(async function (texto) {
+    var t = await abrir({ rascunho: novo({ commitment_window: "" }) });
+    for (var n = 0; n < 2; n++) await voltar(t);
+    await t.p.fill("#janela", texto);
+    await seguir(t); await seguir(t);
+    await t.p.click("#btn-comecar");
+    await t.p.waitForURL(/hoje\.html/).catch(function () {});
+    if (t.pedidos.length !== 1 || t.pedidos[0].commitment_window !== lista[texto] || (lista[texto] === undefined && "commitment_window" in t.pedidos[0])) e.push("quando e onde «" + texto.trim() + "»: " + JSON.stringify(t.pedidos));
+    await t.contexto.close();
+  }));
+  /* Negado: o servidor recusa. Nada é criado, um pedido só, e o texto continua na tela. */
+  var t = await abrir({ rascunho: novo(), resposta: { status: 400, corpo: { error: "x", code: "commitment_window_too_long" } } });
+  await t.p.click("#btn-comecar");
+  await t.p.waitForSelector("#alerta-5:not([hidden])").catch(function () {});
+  var s = await estado(t);
+  if (t.pedidos.length !== 1 || s.passo !== "5" || !s.erros || s.tudo !== TUDO) e.push("servidor recusou: não repete nem perde o texto " + JSON.stringify([t.pedidos.length, s]));
   await t.contexto.close();
   return e;
 };
@@ -269,6 +290,7 @@ CASOS.volta = async function () {
 function antigo(passo, troca) {
   return Object.assign({ passo: passo, category: "aprendizagem", title: FRASE, area: "mente", areaTocada: true, direcao: "mais", direcaoTocada: false, subject: "violão", context: "Tenho um violão  parado em casa.", why_it_matters: "Quero tocar com a família", daily_minimum: "Tocar cinco minutos", commitment_window: "À noite, na sala", duration_days: 14, mission_weekdays: [1, 2, 3, 5], diasVistos: true }, troca);
 }
+function novo(troca) { return antigo(5, Object.assign({ formato: 5, context: undefined }, troca)); }
 CASOS.antigo = async function () {
   var e = [];
   await Promise.all([1, 2, 3, 4].map(async function (passo) {
@@ -409,6 +431,8 @@ var MUTANTES = [
   { nome: "Voltar do contrato pula a frase", caso: "volta", arquivo: "onboarding.html", de: 'data-voltar="2"', para: 'data-voltar="1"' },
   { nome: "Voltar perde o assunto", caso: "volta", arquivo: "onboarding.js", de: '  estado.subject = document.getElementById("assunto").value;\n', para: "" },
   { nome: "a missão nasce com context vazio", caso: "cria", arquivo: "api.js", de: 'if (typeof dados.context === "string" && dados.context.trim()) corpo.context = dados.context.trim();', para: 'corpo.context = "";' },
+  { nome: "«Quando e onde» não chega ao servidor", caso: "quandoOnde", arquivo: "api.js", de: 'corpo.commitment_window = dados.commitment_window.trim();', para: ";" },
+  { nome: "«Quando e onde» vazio vai junto", caso: "quandoOnde", arquivo: "api.js", de: 'typeof dados.commitment_window === "string" && dados.commitment_window.trim()', para: "true" },
   { nome: "a frase volta ao passo 1", caso: "passos", arquivo: "onboarding.html", de: '          <p id="erro-categoria" class="erro-campo" hidden></p>\n', para: '          <p id="erro-categoria" class="erro-campo" hidden></p>\n          <input type="text">\n' },
   { nome: "a ajuda some do topo", caso: "passos", arquivo: "onboarding.html", de: 'id="link-ajuda" href="crise.html"', para: 'id="link-ajuda" hidden href="crise.html"' },
   { nome: "a caixa do consentimento já marcada", caso: "parar", arquivo: "onboarding.html", de: 'name="health_consent" type="checkbox"', para: 'name="health_consent" checked type="checkbox"' },

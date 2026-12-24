@@ -42,7 +42,7 @@ function trecho(fonte, de, ate) {
 }
 
 /* ---------- 0. Estrutura ---------- */
-quer(ler("sw.js").indexOf('CACHE = "nexus-v2-v119"') !== -1, "o cache não está em nexus-v2-v119");
+quer(ler("sw.js").indexOf('CACHE = "nexus-v2-v120"') !== -1, "o cache não está em nexus-v2-v120");
 var dia30Js = ler("dia-30.js");
 var dia30Html = ler("dia-30.html");
 var ajustesHtml = ler("ajustes.html");

@@ -1065,8 +1065,8 @@ var NexusApi = {
   },
   /* duration_days: 7, 14 ou 30, escolhido no contrato (decisão de 05/12).
      Qualquer outro valor vira 30. Um servidor que ainda não lê esse campo
-     cria a missão com 30 dias. Não mandamos level, description, fallback_plan
-     nem commitment_window: o servidor não exige esses campos.
+     cria a missão com 30 dias. Não mandamos level, description nem
+     fallback_plan: o servidor não exige esses campos.
      mission_weekdays (1 = segunda ... 7 = domingo) só vai quando a pessoa
      escolheu de 3 a 6 dias. Com os 7, o campo fica de fora: o servidor já
      entende como todos os dias, e a missão não depende da migração 004. */
@@ -1085,6 +1085,9 @@ var NexusApi = {
     if (dados.area === "mente" || dados.area === "corpo" || dados.area === "rotina") corpo.area = dados.area;
     /* Assunto opcional. Só vai se sobrou texto depois do trim. Vazio fica de fora. */
     if (typeof dados.subject === "string" && dados.subject.trim()) corpo.subject = dados.subject.trim();
+    /* «Quando e onde» opcional, até 120: vai no mesmo pedido, então ou a missão
+       nasce com ele ou não nasce. Vazio fica de fora. O par nunca o recebe. */
+    if (typeof dados.commitment_window === "string" && dados.commitment_window.trim()) corpo.commitment_window = dados.commitment_window.trim();
     /* Contexto opcional (decisão de 01/12, migração 021): até 280. Vazio fica de fora. */
     if (typeof dados.context === "string" && dados.context.trim()) corpo.context = dados.context.trim();
     /* Direção (Parte 5): só "mais" ou "menos". O «quando der vontade» só vai
