@@ -68,7 +68,7 @@ São 5 passos na mesma página, uma pergunta por vez. O que a pessoa escreve fic
 
 1. «O que você quer cumprir?»: só os três cartões (Estudo, Academia ou Outro objetivo).
 2. «Diga em uma frase»: o objetivo, com o exemplo do caminho escolhido, e «A missão é para»: «Começar ou fazer mais» ou «Parar ou fazer menos». Enquanto ela não toca, a escolha acompanha a frase (`direcao.js`, regras de palavras no aparelho, sem IA).
-3. «O seu contrato»: duração, por que importa, o mínimo do dia, «Quando e onde», a «Área da missão» (já marcada pela frase; sem pista, Rotina) e «Assunto (opcional)». Na missão de parar ou fazer menos, o mínimo vira o limite e aparece o cartão do consentimento, com a caixa sempre desmarcada: sem ela, o plano «quando der vontade» não é pedido nem enviado.
+3. «O seu contrato»: duração, por que importa, o mínimo do dia e a «Área da missão» (já marcada pela frase; sem pista, Rotina). «Quando e onde» e «Assunto» ficam recolhidos em «Acrescentar detalhes (opcional)», que abre sozinho se já houver algo escrito; fechar não apaga. O resumo em cima só mostra as linhas que têm texto. «Quando e onde» vai no mesmo pedido que cria a missão (`commitment_window`, até 120). Na missão de parar ou fazer menos, o mínimo vira o limite e aparece o cartão do consentimento, com a caixa sempre desmarcada: sem ela, o plano «quando der vontade» não é pedido nem enviado.
 4. Os dias da missão (`dias-da-missao.js`), no mínimo 3.
 5. Avisos: a caixa dos lembretes e, no iPhone fora da Tela de Início, como instalar. «Começar a missão» cria a missão.
 

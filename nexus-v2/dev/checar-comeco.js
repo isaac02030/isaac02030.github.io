@@ -272,6 +272,23 @@ CASOS.detalhes = async function () {
   return e;
 };
 
+/* O contrato em cima do passo 3: a linha só existe com texto. */
+CASOS.previa = async function () {
+  var e = [];
+  function linhas() { return Array.prototype.filter.call(document.querySelectorAll(".previa-linha"), function (p) { return p.getClientRects().length; }).map(function (p) { return Array.prototype.map.call(p.children, function (x) { return x.textContent; }).join(" "); }).join("|"); }
+  var t = await abrir();
+  await preencher(t, 2);
+  await seguir(t);
+  var certos = ["Em 30 dias, vou " + FRASE];
+  var veio = [await t.p.evaluate(linhas)];
+  await t.p.fill("#porque", "x"); veio.push(await t.p.evaluate(linhas)); certos.push(certos[0] + "|Porque x");
+  await t.p.fill("#minimo", "y"); veio.push(await t.p.evaluate(linhas)); certos.push(certos[0] + "|O mínimo de cada dia y|Porque x");
+  await t.p.fill("#porque", "  "); veio.push(await t.p.evaluate(linhas)); certos.push(certos[0] + "|O mínimo de cada dia y");
+  if (JSON.stringify(veio) !== JSON.stringify(certos) || /…/.test(veio.join())) e.push("o contrato só mostra a linha com texto " + JSON.stringify(veio));
+  await t.contexto.close();
+  return e;
+};
+
 CASOS.negados = async function () {
   var e = [];
   var lista = {
@@ -483,6 +500,7 @@ var MUTANTES = [
   { nome: "«Quando e onde» vazio vai junto", caso: "quandoOnde", arquivo: "api.js", de: 'typeof dados.commitment_window === "string" && dados.commitment_window.trim()', para: "true" },
   { nome: "os detalhes não abrem sozinhos", caso: "detalhes", arquivo: "onboarding.js", de: "  if (numero === 3) abrirDetalhesSeEscritos();\n", para: "" },
   { nome: "fechar os detalhes apaga", caso: "detalhes", arquivo: "onboarding.js", de: "function iniciar() {\n", para: "function iniciar() {\n  document.getElementById(\"detalhes\").addEventListener(\"toggle\", function () { if (!this.open) document.getElementById(\"janela\").value = \"\"; });\n" },
+  { nome: "linha vazia do contrato aparece", caso: "previa", arquivo: "onboarding.js", de: "  el.parentElement.hidden = !texto;\n", para: "  el.parentElement.hidden = false;\n" },
   { nome: "a frase volta ao passo 1", caso: "passos", arquivo: "onboarding.html", de: '          <p id="erro-categoria" class="erro-campo" hidden></p>\n', para: '          <p id="erro-categoria" class="erro-campo" hidden></p>\n          <input type="text">\n' },
   { nome: "a ajuda some do topo", caso: "passos", arquivo: "onboarding.html", de: 'id="link-ajuda" href="crise.html"', para: 'id="link-ajuda" hidden href="crise.html"' },
   { nome: "a caixa do consentimento já marcada", caso: "parar", arquivo: "onboarding.html", de: 'name="health_consent" type="checkbox"', para: 'name="health_consent" checked type="checkbox"' },

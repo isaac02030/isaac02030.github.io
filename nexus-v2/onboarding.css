@@ -389,10 +389,6 @@ body:has(.tela-comeco) {
   color: var(--text-muted);
 }
 
-.previa-texto.vazio {
-  color: var(--text-muted);
-}
-
 .nota {
   display: flex;
   align-items: flex-start;
