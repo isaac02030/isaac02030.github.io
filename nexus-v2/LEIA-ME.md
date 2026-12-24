@@ -153,6 +153,7 @@ A grade dos dias tem um único nome para o leitor de tela, no formato «Dia 4 de
 ### Hoje e registro mais claros (cache v122)
 
 - Com 2 ou mais missões, o botão tem duas linhas: «Registrar o dia» e o nome da missão (uma linha, com reticências; o leitor de tela ouve o nome inteiro). Vale também na volta e sem internet. Com uma missão, o botão de sempre.
+- Em tela muito estreita ou baixa (200%), o botão deixa de ser fixo, fica logo depois do estado, e o nome quebra em mais linhas. Na volta depois da falta, o texto e o botão vêm antes da trilha.
 - ⚠️ O dia nunca vai para a missão errada: o nome no botão, o nome embaixo do título do registro e o `mission_id` enviado são da mesma missão. Se a missão pedida em `?missao=` acabou, o registro e o dia difícil param em «Esta missão não está ativa.» Sem internet, a cópia do aparelho só serve se for da missão pedida.
 - No registro, «Registre depois de fazer o mínimo.» entra no lugar da pergunta. Na missão de parar nada muda. A frase não aparece ao registrar ontem, nem sem internet (a cópia não diz se a missão é de parar).
 - «Sua força no hábito» só aparece a partir do 7.º registro da própria pessoa naquela missão (`registros`, em `hoje.js`; o limite, em `brio-hoje.js`).

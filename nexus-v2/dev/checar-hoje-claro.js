@@ -149,6 +149,10 @@ function noRegistro(t) {
       largura: document.documentElement.scrollWidth, tela: document.documentElement.clientWidth };
   });
 }
+/* a termina antes de b começar, na tela. */
+function antes(t, a, b) {
+  return t.p.evaluate(function (x) { return document.getElementById(x[0]).getBoundingClientRect().bottom <= document.getElementById(x[1]).getBoundingClientRect().top; }, [a, b]);
+}
 async function registrar(t) {
   await t.p.fill("#nota", "Fiz o combinado de hoje com calma.");
   await t.p.click("#btn-registrar");
@@ -314,6 +318,7 @@ var CASOS = {
       try {
         var v = await noHoje(t);
         if (v.texto.replace(/\s+/g, " ").indexOf("Acontece. O ciclo não acabou. Em “Ler dez páginas”, o mínimo de hoje: Ler uma página") === -1) e.push("a volta não diz de qual missão é o mínimo");
+        if (!(await antes(t, "calor", "dia-numero-recuperacao")) || !(await antes(t, "btn-registrar", "regua-recuperacao"))) e.push("na volta, a trilha vem antes do nome da missão");
         if (lista.length > 1) botaoDe(v, lista[0], "na volta", e);
         else if (v.botao !== "Registrar o dia" || v.rotulo !== null) e.push("na volta, com uma missão, o botão mudou");
         if (!v.ajuda || v.ursos > 1 || v.largura > v.tela) e.push("na volta: ajuda, urso ou rolagem");
@@ -413,17 +418,30 @@ var CASOS = {
         try {
           var v = await noHoje(t);
           botaoDe(v, t.lista[0], "nome comprido", e);
-          if (v.linhasDoNome !== 1 || !v.cortado) e.push(larg + ": o nome não ficou numa linha com reticências (" + v.linhasDoNome + ")");
+          if (larg === 160) {
+            if (v.cortado || v.linhasDoNome < 2) e.push("160: o nome cortou no botão (" + v.linhasDoNome + ")");
+            if (await t.p.evaluate(function () { return getComputedStyle(document.querySelector(".acao-fixa")).position; }) !== "static") e.push("160: o botão continua fixo");
+            if (!seq.recovery_needed && !(await antes(t, "btn-registrar", "dia-numero") && await antes(t, "estado", "btn-registrar"))) e.push("160: o botão solto não ficou logo depois do estado");
+          } else if (v.linhasDoNome !== 1 || !v.cortado) e.push(larg + ": o nome não ficou numa linha com reticências (" + v.linhasDoNome + ")");
           if (v.largura > v.tela) e.push(larg + ": rolagem lateral com nome comprido");
           if (!v.ajuda || v.altura < 44) e.push(larg + ": ajuda fora da vista, ou botão pequeno");
           var coberto = await t.p.evaluate(function () {
             window.scrollTo(0, document.documentElement.scrollHeight);
             var fixa = document.querySelector(".acao-fixa");
-            if (!fixa.checkVisibility() || !fixa.childElementCount) return false;
+            if (getComputedStyle(fixa).position !== "fixed" || !fixa.checkVisibility() || !fixa.childElementCount) return false;
             var fim = document.getElementById("assistente").getBoundingClientRect().bottom;
             return fim > fixa.getBoundingClientRect().top;
           });
           if (coberto) e.push(larg + ": o botão cobre o fim da página");
+          t.fora = true;
+          await t.p.reload();
+          await assentar(t);
+          if (!(await t.p.evaluate(function () {
+            window.scrollTo(0, 0);
+            var r = document.getElementById("link-ajuda").getBoundingClientRect();
+            var ali = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+            return r.bottom <= innerHeight && !!ali && ali.id === "link-ajuda";
+          }))) e.push(larg + ": ⚠️ sem internet, a faixa tapa «Precisa de ajuda agora?»");
         } finally { await t.c.close(); }
       }
       var r = await abrir("checkin.html?missao=71", { lista: [ler10({ titulo: LONGO }), andar()], mutante: m, largura: larg });
@@ -479,6 +497,11 @@ var MUTANTES = [
   { nome: "o registro da própria pessoa vale como o do par", casos: ["nomeDoPar"], arquivo: "hoje.js", de: "parFezHoje(progresso, outra.id, dia)", para: "parFezHoje(progresso, NexusAbas.meuId(), dia)" },
   { nome: "a frase do par sem conferir", casos: ["nomeDoPar"], arquivo: "hoje.js", de: "parFezHoje(progresso, outra.id, dia);", para: "true;" },
   { nome: "o nome quebra em várias linhas", casos: ["nomeComprido"], arquivo: "hoje.css", de: "  text-overflow: ellipsis;\n  white-space: nowrap;", para: "" },
+  { nome: "a 200%, o botão continua fixo", casos: ["nomeComprido"], arquivo: "hoje.css", de: "    position: static;\n    padding: 0;", para: "" },
+  { nome: "a 200%, o nome corta", casos: ["nomeComprido"], arquivo: "hoje.css", de: "    white-space: normal;\n", para: "" },
+  { nome: "o botão solto vai para o fim da página", casos: ["nomeComprido"], arquivo: "hoje.css", de: "  #vista-dia > :has(~ #dia-numero),\n  #vista-dia > .acao-fixa {\n    order: -1;\n  }\n", para: "" },
+  { nome: "a volta com a trilha primeiro", casos: ["volta"], arquivo: "hoje.css", de: "  order: 1;\n", para: "" },
+  { nome: "sem internet, a faixa tapa a ajuda a 200%", casos: ["nomeComprido"], arquivo: "hoje.css", de: "@media (max-width: 240px) {\n  .faixa-rede {\n    position: static;", para: "@media (max-width: 240px) {\n  .faixa-rede {" },
   { nome: "o botão alto cobre o fim", casos: ["nomeComprido"], arquivo: "hoje.css", de: "--altura-botao: max(56px, calc(18px + 3rem));", para: "--altura-botao: 0px;" },
   { nome: "a frase do Rival na missão de parar", casos: ["convites"], arquivo: "missao.js", de: "  document.getElementById(\"apoio-rival\").hidden = document.getElementById(\"btn-rival\").hidden;\n", para: "" }
 ];

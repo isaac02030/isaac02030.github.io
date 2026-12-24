@@ -101,6 +101,17 @@ body:has(.tela-hoje) {
   margin: 0;
 }
 
+/* A 200% a faixa passa de 3rem e taparia «Precisa de ajuda agora?»: ela solta. */
+@media (max-width: 240px) {
+  .faixa-rede {
+    position: static;
+  }
+
+  .tela-hoje.com-faixa {
+    padding-top: var(--space-5);
+  }
+}
+
 /* ---------- Dia X de 30 e a régua de 30 marcas ---------- */
 
 .dia-numero {
@@ -322,7 +333,43 @@ body:has(.tela-hoje) {
   --altura-botao: max(56px, calc(18px + 3rem));
 }
 
+/* Tela muito estreita (200%) ou baixa: o botão fixo taparia o conteúdo. Ele solta e
+   fica logo depois do cartão e do estado; o nome quebra em mais linhas (Clara, 24/12). */
+@media (max-width: 240px), (max-height: 420px) {
+  .acao-fixa {
+    position: static;
+    padding: 0;
+  }
+
+  .acao-fixa .btn {
+    width: 100%;
+  }
+
+  #vista-dia > :has(~ #dia-numero),
+  #vista-dia > .acao-fixa {
+    order: -1;
+  }
+
+  .tela-hoje,
+  .tela-hoje:has(.acao-fixa .btn-registrar-duplo) {
+    --altura-botao: 0px;
+  }
+
+  .btn-registrar-nome {
+    overflow-wrap: anywhere;
+    white-space: normal;
+  }
+}
+
 /* ---------- Recuperação (Tela 6, dentro do Hoje) ---------- */
+
+/* Primeiro o texto com o nome da missão e as ações; depois o dia, a trilha e as
+   outras missões (Clara, 24/12). */
+#dia-numero-recuperacao,
+#regua-recuperacao,
+#vista-recuperacao > .bloco-varias {
+  order: 1;
+}
 
 .fato-falta,
 .calor {
@@ -643,7 +690,7 @@ body:has(.tela-hoje) {
   flex-wrap: wrap;
   align-items: center;
   gap: var(--space-1) var(--space-3);
-  margin: 0 0 var(--space-4);
+  margin: 0;
 }
 
 .brio-rotulo,
