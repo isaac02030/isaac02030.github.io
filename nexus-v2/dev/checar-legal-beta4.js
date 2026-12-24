@@ -90,7 +90,12 @@ function conferirPaginas(termos, privacidade) {
   if (GT.aceiteTexto.indexOf("Se um de vocês sair do Duo, as notas da dupla são apagadas para os dois.") === -1) erros.push("grande-irmao-duo-textos.js: falta a frase nova do aceite");
   [
     "toque em \u201C" + GT.desistir + "\u201D",
-    "A cada pergunta, sua ou do seu parceiro, o assistente recebe só essa pergunta e os campos do contrato da missão (os mesmos da lista acima, menos o quando e onde); as notas da dupla, as notas do check-in e o resumo das conversas da missão Solo não são enviados.",
+    "A cada pergunta, sua ou do seu parceiro, o assistente recebe só essa pergunta e os campos do contrato da missão (os mesmos da lista acima, menos o quando e onde e a descrição da missão); as notas da dupla, as notas do check-in e o resumo das conversas da missão Solo não são enviados.",
+    "Vai ao Grande Irmão só na missão Solo, em cada resposta; no Duo não vai, porque os dois leem a resposta",
+    "O “quando e onde” e a descrição da missão não são enviados ao Grande Irmão da dupla, porque os dois leem a resposta.",
+    ": as perguntas e, na missão Solo, a descrição vão para a Anthropic, a empresa da IA, e, no Duo, seu parceiro também lê as perguntas.",
+    "ou apagar a conta. No Duo, as notas do dono da missão também são apagadas quando ele sai",
+    "Até você apagar ou o fim da missão + 12 meses. No Duo, o contato de quem sai também é apagado; no bloqueio, sai o do parceiro",
     "Se só um aceitou, o outro não é obrigado a nada: quem não aceitou não faz perguntas ao Grande Irmão da dupla, mas vê, nas notas da dupla, as perguntas e as respostas de quem aceitou.",
     "Retirar apaga as suas perguntas e as respostas a elas das notas da dupla",
     "Notas da dupla (perguntas ao Grande Irmão e respostas, no Duo)",
@@ -98,6 +103,7 @@ function conferirPaginas(termos, privacidade) {
   ].forEach(function (trecho) {
     if (p.indexOf(trecho) === -1) erros.push("privacidade.html: falta «" + trecho.slice(0, 60) + "…»");
   });
+  if (/vai ao assistente em cada resposta|menos o quando e onde\);/.test(p)) erros.push("privacidade.html: a descrição não vai à IA no Duo (PR 102 do servidor)");
   if (/pode ser enviado à Anthropic também quando seu parceiro/.test(p)) erros.push("privacidade.html: as notas da dupla não vão à Anthropic (routes/assistant-duo.js, PR 75)");
   ["Grande Irmão da dupla (novo na beta-4).", "Você pode retirar o consentimento quando quiser, na tela do Duo", "O limite é de 4 perguntas por pessoa por dia, somando Solo e Duo."].forEach(function (trecho) {
     if (t.indexOf(trecho) === -1) erros.push("termos.html: falta «" + trecho + "»");
@@ -112,13 +118,17 @@ if (!conferirPaginas(termos.replace("Política de Privacidade (beta-4)", "Polít
 if (!conferirPaginas(termos, privacidade.replace("No beta não enviamos", "No beta-2 não enviamos")).length) falhas.push("caso negado não reprovou: «No beta-2» na Privacidade");
 if (!conferirPaginas(termos, privacidade.replace(" Se um de vocês sair do Duo, as notas da dupla são apagadas para os dois.</p>", "</p>")).length) falhas.push("caso negado não reprovou: aceite da Política sem a frase nova");
 if (!conferirPaginas(termos, privacidade.replace("as notas da dupla, as notas do check-in e o resumo", "as notas do check-in e o resumo")).length) falhas.push("caso negado não reprovou: notas da dupla fora da frase da Anthropic");
+if (!conferirPaginas(termos, privacidade.replace("menos o quando e onde e a descrição da missão)", "menos o quando e onde)")).length) falhas.push("caso negado não reprovou: a descrição indo à IA no Duo");
+if (!conferirPaginas(termos, privacidade.replace("; no Duo não vai, porque os dois leem a resposta", "")).length) falhas.push("caso negado não reprovou: a linha da descrição sem o Duo");
+if (!conferirPaginas(termos, privacidade.replace("; no bloqueio, sai o do parceiro", "")).length) falhas.push("caso negado não reprovou: contato da Porta Aberta sem o bloqueio");
+if (!conferirPaginas(termos, privacidade.replace(" No Duo, as notas do dono da missão também são apagadas quando ele sai", "")).length) falhas.push("caso negado não reprovou: nota do dono sem a saída do Duo");
 if (!conferirPaginas(termos, privacidade.replace("Ao sair, limpamos a sessão.", "Ao sair, limpamos a sessão [conferir].")).length) falhas.push("caso negado não reprovou: colchete no texto público");
 if (!conferirPaginas(termos, privacidade.replace("toque em \u201CParar de usar o Grande Irmão da dupla\u201D", "toque em \u201CParar de usar\u201D")).length) falhas.push("caso negado não reprovou: nome do botão diferente");
 if (conferirPaginas(termos.replace("</main>", "<p>nota-beta-2</p></main>"), privacidade).length) falhas.push("o consentimento nota-beta-2 não pode reprovar");
 if (!conferirPaginas(termos.replace("Grande Irmão", "Nexus"), privacidade.replace(/assistente “Grande Irmão”/g, "assistente “Nexus”")).length) falhas.push("caso negado não reprovou: assistente Nexus");
 
 /* A tela: nome único e aviso no campo do contexto. */
-var AVISO = "Não escreva diagnóstico, remédio ou doença aqui. O texto vai para a Anthropic, a empresa da IA, para o Grande Irmão responder.";
+var AVISO = "Não escreva diagnóstico, remédio ou doença aqui. Na missão Solo, o texto vai para a Anthropic, a empresa da IA, para o Grande Irmão responder.";
 var ctx = {};
 vm.runInNewContext(ler("contexto.js"), { window: ctx, navigator: {}, location: {}, URLSearchParams: URLSearchParams });
 if (!ctx.NexusContexto || ctx.NexusContexto.TEXTOS.avisoSaude !== AVISO) falhas.push("contexto.js: o aviso de saúde aprovado");
@@ -155,7 +165,7 @@ if (/como contexto/.test(dadosTextos)) falhas.push("dados-textos.js: as notas se
 });
 if (!/\.rodape-legal \.linha-email a \{[^}]*display: inline;/.test(ler("legal.css"))) falhas.push("legal.css: o link do e-mail do rodapé é inline");
 if (!/@media \(prefers-reduced-motion: reduce\)[\s\S]*?\.spinner \{\s*animation: none;/.test(ler("base.css"))) falhas.push("base.css: o ícone de «Enviando…» para com movimento reduzido");
-if (ler("sw.js").indexOf('CACHE = "nexus-v2-v120"') === -1) falhas.push("o cache não está em nexus-v2-v120");
+if (ler("sw.js").indexOf('CACHE = "nexus-v2-v121"') === -1) falhas.push("o cache não está em nexus-v2-v121");
 
 if (falhas.length) {
   console.error("FALHOU:\n- " + falhas.join("\n- "));

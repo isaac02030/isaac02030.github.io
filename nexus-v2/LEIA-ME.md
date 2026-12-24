@@ -223,6 +223,28 @@ Entre o título e o fato fica a mesma grade do Hoje, só para leitura. O nome ú
 
 «Agora não» não chama o servidor. Não há rota de fim de ciclo no `api.js`. O botão só volta para o Hoje. A missão continua como estava. Quando essa rota existir, o rótulo volta a ser «Encerrar esta missão», com uma frase de confirmação, como em Sair da conta.
 
+### De quem são os dias (cache v116)
+
+Hoje, Missão e Dia 30 usam uma regra só, `NexusAbas.meusRegistros` (`abas.js`): valem os registros no próprio id do progresso. Quem ainda não registrou não vem na resposta do servidor e fica com zero dias; os do par, ou de um par que já saiu, nunca entram no lugar. O nome guardado no aparelho não decide nada.
+
+Num Rival antigo, a lista do servidor pode trazer a missão do outro. Hoje, Missão, Registrar o dia, Dia difícil e Minhas missões escolhem só entre as da pessoa (`NexusAbas.missoesMinhas`, a mesma identidade do Dia 30), e a cópia da missão do outro sai do aparelho.
+
+As cópias guardadas antes desta regra são conferidas uma vez, ao abrir (`registro-dias.js`, marca `proprios`). A do Hoje só perde os dias se a conta de faltas do servidor, guardada junto, mostrar que não são da pessoa. A da Missão usa a do Hoje como prova; sem ela e com par, os dias esperam a internet, com o aviso que a tela já tinha.
+
+Checagem: `node nexus-v2/dev/checar-dias-do-par.js` (com `--prints <pasta>`, guarda as telas).
+
+### Lembrança (cache v113)
+
+Depois da frase final e antes dos caminhos do fim fica «Sua lembrança»: uma imagem PNG de 1080 por 1350, grátis, desenhada neste aparelho num `canvas` (`lembranca.js`). Não há pedido de rede, biblioteca nem cópia guardada. Com zero dias registrados, o bloco não aparece.
+
+A imagem tem uma lista fechada: a duração, as datas (a conta do servidor, `local_date` e `day`; se não bater com `started_at`, a linha some), o urso contente com o mesmo traço de `urso.js` (uma cópia, conferida letra por letra), a trilha na forma em uso, «26 dias registrados» e «Nexus». Todo dia que não foi registrado tem o mesmo contorno, sem dizer por quê. Nunca entram, nem no arquivo, no nome dele ou no texto alternativo: porquê, mínimo, notas, dia difícil, «passei do limite», faltas, dia livre, nome da pessoa ou do par, moedas e placar. O nome da missão só entra com a caixa «Mostrar o nome da missão», que começa desligada e não é lembrada.
+
+«Salvar imagem» baixa `nexus-30-dias.png` (o número é o da duração). «Compartilhar» só aparece se o aparelho aceitar arquivos, e manda só o arquivo. Cancelar não é erro. Sem internet, a tela usa a cópia do Dia 30, que não tem nome nem datas: a caixa e a linha das datas somem. ⚠️ Se a ajuda de crise apareceu nesta tela, a lembrança não aparece; o link de ajuda continua primeiro.
+
+`dia-30.html?missao=ID` abre o fim de uma missão da própria pessoa que já terminou, mesmo com outra ativa. ID de outra pessoa, inválido, em curso ou abandonado volta ao Hoje, sempre igual. Quem é a pessoa sai do `userId` do cartão de entrada (`NexusAbas.meuId`), sem guardar nada a mais; sem saber, nada abre. Valem só os registros no próprio id do progresso: os dias do par nunca contam no total, na trilha nem na imagem. A cópia do Hoje não prova de quem são os dias: com ela, a tela abre sem total, trilha e lembrança. O caminho fica em Minhas missões: «Missões terminadas» lista as concluídas, e uma missão que passou do último dia sem o registro final (no servidor ela segue ativa) ganha «Ver o fim dos 30 dias» na própria linha.
+
+Checagem: `node nexus-v2/dev/checar-lembranca.js` (com `--prints <pasta>`, guarda as telas e os PNG).
+
 No mock, com a sessão já gravada:
 
 - `dia-30.html?cenario=fim-30` — 30 de 30, «Palavra cumprida neste ciclo.»
@@ -326,6 +348,19 @@ A checagem é `node nexus-v2/dev/checar-meus-dados.js`.
 - Telas sóbrias, sem luz nem urso: crise, erros e 503, denúncia, equipe, exclusão, consentimentos, Meus dados, Termos e Privacidade.
 - Logo v2 (fita em N) no cabeçalho: versão clara no claro, neon no escuro (sóbria nas telas de erro e de consentimento). Ícones do PWA gerados do símbolo; `theme-color` #000 no escuro.
 - O urso (`icons/urso-*.svg`) é rascunho da Clara, usado como está.
-- Urso animado (`urso.js` + `urso.css`, só em `hoje.html` e `missao.html`): dorme no dia livre e dá um pulinho no Hoje depois do registro, nos dois temas. Também acena para quem ainda não tem missão, diz que sim depois do contrato e, uma vez por dia (`nexus_v2_urso_acenou`, só a data), acena de surpresa no canto do Hoje. No dia difícil, no «passei do limite», com ontem sem registro e na volta, o canto mostra o rosto compreensivo, igual em todos. Acena também na comunidade sem nenhuma publicação e pula na troca de moedas confirmada e no título novo. O Hoje só acompanha o título: um título maior que o já visto não é guardado ali, para a tela «Novo título» ainda abrir no próximo registro (`titulo-novo.js`). Para trocar o desenho de uma pose, veja o começo de `urso.js`. Ajustes › Animações desliga (`nexus_v2_animacoes`, só no aparelho).
+- Urso animado (`urso.js` + `urso.css`): dorme no dia livre e dá um pulinho no Hoje depois do registro, nos dois temas. Também acena para quem ainda não tem missão, diz que sim depois do contrato e, uma vez por dia (`nexus_v2_urso_acenou`, só a data), acena de surpresa no canto do Hoje. No dia difícil, no «passei do limite», com ontem sem registro e na volta, o canto mostra o rosto compreensivo, igual em todos. Acena também na comunidade sem nenhuma publicação e pula na troca confirmada do Cantinho e no título novo. O Hoje só acompanha o título: um título maior que o já visto não é guardado ali, para a tela «Novo título» ainda abrir no próximo registro (`titulo-novo.js`). Para trocar o desenho de uma pose, veja o começo de `urso.js`. Ajustes › Animações desliga (`nexus_v2_animacoes`, só no aparelho).
 
 A checagem é `node nexus-v2/dev/checar-neon.js` (contraste AA medido e casos negados).
+
+## Cantinho do urso (23/12)
+
+- `moedas.html` (o endereço não mudou): a cena com o urso contente, o saldo e as listas «No urso», «No chão» e «Forma dos dias». Contrato: `GET /api/coins` com `items`, `POST /api/coins/buy` e `/use` (PR 98 do servidor). Sem `items`, só urso e formas.
+- «Experimentar» muda só a cena: não grava nada e não chama o servidor. Trocar pede confirmação e só vale com a resposta; depois a peça é colocada num segundo pedido.
+- Os desenhos ficam em `PECAS`, no `urso.js`. Peça nova: o desenho ali, o nome em `moedas-textos.js` (`ITENS`) e o traço no `checar-cantinho.js`.
+- O aparelho guarda só os nomes do que está em uso (`nexus_v2_cantinho`), e a cópia sai com a sessão. Nada vai para o par, rival ou comunidade.
+- Meus dados mostra as trocas e, num bloco que abre, cada registro que valeu moeda (o dia e quando foi guardado, nunca o motivo), de `GET /api/coins/ledger`.
+- Mock: `?cenario=` `moedas-antigo`, `itens-503`, `lugar-cheio`, `troca-erro`, `troca-lenta`, `troca-gravou-erro`, `usar-erro`.
+
+- Gorro e cachecol acompanham o urso no Hoje, Missão, Comunidade vazia, novo título, dia livre e Dia 30 (`vestir` e `vestirTela`, no `urso.js`). O Hoje, a Missão e o Dia 30 conferem com o servidor na mesma chamada da forma (`forma-trilha.js`). Na tela de crise, nunca.
+
+As checagens são `node nexus-v2/dev/checar-cantinho.js` e `node nexus-v2/dev/checar-roupa.js`.

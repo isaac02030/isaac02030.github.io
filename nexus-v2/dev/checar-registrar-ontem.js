@@ -52,7 +52,7 @@ quer(/\^\(parceiro\|duo\|rival\)\$/.test(checkinJs), "o aviso do par não é só
 quer(/loggedLate: item\.logged_late === true/.test(ler("registro-dias.js")), "a trilha não lê a marca");
 quer(/tardio/.test(trilha) && /Registrado depois/.test(trilha), "a trilha não mostra o registrado depois");
 
-quer(sw.indexOf('CACHE = "nexus-v2-v120"') !== -1, "o cache não está em nexus-v2-v120");
+quer(sw.indexOf('CACHE = "nexus-v2-v121"') !== -1, "o cache não está em nexus-v2-v121");
 quer(/function decidirMissao\(missao, todayDone, semRede\) \{\n  missaoAtual = missao;[\s\S]{0,120}pintarOntem\(\);/.test(checkinJs), "pintarOntem() não roda depois de missaoAtual");
 quer(/TITULO_REGISTRO = "Registro de ontem"/.test(checkinJs), "o título de ontem não sobrevive à troca de vista");
 
@@ -89,9 +89,9 @@ async function noNavegador() {
   async function abrir(modo) {
     var contexto = await navegador.newContext({ viewport: { width: 390, height: 844 }, serviceWorkers: "block", colorScheme: "light" });
     await contexto.addInitScript(function () {
-      try { localStorage.setItem("nexus_v2_token", "token-de-teste"); } catch (e) {}
+      try { localStorage.setItem("nexus_v2_token", "t." + btoa(JSON.stringify({ userId: 1 })) + ".x"); } catch (e) {}
     });
-    var missao = { id: 7, status: "active", mode: modo, partner_id: modo === "solo" ? null : 8, category: "", proof_mode: "", daily_minimum: "Ler 5 páginas", why_it_matters: "Teste", started_at: ontem, duration_days: 30 };
+    var missao = { id: 7, user_id: 1, status: "active", mode: modo, partner_id: modo === "solo" ? null : 8, category: "", proof_mode: "", daily_minimum: "Ler 5 páginas", why_it_matters: "Teste", started_at: ontem, duration_days: 30 };
     var pedidos = [];
     await contexto.route("http://localhost:3000/**", async function (route) {
       var req = route.request();
@@ -136,10 +136,10 @@ async function noNavegador() {
     }
     /* Caso negado: sem ?for_day, nada de ontem aparece. */
     var c = await navegador.newContext({ viewport: { width: 390, height: 844 }, serviceWorkers: "block" });
-    await c.addInitScript(function () { try { localStorage.setItem("nexus_v2_token", "token-de-teste"); } catch (e) {} });
+    await c.addInitScript(function () { try { localStorage.setItem("nexus_v2_token", "t." + btoa(JSON.stringify({ userId: 1 })) + ".x"); } catch (e) {} });
     await c.route("http://localhost:3000/**", async function (route) {
       var u = new URL(route.request().url()).pathname;
-      var m = { id: 7, status: "active", mode: "rival", partner_id: 8, category: "", proof_mode: "", daily_minimum: "Ler", why_it_matters: "T", started_at: ontem, duration_days: 30 };
+      var m = { id: 7, user_id: 1, status: "active", mode: "rival", partner_id: 8, category: "", proof_mode: "", daily_minimum: "Ler", why_it_matters: "T", started_at: ontem, duration_days: 30 };
       var b = u === "/api/missions" ? [m] : u === "/api/missions/7" ? m : u === "/api/checkins/7/streak" ? { today_done: false } : { note_consent: "no" };
       await route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(b) });
     });

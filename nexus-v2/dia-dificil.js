@@ -536,7 +536,7 @@ async function carregar() {
     return;
   }
 
-  var resumo = escolherMissao(lista.dados);
+  var resumo = escolherMissao(NexusAbas.missoesMinhas(lista.dados));
   if (!resumo || resumo.id == null) {
     mostrarBloqueio(TEXTO_INATIVA);
     return;

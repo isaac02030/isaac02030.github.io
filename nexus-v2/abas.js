@@ -282,6 +282,52 @@ function missaoPedidaDaLista(lista) {
   return null;
 }
 
+/* Quem é a pessoa: o userId que o servidor põe no cartão de entrada (JWT). Só lê
+   o que já está no aparelho; nada a mais é guardado. Quem confere a assinatura é
+   o servidor, em cada pedido. Sem saber: null. */
+function meuId() {
+  try {
+    var meio = (localStorage.getItem("nexus_v2_token") || "").split(".")[1] || "";
+    var id = JSON.parse(atob(meio.replace(/-/g, "+").replace(/_/g, "/"))).userId;
+    return Number.isInteger(Number(id)) && Number(id) > 0 ? String(Number(id)) : null;
+  } catch (erro) {
+    return null;
+  }
+}
+
+/* ⚠️ Só os check-ins da própria pessoa. O progresso vem num grupo por id de quem
+   registrou, e quem ainda não registrou não aparece: aí são zero, nunca «o que
+   sobrou», que são os dias do par (ou de um par que já saiu). */
+function meusRegistros(progresso) {
+  var todos = progresso && progresso.progress;
+  var eu = meuId();
+  var meu = eu && todos && typeof todos === "object" && Object.prototype.hasOwnProperty.call(todos, eu) ? todos[eu] : null;
+  return meu && Array.isArray(meu.checkins) ? meu.checkins : [];
+}
+
+/* A pessoa é a dona da missão (quem criou, ou quem ficou com ela depois do Duo).
+   Só o dono lê e escreve a descrição. Sem saber quem é a pessoa: não é. */
+function souDono(missao) {
+  var eu = meuId();
+  return !!eu && !!missao && missao.user_id != null && String(missao.user_id) === eu;
+}
+
+/* A missão é da pessoa se foi ela que criou, ou no Duo em que ela é o par (a
+   missão é a mesma para os dois). Num Rival antigo a lista pode trazer a missão
+   do outro: essa não é. Sem saber quem é a pessoa, nenhuma é. */
+function missaoMinha(missao) {
+  var eu = meuId();
+  if (!eu || !missao) return false;
+  if (souDono(missao)) return true;
+  return missao.mode === "parceiro" && missao.partner_id != null && String(missao.partner_id) === eu;
+}
+
+/* A lista sem as missões do outro (Rival antigo). O Hoje e as telas que escolhem
+   missão usam a mesma, para o registro nunca cair na missão de outra pessoa. */
+function missoesMinhas(lista) {
+  return Array.isArray(lista) ? lista.filter(missaoMinha) : [];
+}
+
 /* Crise da lista de transtorno alimentar (PR 66 do servidor): crisis_kind
    escolhe a frase da tela de ajuda. Só estes três valores; qualquer outro
    (ou nenhum) abre a tela de sempre. O aviso calmo (alimentar_aviso) não é
@@ -322,6 +368,11 @@ var NexusAbas = {
   comTipoDeCrise: comTipoDeCrise,
   missaoPedida: missaoPedida,
   missaoPedidaDaLista: missaoPedidaDaLista,
+  souDono: souDono,
+  missaoMinha: missaoMinha,
+  missoesMinhas: missoesMinhas,
+  meuId: meuId,
+  meusRegistros: meusRegistros,
   montar: montarAbas,
   iniciar: iniciarAba,
   busca: buscaDasAbas,
