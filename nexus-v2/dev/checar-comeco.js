@@ -155,6 +155,7 @@ CASOS.passos = async function () {
       assunto: document.querySelector('label[for="assunto"]').textContent,
       direcao: document.querySelector(".direcoes-legenda").textContent,
       descritos: Array.prototype.every.call(document.querySelectorAll("[aria-describedby], [aria-labelledby]"), function (i) { return ((i.getAttribute("aria-describedby") || "") + " " + (i.getAttribute("aria-labelledby") || "")).trim().split(/\s+/).every(function (id) { return !!document.getElementById(id); }); }),
+      respiro: [[".direcoes-legenda", ".direcoes-grade"], [".duracoes-legenda", ".duracoes-grade"]].map(function (par) { return parseFloat(getComputedStyle(document.querySelector(par[0])).paddingBottom); }),
       ids: (function () { var v = {}; return Array.prototype.filter.call(document.querySelectorAll("[id]"), function (x) { var rep = v[x.id]; v[x.id] = 1; return rep; }).length; })()
     };
   });
@@ -162,6 +163,7 @@ CASOS.passos = async function () {
   if (r.descricao) e.push("a descrição (ou a dica do mérito) ainda está no começo");
   if (r.ordem !== "porque,minimo,saude-caixa,vontade,grupo-area,janela,assunto") e.push("contrato fora de ordem: " + r.ordem);
   if (r.checkin) e.push("no começo a pessoa lê «registro», nunca «check-in»");
+  if (r.respiro.some(function (x) { return !(x >= 12); })) e.push("falta respiro entre a legenda e os botões " + r.respiro);
   if (r.frase !== "Seu objetivo") e.push("passo 2: o rótulo do campo é «Seu objetivo»");
   if (r.assunto !== "Assunto (opcional)" || r.direcao !== "A missão é para") e.push("rótulos " + JSON.stringify([r.assunto, r.direcao]));
   if (!r.descritos || r.ids) e.push("aria aponta para algo que não existe, ou id repetido");

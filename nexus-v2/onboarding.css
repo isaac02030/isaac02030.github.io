@@ -263,7 +263,8 @@ body:has(.tela-comeco) {
 }
 
 .direcoes-legenda {
-  padding: 0;
+  /* A legenda não conta para o vão do grupo: o respiro é dela. */
+  padding: 0 0 var(--space-3);
   font: var(--text-label);
   color: var(--text);
 }
@@ -332,7 +333,8 @@ body:has(.tela-comeco) {
 }
 
 .duracoes-legenda {
-  padding: 0;
+  /* A legenda não conta para o vão do grupo: o respiro é dela. */
+  padding: 0 0 var(--space-3);
   font: var(--text-label);
   color: var(--text);
 }
