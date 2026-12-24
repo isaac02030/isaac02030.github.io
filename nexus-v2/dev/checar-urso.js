@@ -1634,7 +1634,7 @@ var MUTANTES = [
   { nome: "pula depois da ajuda", caso: "sinalNoHoje", arquivo: "hoje.js", de: "return pode && !veioDaAjuda();", para: "return pode;" },
   { nome: "a escolha de Ajustes não vale", caso: "parado", arquivo: "urso.js", de: "return nexusAnimacoesLigadas() === true;", para: "return true;" },
   { nome: "sair apaga a escolha", caso: "ajustes", arquivo: "api.js", de: ' && chave !== "nexus_v2_animacoes"', para: "" },
-  { nome: "Hoje exige o urso.js", caso: "semScript", arquivo: "hoje.js", de: "  if (!U) return;\n  var livre", para: "  var livre", mais: { de: "  } catch (erro) {}\n}\n\nfunction pintarAcao", para: "  } finally {}\n}\n\nfunction pintarAcao" } },
+  { nome: "Hoje exige o urso.js", caso: "semScript", arquivo: "hoje.js", de: "  if (!U) return;\n  var livre", para: "  var livre", mais: { de: "  } catch (erro) {}\n}\n\n/* A mesma condição do hoje.css", para: "  } finally {}\n}\n\n/* A mesma condição do hoje.css" } },
   { nome: "urso largo demais a 200%", caso: "estreito", arquivo: "urso.css", de: "width: min(200px, 60vw);", para: "width: 200px;" },
   { nome: "urso do canto cobre a ajuda", caso: "estreito", arquivo: "hoje.css", de: ".tela-hoje .urso-hoje.so-escuro,\n  .tela-hoje .urso-hoje.urso {", para: ".tela-hoje .urso-hoje.so-escuro {" }
 ];
