@@ -17,6 +17,8 @@
        «descrição» no lugar de «contexto» (o código continua «context»). */
     titulo: "Descrição da missão",
     vazio: "Sem descrição ainda. Com ela, o Grande Irmão responde melhor.",
+    /* No Duo e no Rival a descrição não vai ao Grande Irmão: só o começo. */
+    vazioSemIa: "Sem descrição ainda.",
     editar: "Editar a descrição",
     escrever: "Escrever a descrição",
     guardar: "Guardar a descrição",
@@ -28,8 +30,9 @@
     /* Fim de missão (409 mission_ended do servidor); cópia igual à do servidor. */
     fimDeMissao: "Esta missão já terminou, então a descrição não é guardada. Para o Grande Irmão te acompanhar, comece uma missão nova.",
     /* Esperam o sim do dono do projeto (sem a palavra «contexto»). */
-    /* Aviso do campo (aprovado pelo Isaac em 01/12, «sim nas 3»): */
-    avisoSaude: "Não escreva diagnóstico, remédio ou doença aqui. O texto vai para a Anthropic, a empresa da IA, para o Grande Irmão responder.",
+    /* Aviso do campo (aprovado pelo Isaac em 01/12, «sim nas 3»). «Na missão
+       Solo» entrou em 24/12 e espera o sim: no Duo a descrição não vai à IA. */
+    avisoSaude: "Não escreva diagnóstico, remédio ou doença aqui. Na missão Solo, o texto vai para a Anthropic, a empresa da IA, para o Grande Irmão responder.",
     guardando: "Guardando…",
     cancelar: "Cancelar",
     erro: "Não foi possível guardar agora. Tente de novo."
@@ -104,7 +107,7 @@
     var botao = el("btn-editar-contexto");
     var limpo = texto(valor);
     if (p) {
-      p.textContent = limpo || TEXTOS.vazio;
+      p.textContent = limpo || (missaoDaTela && missaoDaTela.solo ? TEXTOS.vazio : TEXTOS.vazioSemIa);
       p.classList.toggle("vazio", !limpo);
     }
     if (botao) botao.textContent = limpo ? TEXTOS.editar : TEXTOS.escrever;
@@ -194,10 +197,22 @@
     }
   }
 
+  /* ⚠️ Só o dono da missão vê e escreve a descrição: o par do Duo não vê nem o
+     bloco, venha o texto do servidor (antigo) ou não (novo). A identidade é a do
+     cartão de entrada (abas.js); sem saber quem é o dono, não mostra. */
+  function souDono(missao) {
+    return !!(window.NexusAbas && typeof NexusAbas.souDono === "function" && NexusAbas.souDono(missao));
+  }
+
   function pintarNaMissao(missao) {
     var secao = el("contexto-missao");
-    if (!secao || !missao || missao.id == null) return;
-    missaoDaTela = { id: missao.id, context: typeof missao.context === "string" ? missao.context : "" };
+    if (!secao) return;
+    if (!missao || missao.id == null || !souDono(missao)) {
+      missaoDaTela = null;
+      secao.hidden = true;
+      return;
+    }
+    missaoDaTela = { id: missao.id, solo: String(missao.mode || "solo") === "solo", context: typeof missao.context === "string" ? missao.context : "" };
     if (!ligadaNaMissao) {
       aplicar(secao);
       if (window.NexusNota) contadorNaMissao = window.NexusNota.ligar("campo-contexto", "contexto-contador", "contexto-limite");

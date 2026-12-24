@@ -226,3 +226,13 @@
 [data-forma="arco"] .trilha30 .s-d:not(.e-hoje) i {
   border-radius: 11px 11px 3px 3px;
 }
+
+/* Costura: um pesponto por dentro da borda, na cor do ponto do dia difícil. */
+[data-forma="costura"] .trilha30 .s-f:not(.e-hoje) i::before,
+[data-forma="costura"] .trilha30 .s-d:not(.e-hoje) i::before {
+  content: "";
+  position: absolute;
+  inset: 2px;
+  border: 1.5px dashed var(--ponto-dificil);
+  border-radius: 4px;
+}

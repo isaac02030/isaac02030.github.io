@@ -19,7 +19,11 @@
    limite», o ontem sem registro e a volta. É o mesmo desenho em todos, de
    propósito: quem olha a tela não sabe qual foi.
 
-   Carregam este arquivo: Hoje, Missão, Comunidade, Moedas e Novo título. Sem
+   Roupa: gorro e cachecol em uso no Cantinho vestem o urso em todas elas. A tela
+   de crise nunca carrega este arquivo.
+
+   Carregam este arquivo: Hoje, Missão, Comunidade, Cantinho (moedas.html), Novo
+   título e Dia 30 (só troca o <img> quando há roupa). Sem
    ele, cada tela funciona igual, com o <img> de antes ou sem urso. */
 (function () {
   var SVG = "http://www.w3.org/2000/svg";
@@ -57,6 +61,26 @@
     POSES[nome + "-mao"] = { degrade: POSES[nome].degrade, desenho: comBraco(POSES[nome].desenho, "uc ua uh") };
   });
 
+  /* Peças do Cantinho (desenhos finais da Eco, aprovados pelo Isaac em 23/12;
+     «frente» serve às quatro poses de frente). O gorro entra no fim do grupo da
+     cabeça, para mexer junto; o cachecol, logo antes dela e depois do colar
+     (no dormindo, a plaquinha vem redesenhada por cima). «chao» é o desenho
+     inteiro, com o viewBox próprio, e só aparece no Cantinho. */
+  var PECAS = {
+    gorro: {
+      corte: "56 -3 88 66",
+      frente: '<g class="cg-gorro"><path fill="var(--bg,#000)" d="M69 47C68 17 82 3 100 3S132 17 131 47Z"/><path stroke-width="3" opacity=".6" d="M87 32Q86 18 92 10M113 32Q114 18 108 10"/><path fill="var(--bg,#000)" d="M66 44Q100 30 134 44Q139 46 138 52T132 58Q100 45 68 58Q63 58 62 52T66 44Z"/><path stroke-width="3" d="M79 45L80 49M93 42V46M107 42V46M121 45L120 49"/></g>',
+      dormindo: '<g transform="matrix(2.193 -1.076 1.076 2.193 -44 847)"><g stroke-width="5.4" class="cg-gorro"><path fill="var(--bg,#000)" d="M69 47C68 17 82 3 100 3S132 17 131 47Z"/><path stroke-width="3" opacity=".6" d="M87 32Q86 18 92 10M113 32Q114 18 108 10"/><path fill="var(--bg,#000)" d="M66 44Q100 30 134 44Q139 46 138 52T132 58Q100 45 68 58Q63 58 62 52T66 44Z"/><path stroke-width="4" d="M79 45L80 49M93 42V46M107 42V46M121 45L120 49"/></g></g>'
+    },
+    cachecol: {
+      corte: "38 122 124 106", antes: true,
+      frente: '<g class="cg-cachecol"><path fill="var(--bg,#000)" d="M63 168L58 214Q58 219 63 219H76Q81 219 81 214L83 172Z"/><path stroke-width="3" d="M60 207H80M66 219V224M73 219V224"/><path fill="var(--bg,#000)" d="M60 128C44 138 42 152 54 162Q76 180 100 180T146 162C158 152 156 138 140 128Z"/><path stroke-width="3" opacity=".6" d="M54 147Q74 166 104 166M112 171Q132 167 145 153"/></g>',
+      dormindo: '<g class="cg-cachecol ud-colar"><path fill="var(--bg,#000)" d="M404 862C452 862 490 902 490 948C490 976 474 998 446 1004Q424 1006 404 990Z"/><path stroke-width="8" opacity=".6" d="M448 892C464 910 470 932 466 954"/><rect stroke-width="10" fill="var(--bg,#000)" x="435" y="994" width="24" height="19" rx="5" transform="rotate(22 447 1003)"/></g>'
+    },
+    caneca: { corte: "0 0 64 56", chao: '<path fill="var(--bg,#000)" d="M43 19H47Q58 19 58 30T44 42"/><path fill="var(--bg,#000)" d="M7 7H45V42Q45 53 34 53H18Q7 53 7 42Z"/><rect x="19" y="24" width="14" height="13" rx="4" stroke-width="3"/>' },
+    vaso: { corte: "0 0 92 132", chao: '<path fill="var(--bg,#000)" d="M46 88C40 66 30 52 12 46C10 66 22 82 46 88ZM46 88C52 62 62 48 80 40C84 62 72 82 46 88ZM46 88C34 60 36 30 48 8C60 32 60 62 46 88Z"/><path stroke-width="3" opacity=".6" d="M46 82Q47 56 48 34M38 78Q30 66 23 59M55 76Q63 64 70 56"/><path fill="var(--bg,#000)" d="M24 98H68L63 123Q62 129 56 129H36Q30 129 29 123Z"/><rect fill="var(--bg,#000)" x="19" y="86" width="54" height="13" rx="5"/>' }
+  };
+
   var contador = 0;
   /* O aceno surpresa que ainda espera a hora: { caixa, desistir }. */
   var espera = null;
@@ -67,11 +91,91 @@
     return Object.prototype.hasOwnProperty.call(POSES, nome) ? POSES[nome] : null;
   }
 
+  function pecaDe(key) {
+    return Object.prototype.hasOwnProperty.call(PECAS, key) ? PECAS[key] : null;
+  }
+
+  function lerSvg(texto) {
+    var lido = new DOMParser().parseFromString(texto, "image/svg+xml");
+    if (!lido.documentElement || lido.documentElement.localName !== "svg" || lido.getElementsByTagName("parsererror").length) return null;
+    return document.importNode(lido.documentElement, true);
+  }
+
+  /* Gorro e cachecol sobre o urso que já está na caixa. Tira o que não está na
+     lista e põe o que falta, sem redesenhar o urso: nada pisca e o gesto segue. */
+  function vestir(caixa, lista) {
+    try {
+      var svg = caixa && caixa.querySelector("svg");
+      var cabeca = svg && svg.querySelector(".uc-cabeca, .uk-cabeca, .ud-cabeca");
+      if (!cabeca) return false;
+      var lado = caixa.getAttribute("data-pose") === "dormindo" ? "dormindo" : "frente";
+      ["gorro", "cachecol"].forEach(function (key) {
+        var posta = svg.querySelector('[data-peca="' + key + '"]');
+        var quer = Array.isArray(lista) && lista.indexOf(key) !== -1;
+        if (posta && !quer) posta.remove();
+        if (posta || !quer) return;
+        var peca = pecaDe(key);
+        var lido = lerSvg('<svg xmlns="' + SVG + '">' + peca[lado] + "</svg>");
+        if (!lido || !lido.firstElementChild) return;
+        var g = lido.firstElementChild;
+        g.setAttribute("data-peca", key);
+        if (peca.antes) cabeca.parentNode.insertBefore(g, cabeca);
+        else cabeca.appendChild(g);
+      });
+      return true;
+    } catch (erro) {
+      return false;
+    }
+  }
+
+  /* A peça sozinha: o item no chão da cena e a miniatura da lista. */
+  function desenharPeca(key) {
+    try {
+      var peca = pecaDe(key);
+      return peca ? lerSvg('<svg xmlns="' + SVG + '" viewBox="' + peca.corte + '" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round" stroke-linejoin="round">' + (peca.chao || peca.frente) + "</g></svg>") : null;
+    } catch (erro) {
+      return null;
+    }
+  }
+
+  /* O que está em uso, neste aparelho: só os nomes dos itens (["gorro","caneca"]).
+     Sai com a sessão, como tudo o que é nexus_v2_*. dono é o token de quando o
+     pedido saiu: resposta que chega depois de sair ou de trocar de conta não fica. */
+  var CHAVE_CANTINHO = "nexus_v2_cantinho";
+
+  function guardarCantinho(lista, dono) {
+    try {
+      if (!dono || localStorage.getItem("nexus_v2_token") !== dono) return false;
+      if (Array.isArray(lista)) localStorage.setItem(CHAVE_CANTINHO, JSON.stringify(lista.filter(pecaDe)));
+      else localStorage.removeItem(CHAVE_CANTINHO);
+      return true;
+    } catch (erro) {
+      return false;
+    }
+  }
+
+  /* null: este aparelho ainda não sabe. [] : nada em uso. */
+  function cantinhoGuardado() {
+    try {
+      var lista = JSON.parse(localStorage.getItem(CHAVE_CANTINHO) || "null");
+      return Array.isArray(lista) ? lista.filter(function (k) { return typeof k === "string" && !!pecaDe(k); }) : null;
+    } catch (erro) {
+      return null;
+    }
+  }
+
+  /* O servidor trouxe outra lista (mudou em outro aparelho): todo urso desta tela
+     acompanha, sem redesenhar. O Dia 30 troca o <img> dele ao ouvir o aviso. */
+  function vestirTela() {
+    var lista = cantinhoGuardado();
+    Array.prototype.forEach.call(document.querySelectorAll(".urso[data-pose]"), function (caixa) { vestir(caixa, lista); });
+    document.dispatchEvent(new Event("nexus-cantinho"));
+  }
+
   function montar(pose) {
     /* Texto fixo deste arquivo, lido como XML: nada da pessoa entra aqui. */
-    var lido = new DOMParser().parseFromString(pose.desenho.replace("<svg ", '<svg xmlns="' + SVG + '" '), "image/svg+xml");
-    if (!lido.documentElement || lido.documentElement.localName !== "svg" || lido.getElementsByTagName("parsererror").length) return null;
-    var svg = document.importNode(lido.documentElement, true);
+    var svg = lerSvg(pose.desenho.replace("<svg ", '<svg xmlns="' + SVG + '" '));
+    if (!svg) return null;
     /* Um degradê por desenho, com id próprio: dois ursos na página não se misturam. */
     contador += 1;
     var tinta = document.createElementNS(SVG, "linearGradient");
@@ -102,6 +206,8 @@
       caixa.setAttribute("aria-hidden", "true");
       caixa.setAttribute("data-pose", nome);
       caixa.replaceChildren(desenho);
+      /* Já nasce vestido com a cópia do aparelho, antes de a tela pintar. */
+      vestir(caixa, cantinhoGuardado());
       return true;
     } catch (erro) {
       return false;
@@ -255,5 +361,5 @@
     parar(caixa);
   }
 
-  window.NexusUrso = { POSES: POSES, colocar: colocar, trocar: trocar, mexer: mexer, surpreender: surpreender, desistir: desistir, esconder: esconder };
+  window.NexusUrso = { POSES: POSES, colocar: colocar, trocar: trocar, mexer: mexer, surpreender: surpreender, desistir: desistir, esconder: esconder, vestir: vestir, desenharPeca: desenharPeca, guardarCantinho: guardarCantinho, cantinhoGuardado: cantinhoGuardado, vestirTela: vestirTela };
 })();

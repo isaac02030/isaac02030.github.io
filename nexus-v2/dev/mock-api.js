@@ -326,6 +326,14 @@ var LIMITE_MISSOES_MOCK = 3;
 var proximoUsuario = 1;
 
 var CENARIO_POR_EMAIL = {
+  "descricao-dona@exemplo.com": "descricao-dona",
+  "descricao-dona-vazia@exemplo.com": "descricao-dona-vazia",
+  "descricao-par@exemplo.com": "descricao-par",
+  "descricao-solo@exemplo.com": "descricao-solo",
+  "descricao-solo-vazia@exemplo.com": "descricao-solo-vazia",
+  "descricao-rival@exemplo.com": "descricao-rival",
+  "descricao-dona-antigo@exemplo.com": "descricao-dona-antigo",
+  "descricao-par-antigo@exemplo.com": "descricao-par-antigo",
   "nao-registrado@exemplo.com": "nao-registrado",
   "registrado@exemplo.com": "registrado",
   "duo@exemplo.com": "duo",
@@ -368,7 +376,14 @@ var CENARIO_POR_EMAIL = {
   "post-quatro@exemplo.com": "post-quatro",
   "quatro-e-seguidos@exemplo.com": "quatro-e-seguidos",
   "dia-livre@exemplo.com": "dia-livre",
-  "semana-livre@exemplo.com": "semana-livre"
+  "semana-livre@exemplo.com": "semana-livre",
+  "convidado-zero@exemplo.com": "convidado-zero",
+  "convidado-com-dias@exemplo.com": "convidado-com-dias",
+  "convidado-dia1@exemplo.com": "convidado-dia1",
+  "dona-do-duo@exemplo.com": "dona-do-duo",
+  "solo-com-dias@exemplo.com": "solo-com-dias",
+  "ex-par-zero@exemplo.com": "ex-par-zero",
+  "ex-par-com-dias@exemplo.com": "ex-par-com-dias"
 };
 
 /* Dias da missão, como lib/mission-days.js do servidor (relógio deste processo). */
@@ -431,6 +446,26 @@ var CENARIOS = {
   "chat-vazio": { dia: 5, feitos: [1, 2, 3, 4], modo: "parceiro", parNome: "Ana", parFeitos: [1, 2], chat: true, chatVazio: true },
   "chat-sem-par": { dia: 5, feitos: [1, 2, 3, 4], chat: true },
   "chat-parceiro": { dia: 5, feitos: [1, 2, 3, 4], modo: "parceiro", parNome: "Ana", parFeitos: [1, 2, 3], chat: true, souParceiro: true },
+  /* Duo por convite, do lado do convidado: a missão é do par, que tem registros. */
+  "convidado-zero": { dia: 5, feitos: [], dificeis: [], restantes: 4, modo: "parceiro", parNome: "Ana", parFeitos: [1, 2, 3, 5], parDificeis: [2, 5], souParceiro: true },
+  "convidado-com-dias": { dia: 5, feitos: [2, 4], dificeis: [4], restantes: 3, modo: "parceiro", parNome: "Ana", parFeitos: [1, 2, 3, 5], parDificeis: [2, 5], souParceiro: true },
+  "convidado-dia1": { dia: 1, feitos: [], dificeis: [], restantes: 4, modo: "parceiro", parNome: "Ana", parFeitos: [1], parDificeis: [1], souParceiro: true },
+  "dona-do-duo": { dia: 5, feitos: [2, 4], dificeis: [4], restantes: 3, modo: "parceiro", parNome: "Ana", parFeitos: [1, 2, 3, 5], parDificeis: [2, 5] },
+  "solo-com-dias": { dia: 5, feitos: [2, 4], dificeis: [4], restantes: 3 },
+  /* Descrição da missão (PRs 101 e 102 do servidor): só o dono a recebe e a
+     escreve. Nas contas «antigo», o servidor de antes: o par recebe e escreve. */
+  "descricao-dona": { dia: 5, feitos: [2, 4], modo: "parceiro", parNome: "Ana", parFeitos: [1, 2], contexto: "Texto da dona da missão." },
+  "descricao-dona-vazia": { dia: 5, feitos: [2, 4], modo: "parceiro", parNome: "Ana", parFeitos: [1, 2] },
+  "descricao-par": { dia: 5, feitos: [2, 4], modo: "parceiro", parNome: "Ana", parFeitos: [1, 2], souParceiro: true, contexto: "Texto da dona da missão." },
+  "descricao-solo": { dia: 5, feitos: [2, 4], contexto: "Texto de quem está em Solo." },
+  "descricao-solo-vazia": { dia: 5, feitos: [2, 4], titulo: "Projeto" },
+  "descricao-rival": { dia: 5, feitos: [2, 4], modo: "rival", parNome: "Ana", parFeitos: [1, 2], contexto: "Texto de quem está em Rival." },
+  "descricao-dona-antigo": { dia: 5, feitos: [2, 4], modo: "parceiro", parNome: "Ana", parFeitos: [1, 2], contexto: "Texto da dona da missão.", servidorAntigo: true },
+  "descricao-par-antigo": { dia: 5, feitos: [2, 4], modo: "parceiro", parNome: "Ana", parFeitos: [1, 2], souParceiro: true, contexto: "Texto da dona da missão.", servidorAntigo: true },
+  /* O par saiu e a missão ficou Solo para quem tinha aceitado: os registros dele
+     continuam na missão, e o progresso do servidor ainda os devolve. */
+  "ex-par-zero": { dia: 5, feitos: [], dificeis: [], restantes: 4, modo: "parceiro", parNome: "Ana", parFeitos: [1, 2, 3, 5], parDificeis: [2, 5], souParceiro: true, parSaiu: true },
+  "ex-par-com-dias": { dia: 5, feitos: [2, 4], dificeis: [4], restantes: 3, modo: "parceiro", parNome: "Ana", parFeitos: [1, 2, 3, 5], parDificeis: [2, 5], souParceiro: true, parSaiu: true },
   "chat-crise": { dia: 5, feitos: [1, 2, 3, 4], modo: "parceiro", parNome: "Ana", parFeitos: [1, 2], chat: true },
   "chat-429": { dia: 5, feitos: [1, 2, 3, 4], modo: "parceiro", parNome: "Ana", parFeitos: [1, 2], chat: true },
   "chat-lento": { dia: 5, feitos: [1, 2, 3, 4], modo: "parceiro", parNome: "Ana", parFeitos: [1, 2], chat: true },
@@ -1100,13 +1135,26 @@ function responderDesenho(req, res) {
   });
 }
 
-/* ---------- Moedas (PR 94 do servidor) ----------
-   GET /api/coins, POST /api/coins/buy { shape }, POST /api/coins/use { shape }.
-   Preços 7, 14 e 21. Saldo inicial por conta: NEXUS_MOCK_MOEDAS='{"email": 12}'.
+/* ---------- Moedas e Cantinho (PRs 94 e 98 do servidor) ----------
+   GET /api/coins e /api/coins/ledger, POST /api/coins/buy { shape } ou { item },
+   POST /api/coins/use { shape } ou { item, on }. No máximo 1 na cabeça, 1 no
+   pescoço e 2 no chão. Saldo inicial por conta: NEXUS_MOCK_MOEDAS='{"email": 12}'.
    ?cenario= moedas-503 (sem a 030), moedas-sem-rota (404), moedas-erro (GET 500),
-   troca-erro (buy 500), troca-lenta (buy espera 1,2 s), usar-erro (use 500).
+   troca-erro (buy 500), troca-lenta (buy espera 1,2 s), usar-erro (use 500),
+   moedas-antigo (servidor sem items nem costura), itens-503 (compra e uso de item
+   sem a 031), lugar-cheio (use 409 place_full). NEXUS_MOCK_CANTINHO='{"email":
+   ["gorro"]}': itens já trocados e em uso.
    POST /api/checkins 201 ganha coins_earned: 1 na primeira vez do dia, 0 depois. */
-var PRECOS_FORMA = { bolinha: 7, folha: 14, arco: 21 };
+var PRECOS_FORMA = { bolinha: 7, folha: 14, arco: 21, costura: 9 };
+var ITENS_DO_CANTINHO = { caneca: [4, "chao"], vaso: [8, "chao"], gorro: [14, "cabeca"], cachecol: [12, "pescoco"] };
+var LIMITES_DO_CANTINHO = { cabeca: 1, pescoco: 1, chao: 2 };
+var CANTINHO_INICIAL = (function () {
+  try {
+    return JSON.parse(process.env.NEXUS_MOCK_CANTINHO || "{}") || {};
+  } catch (erro) {
+    return {};
+  }
+})();
 var moedasPorConta = {};
 var MOEDAS_INICIAIS = (function () {
   try {
@@ -1119,21 +1167,66 @@ var MOEDAS_INICIAIS = (function () {
 function contaDeMoedas(email) {
   if (!moedasPorConta[email]) {
     var inicial = Number(MOEDAS_INICIAIS[email]) || 0;
-    moedasPorConta[email] = { saldo: inicial, minhas: [], emUso: "padrao", dias: {} };
+    moedasPorConta[email] = { saldo: inicial, minhas: [], emUso: "padrao", dias: {}, trocas: [] };
+    var itens = Array.isArray(CANTINHO_INICIAL[email]) ? CANTINHO_INICIAL[email] : [];
+    moedasPorConta[email].itens = itens.slice();
+    moedasPorConta[email].cantinho = itens.slice();
+    itens.forEach(function (k) { moedasPorConta[email].trocas.unshift({ kind: "item", item: k, amount: -ITENS_DO_CANTINHO[k][0], created_at: new Date().toISOString() }); });
   }
   return moedasPorConta[email];
 }
-function corpoDasMoedas(email) {
+function corpoDasMoedas(email, antigo) {
   var c = contaDeMoedas(email);
-  return {
+  var corpo = {
     balance: c.saldo,
     in_use: c.emUso,
-    shapes: ["padrao", "bolinha", "folha", "arco"].map(function (k) {
+    shapes: ["padrao", "bolinha", "folha", "arco"].concat(antigo ? [] : "costura").map(function (k) {
       var preco = PRECOS_FORMA[k] || 0;
       var minha = k === "padrao" || c.minhas.indexOf(k) !== -1;
       return { key: k, price: preco, owned: minha, in_use: c.emUso === k, missing: minha ? 0 : Math.max(0, preco - c.saldo) };
     })
   };
+  if (!antigo) corpo.items = Object.keys(ITENS_DO_CANTINHO).map(function (k) {
+    var meu = c.itens.indexOf(k) !== -1;
+    var custa = ITENS_DO_CANTINHO[k][0];
+    return { key: k, price: custa, place: ITENS_DO_CANTINHO[k][1], owned: meu, in_use: c.cantinho.indexOf(k) !== -1, missing: meu ? 0 : Math.max(0, custa - c.saldo) };
+  });
+  return corpo;
+}
+/* { item } ou { item, on }: a mesma ordem de recusas do servidor. */
+function responderItem(res, url, corpo, c, email, cenario) {
+  var item = ITENS_DO_CANTINHO[corpo.item];
+  var comprar = url === "/api/coins/buy";
+  if (!item || corpo.shape !== undefined || (!comprar && corpo.on !== undefined && typeof corpo.on !== "boolean")) return enviar(res, 400, { code: "invalid_item", error: "Escolha um dos itens da lista." });
+  if (cenario === "itens-503" || cenario === "moedas-antigo") return enviar(res, 503, { code: "items_unavailable", error: "Isso ainda não está disponível. Suas moedas estão guardadas. Tente mais tarde." });
+  var tem = c.itens.indexOf(corpo.item) !== -1;
+  var responder = function () { enviar(res, 200, corpoDasMoedas(email)); };
+  if (comprar) {
+    if (cenario === "troca-erro") return enviar(res, 500, { error: "x" });
+    if (tem) return enviar(res, 409, { code: "already_owned", error: "Você já tem esse item." });
+    if (item[0] > c.saldo) return enviar(res, 409, { code: "not_enough_coins", missing: item[0] - c.saldo, error: "Faltam moedas." });
+    var trocar = function () {
+      c.saldo -= item[0];
+      c.itens.push(corpo.item);
+      c.trocas.unshift({ kind: "item", item: corpo.item, amount: -item[0], created_at: new Date().toISOString() });
+      if (cenario === "troca-gravou-erro") return enviar(res, 500, { error: "x" });
+      responder();
+    };
+    return cenario === "troca-lenta" ? setTimeout(trocar, 1200) : trocar();
+  }
+  if (cenario === "usar-erro") return enviar(res, 500, { error: "x" });
+  if (corpo.on === false) {
+    c.cantinho = c.cantinho.filter(function (k) { return k !== corpo.item; });
+    return responder();
+  }
+  if (!tem) return enviar(res, 403, { code: "not_owned", error: "Troque as moedas por esse item antes de usar." });
+  if (c.cantinho.indexOf(corpo.item) === -1) {
+    var noLugar = c.cantinho.filter(function (k) { return ITENS_DO_CANTINHO[k][1] === item[1]; }).length;
+    if (cenario === "lugar-cheio" || noLugar >= LIMITES_DO_CANTINHO[item[1]]) return enviar(res, 409, { code: "place_full", error: "Tire um antes." });
+    c.cantinho.push(corpo.item);
+  }
+  if (cenario === "usar-gravou-erro") return enviar(res, 500, { error: "x" });
+  responder();
 }
 function responderMoedas(req, res, url) {
   var acesso = autorizar(req);
@@ -1144,12 +1237,14 @@ function responderMoedas(req, res, url) {
   var email = acesso.email;
   if (url === "/api/coins" && req.method === "GET") {
     if (cenario === "moedas-erro") return enviar(res, 500, { error: "Não deu para abrir agora." });
-    return enviar(res, 200, corpoDasMoedas(email));
+    return enviar(res, 200, corpoDasMoedas(email, cenario === "moedas-antigo"));
   }
+  if (url === "/api/coins/ledger" && req.method === "GET") return enviar(res, 200, { entries: contaDeMoedas(email).trocas, max: 1000 });
   if ((url === "/api/coins/buy" || url === "/api/coins/use") && req.method === "POST") {
     return lerCorpo(req).then(function (corpo) {
       var forma = corpo && typeof corpo.shape === "string" ? corpo.shape : "";
       var c = contaDeMoedas(email);
+      if (corpo && corpo.item !== undefined) return responderItem(res, url, corpo, c, email, cenario);
       if (url === "/api/coins/buy") {
         if (!PRECOS_FORMA[forma]) return enviar(res, 400, { code: "invalid_shape", error: "Escolha uma das formas da lista." });
         if (cenario === "troca-erro") return enviar(res, 500, { error: "Não deu para trocar agora. Confira seu saldo e tente de novo." });
@@ -1159,6 +1254,7 @@ function responderMoedas(req, res, url) {
         var trocar = function () {
           c.saldo -= PRECOS_FORMA[forma];
           c.minhas.push(forma);
+          c.trocas.unshift({ kind: "forma", shape: forma, amount: -PRECOS_FORMA[forma], created_at: new Date().toISOString() });
           /* Gravou, mas a resposta se perdeu: o site tem de pedir o saldo de novo. */
           if (cenario === "troca-gravou-erro") return enviar(res, 500, { error: "x" });
           enviar(res, 200, corpoDasMoedas(email));
@@ -1186,6 +1282,7 @@ function comMoedaDoDia(dados, email) {
   else {
     c.dias[hoje] = true;
     c.saldo += 1;
+    c.trocas.unshift({ kind: "dia", date: hoje, amount: 1, created_at: new Date().toISOString() });
     copia.coins_earned = 1;
   }
   return copia;
@@ -1354,7 +1451,9 @@ function garantirUsuario(email, username) {
 }
 
 function tokenDe(email) {
-  return "teste-local." + encodeURIComponent(email);
+  /* Como no servidor, o miolo do cartão leva o userId (é só o que o site lê). */
+  var miolo = Buffer.from(JSON.stringify({ userId: usuarios[email].id }), "utf8").toString("base64url");
+  return "teste-local." + miolo + "." + encodeURIComponent(email);
 }
 
 var VERSAO_TERMOS = "beta-4";
@@ -1515,7 +1614,7 @@ function autorizar(req) {
   }
   var email = "";
   try {
-    email = decodeURIComponent(partes[1].slice("teste-local.".length));
+    email = decodeURIComponent(partes[1].split(".").slice(2).join("."));
   } catch (erro) {
     email = "";
   }
@@ -1739,6 +1838,16 @@ function sequenciaDoCenario(spec, dificeis, restantes, acrescentouDificil) {
   return extra;
 }
 
+/* Como lib/mission-public.js do servidor: o que é só do dono sai da resposta
+   das outras pessoas. Antes do PR 102, a descrição ainda ia ao par. */
+var descricoesDoCenario = {};
+function soDoDono(missao, quemLe, servidorAntigo) {
+  if (missao.user_id === quemLe) return missao;
+  var saida = Object.assign({}, missao);
+  (servidorAntigo ? ["commitment_window", "urge_plan"] : ["commitment_window", "urge_plan", "context", "description"]).forEach(function (campo) { delete saida[campo]; });
+  return saida;
+}
+
 function montarCenario(nome, usuario) {
   var spec = CENARIOS[nome];
   if (!spec) return null;
@@ -1812,16 +1921,21 @@ function montarCenario(nome, usuario) {
   });
   if (spec.aguardando) mission.pending_invite = spec.aguardando;
   /* Chat: depois de bloquear, o par acabou (a missão fica em Solo). */
-  if (chatBloqueados[usuario.email + "|" + nome]) {
+  if (spec.parSaiu || chatBloqueados[usuario.email + "|" + nome]) {
     mission.mode = "solo";
     mission.partner_id = null;
     mission.partner_name = null;
     mission.pair_started_at = null;
   } else if (spec.souParceiro && partner) {
-    /* Duo na missão da outra pessoa: ela é a dona, eu sou o par. */
+    /* Duo na missão da outra pessoa: ela é a dona, eu sou o par (os ids também). */
+    mission.user_id = partner.id;
+    mission.partner_id = usuario.id;
     mission.user_name = partner.name;
     mission.partner_name = usuario.username;
   }
+  var descrita = usuario.email + "|" + nome;
+  mission.context = Object.prototype.hasOwnProperty.call(descricoesDoCenario, descrita) ? descricoesDoCenario[descrita] : (spec.contexto || null);
+  mission = soDoDono(mission, usuario.id, spec.servidorAntigo === true);
   if (diasDaSemana) mission.mission_weekdays = diasDaSemana;
   if (typeof spec.duracao === "number" && isFinite(spec.duracao) && spec.duracao >= 1) {
     mission.duration_days = Math.floor(spec.duracao);
@@ -1838,8 +1952,10 @@ function montarCenario(nome, usuario) {
     if (mission.status === "completed") mission.status = "active";
   }
 
+  /* Como no servidor (GET /api/checkins/:id): um grupo por id de quem registrou.
+     Quem não tem registro não aparece. */
   var progress = {};
-  progress[String(usuario.id)] = {
+  if (feitos.length) progress[String(usuario.id)] = {
     username: usuario.username,
     checkins: feitos.map(function (diaFeito) {
       var item = {
@@ -1853,11 +1969,12 @@ function montarCenario(nome, usuario) {
       return item;
     })
   };
-  if (partner) {
+  if (partner && (spec.parFeitos || []).length) {
+    /* Do par: o dia, se fez e se foi difícil; nunca a nota. */
     progress[String(partner.id)] = {
       username: partner.name,
-      checkins: (spec.parFeitos || []).map(function (diaFeito) {
-        return { day: diaFeito, completed: true, note: null };
+      checkins: spec.parFeitos.map(function (diaFeito) {
+        return { day: diaFeito, completed: true, difficult: (spec.parDificeis || []).indexOf(diaFeito) !== -1, logged_late: false };
       })
     };
   }
@@ -1941,8 +2058,14 @@ async function contextoMock(email, id, corpo, cenario) {
   var lido = textoDoContexto(bruto);
   if (!lido.ok) return { status: 400, dados: { error: lido.longo ? "A descrição passou do limite de 280 letras. Encurte um pouco e guarde de novo." : "A descrição precisa ser um texto. Escreva de novo e guarde.", code: lido.longo ? "context_too_long" : "invalid_context" } };
   if (cenario === "contexto-indisponivel") return { status: 503, dados: { error: "Ainda não dá para guardar a descrição. Tente de novo mais tarde.", code: "context_unavailable" } };
-  var missao = acharMissao(email, id);
+  /* Só o dono escreve (PR 102 do servidor); para as outras pessoas, 404. */
+  var conta = CENARIO_POR_EMAIL[email] || (/^descricao-/.test(cenario || "") ? cenario : "");
+  var pacote = conta ? montarCenario(conta, usuarios[email]) : null;
+  var doCenario = pacote && pacote.mission && String(pacote.mission.id) === String(id) ? pacote.mission : null;
+  if (doCenario && doCenario.user_id !== usuarios[email].id && CENARIOS[conta].servidorAntigo !== true) doCenario = null;
+  var missao = doCenario || acharMissao(email, id);
   if (!missao) return { status: 404, dados: { error: "Missão não encontrada." } };
+  if (doCenario) descricoesDoCenario[email + "|" + conta] = lido.valor;
   missao.context = lido.valor;
   return { status: 200, dados: { saved: true, context: lido.valor, message: lido.valor ? "Descrição guardada." : "Descrição apagada." } };
 }
@@ -4158,6 +4281,14 @@ var servidor = http.createServer(function (req, res) {
 
   var url = req.url.split("?")[0];
   if (url === "/api/users/me/avatar") return responderDesenho(req, res);
+  /* Só do mock: conta de teste com saldo e itens já em uso (checar-cantinho.js). */
+  if (url === "/api/dev/cantinho" && req.method === "POST") return lerCorpo(req).then(function (corpo) {
+    var c = contaDeMoedas(corpo.email);
+    c.saldo = Number(corpo.saldo) || 0;
+    c.itens = corpo.itens.slice();
+    c.cantinho = corpo.itens.slice();
+    enviar(res, 200, { ok: true });
+  });
   if (url === "/api/coins" || url.indexOf("/api/coins/") === 0) return responderMoedas(req, res, url);
   if (req.method === "POST" && (url === "/api/users/email/verify-request" || url === "/api/users/email/verify" || url === "/api/users/forgot-password" || url === "/api/users/reset-password")) return responderSenhaPorEmail(req, res, url);
   if (url === "/api/checkins" && req.method === "POST") {

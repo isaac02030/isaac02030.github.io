@@ -1,6 +1,6 @@
 /* Boas-vindas antes do login (spec «Arrumar a casa», PR 1, 23/12).
    1. Leitura: a frase escolhida, um urso só, vazio e decorativo; Privacidade cita
-      a marca; cache v119.
+      a marca; cache v120.
    2. Navegador (sem mock e sem porta: site e API por rota simulada):
       - quem é novo vê a tela inteira, e Entrar nunca pisca antes; «Começar» abre
         Criar conta, «Já tenho conta» abre Entrar, voltar devolve as boas-vindas;
@@ -10,6 +10,7 @@
       - a marca é só «sim», nasce no login, no cadastro ou com a sessão que já
         existia, e continua depois de sair; só visitar não grava;
       - sair apaga tudo o que é da conta, em mais de mil combinações de chaves;
+      - excluir a conta apaga tudo do Nexus, até do app antigo; recusada, nada sai;
       - os links da senha e da confirmação levam direto a Entrar;
       - o urso acena uma vez e para; parado com movimento reduzido, «Animações»
         desligadas ou aceno já dado hoje; sem urso.js a tela funciona;
@@ -34,8 +35,8 @@ function quer(ok, msg) { if (!ok) falhas.push(msg); }
 /* ---------- 1. Leitura ---------- */
 var html = ler("index.html");
 quer(html.split('<div class="urso-boas-vindas" id="urso-boas-vindas" aria-hidden="true"></div>').length === 2, "index.html: um lugar do urso, vazio e decorativo");
-quer(ler("privacidade.html").split("se alguém já entrou neste aparelho,").length === 2, "a Privacidade cita a marca «já entrou» uma vez");
-quer(ler("sw.js").indexOf('CACHE = "nexus-v2-v119"') !== -1, "o cache não está em nexus-v2-v119");
+quer(ler("privacidade.html").split("se alguém já entrou neste aparelho (só um sim, que continua depois de sair),").length === 2, "a Privacidade cita a marca «já entrou» uma vez");
+quer(ler("sw.js").indexOf('CACHE = "nexus-v2-v120"') !== -1, "o cache não está em nexus-v2-v120");
 quer(JSON.parse(ler("manifest.webmanifest")).start_url === "./", "o app instalado abre no mesmo endereço de sempre");
 
 /* ---------- 2. Navegador ---------- */
@@ -71,6 +72,7 @@ function api(route, o) {
     if (o.vencida) { status = 401; corpo = { error: "x", code: "session_ended" }; }
     else corpo = { user: { username: "Teste", email: "a@exemplo.com" } };
   } else if (/\/missions$/.test(caminho)) corpo = [];
+  if (o.exclusao && /\/users\/me$/.test(caminho) && route.request().method() === "DELETE") { status = o.exclusao.status; corpo = o.exclusao.corpo; }
   return route.fulfill({ status: status, headers: CORS, contentType: "application/json", body: JSON.stringify(corpo) }).catch(function () {});
 }
 
@@ -276,6 +278,53 @@ CASOS.limpeza = async function () {
   return e;
 };
 
+/* Excluir a conta: nada do Nexus fica, nem do app antigo (nexus_token,
+   nexus_user...). Recusada, não apaga nada. O que não é do Nexus não é tocado. */
+CASOS.exclusao = async function () {
+  var e = [];
+  var CONTA = { nexus_v2_token: "cartao-falso", nexus_v2_user: "a", nexus_v2_hoje: "a", nexus_v2_tema: "escuro", nexus_token: "a", nexus_user: "a", nexus_suggest_7: "a", outra_coisa: "a" };
+  /* A rolagem é só um número da página, gravado de novo ao sair dela. */
+  function guardado() { return Object.keys(localStorage).concat(Object.keys(sessionStorage)).filter(function (k) { return k !== "__ini" && k.indexOf("nexus_v2_rolagem_") !== 0; }).sort().join(); }
+  async function excluir(resposta) {
+    var t = await abrir("meus-dados.html", { local: CONTA, sessao: { nexus_v2_escolha_nota: "yes", nexus_velho: "a" }, exclusao: resposta });
+    await t.p.click("#btn-excluir");
+    await t.p.fill("#senha-excluir", ["caderno", "azul"].join("-"));
+    var antes = await t.p.evaluate(guardado);
+    await t.p.click("#btn-confirmar-excluir");
+    return { t: t, antes: antes };
+  }
+  var a = await excluir({ status: 200, corpo: { deleted: true } });
+  await a.t.p.waitForURL(/conta-excluida\.html/).catch(function () {});
+  var ficou = await a.t.p.evaluate(guardado);
+  if (!/conta-excluida\.html/.test(a.t.p.url()) || ficou !== "outra_coisa") e.push("conta excluída: nada do Nexus fica no aparelho " + JSON.stringify([a.t.p.url(), ficou]));
+  await a.t.contexto.close();
+  a = await excluir({ status: 401, corpo: { error: "x", code: "wrong_password" } });
+  await pausa(300);
+  ficou = await a.t.p.evaluate(guardado);
+  if (!/meus-dados\.html/.test(a.t.p.url()) || ficou !== a.antes || ficou.indexOf("nexus_v2_token") === -1) e.push("exclusão recusada: nada é apagado " + JSON.stringify([a.t.p.url(), a.antes, ficou]));
+  var sobras = await a.t.p.evaluate(function () {
+    var nomes = ["nexus_v2_token", "nexus_v2_user", "nexus_v2_hoje", "nexus_v2_missao", "nexus_v2_cantinho", "nexus_v2_forma", "nexus_token", "nexus_user", "nexus_suggest_7", "nexus_day10_community_7", "zukka_orders", "outra_coisa"];
+    var ruins = [];
+    [localStorage, sessionStorage].forEach(function (lugar) {
+      for (var n = 1; n < 1200; n += 1) {
+        lugar.clear();
+        var fica = [];
+        nomes.forEach(function (nome, k) {
+          if (!(n * 7 & (1 << k))) return;
+          lugar.setItem(nome, "1");
+          if (k > 9) fica.push(nome);
+        });
+        limparAparelho();
+        if (Object.keys(lugar).sort().join() !== fica.sort().join()) ruins.push(Object.keys(lugar).join());
+      }
+    });
+    return [ruins.length, ruins[0]];
+  });
+  if (sobras[0]) e.push("excluir apaga tudo do Nexus, em qualquer combinação de chaves " + JSON.stringify(sobras));
+  await a.t.contexto.close();
+  return e;
+};
+
 CASOS.links = async function () {
   var e = [];
   await Promise.all([["nova-senha.html", "#link-entrar"], ["confirmar-email.html", "#link-entrar"], ["confirmar-email.html", "#link-sem-token"]].map(async function (par) {
@@ -388,6 +437,10 @@ var MUTANTES = [
   { nome: "a marca some ao sair", caso: "marca", arquivo: "api.js", de: ' && chave !== "nexus_v2_ja_entrou"', para: "" },
   { nome: "sair deixa chave para trás", caso: "limpeza", arquivo: "api.js", de: "    for (var i = 0; i < localStorage.length; i += 1) chaves.push(localStorage.key(i));\n    chaves.forEach(function (chave) {", para: "    for (var i = localStorage.length - 1; i >= 0; i -= 1) chaves.push(i);\n    chaves.forEach(function (n) { var chave = localStorage.key(n);" },
   { nome: "sair deixa chave da aba para trás", caso: "limpeza", arquivo: "api.js", de: "    for (var j = 0; j < sessionStorage.length; j += 1) chavesDaAba.push(sessionStorage.key(j));\n    chavesDaAba.forEach(function (chaveSessao) {", para: "    for (var j = sessionStorage.length - 1; j >= 0; j -= 1) chavesDaAba.push(j);\n    chavesDaAba.forEach(function (n) { var chaveSessao = sessionStorage.key(n);" },
+  { nome: "excluir deixa chave para trás", caso: "exclusao", arquivo: "meus-dados.js", de: "      for (var i = 0; i < area.length; i += 1) chaves.push(area.key(i));\n      chaves.forEach(function (chave) {", para: "      for (var i = area.length - 1; i >= 0; i -= 1) chaves.push(i);\n      chaves.forEach(function (n) { var chave = area.key(n);" },
+  { nome: "excluir deixa o app antigo", caso: "exclusao", arquivo: "meus-dados.js", de: 'chave.indexOf("nexus_") === 0', para: 'chave.indexOf("nexus_v2_") === 0' },
+  { nome: "excluir apaga o que não é do Nexus", caso: "exclusao", arquivo: "meus-dados.js", de: 'chave && chave.indexOf("nexus_") === 0', para: "chave" },
+  { nome: "exclusão recusada apaga o aparelho", caso: "exclusao", arquivo: "meus-dados.js", de: "  if (resultado.ok && resultado.dados && resultado.dados.deleted === true) {", para: "  limparAparelho();\n  if (resultado.ok && resultado.dados && resultado.dados.deleted === true) {" },
   { nome: "a marca leva dado da conta", caso: "marca", arquivo: "api.js", de: 'localStorage.setItem("nexus_v2_ja_entrou", "sim")', para: 'localStorage.setItem("nexus_v2_ja_entrou", localStorage.getItem("nexus_v2_user") || "x")' },
   { nome: "a marca nasce sem sessão", caso: "novo", arquivo: "api.js", de: 'if (localStorage.getItem("nexus_v2_token")) localStorage.setItem("nexus_v2_ja_entrou"', para: 'localStorage.setItem("nexus_v2_ja_entrou"' },
   { nome: "o login não grava a marca", caso: "marca", arquivo: "login.js", de: "    nexusMarcarJaEntrou();\n", para: "" },

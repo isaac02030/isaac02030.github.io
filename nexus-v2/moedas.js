@@ -1,18 +1,33 @@
-/* Comunidade › Moedas (spec da Clara, 22/12, parte 1; contrato no PR 94 do servidor).
-   - GET /api/coins → { balance, in_use, shapes: [{ key, price, owned, in_use, missing }] }.
-   - «Trocar» e «Usar» são dois passos: trocar pede confirmação e não muda a
-     forma em uso; «Usar» é outro pedido.
-   - Sem saldo: texto «Faltam 3 moedas.», sem botão apagado.
-   - Sem a rota (404/503) ou com falha: «Não deu para abrir agora.».
-   - Sem internet: não chama o servidor; a trilha mantém a última forma salva.
+/* Cantinho do urso (spec da Clara, 23/12; contrato no PR 98 do servidor). O
+   endereço continua moedas.html.
+   - GET /api/coins → { balance, in_use, shapes, items }. Sem items (servidor
+     antigo, ou lista vazia): só o urso e as formas, sem erro.
+   - «Experimentar» muda só a cena desta tela: não grava e não chama o servidor.
+   - Trocar pede confirmação, com o foco em Cancelar, e só vale com a resposta do
+     servidor. Depois a peça é colocada (ou a forma, usada) num segundo pedido.
+   - Colocar e tirar é grátis. Lugar cheio: nada sai sozinho.
+   - Sem internet: o último urso salvo, sem botões. O urso nunca aparece em erro.
+   - Nada disto vai para o par, rival ou comunidade.
    O id vem do token. Os preços que valem são os do servidor. */
 
 var M = window.NexusMoedas;
 var TM = M.TEXTOS;
-var estado = { dados: null, abrindo: false, ocupado: false, pendente: null };
+/* dono: o token de quando a tela abriu. Resposta que chega depois de sair ou de
+   trocar de conta (outra aba) não deixa cópia no aparelho. */
+var estado = { dados: null, abrindo: false, ocupado: false, pendente: null, prova: null, dono: tokenAgora() };
+var LUGARES = { cabeca: 1, pescoco: 1, chao: 2 };
+var GRUPOS = [["grupo-urso", "lista-urso"], ["grupo-chao", "lista-chao"], ["grupo-formas", "formas"]];
 
 var DESENHO_FALHA = "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 8v5M12 16.5h.01";
 var DESENHO_REDE = "M12 20h.01M8.5 16.4a5 5 0 0 1 7 0M5 12.6a10 10 0 0 1 4.2-2.2M19 12.6a10 10 0 0 0-2-.9M2 8.8a15 15 0 0 1 4.2-2.6M22 8.8a15 15 0 0 0-11.2-3.7M3 3l18 18";
+
+function tokenAgora() {
+  try {
+    return localStorage.getItem("nexus_v2_token") || "";
+  } catch (erro) {
+    return "";
+  }
+}
 
 function parametro(nome) {
   if (!NexusAbas.emDev()) return "";
@@ -67,112 +82,265 @@ function mostrarVista(qual) {
   ["carregando", "erro", "moedas"].forEach(function (nome) {
     document.getElementById("vista-" + nome).hidden = nome !== qual;
   });
+  if (qual !== "moedas") document.getElementById("cena").hidden = true;
 }
 
 function focar(el) {
   NexusAbas.focar(el);
 }
 
-/* Só o que o site conhece: as 4 formas, números inteiros e não negativos. */
+/* ---------- O que veio do servidor ---------- */
+function inteiro(valor) {
+  var n = Number(valor);
+  return isFinite(n) && n > 0 ? Math.floor(n) : 0;
+}
+
+/* Só o que o site conhece, na ordem do servidor. */
+function lerLista(brutos, conhecidos, tipo) {
+  var lidos = [];
+  (Array.isArray(brutos) ? brutos : []).forEach(function (s) {
+    var c = s && M.achar(conhecidos, s.key);
+    if (!c || M.achar(lidos, c.key)) return;
+    lidos.push({
+      tipo: tipo, key: c.key, nome: c.nome, lugar: c.lugar || "",
+      por: c.por || "pela forma " + c.nome,
+      naFrase: tipo === "item" ? c.nome.toLowerCase() : "forma " + c.nome,
+      preco: inteiro(s.price), minha: s.owned === true || c.key === "padrao",
+      emUso: s.in_use === true, falta: inteiro(s.missing)
+    });
+  });
+  return lidos;
+}
+
 function lerDados(bruto) {
   if (!bruto || typeof bruto !== "object") return null;
   var saldo = Number(bruto.balance);
-  if (!isFinite(saldo) || saldo < 0 || !Array.isArray(bruto.shapes)) return null;
-  var formas = [];
-  M.FORMAS.forEach(function (f) {
-    var s = bruto.shapes.filter(function (x) { return x && x.key === f.key; })[0];
-    if (!s) return;
-    var preco = Number(s.price);
-    var falta = Number(s.missing);
-    formas.push({
-      key: f.key,
-      nome: f.nome,
-      preco: isFinite(preco) && preco > 0 ? Math.floor(preco) : 0,
-      minha: s.owned === true || f.key === "padrao",
-      emUso: s.in_use === true,
-      falta: isFinite(falta) && falta > 0 ? Math.floor(falta) : 0
-    });
-  });
-  if (!formas.length) return null;
-  var emUso = typeof bruto.in_use === "string" ? bruto.in_use : "padrao";
-  return { saldo: Math.floor(saldo), emUso: emUso, formas: formas };
+  var formas = lerLista(bruto.shapes, M.FORMAS, "forma");
+  if (!isFinite(saldo) || saldo < 0 || !formas.length) return null;
+  return {
+    saldo: Math.floor(saldo), formas: formas, itens: lerLista(bruto.items, M.ITENS, "item"),
+    formaEmUso: typeof bruto.in_use === "string" ? bruto.in_use : "padrao"
+  };
 }
 
-/* Amostra: 5 quadrados como os dias cumpridos da trilha, na forma da linha. */
-function amostra(key) {
+function acharNos(dados, p) {
+  return dados ? M.achar(p.tipo === "item" ? dados.itens : dados.formas, p.key) : null;
+}
+
+function emUso(dados) {
+  return dados.itens.filter(function (i) { return i.emUso; }).map(function (i) { return i.key; });
+}
+
+/* ---------- A cena ---------- */
+/* O urso é enfeite: se faltar ou falhar, a lista e as trocas seguem sem ele. */
+function doUrso(nome, a, b) {
+  try {
+    return window.NexusUrso && NexusUrso[nome] ? NexusUrso[nome](a, b) : null;
+  } catch (erro) {
+    return null;
+  }
+}
+
+/* A peça em prova entra no lugar dela; se está cheio, no lugar da última. */
+function comProva(lista) {
+  var p = estado.prova;
+  if (!p || p.tipo !== "item" || lista.indexOf(p.key) !== -1) return lista;
+  var doLugar = lista.filter(function (k) { return M.achar(M.ITENS, k).lugar === p.lugar; });
+  var sai = doLugar.length >= LUGARES[p.lugar] ? doLugar[doLugar.length - 1] : "";
+  return lista.filter(function (k) { return k !== sai; }).concat(p.key);
+}
+
+function nomeDaCena(lista) {
+  var nomes = M.nomesDosItens(lista);
+  return nomes.length ? "Urso com " + M.juntar(nomes) + "." : "Urso.";
+}
+
+function pintarCena(lista) {
+  var cena = document.getElementById("cena");
+  var urso = document.getElementById("urso-moedas");
+  cena.hidden = true;
+  if (!doUrso("colocar", urso, "contente") || !doUrso("vestir", urso, lista)) return;
+  var lados = { "cena-esquerda": "vaso", "cena-direita": "caneca" };
+  Object.keys(lados).forEach(function (id) {
+    var peca = lista.indexOf(lados[id]) !== -1 ? doUrso("desenharPeca", lados[id]) : null;
+    var lado = document.getElementById(id);
+    lado.hidden = !peca;
+    lado.replaceChildren.apply(lado, peca ? [peca] : []);
+  });
+  cena.setAttribute("aria-label", nomeDaCena(lista));
+  urso.hidden = false;
+  cena.hidden = false;
+}
+
+/* Troca confirmada: o urso contente dá um pulinho. Se falhar, a troca segue igual. */
+function comemorarTroca() {
+  if (document.getElementById("cena").hidden) return;
+  var caixa = document.getElementById("urso-moedas");
+  /* Cada troca é um pulo. */
+  caixa.removeAttribute("data-mexeu");
+  doUrso("mexer", caixa);
+}
+
+/* ---------- As linhas ---------- */
+function quadrados(key, quantos) {
   var caixa = document.createElement("span");
   caixa.className = "amostra";
   caixa.setAttribute("data-amostra", key);
   caixa.setAttribute("aria-hidden", "true");
-  for (var i = 0; i < 5; i++) caixa.appendChild(document.createElement("i"));
+  for (var i = 0; i < quantos; i++) caixa.appendChild(document.createElement("i"));
   return caixa;
 }
 
-function botao(texto, classe, aoTocar) {
+function miniatura(p) {
+  if (p.tipo === "forma") return quadrados(p.key, 1);
+  var caixa = document.createElement("span");
+  caixa.className = "peca";
+  caixa.setAttribute("aria-hidden", "true");
+  var desenho = doUrso("desenharPeca", p.key);
+  if (desenho) caixa.appendChild(desenho);
+  return caixa;
+}
+
+function botao(texto, p, classe, aoTocar) {
   var b = document.createElement("button");
   b.type = "button";
-  b.className = "btn " + classe;
+  b.className = "btn btn-secundario " + classe;
   var rotulo = document.createElement("span");
   rotulo.className = "btn-rotulo";
   rotulo.textContent = texto;
   b.appendChild(rotulo);
   b.setAttribute("aria-busy", "false");
-  b.addEventListener("click", aoTocar);
+  b.setAttribute("aria-label", texto + " " + p.naFrase);
+  b.addEventListener("click", function () { aoTocar(p, b); });
   return b;
 }
 
-function linhaDaForma(f) {
-  var item = document.createElement("li");
-  item.className = "forma";
-  item.dataset.forma = f.key;
-  item.appendChild(amostra(f.key));
+function acaoDaLinha(p) {
+  if (!p.minha) return botao(TM.experimentar, p, "btn-experimentar", experimentar);
+  if (p.tipo === "item") return p.emUso ? botao(TM.tirar, p, "btn-tirar", mudar) : botao(TM.colocar, p, "btn-colocar", mudar);
+  if (!p.emUso) return botao(TM.usar, p, "btn-usar", mudar);
+  var marca = document.createElement("span");
+  marca.className = "forma-estado";
+  marca.textContent = TM.emUso;
+  return marca;
+}
+
+function linha(p) {
+  var li = document.createElement("li");
+  li.className = "forma";
+  li.dataset[p.tipo] = p.key;
+  li.appendChild(miniatura(p));
   var textos = document.createElement("span");
   textos.className = "forma-textos";
   var nome = document.createElement("span");
   nome.className = "forma-nome";
-  nome.id = "forma-" + f.key;
-  nome.textContent = f.nome;
+  nome.textContent = p.nome;
   textos.appendChild(nome);
-  if (f.key === "padrao") {
-    var gratis = document.createElement("span");
-    gratis.className = "forma-preco";
-    gratis.textContent = TM.gratis;
-    textos.appendChild(gratis);
+  /* O preço some do que já é da pessoa: não há mais o que pagar. */
+  if (!p.minha || p.key === "padrao") {
+    var preco = document.createElement("span");
+    preco.className = "forma-preco";
+    preco.textContent = p.key === "padrao" ? TM.gratis : M.textoPreco(p.preco);
+    textos.appendChild(preco);
   }
-  item.appendChild(textos);
-  var acao;
-  if (f.emUso) {
-    acao = document.createElement("span");
-    acao.className = "forma-estado";
-    acao.textContent = TM.emUso;
-  } else if (f.minha) {
-    acao = botao(TM.usar, "btn-secundario btn-usar", function () { usar(f, acao); });
-    acao.setAttribute("aria-describedby", nome.id);
-  } else if (f.falta > 0) {
-    /* Sem saldo: texto, nunca botão apagado. */
-    acao = document.createElement("span");
-    acao.className = "forma-falta";
-    acao.textContent = M.textoFalta(f.falta);
-  } else {
-    acao = botao(M.preencher(TM.trocarPor, { n: f.preco }), "btn-secundario btn-trocar", function () { abrirTroca(f, acao); });
-    acao.setAttribute("aria-describedby", nome.id);
-  }
-  item.appendChild(acao);
-  return item;
+  li.appendChild(textos);
+  li.appendChild(acaoDaLinha(p));
+  return li;
+}
+
+function acaoDe(p) {
+  return document.querySelector('.forma[data-' + p.tipo + '="' + p.key + '"] :is(button, .forma-estado)');
+}
+
+/* Todas as linhas à vista: nada fica atrás de um botão (Clara, 23/12). */
+function pintarGrupo(grupo, idLista, coisas) {
+  document.getElementById(grupo).hidden = !coisas.length;
+  var ul = document.getElementById(idLista);
+  ul.replaceChildren.apply(ul, coisas.map(linha));
 }
 
 function pintar(dados) {
   estado.dados = dados;
-  document.getElementById("saldo").textContent = dados.saldo === 0 ? TM.vazio : M.textoSaldo(dados.saldo);
-  document.getElementById("formas").replaceChildren.apply(document.getElementById("formas"), dados.formas.map(linhaDaForma));
-  /* A trilha passa a usar a forma em uso (fica guardada para sem internet). */
-  if (window.NexusForma) NexusForma.guardar(dados.emUso);
+  var nadaSeu = !dados.itens.concat(dados.formas).some(function (p) { return p.minha && p.key !== "padrao"; });
+  document.getElementById("saldo").textContent = dados.saldo === 0 && nadaSeu ? TM.vazio : M.textoSaldo(dados.saldo);
+  var partes = [
+    dados.itens.filter(function (i) { return i.lugar !== "chao"; }),
+    dados.itens.filter(function (i) { return i.lugar === "chao"; }),
+    dados.formas
+  ];
+  GRUPOS.forEach(function (g, i) { pintarGrupo(g[0], g[1], partes[i]); });
+  pintarProva();
+  /* A cópia deste aparelho: a forma da trilha e o que está em uso no Cantinho. */
+  if (!estado.dono || tokenAgora() !== estado.dono) return;
+  if (window.NexusForma) NexusForma.guardar(dados.formaEmUso);
+  doUrso("guardarCantinho", emUso(dados), estado.dono);
 }
 
+/* ---------- Experimentar: só nesta tela ---------- */
+function pintarProva() {
+  var p = estado.prova && acharNos(estado.dados, estado.prova);
+  if (!p || p.minha) p = null;
+  estado.prova = p;
+  pintarCena(comProva(emUso(estado.dados)));
+  var barra = document.getElementById("prova");
+  barra.hidden = !p;
+  if (!p) return;
+  var amostra = document.getElementById("prova-amostra");
+  amostra.replaceChildren.apply(amostra, p.tipo === "forma" ? [quadrados(p.key, 5)] : []);
+  document.getElementById("prova-texto").textContent = M.preencher(TM.provando, { item: p.naFrase });
+  /* Sem saldo: texto, nunca botão apagado. */
+  var falta = document.getElementById("prova-falta");
+  falta.hidden = p.falta === 0;
+  falta.textContent = p.falta ? M.textoFalta(p.falta) : "";
+  var trocar = document.getElementById("btn-prova-trocar");
+  trocar.hidden = p.falta > 0;
+  trocar.textContent = M.plural(p.preco, "trocarPorUma", "trocarPor");
+}
+
+function experimentar(p) {
+  if (estado.ocupado) return;
+  esconderAviso(document.getElementById("alerta-troca"));
+  estado.prova = p;
+  pintarProva();
+  var barra = document.getElementById("prova");
+  var cena = document.getElementById("cena");
+  (cena.hidden || p.tipo === "forma" ? barra : cena).scrollIntoView({ block: "start" });
+  focar(barra);
+  dizer(p.tipo === "item" ? document.getElementById("cena").getAttribute("aria-label") : "");
+}
+
+function pararProva() {
+  var p = estado.prova;
+  if (estado.ocupado || !p) return;
+  estado.prova = null;
+  pintarProva();
+  var origem = acaoDe(p);
+  if (origem) origem.focus();
+}
+
+/* A cena mudou: o leitor de tela ouve o que o urso tem agora. */
+function dizer(texto) {
+  document.getElementById("cena-aviso").textContent = texto || "";
+}
+
+/* ---------- Abrir ---------- */
 function ocuparTentativa(ligado) {
   var b = document.getElementById("btn-tentar");
   b.setAttribute("aria-disabled", ligado ? "true" : "false");
   b.setAttribute("aria-busy", ligado ? "true" : "false");
+}
+
+/* 503 do próprio Cantinho (falta a migração); o 503 da sessão é outra coisa. */
+function indisponivel(r) {
+  var code = r && r.status === 503 && r.dados ? r.dados.code : "";
+  return code === "items_unavailable" || code === "coins_unavailable";
+}
+
+function abrirSemRede() {
+  mostrarAviso(document.getElementById("alerta-abrir"), "rede", TM.semRede);
+  mostrarVista("erro");
+  var salvo = doUrso("cantinhoGuardado");
+  if (salvo) pintarCena(salvo);
 }
 
 async function carregar() {
@@ -182,21 +350,18 @@ async function carregar() {
   mostrarVista("carregando");
   var alerta = document.getElementById("alerta-abrir");
   try {
-    if (semRedeAgora()) {
-      mostrarAviso(alerta, "rede", TM.semRedeAbrir);
-      mostrarVista("erro");
-      return;
-    }
+    if (semRedeAgora()) return abrirSemRede();
     var r = await NexusApi.moedas();
     if (r.sessaoEncerrada) return;
+    if (r.semRede) return abrirSemRede();
     var dados = r.ok ? lerDados(r.dados) : null;
     if (!dados) {
-      mostrarAviso(alerta, r.semRede ? "rede" : "falha", r.semRede ? TM.semRedeAbrir : TM.erroAbrir);
+      mostrarAviso(alerta, "falha", indisponivel(r) ? TM.indisponivel : TM.erroAbrir);
       mostrarVista("erro");
       return;
     }
-    pintar(dados);
     mostrarVista("moedas");
+    pintar(dados);
     focar(document.getElementById("titulo"));
   } catch (erro) {
     mostrarAviso(alerta, "falha", TM.erroAbrir);
@@ -207,48 +372,43 @@ async function carregar() {
   }
 }
 
-/* Depois de um erro ao trocar ou usar, o saldo e as formas vêm de novo do
-   servidor (Argos, #114): a resposta pode ter se perdido depois de o servidor
-   gravar, e a frase pede para conferir o saldo. Em silêncio; se falhar, fica
-   o que estava. */
+/* Depois de um erro, o saldo e as listas vêm de novo do servidor (Argos, #114): a
+   resposta pode ter se perdido depois de o servidor gravar. Em silêncio; se
+   falhar, fica o que estava. */
 async function conferirDeNovo() {
-  var r = null;
-  try {
-    r = await NexusApi.moedas();
-  } catch (erro) {
-    r = null;
-  }
-  if (!r || r.sessaoEncerrada || !r.ok) return null;
-  var dados = lerDados(r.dados);
+  var r = await pedir(function () { return NexusApi.moedas(); });
+  var dados = r && r.ok ? lerDados(r.dados) : null;
   if (dados) pintar(dados);
   return dados;
 }
 
-function formaDe(dados, key) {
-  return dados ? dados.formas.filter(function (f) { return f.key === key; })[0] || null : null;
-}
-
-/* Troca confirmada: o urso contente dá um pulinho no canto. Só depois da resposta
-   do servidor com a forma na conta. Se falhar, a troca segue igual. */
-function esconderUrso() {
-  var caixa = document.getElementById("urso-moedas");
-  if (caixa) caixa.hidden = true;
-}
-
-function comemorarTroca(dados, key) {
-  var forma = formaDe(dados, key);
-  if (!window.NexusUrso || !forma || !forma.minha) return;
+async function pedir(fazer) {
   try {
-    var caixa = document.getElementById("urso-moedas");
-    if (!NexusUrso.colocar(caixa, "contente")) return;
-    /* Cada troca é um pulo. */
-    caixa.removeAttribute("data-mexeu");
-    caixa.hidden = false;
-    NexusUrso.mexer(caixa);
-  } catch (erro) {}
+    return await fazer();
+  } catch (erro) {
+    return null;
+  }
 }
 
-/* ---------- Trocar (passo 1, com confirmação) ---------- */
+function textoDoErro(r, p) {
+  if (r && r.semRede) return TM.semRede;
+  if (indisponivel(r)) return TM.indisponivel;
+  if (r && r.status === 409 && r.dados && r.dados.code === "place_full") return p.lugar === "chao" ? TM.chaoCheio : TM.lugarCheio;
+  return TM.erroTrocar;
+}
+
+function avisar(tipo, texto) {
+  var alerta = document.getElementById("alerta-troca");
+  mostrarAviso(alerta, tipo, texto);
+  alerta.scrollIntoView({ block: "nearest" });
+}
+
+/* Coloca, tira ou usa: um pedido só. */
+function pedirMudanca(p, ligar) {
+  return pedir(function () { return p.tipo === "item" ? NexusApi.usarItem(p.key, ligar) : NexusApi.usarForma(p.key); });
+}
+
+/* ---------- Trocar, com confirmação ---------- */
 function abrirDialogo(d) {
   if (typeof d.showModal === "function") d.showModal();
   else d.setAttribute("open", "");
@@ -259,28 +419,31 @@ function fecharDialogo(d) {
   else d.removeAttribute("open");
 }
 
-function abrirTroca(f, origem) {
-  if (estado.ocupado) return;
-  esconderUrso();
+function abrirTroca() {
+  var p = estado.prova;
+  if (estado.ocupado || !p || p.falta > 0) return;
   esconderAviso(document.getElementById("alerta-troca"));
   esconderAviso(document.getElementById("alerta-dialogo"));
-  estado.pendente = { forma: f, origem: origem };
-  document.getElementById("trocar-titulo").textContent = M.preencher(TM.confirmar, { n: f.preco, forma: f.nome });
-  var confirmar = document.getElementById("btn-confirmar-troca");
-  confirmar.hidden = false;
+  estado.pendente = p;
+  document.getElementById("trocar-titulo").textContent = M.preencher(p.preco === 1 ? TM.confirmarUma : TM.confirmar, { n: p.preco, por: p.por });
   abrirDialogo(document.getElementById("dialogo-trocar"));
   document.getElementById("btn-cancelar-troca").focus();
 }
 
 function definirTrocando(ligado) {
   estado.ocupado = ligado;
-  var d = document.getElementById("dialogo-trocar");
-  d.dataset.ocupado = ligado ? "sim" : "";
   var b = document.getElementById("btn-confirmar-troca");
   b.disabled = ligado;
   b.setAttribute("aria-busy", ligado ? "true" : "false");
   b.querySelector(".btn-rotulo").textContent = ligado ? TM.trocando : TM.trocar;
   document.getElementById("btn-cancelar-troca").disabled = ligado;
+}
+
+/* A troca valeu: fecha a confirmação e leva o foco para a linha da peça. */
+function fecharTroca(p) {
+  estado.pendente = null;
+  fecharDialogo(document.getElementById("dialogo-trocar"));
+  focar(acaoDe(p) || document.getElementById("saldo"));
 }
 
 async function confirmarTroca() {
@@ -291,83 +454,66 @@ async function confirmarTroca() {
     mostrarAviso(alerta, "rede", TM.semRede);
     return;
   }
-  var f = estado.pendente.forma;
+  var p = estado.pendente;
   definirTrocando(true);
-  var r = null;
-  try {
-    r = await NexusApi.trocarForma(f.key);
-  } catch (erro) {
-    r = null;
-  }
-  definirTrocando(false);
+  var r = await pedir(function () { return p.tipo === "item" ? NexusApi.trocarItem(p.key) : NexusApi.trocarForma(p.key); });
   if (r && r.sessaoEncerrada) return;
   var dados = r && r.ok ? lerDados(r.dados) : null;
-  if (dados) {
-    estado.pendente = null;
-    fecharDialogo(document.getElementById("dialogo-trocar"));
-    pintar(dados);
-    /* Trocar não muda a forma em uso: o próximo passo é «Usar», com o foco nele. */
-    var usar = document.querySelector('.forma[data-forma="' + f.key + '"] .btn-usar');
-    focar(usar || document.getElementById("saldo"));
-    comemorarTroca(dados, f.key);
+  var minha = acharNos(dados, p);
+  if (!minha || !minha.minha) {
+    mostrarAviso(alerta, r && r.semRede ? "rede" : "falha", textoDoErro(r, p));
+    var novos = r && r.semRede ? null : await conferirDeNovo();
+    definirTrocando(false);
+    var depois = acharNos(novos, p);
+    if (depois && depois.minha) {
+      /* O servidor tinha gravado a troca: falta só colocar. */
+      fecharTroca(p);
+      if (!depois.emUso) avisar("falha", TM.trocadoSemColocar);
+    }
     return;
   }
-  mostrarAviso(alerta, r && r.semRede ? "rede" : "falha", r && r.semRede ? TM.semRede : TM.erroTrocar);
-  if (r && r.semRede) return;
-  var novos = await conferirDeNovo();
-  if (!novos || !estado.pendente) return;
-  var depois = formaDe(novos, f.key);
-  var usarAgora = document.querySelector('.forma[data-forma="' + f.key + '"] .btn-usar');
-  if (depois && depois.minha && usarAgora) {
-    /* O servidor tinha gravado a troca: fecha a confirmação e leva ao «Usar». */
-    estado.pendente = null;
-    fecharDialogo(document.getElementById("dialogo-trocar"));
-    focar(usarAgora);
-    return;
-  }
-  var origem = document.querySelector('.forma[data-forma="' + f.key + '"] .btn-trocar');
-  if (origem) estado.pendente.origem = origem;
+  /* Trocado. Agora coloca (ou usa), se couber: é outro pedido, grátis. */
+  var u = await pedirMudanca(p, true);
+  if (u && u.sessaoEncerrada) return;
+  var prontos = u && u.ok ? lerDados(u.dados) : null;
+  estado.prova = null;
+  pintar(prontos || dados);
+  definirTrocando(false);
+  fecharTroca(p);
+  if (!prontos) avisar("falha", u && u.status === 409 ? textoDoErro(u, p) : TM.trocadoSemColocar);
+  dizer(p.tipo === "item" ? document.getElementById("cena").getAttribute("aria-label") : "");
+  comemorarTroca();
 }
 
-/* ---------- Usar (passo 2) ---------- */
-async function usar(f, b) {
+/* ---------- Colocar, tirar e usar: grátis ---------- */
+async function mudar(p, b) {
   if (estado.ocupado) return;
-  var alerta = document.getElementById("alerta-troca");
-  esconderUrso();
-  esconderAviso(alerta);
-  if (semRedeAgora()) {
-    mostrarAviso(alerta, "rede", TM.semRede);
-    return;
+  esconderAviso(document.getElementById("alerta-troca"));
+  if (estado.prova) {
+    estado.prova = null;
+    pintarProva();
   }
+  if (semRedeAgora()) return avisar("rede", TM.semRede);
   estado.ocupado = true;
+  var rotulo = b.querySelector(".btn-rotulo");
+  var antes = rotulo.textContent;
   b.disabled = true;
   b.setAttribute("aria-busy", "true");
-  b.querySelector(".btn-rotulo").textContent = TM.usando;
-  var r = null;
-  try {
-    r = await NexusApi.usarForma(f.key);
-  } catch (erro) {
-    r = null;
-  }
-  estado.ocupado = false;
+  rotulo.textContent = TM.usando;
+  var r = await pedirMudanca(p, !p.emUso);
   if (r && r.sessaoEncerrada) return;
   var dados = r && r.ok ? lerDados(r.dados) : null;
-  if (dados) {
-    pintar(dados);
-    var marca = document.querySelector('.forma[data-forma="' + f.key + '"] .forma-estado');
-    focar(marca || document.getElementById("saldo"));
-    return;
+  if (dados) pintar(dados);
+  else {
+    avisar(r && r.semRede ? "rede" : "falha", textoDoErro(r, p));
+    if (!(r && r.semRede)) await conferirDeNovo();
+    b.disabled = false;
+    b.setAttribute("aria-busy", "false");
+    rotulo.textContent = antes;
   }
-  b.disabled = false;
-  b.setAttribute("aria-busy", "false");
-  b.querySelector(".btn-rotulo").textContent = TM.usar;
-  mostrarAviso(alerta, r && r.semRede ? "rede" : "falha", r && r.semRede ? TM.semRede : TM.erroTrocar);
-  if (r && r.semRede) return;
-  var novos = await conferirDeNovo();
-  if (!novos) return;
-  var linha = document.querySelector('.forma[data-forma="' + f.key + '"]');
-  var alvo = linha && (linha.querySelector(".btn-usar") || linha.querySelector(".forma-estado"));
-  if (alvo) focar(alvo);
+  estado.ocupado = false;
+  focar(acaoDe(p) || document.getElementById("saldo"));
+  if (dados && p.tipo === "item") dizer(document.getElementById("cena").getAttribute("aria-label"));
 }
 
 function iniciar() {
@@ -378,6 +524,8 @@ function iniciar() {
     if (document.getElementById("btn-tentar").getAttribute("aria-disabled") === "true") return;
     carregar();
   });
+  document.getElementById("btn-prova-trocar").addEventListener("click", abrirTroca);
+  document.getElementById("btn-prova-parar").addEventListener("click", pararProva);
   var d = document.getElementById("dialogo-trocar");
   document.getElementById("btn-cancelar-troca").addEventListener("click", function () {
     if (estado.ocupado) return;
@@ -395,9 +543,11 @@ function iniciar() {
     }
   }, true);
   d.addEventListener("close", function () {
-    var p = estado.pendente;
+    var desistiu = !!estado.pendente;
     estado.pendente = null;
-    if (p && p.origem && p.origem.isConnected) focar(p.origem);
+    if (!desistiu) return;
+    var trocar = document.getElementById("btn-prova-trocar");
+    focar(trocar.hidden || document.getElementById("prova").hidden ? document.getElementById("titulo") : trocar);
   });
   NexusAbas.iniciar("comunidade");
   carregar();
