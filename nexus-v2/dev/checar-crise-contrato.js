@@ -48,6 +48,7 @@ function conferirFluxo(fonte) {
   if (pedido === -1) erros.push("criarAMissao não chama a API");
   if (crise === -1) erros.push("crise: falta o ramo que apaga o contrato e abre a ajuda");
   if (crise !== -1 && (crise < pedido || crise > sucesso || crise > aviso || crise > lembrete)) erros.push("crise: o ramo tem de vir logo depois do pedido, antes do aviso, do lembrete e do Hoje");
+  if (crise !== -1 && crise > f.indexOf("await terminar(resultado.dados.mission)")) erros.push("crise: o ramo vem antes de seguir com a missão criada");
   if (!/if \(!resultado\.ok \|\| !resultado\.dados \|\| !resultado\.dados\.mission\) \{\s*mostrarAviso\(alerta, "falha", TEXTO_FALHA_MISSAO\);/.test(f)) erros.push("sem a missão na resposta, não conta como criada");
   return erros;
 }

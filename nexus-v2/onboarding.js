@@ -876,41 +876,6 @@ async function criarAMissao(opcoes) {
   travarPasso5(true);
   var indo = false;
   var avisoSaude = "";
-  /* A missão existe: avisos, limpeza do rascunho e Hoje. */
-  async function terminar(missao) {
-    if (querAviso) {
-      try {
-        await comTempo(inscreverSeAceito(), LIMITE_AVISO_MS);
-      } catch (erroAviso) {
-        /* A missão já existe. O aviso pode ser ligado depois. */
-      }
-    }
-    /* Lembretes: só com a confirmação marcada (PUT reminders: true). Sem ela,
-       nada liga, mesmo com o aviso permitido. Falha aqui não desfaz a missão:
-       a escolha pode ser feita depois em Ajustes › Meus dados. */
-    if (document.getElementById("quero-lembretes").checked) {
-      try {
-        await NexusApi.mudarLembretes(true);
-      } catch (erroEscolha) {
-        /* Segue para o Hoje. */
-      }
-    }
-    /* A direção também fica neste aparelho (servidor antes da 026, Parte 4). */
-    NexusDirecao.guardar(missao.id, estado.direcao);
-    /* Falhou o sim da 5-C: o Hoje mostra o aviso uma vez. */
-    if (avisoSaude) {
-      try { sessionStorage.setItem("nexus_v2_aviso_parar", avisoSaude); } catch (erroAviso) {}
-    }
-    indo = true;
-    try {
-      sessionStorage.removeItem(CHAVE_RASCUNHO);
-      localStorage.removeItem(CHAVE_RASCUNHO);
-    } catch (erroLimpar) {
-      /* A página seguinte abre mesmo assim. */
-    }
-    nexusMarcarUrsoSim();
-    location.href = "hoje.html" + location.search;
-  }
   try {
     var prova = estado.category === "outro" ? "text_note"
       : estado.category === "fitness" ? "workout_proof" : "study_note";
@@ -1063,6 +1028,42 @@ async function criarAMissao(opcoes) {
       definirCarregando(botao, false);
       travarPasso5(false);
     }
+  }
+
+  /* A missão existe: avisos, limpeza do rascunho e Hoje. */
+  async function terminar(missao) {
+    if (querAviso) {
+      try {
+        await comTempo(inscreverSeAceito(), LIMITE_AVISO_MS);
+      } catch (erroAviso) {
+        /* A missão já existe. O aviso pode ser ligado depois. */
+      }
+    }
+    /* Lembretes: só com a confirmação marcada (PUT reminders: true). Sem ela,
+       nada liga, mesmo com o aviso permitido. Falha aqui não desfaz a missão:
+       a escolha pode ser feita depois em Ajustes › Meus dados. */
+    if (document.getElementById("quero-lembretes").checked) {
+      try {
+        await NexusApi.mudarLembretes(true);
+      } catch (erroEscolha) {
+        /* Segue para o Hoje. */
+      }
+    }
+    /* A direção também fica neste aparelho (servidor antes da 026, Parte 4). */
+    NexusDirecao.guardar(missao.id, estado.direcao);
+    /* Falhou o sim da 5-C: o Hoje mostra o aviso uma vez. */
+    if (avisoSaude) {
+      try { sessionStorage.setItem("nexus_v2_aviso_parar", avisoSaude); } catch (erroAviso) {}
+    }
+    indo = true;
+    try {
+      sessionStorage.removeItem(CHAVE_RASCUNHO);
+      localStorage.removeItem(CHAVE_RASCUNHO);
+    } catch (erroLimpar) {
+      /* A página seguinte abre mesmo assim. */
+    }
+    nexusMarcarUrsoSim();
+    location.href = "hoje.html" + location.search;
   }
 }
 
