@@ -124,8 +124,8 @@ paginas.forEach(function (n) {
   if (/[«»]/.test(t)) falhas.push(n + ": aspas « » no texto que a pessoa vê (use “ ”)");
 });
 
-/* 5. Peso: «Você cumpriu?» acima do rótulo do campo; no Hoje, título em 600. */
-if (!/\.pergunta \{\s*font: var\(--text-label\);\s*font-size: 1\.1875rem;/.test(ler("checkin.css"))) falhas.push("check-in: «Você cumpriu?» pesa mais que o rótulo do campo");
+/* 5. Peso: a pergunta da missão de parar acima do rótulo do campo; no Hoje, título em 600. */
+if (!/\.pergunta \{\s*font: var\(--text-label\);\s*font-size: 1\.1875rem;/.test(ler("checkin.css"))) falhas.push("check-in: a pergunta pesa mais que o rótulo do campo");
 if (!/\.titulo-missao \{[^}]*font-weight: 600;/.test(ler("hoje.css"))) falhas.push("Hoje: o título da missão fica em 600 (o mínimo é o mais pesado)");
 
 /* 5b. Avisos de crise (decisão de 24/11): fim condicional, sem «Parece que». */

@@ -19,6 +19,13 @@
   background: var(--accent);
 }
 
+.nome-missao {
+  margin: 0;
+  color: var(--text);
+  font: var(--text-label);
+  overflow-wrap: anywhere;
+}
+
 .btn-voltar {
   align-self: flex-start;
   padding-inline: 0;
@@ -74,6 +81,12 @@
 
 .minimo-hoje {
   font-weight: 700;
+}
+
+.instrucao {
+  margin: 0;
+  color: var(--text);
+  font: var(--text-body);
 }
 
 /* A pergunta principal pesa mais que o rótulo do campo (revisão da Clara). */

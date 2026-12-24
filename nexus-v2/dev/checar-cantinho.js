@@ -70,7 +70,7 @@ var priv = ler("privacidade.html");
   quer(priv.split(f).length === 2, "Privacidade sem o texto do Cantinho: " + f.slice(0, 50));
 });
 quer(/VERSAO_PRIVACIDADE = "beta-4"/.test(ler("legal-textos.js")), "a versão da política não pode mudar");
-quer(ler("sw.js").indexOf('CACHE = "nexus-v2-v121"') !== -1, "o cache não está em nexus-v2-v121");
+quer(ler("sw.js").indexOf('CACHE = "nexus-v2-v122"') !== -1, "o cache não está em nexus-v2-v122");
 quer(!/@keyframes|animation|transition/.test(ler("moedas.css")), "Cantinho: sem animação própria");
 quer(!/innerHTML/.test(ler("moedas.js")), "Cantinho: sem innerHTML");
 /* As telas proibidas não carregam o urso nem leem a cópia. */

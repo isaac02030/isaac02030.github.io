@@ -33,7 +33,7 @@ if (tokens.indexOf('url("fonts/Figtree-Variable.woff2") format("woff2")') === -1
   falhas.push("o @font-face não usa o arquivo variável com pesos 400 a 700");
 }
 if (sw.indexOf('"./fonts/Figtree-Variable.woff2"') === -1) falhas.push("o cache não guarda a fonte");
-if (sw.indexOf('CACHE = "nexus-v2-v121"') === -1) falhas.push("o cache não está em nexus-v2-v121");
+if (sw.indexOf('CACHE = "nexus-v2-v122"') === -1) falhas.push("o cache não está em nexus-v2-v122");
 
 /* Nenhum arquivo do v2 pede fonte ou estilo a outro site. */
 fs.readdirSync(raiz).forEach(function (nome) {
@@ -52,7 +52,7 @@ if (papeis.length !== 1 || papeis[0].indexOf("#EEF1EC") === -1) falhas.push("--p
 if (/--bg:\s*#(F4EFE6|EEF1EC)/i.test(tokens)) falhas.push("o --bg claro precisa usar var(--papel), não a cor solta");
 
 /* Hierarquia e textos da spec. */
-var ordem = ['id="titulo-hoje"', 'id="dia-numero"', 'id="regua"', 'class="cartao-missao"', 'id="titulo-missao"', "O mínimo de hoje:", 'id="minimo"', 'id="estado"', 'id="linha-par"', 'id="acoes"'];
+var ordem = ['id="titulo-hoje"', 'class="cartao-missao"', 'id="titulo-missao"', "O mínimo de hoje:", 'id="minimo"', 'id="estado"', 'id="dia-numero"', 'id="regua"', 'id="brio-hoje"', 'id="linha-par"', 'id="acoes"'];
 var ultimo = -1;
 ordem.forEach(function (peca) {
   var i = html.indexOf(peca);

@@ -1,7 +1,7 @@
 /* Tela Hoje (guia visual v2.1 da Clara).
    Uma ideia: o que eu faço hoje e já fiz?
-   De cima para baixo: título, «Dia X de 30» e régua, cartão da missão,
-   estado, linha do par e o botão colado acima das abas. */
+   De cima para baixo: título, cartão da missão, estado, «Dia X de 30» e régua,
+   linha do par e o botão colado acima das abas. */
 
 /* ---------- Página ---------- */
 
@@ -296,6 +296,30 @@ body:has(.tela-hoje) {
 .acao-fixa .btn {
   width: min(100%, 30rem - 2 * var(--space-5));
   min-height: 48px;
+}
+
+/* Com 2 ou mais missões: «Registrar o dia» e, embaixo, o nome numa linha só. */
+.btn-registrar-duplo {
+  flex-direction: column;
+  gap: 0;
+  padding-top: var(--space-2);
+  padding-bottom: var(--space-2);
+}
+
+.btn-registrar-duplo > span {
+  max-width: 100%;
+}
+
+.btn-registrar-nome {
+  overflow: hidden;
+  font: var(--text-small);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* O botão mais alto pede mais espaço no fim da página. */
+.tela-hoje:has(.acao-fixa .btn-registrar-duplo) {
+  --altura-botao: max(56px, calc(18px + 3rem));
 }
 
 /* ---------- Recuperação (Tela 6, dentro do Hoje) ---------- */
@@ -616,8 +640,9 @@ body:has(.tela-hoje) {
 /* Força do hábito (brio, Parte 4): barra fina + palavra, sem % e sem vermelho. */
 .brio-hoje {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: var(--space-3);
+  gap: var(--space-1) var(--space-3);
   margin: 0 0 var(--space-4);
 }
 
@@ -627,8 +652,15 @@ body:has(.tela-hoje) {
   font: var(--text-label);
 }
 
+.brio-explica {
+  flex: 0 0 100%;
+  margin: 0;
+  color: var(--text-muted);
+  font: var(--text-small);
+}
+
 .brio-barra {
-  flex: 1;
+  flex: 1 1 3rem;
   height: 6px;
   border-radius: 999px;
   background: var(--border);
@@ -648,6 +680,7 @@ body:has(.tela-hoje) {
 @media (max-width: 360px) {
   .brio-hoje {
     flex-direction: column;
+    flex-wrap: nowrap;
     align-items: stretch;
     gap: 4px;
   }
@@ -656,6 +689,10 @@ body:has(.tela-hoje) {
     flex: none;
     width: 100%;
     height: 6px;
+  }
+
+  .brio-explica {
+    flex: none;
   }
 
   .brio-rotulo,

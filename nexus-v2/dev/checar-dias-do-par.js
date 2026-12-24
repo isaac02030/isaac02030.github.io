@@ -279,10 +279,15 @@ var CASOS = {
       if (r.paginas.length > 4) e.push(onde + ": as telas ficaram se chamando: " + r.paginas.join(" "));
     }
     /* A do outro vem primeiro: a regra antiga ficava com ela. */
-    for (var tela of ["hoje.html", "missao.html", "missao.html?missao=88", "checkin.html", "checkin.html?missao=88", "dia-dificil.html", "minhas-missoes.html"]) {
+    for (var tela of ["hoje.html", "missao.html", "missao.html?missao=88", "checkin.html", "checkin.html?missao=88", "dia-dificil.html", "dia-dificil.html?missao=88", "minhas-missoes.html"]) {
       var r = await abrir(tela, [dele, minha]);
       limpo(r, tela);
       var pediuMinha = r.pedidos.indexOf("GET /api/missions/7") !== -1;
+      /* Registro pedido para a missão do outro: a tela para, e não cai em outra (PR 4 da casa). */
+      if (/(checkin|dificil)\.html\?missao=88/.test(tela)) {
+        if (pediuMinha || !/Esta missão não está ativa\./.test(r.texto)) e.push(tela + ": o registro caiu em outra missão");
+        continue;
+      }
       if (/minhas|hoje|missao\.html/.test(tela) ? !/Minha caminhada/.test(r.texto) : !pediuMinha) e.push(tela + ": sumiu a missão de quem é dono");
     }
     var suja = { nexus_v2_hoje: copiaDoHoje({ id: 88, titulo: "Segredo do outro", modo: "rival" }), nexus_v2_missao: copiaDaMissao({ id: 88, titulo: "Segredo do outro", modo: "rival" }) };
@@ -350,7 +355,7 @@ var MUTANTES = [
   { nome: "cópia da missão do outro fica", casos: ["rivalAntigo"], arquivo: "registro-dias.js", de: "try { localStorage.removeItem(chave); } catch (erro) {}", para: "" },
   { nome: "esconde o Rival de quem é dono", casos: ["rivalAntigo"], arquivo: "abas.js", de: "lista.filter(missaoMinha)", para: 'lista.filter(function (x) { return x.mode !== "rival"; })' },
   { nome: "esconde o Duo do convidado", casos: ["convidadoSemRegistro"], telaSome: true, arquivo: "abas.js", de: "lista.filter(missaoMinha)", para: "lista.filter(function (x) { return String(x.user_id) === meuId(); })" },
-  { nome: "o par sai da frase do Hoje", casos: ["parContinuaVisivel"], arquivo: "hoje.js", de: "return Object.keys(progresso.progress).map(", para: "return [NexusAbas.meuId()].map(" },
+  { nome: "o par sai da frase do Hoje", casos: ["parContinuaVisivel"], arquivo: "hoje.js", de: "parFezHoje(progresso, outra.id, dia)", para: "parFezHoje(progresso, NexusAbas.meuId(), dia)" },
   { nome: "cópia antiga sem conferência", casos: ["copiaSuja"], arquivo: "registro-dias.js", de: "  conferirCopias();\n\n  window", para: "\n  window" },
   { nome: "Hoje sujo fica", casos: ["copiaSuja"], arquivo: "registro-dias.js", de: "if (semNenhumRegistro(hoje)) {", para: "if (false) {" },
   { nome: "dia 1 do par fica", casos: ["copiaSuja"], arquivo: "registro-dias.js", de: "(ultimo >= dia || c.missedBefore > depois)", para: "(c.missedBefore > depois)" },
@@ -381,7 +386,7 @@ async function rodar(nome, mutante) {
 
 async function principal() {
   var falhas = [];
-  if (ler("sw.js").indexOf('CACHE = "nexus-v2-v121"') === -1) falhas.push("o cache não está em nexus-v2-v121");
+  if (ler("sw.js").indexOf('CACHE = "nexus-v2-v122"') === -1) falhas.push("o cache não está em nexus-v2-v122");
   if (/partner_name|user_name|username/.test(ler("registro-dias.js").replace(/\/\*[\s\S]*?\*\//g, ""))) falhas.push("registro-dias.js: o dono do registro não se decide pelo nome");
   if (/hasOwnProperty\.call\(todos/.test(ler("dia-30.js") + ler("registro-dias.js"))) falhas.push("a regra de quem é o registro tem de ficar só em abas.js");
   MUTANTES.forEach(function (m) { if (ler(m.arquivo).split(m.de).length !== 2) falhas.push("mutante sem alvo único: " + m.nome); });
