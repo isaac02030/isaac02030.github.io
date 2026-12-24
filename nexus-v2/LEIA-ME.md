@@ -199,6 +199,18 @@ Entre o título e o fato fica a mesma grade do Hoje, só para leitura. O nome ú
 
 «Agora não» não chama o servidor. Não há rota de fim de ciclo no `api.js`. O botão só volta para o Hoje. A missão continua como estava. Quando essa rota existir, o rótulo volta a ser «Encerrar esta missão», com uma frase de confirmação, como em Sair da conta.
 
+### Lembrança (cache v113)
+
+Depois da frase final e antes dos caminhos do fim fica «Sua lembrança»: uma imagem PNG de 1080 por 1350, grátis, desenhada neste aparelho num `canvas` (`lembranca.js`). Não há pedido de rede, biblioteca nem cópia guardada. Com zero dias registrados, o bloco não aparece.
+
+A imagem tem uma lista fechada: a duração, as datas (a conta do servidor, `local_date` e `day`; se não bater com `started_at`, a linha some), o urso contente com o mesmo traço de `urso.js` (uma cópia, conferida letra por letra), a trilha na forma em uso, «26 dias registrados» e «Nexus». Todo dia que não foi registrado tem o mesmo contorno, sem dizer por quê. Nunca entram, nem no arquivo, no nome dele ou no texto alternativo: porquê, mínimo, notas, dia difícil, «passei do limite», faltas, dia livre, nome da pessoa ou do par, moedas e placar. O nome da missão só entra com a caixa «Mostrar o nome da missão», que começa desligada e não é lembrada.
+
+«Salvar imagem» baixa `nexus-30-dias.png` (o número é o da duração). «Compartilhar» só aparece se o aparelho aceitar arquivos, e manda só o arquivo. Cancelar não é erro. Sem internet, a tela usa a cópia do Dia 30, que não tem nome nem datas: a caixa e a linha das datas somem. ⚠️ Se a ajuda de crise apareceu nesta tela, a lembrança não aparece; o link de ajuda continua primeiro.
+
+`dia-30.html?missao=ID` abre o fim de uma missão da própria pessoa que já terminou, mesmo com outra ativa. ID de outra pessoa, inválido, em curso ou abandonado volta ao Hoje, sempre igual. Quem é a pessoa sai do `userId` do cartão de entrada (`NexusAbas.meuId`), sem guardar nada a mais; sem saber, nada abre. Valem só os registros no próprio id do progresso: os dias do par nunca contam no total, na trilha nem na imagem. A cópia do Hoje não prova de quem são os dias: com ela, a tela abre sem total, trilha e lembrança. O caminho fica em Minhas missões: «Missões terminadas» lista as concluídas, e uma missão que passou do último dia sem o registro final (no servidor ela segue ativa) ganha «Ver o fim dos 30 dias» na própria linha.
+
+Checagem: `node nexus-v2/dev/checar-lembranca.js` (com `--prints <pasta>`, guarda as telas e os PNG).
+
 No mock, com a sessão já gravada:
 
 - `dia-30.html?cenario=fim-30` — 30 de 30, «Palavra cumprida neste ciclo.»

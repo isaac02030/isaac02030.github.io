@@ -58,7 +58,7 @@ quer(abas.indexOf('id: "comunidade",') !== -1, "a aba Comunidade foi apagada (er
 ["comunidades.html", "comunidade.html", "criar-comunidade.html", "maratona.html", "comunidades.js", "comunidade.js", "comunidade-textos.js"].forEach(function (a) {
   quer(fs.existsSync(path.join(raiz, a)), "apagou " + a + " (era para só esconder)");
 });
-quer(ler("sw.js").indexOf('CACHE = "nexus-v2-v112"') !== -1, "o cache não está em nexus-v2-v112");
+quer(ler("sw.js").indexOf('CACHE = "nexus-v2-v113"') !== -1, "o cache não está em nexus-v2-v113");
 
 /* ---------- 2. Navegador ---------- */
 var TIPOS = { ".html": "text/html; charset=utf-8", ".css": "text/css; charset=utf-8", ".js": "application/javascript; charset=utf-8", ".svg": "image/svg+xml", ".woff2": "font/woff2", ".png": "image/png", ".webmanifest": "application/manifest+json" };

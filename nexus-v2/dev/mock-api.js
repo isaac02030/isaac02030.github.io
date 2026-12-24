@@ -1354,7 +1354,9 @@ function garantirUsuario(email, username) {
 }
 
 function tokenDe(email) {
-  return "teste-local." + encodeURIComponent(email);
+  /* Como no servidor, o miolo do cartão leva o userId (é só o que o site lê). */
+  var miolo = Buffer.from(JSON.stringify({ userId: usuarios[email].id }), "utf8").toString("base64url");
+  return "teste-local." + miolo + "." + encodeURIComponent(email);
 }
 
 var VERSAO_TERMOS = "beta-4";
@@ -1515,7 +1517,7 @@ function autorizar(req) {
   }
   var email = "";
   try {
-    email = decodeURIComponent(partes[1].slice("teste-local.".length));
+    email = decodeURIComponent(partes[1].split(".").slice(2).join("."));
   } catch (erro) {
     email = "";
   }

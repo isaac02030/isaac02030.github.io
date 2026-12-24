@@ -4,7 +4,7 @@
       de erro novas do servidor escrita no site; uma luz só («Enviar para os
       dois»); aceite sem luz e com a caixa desmarcada; aviso acima do campo;
       sem innerHTML; nada da pergunta guardado no aparelho; ?cenario= e
-      ?rede=off só em localhost; cache nexus-v2-v112 com os arquivos novos.
+      ?rede=off só em localhost; cache nexus-v2-v113 com os arquivos novos.
    2. O assistente.js de verdade num DOM falso (Hoje): Duo com par, Duo à
       espera, Duo + Solo, Rival, Solo, sem internet, interruptor desligado.
       Mutantes têm de reprovar.
@@ -129,7 +129,7 @@ quer(!/localStorage|sessionStorage|indexedDB|caches\./.test(js), "grande-irmao-d
 quer(/window\.NEXUS_CENARIO = hostDeDesenvolvimento\(\) \? parametro\("cenario"\) : "";/.test(js), "?cenario= vale fora de localhost");
 quer(/var rede = hostDeDesenvolvimento\(\) \? parametro\("rede"\) : "";/.test(js), "?rede=off vale fora de localhost");
 var sw = ler("sw.js");
-quer(sw.indexOf('CACHE = "nexus-v2-v112"') !== -1, "o cache não está em nexus-v2-v112");
+quer(sw.indexOf('CACHE = "nexus-v2-v113"') !== -1, "o cache não está em nexus-v2-v113");
 ["grande-irmao-duo.html", "grande-irmao-duo.css", "grande-irmao-duo.js", "grande-irmao-duo-textos.js"].forEach(function (n) {
   quer(sw.indexOf('"./' + n + '"') !== -1, "sw.js não guarda " + n);
 });
