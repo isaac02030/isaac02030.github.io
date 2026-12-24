@@ -149,6 +149,7 @@ CASOS.passos = async function () {
       cartas: Array.prototype.map.call(s.querySelectorAll(".carta-nome"), function (c) { return c.textContent; }).join(),
       descricao: !!document.querySelector('[name="context"], #contexto') || /Anthropic|Conte em duas linhas|conta para mérito/.test(document.body.textContent),
       ordem: Array.prototype.map.call(document.querySelectorAll("#form-3 input, #form-3 textarea, #form-3 .areas"), function (i) { return i.id; }).join(),
+      frase: document.querySelector('label[for="objetivo"]').textContent,
       assunto: document.querySelector('label[for="assunto"]').textContent,
       direcao: document.querySelector(".direcoes-legenda").textContent,
       descritos: Array.prototype.every.call(document.querySelectorAll("[aria-describedby], [aria-labelledby]"), function (i) { return ((i.getAttribute("aria-describedby") || "") + " " + (i.getAttribute("aria-labelledby") || "")).trim().split(/\s+/).every(function (id) { return !!document.getElementById(id); }); }),
@@ -158,6 +159,7 @@ CASOS.passos = async function () {
   if (r.campos !== "radio:aprendizagem,radio:fitness,radio:outro" || r.cartas !== "Estudo,Academia,Outro objetivo") e.push("o passo 1 tem só os três cartões " + JSON.stringify([r.campos, r.cartas]));
   if (r.descricao) e.push("a descrição (ou a dica do mérito) ainda está no começo");
   if (r.ordem !== "porque,minimo,saude-caixa,vontade,janela,grupo-area,assunto") e.push("contrato fora de ordem: " + r.ordem);
+  if (r.frase !== "Seu objetivo") e.push("passo 2: o rótulo do campo é «Seu objetivo»");
   if (r.assunto !== "Assunto (opcional)" || r.direcao !== "A missão é para") e.push("rótulos " + JSON.stringify([r.assunto, r.direcao]));
   if (!r.descritos || r.ids) e.push("aria aponta para algo que não existe, ou id repetido");
   var titulos = ["O que você quer cumprir?", "Diga em uma frase", "O seu contrato", "Em quais dias você vai cumprir?", "Quer receber avisos?"];

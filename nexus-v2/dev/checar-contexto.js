@@ -55,6 +55,9 @@ if (secao(hojeHtml, "assistente-contexto").indexOf("btn-luz") !== -1 || /btn-pri
   if (/innerHTML|outerHTML|insertAdjacentHTML/.test(semComentarios(par[1]))) falhas.push(par[0] + ": texto só por textContent");
   if (/(local|session)Storage\.setItem\([^)]*(context|pendente|campo)/i.test(par[1])) falhas.push(par[0] + ": o contexto não é guardado no aparelho");
 });
+/* A Privacidade diz de onde a descrição vem hoje (o contrato não pede mais). */
+var linhaPriv = (ler("privacidade.html").match(/<li><p class="linha-titulo">Descrição da missão \(até[^\n]*/) || [""])[0];
+if (linhaPriv.indexOf("<dd>Você, na Missão ou quando o Grande Irmão pede; é opcional e dá para editar depois</dd>") === -1 || linhaPriv.indexOf("Contar em duas linhas o que é a missão e o que você já fez, para o Grande Irmão responder sem chutar. Seu parceiro não a vê; vai ao assistente em cada resposta") === -1) falhas.push("Privacidade: a linha da descrição não diz de onde ela vem");
 /* Revisão da Clara (01/12): o campo cresce com o texto; o erro não parece
    botão; a barra de abas não se sobrepõe com o texto grande. */
 [["onboarding.css", /\.campo textarea \{[^}]*field-sizing: content;[^}]*min-height: 4\.5em;/], ["missao.css", /\.contexto-form textarea \{[^}]*field-sizing: content;[^}]*min-height: 4\.5em;/], ["assistente.css", /\.assistente-contexto-campo \{[^}]*field-sizing: content;[^}]*min-height: 4\.5em;/]].forEach(function (par) {
