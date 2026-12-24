@@ -90,7 +90,7 @@ O horário do lembrete vai para `PUT /api/users/me/reminder`. Essa rota ainda n�
 
 ## Hoje
 
-Segue a especificação da tela Hoje do guia visual v2.1 da Clara. De cima para baixo: o título «Hoje» (grande, recebe o foco ao abrir), «Dia X de 30» e a régua de marcas, o cartão da missão (título e «O mínimo de hoje:», com o mínimo grande sobre uma linha de pauta), o estado do dia, a linha do par no Duo e o botão principal colado acima das abas. A margem lateral é 24px. Não há placar. A tela não chama `GET /api/checkins/:id/score`. A linha «Porque:» fica só na aba Missão.
+Segue a especificação da tela Hoje do guia visual v2.1 da Clara. De cima para baixo: o título «Hoje» (grande, recebe o foco ao abrir), o cartão da missão (título e «O mínimo de hoje:», com o mínimo grande sobre uma linha de pauta), o estado do dia, «Dia X de 30» e a régua de marcas, a força no hábito, a linha do par no Duo e o botão principal colado acima das abas. A margem lateral é 24px. Não há placar. A tela não chama `GET /api/checkins/:id/score`. A linha «Porque:» fica só na aba Missão.
 
 A régua tem 15 marcas por linha, de 16px, com vão de 6px. Feito: quadrado cheio. Dia difícil: quadrado cheio com um ponto no meio. Ainda por fazer: só o contorno. Dia que passou sem registro: contorno com um traço curto, como no Dia 30. Hoje: contorno duplo. A régua fica escondida do leitor de tela. O mesmo fato vai em texto escondido ao lado de «Dia X de 30», por exemplo «1 cumprido, 2 difíceis, 0 faltas».
 
@@ -138,7 +138,7 @@ Estados do `?cenario=`:
 - `recuperacao-sem-antes` — sem `missed_days_before_today`
 - `sem-campo` — igual ao dia sem registro, mas a resposta não traz dia difícil
 
-Se `recovery_needed` é true, o Hoje troca o miolo e mantém a barra de abas. Em cima da grade entra «Dia N de 30», como no Hoje. A marca de falta tem um traço curto. O título é «Hoje ainda dá para voltar». A contagem usa `missed_days_before_today`. Sem esse campo, usa `missed_days - 1`. Um dia vira «Ontem não houve registro.» Dois ou mais viram «Ficaram N dias sem registro.» Zero e negativo não aparecem. «O mínimo de hoje:» fica com o mínimo em negrito na linha de baixo. «Registrar o dia» abre o check-in normal. «Hoje é dia difícil» só aparece com `difficult_days_remaining` maior que zero e sem o bloqueio de 2 seguidos. «Ver a missão» abre `missao.html`.
+Se `recovery_needed` é true, o Hoje troca o miolo e mantém a barra de abas. Em cima da grade entra «Dia N de 30», como no Hoje. A marca de falta tem um traço curto. O título é «Hoje ainda dá para voltar». A contagem usa `missed_days_before_today`. Sem esse campo, usa `missed_days - 1`. Um dia vira «Ontem não houve registro.» Dois ou mais viram «Ficaram N dias sem registro.» Zero e negativo não aparecem. A frase diz de qual missão é: «Acontece. O ciclo não acabou. Em “{nome}”, o mínimo de hoje:», com o mínimo em negrito na linha de baixo. «Registrar o dia» abre o check-in normal. «Hoje é dia difícil» só aparece com `difficult_days_remaining` maior que zero e sem o bloqueio de 2 seguidos. «Ver a missão» abre `missao.html`.
 
 Depois de um registro feito a partir dessa tela, normal ou difícil, o Hoje diz «Você voltou. O ciclo continua.» O ciclo em dia não mostra essa tela. Erro e falta de internet seguem o Hoje. Com `?ia=1`, esse registro abre a resposta do Grande Irmão em vez do Hoje. Sem o parâmetro, a volta continua sendo o Hoje.
 
@@ -149,6 +149,16 @@ O mesmo vale entrando com o e-mail do estado, por exemplo `duo@exemplo.com`. A s
 A linha «Dias difíceis: restam N de 4.» só aparece quando a sequência traz `difficult_days_remaining` maior que zero. A marca de dia difícil só aparece com `difficult_days` ou com `difficult: true` no check-in. Sem esses campos, a linha fica de fora e a régua não marca dia difícil. O mock manda `difficult_days`, `difficult_days_used` e `difficult_days_remaining` nos cenários. `sem-campo` e uma missão recém-criada não mandam.
 
 A grade dos dias tem um único nome para o leitor de tela, no formato «Dia 4 de 30: 1 cumprido, 2 difíceis, 0 faltas». Os números saem das marcas. Cada dia entra numa conta só. As marcas em si ficam escondidas do leitor e não recebem foco.
+
+### Hoje e registro mais claros (cache v122)
+
+- Com 2 ou mais missões, o botão tem duas linhas: «Registrar o dia» e o nome da missão (uma linha, com reticências; o leitor de tela ouve o nome inteiro). Vale também na volta e sem internet. Com uma missão, o botão de sempre.
+- ⚠️ O dia nunca vai para a missão errada: o nome no botão, o nome embaixo do título do registro e o `mission_id` enviado são da mesma missão. Se a missão pedida em `?missao=` acabou, o registro e o dia difícil param em «Esta missão não está ativa.» Sem internet, a cópia do aparelho só serve se for da missão pedida.
+- No registro, «Registre depois de fazer o mínimo.» entra no lugar da pergunta. Na missão de parar nada muda. A frase não aparece ao registrar ontem, nem sem internet (a cópia não diz se a missão é de parar).
+- «Sua força no hábito» só aparece a partir do 7.º registro da própria pessoa naquela missão (`registros`, em `hoje.js`; o limite, em `brio-hoje.js`).
+- «{nome} já registrou o dia de hoje.» usa o nome da outra pessoa, achada pelo id, dos dois lados do Duo.
+
+A checagem é `node nexus-v2/dev/checar-hoje-claro.js` (com `--prints pasta` faz os prints).
 
 ## Registro de hoje
 

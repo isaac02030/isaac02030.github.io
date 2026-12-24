@@ -83,6 +83,7 @@ async function abrir(tela, o) {
       var alvo = t.lista.filter(function (x) { return x.m.id === corpo.mission_id; })[0];
       if (!alvo) return route.fulfill({ status: 404, json: { error: "x" }, headers: cors });
       alvo.feitos = alvo.feitos.concat([alvo.dia]);
+      if (alvo.seq.recovery_needed) alvo.seq = Object.assign({}, alvo.seq, { recovery_needed: false });
       if (corpo.relapse) alvo.seq.relapse_days = [alvo.dia];
       return route.fulfill({ status: 201, json: { checkin: { completed: true, difficult: corpo.difficult === true, relapse: corpo.relapse === true, mission_id: corpo.mission_id }, day: alvo.dia, already_done: false, relapse: corpo.relapse === true }, headers: cors });
     }
