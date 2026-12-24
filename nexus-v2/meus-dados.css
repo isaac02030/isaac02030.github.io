@@ -2,11 +2,10 @@
    divisória fina, sem cartão dentro de cartão. Vermelho só em «Excluir» (texto
    e contorno) e no campo da senha errada. */
 
-.meus-dados.cartao {
+.meus-dados {
   display: flex;
   flex-direction: column;
   gap: var(--space-3);
-  padding: var(--space-4);
 }
 
 .vista {

@@ -1,12 +1,11 @@
 /* Pessoas bloqueadas. Tela sóbria: sem degradê, sem halo e sem vermelho.
    O desbloquear não apaga nada, então o botão fica em contorno neutro. */
 
-.bloqueados.cartao {
+.bloqueados {
   display: flex;
   flex-direction: column;
   align-items: stretch;
   gap: var(--space-3);
-  padding: var(--space-4);
 }
 
 .vista {

@@ -48,7 +48,7 @@ var TELAS = [
   { arquivo: "checkin.html", antes: '<h1 class="titulo"', email: "nao-registrado@exemplo.com", nome: "registro", pronto: "#vista-form:not([hidden])" },
   { arquivo: "missao.html", antes: '<h1 class="titulo"', email: "registrado@exemplo.com", nome: "missao", pronto: "#vista-missao:not([hidden])" },
   { arquivo: "conversa.html", antes: 'class="topo-conversa"', email: "registrado@exemplo.com", busca: "cenario=chat&missao=7", nome: "conversa", pronto: "#vista-conversa:not([hidden])" },
-  { arquivo: "index.html", antes: '<div class="cartao">', email: "", nome: "entrar" },
+  { arquivo: "index.html", antes: '<div class="miolo">', email: "", nome: "entrar" },
   /* Revisão do Argos (#112): a decisão diz todas as telas. */
   { arquivo: "onboarding.html", antes: 'id="titulo-1"', email: "registrado@exemplo.com", nome: "contrato" },
   /* recuperacao.html só repassa ao Hoje (a recuperação mora lá): fica na leitura abaixo. */
@@ -84,7 +84,7 @@ var base = ler("base.css");
 var bloco = (base.match(/\.link-ajuda-topo \{[\s\S]*?\n\}/) || [""])[0];
 quer(bloco && !/color|background|animation|transition|border/.test(bloco), "o atalho não tem cor própria, fundo, borda nem animação (sem vermelho)");
 quer(/min-height: var\(--target\)/.test(bloco), "o atalho precisa de 44 px");
-quer(ler("sw.js").indexOf('CACHE = "nexus-v2-v123"') !== -1, "o cache não está em nexus-v2-v123");
+quer(ler("sw.js").indexOf('CACHE = "nexus-v2-v124"') !== -1, "o cache não está em nexus-v2-v124");
 quer(ler("sw.js").indexOf('"./crise.html"') !== -1, "a tela de ajuda precisa ficar guardada para abrir sem internet");
 
 /* ---------- 2. Navegador ---------- */

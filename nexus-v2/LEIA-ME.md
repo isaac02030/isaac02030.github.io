@@ -58,6 +58,12 @@ Toda tela, fora `crise.html`, `privacidade.html` e `termos.html`, começa pela m
 
 Tela nova: comece o `<main>` pela faixa e ponha a tela em `TELAS`, em `dev/checar-molde.js`; sem isso a checagem reprova. Ela percorre todas as telas em seis tamanhos e roda com `node nexus-v2/dev/checar-molde.js` (com `--prints pasta` faz os prints).
 
+## Telas sem moldura; Cantinho e mérito em Ajustes (cache v124)
+
+- O conteúdo vai direto no papel, em `.miolo` (até 27rem), com a mesma margem em toda tela. A moldura grande (`.cartao`) saiu. Continuam com borda só o cartão «Hoje», os avisos, os campos e as escolhas.
+- «Cantinho do urso · N moedas» e «Meu mérito» ficam em Ajustes, entre Perfil e Meus dados. Eles não dependem da comunidade nem dos 18+. Sem resposta do servidor, a linha das moedas não aparece.
+- O mérito aberto de dentro de uma comunidade (`merito.html?c=ID`) continua na aba Comunidade.
+
 ## Boas-vindas
 
 Quem abre o app pela primeira vez neste aparelho vê as boas-vindas em `index.html`: o urso acenando, a frase, «Começar» (abre Criar conta) e «Já tenho conta» (abre Entrar). «Precisa de ajuda agora?» continua no topo.

@@ -1,12 +1,6 @@
 /* Tela Missão. Solo, Duo e Rival usam a mesma paleta.
    O modo é um rótulo, sem cor própria. */
 
-.cartao.missao {
-  margin-top: 0;
-  margin-bottom: 0;
-  padding: var(--space-4);
-}
-
 .missao {
   display: flex;
   flex-direction: column;
@@ -516,11 +510,7 @@
 
 /* A 200% (195 px de CSS) o título grande partia «Caminha/r» no meio. Em
    tela estreita: título no tamanho de título e cartão com recuo menor. */
-@media (max-width: 300px) {
-  .cartao.missao {
-    padding: var(--space-3);
-  }
-}
+@media (max-width: 300px) {}
 
 /* Perfil (PR 93): com o desenho ao lado do nome, a linha alinha pelo centro. */
 .placar-linha:has(.com-desenho) {

@@ -279,23 +279,17 @@ input:-webkit-autofill {
   padding-left: max(var(--space-4), env(safe-area-inset-left, 0px));
 }
 
-.cartao {
-  width: min(100%, 28rem);
-  margin-top: auto;
-  margin-bottom: auto;
+/* O conteúdo da tela, direto no papel, sem cartão em volta. Cartão com borda só
+   para a missão e para os consentimentos. */
+.miolo {
+  width: min(100%, 27rem);
   flex-shrink: 0;
-  padding: var(--space-5);
-  border: 1px solid var(--card-border);
-  border-radius: var(--radius-lg);
-  background: var(--surface);
-  box-shadow: var(--shadow);
   overflow-wrap: break-word;
 }
 
-/* O cartão do Hoje e das telas que abrem a partir dele fica no topo, sem centralizar na vertical. */
-.cartao.cartao-topo {
-  margin-top: 0;
-  margin-bottom: 0;
+/* As linhas de caderno passavam por trás do texto sem alinhar com nada. */
+body:has(> main > .topo) {
+  background-image: none;
 }
 
 .cabecalho {
@@ -558,8 +552,12 @@ input:-webkit-autofill {
 }
 
 .pagina > .topo {
-  width: min(100%, 28rem);
-  margin-bottom: var(--space-2);
+  width: min(100%, 27rem);
+}
+
+.pagina > .topo ~ .miolo,
+.pagina > .topo ~ .comeco {
+  margin-top: var(--space-4);
 }
 
 .topo-voltar {

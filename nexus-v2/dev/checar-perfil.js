@@ -59,7 +59,7 @@ Object.keys(FRASES).forEach(function (k) { quer(TP[k] === FRASES[k], "frase da s
 var LINK = '<a class="btn btn-texto link-ajuda-topo" id="link-ajuda" href="crise.html">Precisa de ajuda agora?</a>';
 quer(ler("perfil.html").split(LINK).length === 2, "perfil.html precisa do atalho de ajuda");
 var sw = ler("sw.js");
-quer(sw.indexOf('CACHE = "nexus-v2-v123"') !== -1, "o cache não está em nexus-v2-v123");
+quer(sw.indexOf('CACHE = "nexus-v2-v124"') !== -1, "o cache não está em nexus-v2-v124");
 ["./perfil.html", "./perfil.css", "./perfil.js", "./perfil-textos.js", "./avatares.js"].forEach(function (a) {
   quer(sw.indexOf('"' + a + '"') !== -1, "sw.js não guarda " + a);
 });
@@ -573,7 +573,7 @@ CASOS.meusDados = async function (escuro) {
 var MUTANTES = [
   { nome: "linha Perfil com servidor antigo", arquivo: "ajustes.js", de: 'if (perfil && usuario && Object.prototype.hasOwnProperty.call(usuario, "avatar")) perfil.hidden = false;', para: "if (perfil) perfil.hidden = false;", casos: ["entrada"] },
   { nome: "grade em 3 colunas", arquivo: "perfil.css", de: "grid-template-columns: repeat(4, minmax(0, 1fr));", para: "grid-template-columns: repeat(3, minmax(0, 1fr));", casos: ["abrir"] },
-  { nome: "nome partido a 200%", arquivo: "perfil.css", de: "    font-size: 0.8125rem;\n  }", para: "    font-size: 1.25rem;\n  }", casos: ["zoom"] },
+  { nome: "nome partido a 200%", arquivo: "perfil.css", de: "    font-size: 0.8125rem;\n  }", para: "    font-size: 1.75rem;\n  }", casos: ["zoom"] },
   { nome: "200% sem 2 colunas", arquivo: "perfil.css", de: "    grid-template-columns: repeat(2, minmax(0, 1fr));", para: "    grid-template-columns: repeat(4, minmax(0, 1fr));", casos: ["zoom"] },
   { nome: "escolhida sem borda de 2px", arquivo: "perfil.css", de: "  border: 2px solid var(--text);\n  padding: calc", para: "  border: 1px solid var(--text);\n  padding: calc", casos: ["abrir"] },
   { nome: "botão ligado durante o envio", arquivo: "perfil.js", de: "  botao.disabled = ligado;", para: "", casos: ["salvar"] },
