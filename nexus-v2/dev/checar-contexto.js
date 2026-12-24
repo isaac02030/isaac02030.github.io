@@ -70,7 +70,7 @@ if (!/\.aba span \{[^}]*font-size: min\(1em, 14px\);/.test(ler("abas.css"))) fal
 /* O simulador aceita PATCH no CORS (sem isso o navegador nem manda o pedido). */
 if (!/"Access-Control-Allow-Methods": "[^"]*PATCH/.test(ler("dev/mock-api.js"))) falhas.push("mock: o CORS precisa aceitar PATCH");
 var sw = ler("sw.js");
-if (sw.indexOf('CACHE = "nexus-v2-v118"') === -1) falhas.push("o cache não está em nexus-v2-v118");
+if (sw.indexOf('CACHE = "nexus-v2-v119"') === -1) falhas.push("o cache não está em nexus-v2-v119");
 if (sw.indexOf('"./contexto.js"') === -1) falhas.push("sw.js sem contexto.js");
 ["hoje.html", "missao.html"].forEach(function (n) {
   var h = ler(n);
@@ -114,6 +114,8 @@ function contexto(ids, respostaPatch, opcoes) {
   vm.runInContext(ler("api.js"), ctx);
   vm.runInContext(ler("nota-limite.js"), ctx);
   vm.runInContext(opcoes.ctxJs || ctxJs, ctx);
+  /* A pessoa é a 5 (o NexusAbas de verdade é conferido em checar-descricao-do-dono.js). */
+  ctx.NexusAbas = { souDono: function (m) { return m.user_id === 5; } };
   return { ctx: ctx, els: els, idas: idas, guardado: guardado, pedidos: pedidos };
 }
 function localStorageToken(ctx) {
@@ -173,7 +175,7 @@ async function rodarHoje(fonteAss, respostaPatch, perguntaResposta) {
   a.ctx.NexusAbas = { emDev: function () { return false; }, assistenteAtivo: function () { return true; } };
   vm.runInContext(fonteAss, a.ctx);
   a.ctx.NexusApi.perguntarAssistente = function (id, texto) { perguntas.push(texto); return Promise.resolve({ ok: true, dados: respostas.shift() }); };
-  a.ctx.NexusAssistente.preparar({ modo: "solo", id: 7 }, false);
+  a.ctx.NexusAssistente.preparar({ modo: "solo", id: 7, souDono: true }, false);
   a.els["assistente-pergunta"].value = "o que eu pesquiso para estudar melhor?";
   await a.els["assistente-form"].ouvintes.submit({ preventDefault: function () {} });
   a.perguntas = perguntas;
@@ -208,7 +210,7 @@ async function casosDoHoje(fonteAss) {
   t.ctx.NexusAbas = { emDev: function () { return false; }, assistenteAtivo: function () { return true; } };
   vm.runInContext(fonteAss, t.ctx);
   t.ctx.NexusApi.perguntarAssistente = function () { return Promise.resolve({ ok: false, status: 409, erro: "Esta missão já terminou, então o Grande Irmão não responde mais sobre ela. Para ele te acompanhar, comece uma missão nova.", dados: { code: "mission_ended", source: "mission_ended" } }); };
-  t.ctx.NexusAssistente.preparar({ modo: "solo", id: 7 }, false);
+  t.ctx.NexusAssistente.preparar({ modo: "solo", id: 7, souDono: true }, false);
   t.els["assistente-pergunta"].value = "e agora?";
   await t.els["assistente-form"].ouvintes.submit({ preventDefault: function () {} });
   if (t.els["assistente-resposta"].textContent !== "Esta missão já terminou, então o Grande Irmão não responde mais sobre ela. Para ele te acompanhar, comece uma missão nova.") erros.push("missão terminada: a frase do servidor aparece");
@@ -232,7 +234,7 @@ var IDS_MISSAO = ["contexto-missao", "contexto-titulo", "contexto-texto", "btn-e
 async function casosDaMissao(fonte) {
   var erros = [];
   var a = contexto(IDS_MISSAO, { status: 200, corpo: { saved: true, context: "Já tenho a tela de entrar." } }, { ctxJs: fonte });
-  a.ctx.NexusContexto.pintarNaMissao({ id: 7 });
+  a.ctx.NexusContexto.pintarNaMissao({ user_id: 5, id: 7 });
   if (a.els["contexto-missao"].hidden || a.els["contexto-texto"].textContent !== "Sem descrição ainda. Com ela, o Grande Irmão responde melhor." || a.els["btn-editar-contexto"].textContent !== "Escrever a descrição") erros.push("Missão sem contexto: diz que falta e oferece escrever");
   a.els["btn-editar-contexto"].ouvintes.click();
   if (a.els["form-contexto"].hidden || !a.els["campo-contexto"].focado) erros.push("Missão: editar abre o campo com foco");
@@ -240,7 +242,7 @@ async function casosDaMissao(fonte) {
   await a.els["form-contexto"].ouvintes.submit({ preventDefault: function () {} });
   if (a.els["contexto-texto"].textContent !== "Já tenho a tela de entrar." || !a.els["form-contexto"].hidden || a.els["btn-editar-contexto"].textContent !== "Editar a descrição") erros.push("Missão: guardado mostra o texto novo");
   var b = contexto(IDS_MISSAO, { status: 200, corpo: { saved: false, crisis: true } }, { ctxJs: fonte });
-  b.ctx.NexusContexto.pintarNaMissao({ id: 7, context: "antes" });
+  b.ctx.NexusContexto.pintarNaMissao({ user_id: 5, id: 7, context: "antes" });
   b.els["btn-editar-contexto"].ouvintes.click();
   if (b.els["campo-contexto"].value !== "antes") erros.push("Missão: editar começa com o contexto atual");
   b.els["campo-contexto"].value = "texto de teste";
@@ -248,7 +250,7 @@ async function casosDaMissao(fonte) {
   if (b.els["campo-contexto"].value || b.idas.join() !== "crise.html?tema=escuro") erros.push("Missão, crise: limpa e abre a ajuda");
   /* Esvaziar e guardar: apaga, sem «guardado» em cima de «Sem contexto ainda». */
   var v = contexto(IDS_MISSAO, { status: 200, corpo: { saved: true, context: null, message: "Contexto guardado." } }, { ctxJs: fonte });
-  v.ctx.NexusContexto.pintarNaMissao({ id: 7, context: "antes" });
+  v.ctx.NexusContexto.pintarNaMissao({ user_id: 5, id: 7, context: "antes" });
   v.els["btn-editar-contexto"].ouvintes.click();
   v.els["campo-contexto"].value = "   ";
   v.els["btn-editar-contexto"].focado = false;
@@ -256,13 +258,13 @@ async function casosDaMissao(fonte) {
   if (v.els["contexto-ok"].hidden || v.els["contexto-ok"].textContent !== "Descrição apagada." || v.els["contexto-texto"].textContent !== "Sem descrição ainda. Com ela, o Grande Irmão responde melhor.") erros.push("Missão, esvaziar: «Descrição apagada.», nunca «guardada»");
   /* Missão encerrada (409 mission_ended): a frase aprovada, nada muda. */
   var f = contexto(IDS_MISSAO, { status: 409, corpo: { error: "x", code: "mission_ended" } }, { ctxJs: fonte });
-  f.ctx.NexusContexto.pintarNaMissao({ id: 7 });
+  f.ctx.NexusContexto.pintarNaMissao({ user_id: 5, id: 7 });
   f.els["btn-editar-contexto"].ouvintes.click();
   f.els["campo-contexto"].value = "texto";
   await f.els["form-contexto"].ouvintes.submit({ preventDefault: function () {} });
   if (f.els["contexto-alerta"].hidden || f.els["contexto-alerta"].textContent !== "Esta missão já terminou, então a descrição não é guardada. Para o Grande Irmão te acompanhar, comece uma missão nova.") erros.push("Missão encerrada (409): a frase aprovada");
   var c = contexto(IDS_MISSAO, { status: 404, corpo: {} }, { ctxJs: fonte });
-  c.ctx.NexusContexto.pintarNaMissao({ id: 7 });
+  c.ctx.NexusContexto.pintarNaMissao({ user_id: 5, id: 7 });
   c.els["btn-editar-contexto"].ouvintes.click();
   c.els["campo-contexto"].value = "x";
   await c.els["form-contexto"].ouvintes.submit({ preventDefault: function () {} });

@@ -30,6 +30,8 @@
      localhost: na tela vale sempre a que o servidor manda. */
   var TEXTO_CRISE_RESPOSTA = "Não vou mostrar a resposta agora. Se você está passando por um momento difícil, veja os contatos de ajuda abaixo.";
   var missaoId = null;
+  /* Só o dono da missão pode escrever a descrição (404 para os outros). */
+  var podeDescrever = false;
   var ocupado = false;
   var ligado = false;
   /* A pergunta que esperou o contexto: só na memória da página, nunca no aparelho. */
@@ -266,6 +268,11 @@
         return;
       }
       /* Falta contexto: o Nexus pergunta antes de chutar (não gasta). */
+      if (dados.needs_context === true && !podeDescrever) {
+        /* Pedido que esta pessoa não pode atender (servidor antigo): não aparece. */
+        if (resposta) resposta.textContent = TEXTOS.semResposta;
+        return;
+      }
       if (dados.needs_context === true) {
         guardarUso(usoDepois(dados, usoAntes));
         pedirContexto(dados, texto);
@@ -606,6 +613,7 @@
   function trocarPara(m) {
     escolhaDaTela = m.id;
     missaoId = m.id;
+    podeDescrever = m.souDono === true;
     var resposta = elemento("assistente-resposta");
     if (resposta) resposta.textContent = "";
     esconderDenuncia();
@@ -661,6 +669,7 @@
     }
     esconderPartesSolo(false);
     missaoId = escolhida.id;
+    podeDescrever = escolhida.souDono === true;
     ligarTrocar();
     pintarSobre(escolhida, varias, modelo);
     var resposta = elemento("assistente-resposta");
