@@ -1063,7 +1063,7 @@ var NexusApi = {
       minimum_done: true
     }, { metodo: "POST", auth: true });
   },
-  /* duration_days: 7, 14 ou 30, escolhido no passo 2 (decisão de 05/12).
+  /* duration_days: 7, 14 ou 30, escolhido no contrato (decisão de 05/12).
      Qualquer outro valor vira 30. Um servidor que ainda não lê esse campo
      cria a missão com 30 dias. Não mandamos level, description, fallback_plan
      nem commitment_window: o servidor não exige esses campos.

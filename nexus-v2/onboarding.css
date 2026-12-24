@@ -672,3 +672,32 @@ body:has(.tela-comeco) {
     padding: var(--space-3) var(--space-2);
   }
 }
+
+/* A 200% num celular de 320 px (160 px): o logo diminui em vez de abrir rolagem
+   de lado, os dias vão de dois em dois sem se cobrir, e nenhum nome parte. */
+.tela-comeco .logo {
+  max-width: 100%;
+}
+
+.passo {
+  white-space: nowrap;
+}
+
+@media (max-width: 200px) {
+  .tela-comeco {
+    padding-right: max(var(--space-4), env(safe-area-inset-right, 0px));
+    padding-left: max(var(--space-4), env(safe-area-inset-left, 0px));
+  }
+  .dias-grade {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  /* A marca vai para o canto e o texto usa a largura toda. */
+  .carta-marca {
+    position: absolute;
+    top: var(--space-2);
+    right: var(--space-2);
+  }
+  .carta-nome {
+    padding-right: 28px;
+  }
+}
