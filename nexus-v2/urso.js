@@ -19,7 +19,11 @@
    limite», o ontem sem registro e a volta. É o mesmo desenho em todos, de
    propósito: quem olha a tela não sabe qual foi.
 
-   Carregam este arquivo: Hoje, Missão, Comunidade, Moedas e Novo título. Sem
+   Roupa: gorro e cachecol em uso no Cantinho vestem o urso em todas elas. A tela
+   de crise nunca carrega este arquivo.
+
+   Carregam este arquivo: Hoje, Missão, Comunidade, Cantinho (moedas.html), Novo
+   título e Dia 30 (só troca o <img> quando há roupa). Sem
    ele, cada tela funciona igual, com o <img> de antes ou sem urso. */
 (function () {
   var SVG = "http://www.w3.org/2000/svg";
@@ -160,6 +164,14 @@
     }
   }
 
+  /* O servidor trouxe outra lista (mudou em outro aparelho): todo urso desta tela
+     acompanha, sem redesenhar. O Dia 30 troca o <img> dele ao ouvir o aviso. */
+  function vestirTela() {
+    var lista = cantinhoGuardado();
+    Array.prototype.forEach.call(document.querySelectorAll(".urso[data-pose]"), function (caixa) { vestir(caixa, lista); });
+    document.dispatchEvent(new Event("nexus-cantinho"));
+  }
+
   function montar(pose) {
     /* Texto fixo deste arquivo, lido como XML: nada da pessoa entra aqui. */
     var svg = lerSvg(pose.desenho.replace("<svg ", '<svg xmlns="' + SVG + '" '));
@@ -194,6 +206,8 @@
       caixa.setAttribute("aria-hidden", "true");
       caixa.setAttribute("data-pose", nome);
       caixa.replaceChildren(desenho);
+      /* Já nasce vestido com a cópia do aparelho, antes de a tela pintar. */
+      vestir(caixa, cantinhoGuardado());
       return true;
     } catch (erro) {
       return false;
@@ -347,5 +361,5 @@
     parar(caixa);
   }
 
-  window.NexusUrso = { POSES: POSES, colocar: colocar, trocar: trocar, mexer: mexer, surpreender: surpreender, desistir: desistir, esconder: esconder, vestir: vestir, desenharPeca: desenharPeca, guardarCantinho: guardarCantinho, cantinhoGuardado: cantinhoGuardado };
+  window.NexusUrso = { POSES: POSES, colocar: colocar, trocar: trocar, mexer: mexer, surpreender: surpreender, desistir: desistir, esconder: esconder, vestir: vestir, desenharPeca: desenharPeca, guardarCantinho: guardarCantinho, cantinhoGuardado: cantinhoGuardado, vestirTela: vestirTela };
 })();

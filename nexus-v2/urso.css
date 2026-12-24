@@ -9,7 +9,8 @@
 
 /* O miolo do desenho usa --bg; na Missão ele fica sobre o cartão. */
 .missao .urso,
-.moedas .urso {
+.moedas .urso,
+.dia-30 .urso {
   --bg: var(--surface);
 }
 
@@ -88,8 +89,9 @@
   }
 }
 
-/* Novo título: o mesmo lugar e os mesmos 140 px do <img>. */
-.urso-novo-titulo.urso {
+/* Novo título e Dia 30: o mesmo lugar e o mesmo tamanho do <img>. */
+.urso-novo-titulo.urso,
+.urso-dia30.urso {
   height: auto;
   clip-path: inset(-40px -30px 0 -30px);
 }

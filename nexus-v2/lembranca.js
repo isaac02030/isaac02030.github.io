@@ -26,7 +26,7 @@
   };
 
   /* O contente de urso.js, letra por letra (o checar-lembranca.js confere). O Dia 30
-     não carrega urso.js, por decisão da ata 18: nele o urso não ganha gestos novos. */
+     carrega urso.js só para vestir o urso da tela; a lembrança vai sempre sem roupa. */
   var URSO = '<svg class="uc" viewBox="0 0 200 224" overflow="visible" aria-hidden="true" focusable="false"><g class="uc-pulo" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"><path class="uc-corpo" fill="var(--bg,#000)" d="M40 250V222Q38 166 100 160Q162 166 160 222V250"/><path stroke-width="3" d="M70 164Q100 214 130 164"/><rect x="91" y="196" width="18" height="13" rx="5" stroke-width="3.5" fill="var(--bg,#000)"/><g class="uc-cabeca"><circle cx="52" cy="52" r="22" fill="var(--bg,#000)"/><circle cx="148" cy="52" r="22" fill="var(--bg,#000)"/><path d="M44 54Q52 42 60 54M140 54Q148 42 156 54" stroke-width="3" opacity=".6"/><ellipse cx="100" cy="92" rx="64" ry="54" fill="var(--bg,#000)"/><ellipse cx="100" cy="112" rx="28" ry="21" stroke-width="3.5"/><ellipse cx="100" cy="100" rx="9" ry="6" fill="currentColor" stroke="none"/><path d="M66 86Q76 74 86 86M114 86Q124 74 134 86M100 104V110M80 112Q100 134 120 112"/></g></g></svg>';
 
   /* ---------- O que entra ---------- */

@@ -199,7 +199,7 @@ Entre o título e o fato fica a mesma grade do Hoje, só para leitura. O nome ú
 
 «Agora não» não chama o servidor. Não há rota de fim de ciclo no `api.js`. O botão só volta para o Hoje. A missão continua como estava. Quando essa rota existir, o rótulo volta a ser «Encerrar esta missão», com uma frase de confirmação, como em Sair da conta.
 
-### De quem são os dias (cache v115)
+### De quem são os dias (cache v116)
 
 Hoje, Missão e Dia 30 usam uma regra só, `NexusAbas.meusRegistros` (`abas.js`): valem os registros no próprio id do progresso. Quem ainda não registrou não vem na resposta do servidor e fica com zero dias; os do par, ou de um par que já saiu, nunca entram no lugar. O nome guardado no aparelho não decide nada.
 
@@ -337,4 +337,6 @@ A checagem é `node nexus-v2/dev/checar-neon.js` (contraste AA medido e casos ne
 - Meus dados mostra as trocas e, num bloco que abre, cada registro que valeu moeda (o dia e quando foi guardado, nunca o motivo), de `GET /api/coins/ledger`.
 - Mock: `?cenario=` `moedas-antigo`, `itens-503`, `lugar-cheio`, `troca-erro`, `troca-lenta`, `troca-gravou-erro`, `usar-erro`.
 
-A checagem é `node nexus-v2/dev/checar-cantinho.js`.
+- Gorro e cachecol acompanham o urso no Hoje, Missão, Comunidade vazia, novo título, dia livre e Dia 30 (`vestir` e `vestirTela`, no `urso.js`). O Hoje, a Missão e o Dia 30 conferem com o servidor na mesma chamada da forma (`forma-trilha.js`). Na tela de crise, nunca.
+
+As checagens são `node nexus-v2/dev/checar-cantinho.js` e `node nexus-v2/dev/checar-roupa.js`.
