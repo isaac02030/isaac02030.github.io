@@ -632,12 +632,12 @@ CASOS.doOutro = async function () {
   await pronta(t);
   if ((await estado(t)).alt !== "Lembrança: 30 dias, 3 registrados" || t.pedidos.indexOf("/api/missions/88") !== -1) e.push("sem ID, escolheu a missão do outro");
   await t.contexto.close();
-  /* Só a do outro: o Hoje manda para cá e fica no Hoje, sem as duas se chamarem. */
+  /* Só a do outro: o Hoje não manda para cá, e as duas não se chamam. */
   for (var caso of [{ missoes: [outra], feitos: feitos }, { missoes: [Object.assign({}, outra, { status: "active" }), missao({ id: 12, status: "active", day: 5 })], feitos: feitos }]) {
     var h = await abrir("hoje.html", { caso: caso });
     await h.pagina.waitForTimeout(1500);
     var idas = h.saidas.filter(function (u) { return /dia-30\.html/.test(u); }).length;
-    if (!/hoje\.html/.test(h.pagina.url()) || idas > 1) e.push("Hoje e Dia 30 se chamam (" + idas + " idas, " + h.pagina.url() + ")");
+    if (!/hoje\.html/.test(h.pagina.url()) || idas) e.push("Hoje e Dia 30 se chamam (" + idas + " idas, " + h.pagina.url() + ")");
     if ((await estado(h)).escritos.length) e.push("a missão do outro virou imagem");
     await h.contexto.close();
   }
@@ -760,11 +760,11 @@ var MUTANTES = [
   { nome: "gesto no dia da ajuda", casos: ["ajuda"], arquivo: "dia-30.js", de: " || nexusUrsoParadoHoje()", para: "" },
   { nome: "ID ignorado", casos: ["chegar"], arquivo: "dia-30.js", de: "var resumo = pediuMissao()\n    ? escolherTerminadaPedida(minhas)\n    : ", para: "var resumo = " },
   { nome: "abandonada abre", casos: ["chegar"], arquivo: "dia-30.js", de: '  if (missao.status !== "completed" && missao.status !== "active") return false;\n', para: "" },
-  { nome: "missão do rival abre", casos: ["chegar"], arquivo: "dia-30.js", de: "lista.dados.filter(NexusAbas.missaoMinha)", para: "lista.dados" },
-  { nome: "missão do rival escolhida sem ID", casos: ["doOutro"], arquivo: "dia-30.js", de: "lista.dados.filter(NexusAbas.missaoMinha)", para: "lista.dados" },
+  { nome: "missão do rival abre", casos: ["chegar"], arquivo: "dia-30.js", de: "NexusAbas.missoesMinhas(lista.dados)", para: "lista.dados" },
+  { nome: "missão do rival escolhida sem ID", casos: ["doOutro"], arquivo: "dia-30.js", de: "NexusAbas.missoesMinhas(lista.dados)", para: "lista.dados" },
   { nome: "id lido de onde o login não guarda", casos: ["minhasMissoes"], arquivo: "abas.js", de: 'var eu = meuId();\n  if (!eu || !missao) return false;', para: 'var eu = String(JSON.parse(localStorage.getItem("nexus_v2_user") || "{}").id || "");\n  if (!eu) return true;' },
   { nome: "sem id, tudo é da pessoa", casos: ["doOutro"], arquivo: "abas.js", de: "if (!eu || !missao) return false;", para: "if (!eu) return true;" },
-  { nome: "Hoje e Dia 30 em círculo", casos: ["doOutro"], arquivo: "dia-30.js", de: " && minhas.length < lista.dados.length) adiarOFim();", para: " && false) adiarOFim();" },
+  { nome: "Hoje e Dia 30 em círculo", casos: ["doOutro"], arquivo: "hoje.js", de: "primeiraConcluida(minhas)", para: "primeiraConcluida(lista.dados)" },
   { nome: "convidado perde o Duo", casos: ["meusDias"], arquivo: "abas.js", de: 'return missao.mode === "parceiro" && ', para: "return false && " },
   { nome: "dias do par no lugar dos meus", casos: ["meusDias"], arquivo: "abas.js", de: "? todos[eu] : null;", para: "? todos[eu] : (todos || {})[Object.keys(todos || {})[0]];" },
   { nome: "cópia antiga aceita", casos: ["meusDias"], arquivo: "dia-30.js", de: "dados.versao !== 3", para: "dados.versao < 2" },

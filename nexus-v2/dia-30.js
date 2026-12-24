@@ -523,13 +523,11 @@ async function carregar() {
 
   /* ID de outra pessoa, inválido, em curso ou abandonado: volta ao Hoje, sempre
      igual e sem dizer por quê. O pedido da missão nem sai. */
-  var minhas = Array.isArray(lista.dados) ? lista.dados.filter(NexusAbas.missaoMinha) : [];
+  var minhas = NexusAbas.missoesMinhas(lista.dados);
   var resumo = pediuMissao()
     ? escolherTerminadaPedida(minhas)
     : escolherAtiva(minhas) || escolherConcluida(minhas);
-  /* O Hoje manda para cá também por causa da missão de um Rival antigo. Ela não
-     abre: o Hoje segue sem voltar para esta tela, para as duas não se chamarem. */
-  if (!pediuMissao() && Array.isArray(lista.dados) && minhas.length < lista.dados.length) adiarOFim();
+  /* O Hoje usa a mesma lista (missoesMinhas): as duas telas não se chamam. */
   if (!resumo) {
     irParaHoje();
     return;

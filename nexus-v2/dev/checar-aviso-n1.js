@@ -110,7 +110,7 @@ function aparelhoFalso(cfg) {
   window.__aparelho = estado;
   try {
     if (cfg.marca) localStorage.setItem("nexus_v2_aviso_perguntado", "1");
-    localStorage.setItem("nexus_v2_token", "token-de-teste");
+    localStorage.setItem("nexus_v2_token", "t." + btoa(JSON.stringify({ userId: 1 })) + ".x");
   } catch (e) {}
   function N() {}
   Object.defineProperty(N, "permission", { get: function () { return estado.perm; } });
@@ -156,7 +156,7 @@ async function rodar(chromium, mutante) {
     var ctx = await navegador.newContext({ viewport: { width: 390, height: 844 }, serviceWorkers: "block", colorScheme: "light" });
     await ctx.addInitScript(aparelhoFalso, { perm: cfg.perm, resposta: cfg.resposta || "granted", marca: !!cfg.marca });
     var api = { subscribe: [], put: [], fuso: [], horario: [], escolha: cfg.escolha || null };
-    var missao = { id: 7, status: "active", mode: "solo", partner_id: null, category: "", proof_mode: "", daily_minimum: "Ler 5 páginas", why_it_matters: "Teste", started_at: antes, duration_days: 30 };
+    var missao = { id: 7, user_id: 1, status: "active", mode: "solo", partner_id: null, category: "", proof_mode: "", daily_minimum: "Ler 5 páginas", why_it_matters: "Teste", started_at: antes, duration_days: 30 };
     await ctx.route("http://localhost:3000/**", async function (route) {
       var req = route.request();
       var url = new URL(req.url());

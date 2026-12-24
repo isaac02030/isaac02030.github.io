@@ -342,7 +342,7 @@ var MUTANTES = [
   { nome: "linha do Duo com o que sobrou", casos: ["cartoes"], arquivo: "abas.js", de: ID, para: "? todos[eu] : (todos || {})[Object.keys(todos || {})[0]];" },
   { nome: "Rival antigo no Hoje", casos: ["rivalAntigo"], arquivo: "hoje.js", de: "var minhas = NexusAbas.missoesMinhas(lista.dados);", para: "var minhas = lista.dados;" },
   { nome: "Rival antigo como cartão no Hoje", casos: ["rivalAntigo"], arquivo: "hoje.js", de: "ativasDe(minhas)", para: "ativasDe(lista.dados)" },
-  { nome: "a do outro leva ao Dia 30", casos: ["rivalAntigo"], arquivo: "hoje.js", de: "primeiraConcluida(minhas)", para: "primeiraConcluida(lista.dados)" },
+  { nome: "a do outro leva ao Dia 30 (e as telas se chamam sem parar)", casos: ["rivalAntigo"], telaSome: true, arquivo: "hoje.js", de: "primeiraConcluida(minhas)", para: "primeiraConcluida(lista.dados)" },
   { nome: "Rival antigo na Missão", casos: ["rivalAntigo"], arquivo: "missao.js", de: "NexusAbas.missoesMinhas(lista.dados)", para: "lista.dados" },
   { nome: "registro na missão do outro", casos: ["rivalAntigo"], arquivo: "checkin.js", de: "NexusAbas.missoesMinhas(lista.dados)", para: "lista.dados" },
   { nome: "dia difícil na missão do outro", casos: ["rivalAntigo"], arquivo: "dia-dificil.js", de: "NexusAbas.missoesMinhas(lista.dados)", para: "lista.dados" },
