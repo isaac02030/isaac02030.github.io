@@ -220,6 +220,7 @@ async function carregarMoedas() {
 async function carregarTrocas(M) {
   var linha = document.getElementById("linha-moedas-trocas");
   linha.hidden = true;
+  document.getElementById("linha-moedas-dias").hidden = true;
   var r;
   try {
     r = await NexusApi.registroDeMoedas();
@@ -243,6 +244,24 @@ async function carregarTrocas(M) {
   var ul = document.getElementById("moedas-trocas");
   ul.replaceChildren.apply(ul, linhas);
   linha.hidden = !linhas.length;
+  pintarDiasDeMoeda(M, registros);
+}
+
+/* Cada registro que valeu moeda: o dia, a moeda e quando foi guardado. Nunca o motivo. */
+function pintarDiasDeMoeda(M, registros) {
+  var linhas = [];
+  registros.forEach(function (x) {
+    var dia = x && x.kind === "dia" ? /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(x.date)) : null;
+    var quando = dia ? formatarData(x.created_at) : "";
+    if (!quando) return;
+    var li = document.createElement("li");
+    li.textContent = M.preencher(M.TEXTOS.dadosDia, { dia: dia[3] + "/" + dia[2] + "/" + dia[1], preco: M.textoPreco(Number(x.amount) || 0), data: quando });
+    linhas.push(li);
+  });
+  document.getElementById("moedas-dias-titulo").textContent = M.preencher(M.TEXTOS.dadosDias, { n: linhas.length });
+  var ul = document.getElementById("moedas-dias-lista");
+  ul.replaceChildren.apply(ul, linhas);
+  document.getElementById("linha-moedas-dias").hidden = !linhas.length;
 }
 
 /* ---------- Perfil (PR 93) ----------

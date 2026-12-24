@@ -575,7 +575,7 @@ var MUTANTES = [
   { nome: "servidor antigo é erro", caso: "semServidor", arquivo: "moedas.js", de: "|| !formas.length) return null;", para: "|| !formas.length || !bruto.items) return null;" },
   { nome: "grupo vazio à vista", caso: "semServidor", arquivo: "moedas.js", de: "  document.getElementById(grupo).hidden = !coisas.length;", para: "" },
   { nome: "sem internet pede ao servidor", caso: "semServidor", arquivo: "moedas.js", de: "    if (semRedeAgora()) return abrirSemRede();", para: "" },
-  { nome: "sair deixa a cópia", caso: "sair", arquivo: "api.js", de: 'chave !== "nexus_v2_urso_acenou") localStorage', para: 'chave !== "nexus_v2_urso_acenou" && chave !== "nexus_v2_cantinho") localStorage' },
+  { nome: "sair deixa a cópia", caso: "sair", arquivo: "api.js", de: 'chave.indexOf("nexus_v2_") === 0 && chave !== "nexus_v2_tema"', para: 'chave.indexOf("nexus_v2_") === 0 && chave !== "nexus_v2_cantinho" && chave !== "nexus_v2_tema"' },
   { nome: "resposta atrasada fica", caso: "sair", arquivo: "moedas.js", de: "  if (!estado.dono || tokenAgora() !== estado.dono) return;", para: "  estado.dono = tokenAgora() || \"x\";" },
   { nome: "só 4 formas à vista", caso: "abrir", arquivo: "moedas.js", de: "coisas.map(linha)", para: "coisas.slice(0, 4).map(linha)" },
   { nome: "palavra quebra a 320 px com 200%", caso: "estreito", arquivo: "moedas.css", de: "@media (max-width: 200px) {", para: "@media (max-width: 20px) {" },

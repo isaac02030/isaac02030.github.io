@@ -53,6 +53,10 @@ window.NexusMoedas = {
     dadosEmUso: "Em uso no Cantinho: {itens}",
     dadosTrocas: "Suas trocas",
     dadosTroca: "{item}, {preco}, em {data}",
+    /* Um dia por linha: «22/12/2026, 1 moeda, guardado em 22/12/2026, 21:04». */
+    dadosDias: "Registros que valeram moeda ({n})",
+    dadosDia: "{dia}, {preco}, guardado em {data}",
+    dadosHora: "Horas de Lisboa.",
     dadosAbrir: "Abrir o Cantinho"
   },
   /* O que o site sabe desenhar. O preço, a ordem e o que é da pessoa vêm do

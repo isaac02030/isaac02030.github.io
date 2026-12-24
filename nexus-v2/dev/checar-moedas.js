@@ -297,6 +297,12 @@ CASOS.ganho = async function () {
   var aviso = await t.pagina.evaluate(textoDe, "#aviso-volta");
   if (aviso !== FRASES.ganhou) e.push("registro: o Hoje diz «Você ganhou 1 moeda.» (" + aviso + ") em " + t.pagina.url());
   await print(t, "hoje-ganhou");
+  /* O mesmo registro aparece em Meus dados, com o dia e a hora. */
+  var dados = await abrir("meus-dados.html", { email: email });
+  await dados.pagina.waitForSelector("#linha-moedas-dias:not([hidden])", { timeout: 6000 }).catch(function () {});
+  var dia = await dados.pagina.evaluate(textoDe, "#moedas-dias-lista");
+  if (!/^\d\d\/\d\d\/\d{4}, 1 moeda, guardado em \d\d\/\d\d\/\d{4}, \d\d:\d\d$/.test(dia)) e.push("Meus dados: o registro que valeu moeda, com o dia e a hora (" + dia + ")");
+  await dados.contexto.close();
   /* Recarregar não repete o aviso. */
   await t.pagina.reload({ waitUntil: "load" });
   await t.pagina.waitForTimeout(500);
@@ -338,9 +344,24 @@ CASOS.meusDados = async function (escuro) {
     await t.pagina.screenshot({ path: path.join(PASTA_PRINTS, "meus-dados-moedas" + (escuro ? "-escuro" : "") + ".png") });
   }
   await t.contexto.close();
+  /* Os registros que valeram moeda: fechados, na ordem do servidor. O que não tem
+     dia ou hora de verdade não entra, e o que vier a mais nunca aparece. */
+  var LEDGER = [{ kind: "dia", date: "2026-12-23", amount: 1, created_at: "2026-12-24T00:10:00Z" }, { kind: "item", item: "gorro", amount: -14, created_at: "2026-12-23T12:00:00Z" }, { kind: "dia", date: "2026-12-22", amount: 1, created_at: "2026-12-22T21:04:00Z", status: "MOTIVO", note: "MOTIVO" }, { kind: "dia", date: "<b>x</b>", amount: 1, created_at: "2026-12-21T21:04:00Z" }, { kind: "dia", date: "2026-12-20", amount: 1, created_at: null }];
+  var dias = await abrir("meus-dados.html", { email: "academia@exemplo.com", escuro: escuro, rotas: [[/\/api\/coins\/ledger/, function (route) { return route.fulfill({ status: 200, contentType: "application/json", headers: { "Access-Control-Allow-Origin": "*" }, body: JSON.stringify({ entries: LEDGER, max: 1000 }) }); }]] });
+  await dias.pagina.waitForSelector("#linha-moedas-dias:not([hidden])", { timeout: 6000 }).catch(function () {});
+  var lista = function () { return { titulo: document.getElementById("moedas-dias-titulo").textContent, aberto: document.getElementById("moedas-dias").open, dias: Array.prototype.map.call(document.querySelectorAll("#moedas-dias-lista li"), function (x) { return x.textContent; }).join(" | "), alto: document.querySelector("#moedas-dias summary").offsetHeight, motivo: document.body.innerHTML.indexOf("MOTIVO") !== -1, trocas: document.querySelectorAll("#moedas-trocas li").length }; };
+  var ld = await dias.pagina.evaluate(lista);
+  if (ld.titulo !== "Registros que valeram moeda (2)" || ld.aberto || ld.alto < 44 || ld.motivo || ld.trocas !== 1 || ld.dias !== "23/12/2026, 1 moeda, guardado em 24/12/2026, 00:10 | 22/12/2026, 1 moeda, guardado em 22/12/2026, 21:04") e.push("Meus dados: os registros que valeram moeda " + JSON.stringify(ld));
+  await dias.pagina.click("#moedas-dias summary");
+  if (!(await dias.pagina.evaluate(lista)).aberto) e.push("Meus dados: a lista dos registros abre com um toque");
+  if (PASTA_PRINTS) {
+    await dias.pagina.evaluate(function () { document.getElementById("secao-moedas").scrollIntoView({ block: "start" }); });
+    await dias.pagina.screenshot({ path: path.join(PASTA_PRINTS, "meus-dados-registros" + (escuro ? "-escuro" : "") + ".png") });
+  }
+  await dias.contexto.close();
   var antigo = await abrir("meus-dados.html", { email: "registrado@exemplo.com", rotas: [[SO_MOEDAS, function (route) { return route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ balance: 3, in_use: "padrao", shapes: [] }) }); }]] });
   await antigo.pagina.waitForTimeout(300);
-  if (await antigo.pagina.evaluate(function () { return document.getElementById("secao-moedas").hidden || !document.getElementById("linha-moedas-itens").hidden || !document.getElementById("linha-moedas-trocas").hidden; })) e.push("Meus dados, servidor antigo: só saldo e forma");
+  if (await antigo.pagina.evaluate(function () { return document.getElementById("secao-moedas").hidden || !document.getElementById("linha-moedas-itens").hidden || !document.getElementById("linha-moedas-trocas").hidden || !document.getElementById("linha-moedas-dias").hidden; })) e.push("Meus dados, servidor antigo: só saldo e forma");
   await antigo.contexto.close();
   var velho = await abrir("meus-dados.html", { email: "registrado@exemplo.com", rotas: [[SO_MOEDAS, sem503]] });
   await velho.pagina.waitForSelector("#vista-dados:not([hidden])", { timeout: 6000 }).catch(function () {});
@@ -405,6 +426,8 @@ var MUTANTES = [
   { nome: "registro não guarda o ganho", arquivo: "checkin.js", de: "  if (resultado.ok) {\n    if (typeof nexusGuardarMoedaGanha === \"function\") nexusGuardarMoedaGanha(dados);\n    /* A nota", para: "  if (resultado.ok) {\n    /* A nota", casos: ["ganho"] },
   { nome: "Meus dados com servidor antigo", arquivo: "meus-dados.js", de: "  if (!isFinite(saldo) || saldo < 0) return;\n  secao.querySelectorAll", para: "  if (!isFinite(saldo)) saldo = 0;\n  secao.querySelectorAll", casos: ["meusDados"] },
   { nome: "Meus dados sem as trocas", arquivo: "meus-dados.js", de: "  carregarTrocas(M);\n", para: "", casos: ["meusDados"] },
+  { nome: "Meus dados sem os registros que valeram moeda", arquivo: "meus-dados.js", de: "  pintarDiasDeMoeda(M, registros);\n", para: "", casos: ["meusDados"] },
+  { nome: "registro sem hora aparece", arquivo: "meus-dados.js", de: "    if (!quando) return;\n    var li = document.createElement(\"li\");\n    li.textContent = M.preencher(M.TEXTOS.dadosDia", para: "    if (!dia) return;\n    var li = document.createElement(\"li\");\n    li.textContent = M.preencher(M.TEXTOS.dadosDia", casos: ["meusDados"] },
   { nome: "pesponto no dia de hoje", arquivo: "trilha.css", de: '[data-forma="costura"] .trilha30 .s-f:not(.e-hoje) i::before,', para: '[data-forma="costura"] .trilha30 i::before,', casos: ["trilha"] }
 ];
 

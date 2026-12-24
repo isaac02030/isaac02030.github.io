@@ -334,6 +334,7 @@ A checagem é `node nexus-v2/dev/checar-neon.js` (contraste AA medido e casos ne
 - «Experimentar» muda só a cena: não grava nada e não chama o servidor. Trocar pede confirmação e só vale com a resposta; depois a peça é colocada num segundo pedido.
 - Os desenhos ficam em `PECAS`, no `urso.js`. Peça nova: o desenho ali, o nome em `moedas-textos.js` (`ITENS`) e o traço no `checar-cantinho.js`.
 - O aparelho guarda só os nomes do que está em uso (`nexus_v2_cantinho`), e a cópia sai com a sessão. Nada vai para o par, rival ou comunidade.
+- Meus dados mostra as trocas e, num bloco que abre, cada registro que valeu moeda (o dia e quando foi guardado, nunca o motivo), de `GET /api/coins/ledger`.
 - Mock: `?cenario=` `moedas-antigo`, `itens-503`, `lugar-cheio`, `troca-erro`, `troca-lenta`, `troca-gravou-erro`, `usar-erro`.
 
 A checagem é `node nexus-v2/dev/checar-cantinho.js`.

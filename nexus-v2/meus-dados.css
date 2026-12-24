@@ -367,6 +367,53 @@
   color: var(--text);
 }
 
+/* Os registros que valeram moeda ficam fechados: podem ser muitos. O mesmo
+   desenho do «Ver dia a dia» da Missão. */
+.dias-moedas {
+  width: 100%;
+}
+
+.dias-moedas summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  min-height: 48px;
+  cursor: pointer;
+  list-style: none;
+}
+
+.dias-moedas summary::-webkit-details-marker {
+  display: none;
+}
+
+.dias-moedas summary .seta {
+  width: 24px;
+  height: 24px;
+  flex: 0 0 auto;
+  color: var(--accent);
+  transition: transform var(--dur-fast) ease;
+}
+
+.dias-moedas[open] summary .seta {
+  transform: rotate(90deg);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dias-moedas summary .seta {
+    transition: none;
+  }
+}
+
+.dias-moedas summary:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.dias-moedas .lista-trocas li + li {
+  margin-top: var(--space-2);
+}
+
 /* Moedas e Cantinho: cada troca com o preço e a data. */
 .lista-trocas {
   margin: 0;

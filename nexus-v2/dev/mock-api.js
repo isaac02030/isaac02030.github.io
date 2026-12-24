@@ -1264,6 +1264,7 @@ function comMoedaDoDia(dados, email) {
   else {
     c.dias[hoje] = true;
     c.saldo += 1;
+    c.trocas.unshift({ kind: "dia", date: hoje, amount: 1, created_at: new Date().toISOString() });
     copia.coins_earned = 1;
   }
   return copia;
