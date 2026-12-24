@@ -181,7 +181,8 @@
     });
     var lista = document.getElementById("lista");
     lista.replaceChildren();
-    ativas.forEach(function (missao) {
+    /* O limite conta todas; na lista só entram as da pessoa. */
+    NexusAbas.missoesMinhas(ativas).forEach(function (missao) {
       lista.appendChild(linha(missao));
     });
     document.getElementById("btn-tentar").hidden = true;

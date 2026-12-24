@@ -1144,7 +1144,8 @@ async function carregar() {
     return;
   }
 
-  var resumo = escolherMissao(lista.dados);
+  NexusRegistro.esquecerDoOutro(lista.dados);
+  var resumo = escolherMissao(NexusAbas.missoesMinhas(lista.dados));
   if (!resumo || resumo.id == null) {
     mostrarVazia();
     return;

@@ -180,6 +180,19 @@ function diasFeitos(meus, dia, hojeFeito) {
     }
   }
 
+  /* A cópia guardada da missão do outro (Rival antigo) sai do aparelho, para o
+     título dele não voltar sem internet. */
+  function esquecerDoOutro(lista) {
+    if (!Array.isArray(lista) || !NexusAbas.meuId()) return;
+    var alheias = lista.filter(function (m) { return m && !NexusAbas.missaoMinha(m); }).map(function (m) { return String(m.id); });
+    ["nexus_v2_hoje", "nexus_v2_missao"].forEach(function (chave) {
+      var copia = lerCopia(chave);
+      if (copia && alheias.indexOf(String(copia.id)) !== -1) {
+        try { localStorage.removeItem(chave); } catch (erro) {}
+      }
+    });
+  }
+
   conferirCopias();
 
   window.NexusRegistro = {
@@ -187,6 +200,7 @@ function diasFeitos(meus, dia, hojeFeito) {
     pedeCuidado: pedeCuidado,
     rostoDoUrso: rostoDoUrso,
     checkinsMeus: checkinsMeus,
+    esquecerDoOutro: esquecerDoOutro,
     diasFeitos: diasFeitos,
   diasTardios: diasTardios,
     lerDiasDificeis: lerDiasDificeis,

@@ -203,6 +203,8 @@ Entre o título e o fato fica a mesma grade do Hoje, só para leitura. O nome ú
 
 Hoje, Missão e Dia 30 usam uma regra só, `NexusAbas.meusRegistros` (`abas.js`): valem os registros no próprio id do progresso. Quem ainda não registrou não vem na resposta do servidor e fica com zero dias; os do par, ou de um par que já saiu, nunca entram no lugar. O nome guardado no aparelho não decide nada.
 
+Num Rival antigo, a lista do servidor pode trazer a missão do outro. Hoje, Missão, Registrar o dia, Dia difícil e Minhas missões escolhem só entre as da pessoa (`NexusAbas.missoesMinhas`, a mesma identidade do Dia 30), e a cópia da missão do outro sai do aparelho.
+
 As cópias guardadas antes desta regra são conferidas uma vez, ao abrir (`registro-dias.js`, marca `proprios`). A do Hoje só perde os dias se a conta de faltas do servidor, guardada junto, mostrar que não são da pessoa. A da Missão usa a do Hoje como prova; sem ela e com par, os dias esperam a internet, com o aviso que a tela já tinha.
 
 Checagem: `node nexus-v2/dev/checar-dias-do-par.js` (com `--prints <pasta>`, guarda as telas).

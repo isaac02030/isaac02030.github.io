@@ -1386,10 +1386,12 @@ async function carregar() {
     return;
   }
 
-  var resumo = escolherMissao(lista.dados);
+  var minhas = NexusAbas.missoesMinhas(lista.dados);
+  NexusRegistro.esquecerDoOutro(lista.dados);
+  var resumo = escolherMissao(minhas);
   if (!resumo) {
     apagarCacheVarias();
-    if (primeiraConcluida(lista.dados) && !consumirAdiamentoDoFim()) {
+    if (primeiraConcluida(minhas) && !consumirAdiamentoDoFim()) {
       irParaOFim();
       return;
     }
@@ -1402,7 +1404,7 @@ async function carregar() {
   }
 
   /* A missão escolhida primeiro (como antes), depois as outras ativas. */
-  var ativas = ativasDe(lista.dados);
+  var ativas = ativasDe(minhas);
   var ordem = [resumo].concat(ativas.filter(function (m) { return String(m.id) !== String(resumo.id); })).slice(0, 3);
   var pedidos = [];
   ordem.forEach(function (m) {

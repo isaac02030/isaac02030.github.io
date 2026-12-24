@@ -1,4 +1,5 @@
-/* ⚠️ Os dias do par nunca aparecem como se fossem da pessoa (Hoje e Missão).
+/* ⚠️ Os dias do par nunca aparecem como se fossem da pessoa (Hoje e Missão), nem a
+   missão do outro num Rival antigo.
    O caso: Duo por convite; o convidado que ainda não registrou não vem no progresso
    do servidor, e a regra antiga ficava com «o que sobrou», os dias do par. O mesmo
    quando o par sai e a missão fica Solo, porque os registros dele continuam nela.
@@ -231,6 +232,80 @@ var CASOS = {
       }
     }
   },
+  /* Rival antigo: a lista traz a missão do outro, em que a pessoa é só o par. Ela
+     não aparece em nenhuma tela, e o registro nunca vai para ela. A missão de quem
+     é dono (Rival, Solo, Duo dos dois lados) continua aparecendo. */
+  rivalAntigo: async function (m, e) {
+    var eu = (await api("solo-com-dias", "/api/users/me")).user.id;
+    var base = await api("solo-com-dias", "/api/missions/7");
+    var seq = await api("solo-com-dias", "/api/checkins/7/streak");
+    var dele = Object.assign({}, base, { id: 88, title: "Segredo do outro", user_id: 99, user_name: "Ana", partner_id: eu, partner_name: base.user_name, mode: "rival" });
+    var minha = Object.assign({}, base, { id: 7, title: "Minha caminhada", mode: "rival", partner_id: 99, partner_name: "Ana" });
+    var fimDele = Object.assign({}, dele, { status: "completed", day: 31 });
+    var fimMinha = Object.assign({}, minha, { status: "completed", day: 31 });
+    async function abrir(tela, lista, opcoes) {
+      opcoes = opcoes || {};
+      var c = await abrirContexto({ mutante: m, local: Object.assign({}, await entrar("solo-com-dias"), opcoes.local || {}) });
+      var r = { pedidos: [], paginas: [] };
+      try {
+        await c.route(/localhost:3000\/api\/(missions|checkins)/, function (rota) {
+          if (c.offline) return rota.abort();
+          var u = new URL(rota.request().url()).pathname;
+          r.pedidos.push(rota.request().method() + " " + u);
+          var id = Number((u.match(/\/(\d+)/) || [])[1]);
+          var da = lista.filter(function (x) { return x.id === id; })[0];
+          var corpo = u === "/api/missions" ? lista : /missions/.test(u) ? da : /streak/.test(u) ? seq : /score/.test(u) ? { points: {}, scores: {} } : { progress: {}, day: da && da.day };
+          return rota.fulfill({ json: corpo, headers: { "access-control-allow-origin": "*" } });
+        });
+        var p = await c.newPage();
+        p.on("framenavigated", function (f) { if (f === p.mainFrame()) r.paginas.push(f.url().split("/").pop().split("?")[0]); });
+        await p.goto(SITE + tela);
+        for (var vez = 0; vez < 2; vez++) { await p.waitForLoadState("networkidle"); await p.waitForTimeout(500); }
+        r.texto = await p.evaluate(function () { return document.body.innerText; });
+        if (opcoes.semRedeDepois) {
+          c.offline = true;
+          await p.reload();
+          await p.waitForTimeout(600);
+          r.semRede = await p.evaluate(function () { return document.body.innerText; });
+        }
+        r.url = p.url().split("/").pop();
+        r.guardado = await p.evaluate(function () { return JSON.stringify(Object.assign({}, localStorage)); });
+      } finally { await c.close(); }
+      return r;
+    }
+    function limpo(r, onde) {
+      if (/Segredo do outro/.test(r.texto + (r.semRede || "") + r.guardado)) e.push(onde + ": a missão do outro apareceu");
+      if (r.pedidos.some(function (p) { return /\/88/.test(p); })) e.push(onde + ": pediu a missão do outro: " + r.pedidos.join(" "));
+      if (r.paginas.length > 4) e.push(onde + ": as telas ficaram se chamando: " + r.paginas.join(" "));
+    }
+    /* A do outro vem primeiro: a regra antiga ficava com ela. */
+    for (var tela of ["hoje.html", "missao.html", "missao.html?missao=88", "checkin.html", "checkin.html?missao=88", "dia-dificil.html", "minhas-missoes.html"]) {
+      var r = await abrir(tela, [dele, minha]);
+      limpo(r, tela);
+      var pediuMinha = r.pedidos.indexOf("GET /api/missions/7") !== -1;
+      if (/minhas|hoje|missao\.html/.test(tela) ? !/Minha caminhada/.test(r.texto) : !pediuMinha) e.push(tela + ": sumiu a missão de quem é dono");
+    }
+    var suja = { nexus_v2_hoje: copiaDoHoje({ id: 88, titulo: "Segredo do outro", modo: "rival" }), nexus_v2_missao: copiaDaMissao({ id: 88, titulo: "Segredo do outro", modo: "rival" }) };
+    var so = await abrir("hoje.html", [dele], { local: suja, semRedeDepois: true });
+    limpo(so, "só a do outro, com cópia antiga");
+    /* Vai e vem com o Dia 30, sem laço. */
+    var a = await abrir("hoje.html", [fimDele]);
+    limpo(a, "a do outro terminou");
+    if (a.paginas.join() !== "hoje.html") e.push("a do outro terminou: o Hoje saiu do lugar: " + a.paginas);
+    var b = await abrir("hoje.html", [fimDele, fimMinha]);
+    limpo(b, "as duas terminaram");
+    if (b.paginas.join() !== "hoje.html,dia-30.html" || !/Os 30 dias chegaram ao fim/.test(b.texto)) e.push("a minha terminou: não abriu o Dia 30: " + b.paginas);
+    var d = await abrir("dia-30.html", [fimDele]);
+    limpo(d, "Dia 30 só com a do outro");
+    if (d.paginas.join() !== "dia-30.html,hoje.html") e.push("Dia 30 só com a do outro: " + d.paginas);
+    var f = await abrir("dia-30.html?missao=88", [fimDele, minha]);
+    limpo(f, "Dia 30 pedindo a do outro");
+    if (f.paginas.join() !== "dia-30.html,hoje.html" || !/Minha caminhada/.test(f.texto)) e.push("Dia 30 pedindo a do outro: " + f.paginas);
+    var passou = Object.assign({}, minha, { day: 31, started_at: new Date(Date.now() - 30 * 864e5).toISOString() });
+    var g = await abrir("hoje.html", [Object.assign({}, dele, { day: 31 }), passou]);
+    limpo(g, "a minha passou do último dia");
+    if (g.paginas.join() !== "hoje.html,dia-30.html") e.push("a minha passou do último dia: " + g.paginas);
+  },
   /* A tela do Grande Irmão não mudou. Ela só abre depois de a pessoa registrar, e
      então o registro dela já vem no progresso: o dia difícil do par não entra.
      Fica por último: grava o dia na conta de teste. */
@@ -265,6 +340,16 @@ var MUTANTES = [
   { nome: "nunca acha os meus", casos: ["quemTemRegistros"], arquivo: "abas.js", de: ID, para: "? null : null;" },
   { nome: "procura pelo nome guardado", casos: ["nomeVelhoNoAparelho"], arquivo: "abas.js", de: ID, para: '? Object.values(todos).filter(function (g) { return g.username === JSON.parse(localStorage.getItem("nexus_v2_user")).username; })[0] : null;' },
   { nome: "linha do Duo com o que sobrou", casos: ["cartoes"], arquivo: "abas.js", de: ID, para: "? todos[eu] : (todos || {})[Object.keys(todos || {})[0]];" },
+  { nome: "Rival antigo no Hoje", casos: ["rivalAntigo"], arquivo: "hoje.js", de: "var minhas = NexusAbas.missoesMinhas(lista.dados);", para: "var minhas = lista.dados;" },
+  { nome: "Rival antigo como cartão no Hoje", casos: ["rivalAntigo"], arquivo: "hoje.js", de: "ativasDe(minhas)", para: "ativasDe(lista.dados)" },
+  { nome: "a do outro leva ao Dia 30", casos: ["rivalAntigo"], arquivo: "hoje.js", de: "primeiraConcluida(minhas)", para: "primeiraConcluida(lista.dados)" },
+  { nome: "Rival antigo na Missão", casos: ["rivalAntigo"], arquivo: "missao.js", de: "NexusAbas.missoesMinhas(lista.dados)", para: "lista.dados" },
+  { nome: "registro na missão do outro", casos: ["rivalAntigo"], arquivo: "checkin.js", de: "NexusAbas.missoesMinhas(lista.dados)", para: "lista.dados" },
+  { nome: "dia difícil na missão do outro", casos: ["rivalAntigo"], arquivo: "dia-dificil.js", de: "NexusAbas.missoesMinhas(lista.dados)", para: "lista.dados" },
+  { nome: "Rival antigo em Minhas missões", casos: ["rivalAntigo"], arquivo: "minhas-missoes.js", de: "NexusAbas.missoesMinhas(ativas)", para: "ativas" },
+  { nome: "cópia da missão do outro fica", casos: ["rivalAntigo"], arquivo: "registro-dias.js", de: "try { localStorage.removeItem(chave); } catch (erro) {}", para: "" },
+  { nome: "esconde o Rival de quem é dono", casos: ["rivalAntigo"], arquivo: "abas.js", de: "lista.filter(missaoMinha)", para: 'lista.filter(function (x) { return x.mode !== "rival"; })' },
+  { nome: "esconde o Duo do convidado", casos: ["convidadoSemRegistro"], telaSome: true, arquivo: "abas.js", de: "lista.filter(missaoMinha)", para: "lista.filter(function (x) { return String(x.user_id) === meuId(); })" },
   { nome: "o par sai da frase do Hoje", casos: ["parContinuaVisivel"], arquivo: "hoje.js", de: "return Object.keys(progresso.progress).map(", para: "return [NexusAbas.meuId()].map(" },
   { nome: "cópia antiga sem conferência", casos: ["copiaSuja"], arquivo: "registro-dias.js", de: "  conferirCopias();\n\n  window", para: "\n  window" },
   { nome: "Hoje sujo fica", casos: ["copiaSuja"], arquivo: "registro-dias.js", de: "if (semNenhumRegistro(hoje)) {", para: "if (false) {" },
@@ -326,7 +411,7 @@ async function principal() {
           var pego = [];
           for (var c of m.casos) if (!pego.length) pego = await rodar(c, m);
           if (!pego.length) falhas.push("mutante passou: " + m.nome);
-          else if (/a tela não respondeu/.test(pego[0])) falhas.push("mutante reprovado só porque a tela não abriu: " + m.nome + " (" + pego[0] + ")");
+          else if (!m.telaSome && /a tela não respondeu/.test(pego[0])) falhas.push("mutante reprovado só porque a tela não abriu: " + m.nome + " (" + pego[0] + ")");
         }
       }));
     }

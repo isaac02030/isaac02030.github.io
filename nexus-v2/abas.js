@@ -315,6 +315,12 @@ function missaoMinha(missao) {
   return missao.mode === "parceiro" && missao.partner_id != null && String(missao.partner_id) === eu;
 }
 
+/* A lista sem as missões do outro (Rival antigo). O Hoje e as telas que escolhem
+   missão usam a mesma, para o registro nunca cair na missão de outra pessoa. */
+function missoesMinhas(lista) {
+  return Array.isArray(lista) ? lista.filter(missaoMinha) : [];
+}
+
 /* Crise da lista de transtorno alimentar (PR 66 do servidor): crisis_kind
    escolhe a frase da tela de ajuda. Só estes três valores; qualquer outro
    (ou nenhum) abre a tela de sempre. O aviso calmo (alimentar_aviso) não é
@@ -356,6 +362,7 @@ var NexusAbas = {
   missaoPedida: missaoPedida,
   missaoPedidaDaLista: missaoPedidaDaLista,
   missaoMinha: missaoMinha,
+  missoesMinhas: missoesMinhas,
   meuId: meuId,
   meusRegistros: meusRegistros,
   montar: montarAbas,
