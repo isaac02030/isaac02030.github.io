@@ -10,7 +10,8 @@
    - o consentimento de saúde nunca se marca sozinho, e o já dado não se pede de
      novo; o plano da vontade não fica no aparelho; crise apaga tudo.
    Mutantes no arquivo servido têm de reprovar.
-   Rode na raiz: node nexus-v2/dev/checar-missao-repetida.js */
+   Rode na raiz: node nexus-v2/dev/checar-missao-repetida.js
+   Prints dos avisos: PRINTS=pasta node nexus-v2/dev/checar-missao-repetida.js */
 
 var fs = require("fs");
 var path = require("path");
@@ -33,12 +34,13 @@ var navegador = null;
 /* servidor: { missoes, post: fila de modos, lista: fila de modos }
    post: "ok", "perde" (cria e a resposta cai), "cai" (nem chegou), "500", "crise"
    lista: "ok", "cai", "500" */
-async function abrir(m, servidor, rascunho) {
+async function abrir(m, servidor, rascunho, tela) {
+  tela = tela || {};
   servidor.pedidos = [];
   servidor.sims = 0;
   servidor.leituras = 0;
   servidor.proximo = 100;
-  var contexto = await navegador.newContext({ viewport: { width: 390, height: 844 }, serviceWorkers: "block", locale: "pt-BR" });
+  var contexto = await navegador.newContext({ viewport: { width: tela.largura || 390, height: tela.altura || 844 }, deviceScaleFactor: tela.escala || 1, serviceWorkers: "block", locale: "pt-BR" });
   contexto.setDefaultTimeout(7000);
   await contexto.route("**/*", function (route) {
     var req = route.request();
@@ -71,7 +73,7 @@ async function abrir(m, servidor, rascunho) {
       var modo = (servidor.post || []).shift() || "ok";
       servidor.pedidos.push(corpo);
       if (modo === "crise") return responder(200, { crisis: true, crisis_level: "alto" });
-      if (modo === "cai") return route.abort();
+      if (modo === "cai") { if (servidor.aoCair) servidor.missoes.push(servidor.aoCair); return route.abort(); }
       if (modo === "500") return responder(500, { error: "Erro ao criar missao." });
       var nova = Object.assign({ id: servidor.proximo++, status: "active" }, corpo);
       if (modo === "tarde") { setTimeout(function () { servidor.missoes.unshift(nova); }, 900); return route.abort(); }
@@ -96,7 +98,7 @@ async function abrir(m, servidor, rascunho) {
     daily_minimum: "Dois por dia", commitment_window: "No almoço", duration_days: 30, mission_weekdays: [1, 2, 3, 4, 5, 6, 7], diasVistos: true
   }, rascunho || {})));
   var p = await contexto.newPage();
-  await p.goto(SITE + "onboarding.html", { waitUntil: "load" });
+  await p.goto(SITE + "onboarding.html" + (tela.tema ? "?tema=" + tela.tema : ""), { waitUntil: "load" });
   await p.waitForSelector("section[id^=passo-]:not([hidden])");
   return { p: p, contexto: contexto, s: servidor };
 }
@@ -170,7 +172,7 @@ var CASOS = {
     await t.contexto.close();
   },
   "duas iguais de propósito": async function (abre, e) {
-    var antiga = { id: 7, title: FRASE, category: "outro", status: "active" };
+    var antiga = { id: 7, title: FRASE, category: "outro", status: "active", why_it_matters: "Pela família", daily_minimum: "Dois por dia", duration_days: 30 };
     var t = await abre({ missoes: [antiga] });
     igual(e, await comecar(t), { tela: "hoje.html", pedidos: 1, missoes: 2 });
     await t.contexto.close();
@@ -183,9 +185,31 @@ var CASOS = {
   "outra missão criada no meio não é esta": async function (abre, e) {
     var t = await abre({ missoes: [], post: ["cai"], lista: ["ok", "cai", "cai"] });
     await comecar(t);
-    t.s.missoes.push({ id: 50, title: "Ler", category: "outro" }, { id: 51, title: FRASE, category: "fitness" });
+    t.s.missoes.push({ id: 50, title: "Ler", category: "outro", why_it_matters: "Pela família", daily_minimum: "Dois por dia", duration_days: 30 }, { id: 51, title: FRASE, category: "fitness", why_it_matters: "Pela família", daily_minimum: "Dois por dia", duration_days: 30 });
     igual(e, await comecar(t), { tela: "hoje.html", pedidos: 2, missoes: 3 });
     await t.contexto.close();
+  },
+  "a mesma frase, criada por outro aparelho, não é esta": async function (abre, e) {
+    for (var outro of [{ why_it_matters: "Outro motivo" }, { daily_minimum: "Outro mínimo" }, { duration_days: 7 }]) {
+      var t = await abre({ missoes: [], post: ["cai"], lista: ["ok", "cai", "cai"] });
+      await comecar(t);
+      t.s.missoes.push(Object.assign({ id: 60, title: FRASE, category: "outro", why_it_matters: "Pela família", daily_minimum: "Dois por dia", duration_days: 30 }, outro));
+      igual(e, await comecar(t), { tela: "hoje.html", pedidos: 2, missoes: 2 });
+      await t.contexto.close();
+    }
+    /* Sem nova tentativa: a tela não segue calada nem apaga o que foi escrito. */
+    var u = await abre({ missoes: [], post: ["cai"], lista: ["ok"] });
+    u.s.aoCair = { id: 61, title: FRASE, category: "outro", why_it_matters: "Outro motivo", daily_minimum: "Dois por dia", duration_days: 30 };
+    var o = await comecar(u);
+    igual(e, o, { tela: "onboarding.html", aviso: T.falha, pedidos: 1 });
+    if (o.guardado.indexOf("Pela família") === -1) e.push("⚠️ o rascunho foi apagado pela missão de outro aparelho");
+    await u.contexto.close();
+    /* A própria, com o limite trocado depois noutro aparelho, continua sendo ela. */
+    var v = await abre({ missoes: [], post: ["perde"], lista: ["ok", "cai", "cai"] });
+    await comecar(v);
+    Object.assign(v.s.missoes[0], { daily_minimum: "Um por dia", direction_switched_at: "2026-12-24T10:00:00Z" });
+    igual(e, await comecar(v), { tela: "hoje.html", pedidos: 1, missoes: 1 });
+    await v.contexto.close();
   },
   "texto mudado depois": async function (abre, e) {
     var t = await abre({ missoes: [], post: ["perde"], lista: ["ok", "cai", "cai"] });
@@ -266,14 +290,54 @@ var MUTANTES = [
   { nome: "sem internet, afirma que não criou", de: "estado.envio ? NexusDias.TEXTOS.semCerteza : TEXTO_SEM_REDE_MISSAO", para: "TEXTO_SEM_REDE_MISSAO", caso: "não dá para conferir" },
   { nome: "o envio não fica no rascunho", de: "      envio: estado.envio || undefined\n", para: "", caso: "recarregar no meio" },
   { nome: "a missão antiga igual vira a nova", de: "envio.antes.indexOf(String(m.id)) === -1 &&", para: "", caso: "duas iguais de propósito" },
-  { nome: "qualquer missão nova serve", de: "String(m.title || \"\").trim() === envio.title &&", para: "", caso: "outra missão criada no meio não é esta" },
-  { nome: "sem olhar o caminho", de: " && String(m.category || \"\") === envio.category", para: "", caso: "outra missão criada no meio não é esta" },
+  { nome: "qualquer missão nova serve", de: '["title", "category", ', para: '["category", ', caso: "outra missão criada no meio não é esta" },
+  { nome: "sem olhar o caminho", de: '["title", "category", ', para: '["title", ', caso: "outra missão criada no meio não é esta" },
+  { nome: "sem olhar o porquê", de: '"why_it_matters", "duration_days"]', para: '"duration_days"]', caso: "a mesma frase, criada por outro aparelho, não é esta" },
+  { nome: "sem olhar a duração", de: '"why_it_matters", "duration_days"]', para: '"why_it_matters"]', caso: "a mesma frase, criada por outro aparelho, não é esta" },
+  { nome: "sem olhar o mínimo", de: '(m.direction_switched_at || igual(m, "daily_minimum"))', para: "true", caso: "a mesma frase, criada por outro aparelho, não é esta" },
+  { nome: "o limite trocado vira outra missão", de: "(m.direction_switched_at || igual", para: "(igual", caso: "a mesma frase, criada por outro aparelho, não é esta" },
   { nome: "o texto novo some calado", de: "estado.envio.texto !== texto || planoNovo", para: "false", caso: "texto mudado depois" },
   { nome: "o plano novo some calado", de: "estado.envio.texto !== texto || planoNovo", para: "estado.envio.texto !== texto", caso: "consentimento e plano" },
   { nome: "o plano vai para o aparelho", de: "    var texto = JSON.stringify(pedido);", para: "    var texto = JSON.stringify(pedido) + vontadeParaEnviar();", caso: "consentimento e plano" },
   { nome: "marca o consentimento sozinho", de: "function aplicarRascunho() {", para: "function aplicarRascunho() {\n  document.getElementById(\"saude-caixa\").checked = !!estado.envio;", caso: "consentimento e plano" },
   { nome: "perde o aviso do sim que falhou", de: "      avisoSaude = estado.envio.aviso;\n", para: "", caso: "consentimento e plano" }
 ];
+
+/* Os dois avisos, a 390 e a 320 com 200%: cabem na largura, com alvo de 44 px. */
+async function avisos(tam) {
+  for (var qual of ["sem-certeza", "ja-criada"]) {
+    var t = await abrir(null, { missoes: [], post: ["perde"], lista: ["ok", "cai", "cai"] }, {}, tam);
+    var onde = "aviso " + qual + " (" + tam.nome + ")";
+    var o = await comecar(t);
+    if (qual === "ja-criada") {
+      await t.p.evaluate(function () { document.getElementById("porque").value = "Pelo fôlego"; });
+      o = await comecar(t);
+    }
+    if (o.aviso !== (qual === "ja-criada" ? T.jaCriada : T.semCerteza)) falhas.push(onde + ": texto errado (" + o.aviso + ")");
+    var m = await t.p.evaluate(function () {
+      var a = document.getElementById("alerta-5");
+      a.scrollIntoView({ block: "center" });
+      var p = a.querySelector("p").getBoundingClientRect();
+      var b = a.querySelector("a");
+      /* Nenhuma palavra partida em duas linhas. */
+      var no = a.querySelector("p").firstChild;
+      var partidas = [];
+      var i = 0;
+      no.data.split(" ").forEach(function (palavra) {
+        var q = document.createRange();
+        q.setStart(no, i);
+        q.setEnd(no, i + palavra.length);
+        i += palavra.length + 1;
+        if (new Set(Array.prototype.map.call(q.getClientRects(), function (x) { return Math.round(x.top); })).size > 1) partidas.push(palavra);
+      });
+      var solto = !b || b.getBoundingClientRect().top - p.bottom >= 8;
+      return { partidas: partidas.join(), solto: solto, sobra: document.documentElement.scrollWidth - innerWidth, texto: p.width / innerWidth, alvo: b ? b.getBoundingClientRect().height : 44, dentro: !b || b.getBoundingClientRect().right <= a.getBoundingClientRect().right };
+    });
+    if (m.sobra > 0 || m.alvo < 44 || !m.dentro || m.partidas || !m.solto || m.texto < 0.3) falhas.push(onde + ": não cabe direito " + JSON.stringify(m));
+    if (process.env.PRINTS) await t.p.screenshot({ path: path.join(process.env.PRINTS, "missao-" + qual + "-" + tam.nome + ".png"), fullPage: tam.escala === 2 });
+    await t.contexto.close();
+  }
+}
 
 async function emFila(tarefas, n) {
   var i = 0;
@@ -296,6 +360,7 @@ async function correr(nome, m) {
     await emFila(Object.keys(CASOS).map(function (nome) {
       return async function () { var e = await correr(nome); e.forEach(function (x) { falhas.push(nome + ": " + x); }); };
     }), 4);
+    await emFila([{ nome: "390", tema: "claro" }, { nome: "390-escuro", tema: "escuro" }, { nome: "320-a-200", tema: "claro", largura: 160, altura: 284, escala: 2 }].map(function (tam) { return function () { return avisos(tam); }; }), 3);
     if (!falhas.length) await emFila(MUTANTES.map(function (m) {
       return async function () {
         m.arquivo = "onboarding.js";

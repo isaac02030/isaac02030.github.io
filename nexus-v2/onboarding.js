@@ -780,14 +780,15 @@ function enviarPasso5(evento) {
 
 /* ---------- Envio: a resposta de criar pode se perder ----------
    Antes de cada pedido, a tela lê as missões que já existem e anota os ids no
-   rascunho. Se a resposta não chega, a missão criada é a que tem a mesma frase
-   e não estava na lista. Assim, repetir nunca cria a segunda sem querer, e uma
+   rascunho. Se a resposta não chega, a missão criada é a que não estava na lista
+   e tem o mesmo contrato (só a frase não basta: outro aparelho pode ter criado
+   uma parecida). Assim, repetir nunca cria a segunda sem querer, e uma
    missão antiga igual (de propósito) não é confundida com a nova.
-   envio: { antes: [ids], title, category, texto, aviso }. O plano da vontade
+   envio: { antes: [ids], texto (o pedido), aviso }. O plano da vontade
    não entra: ele não fica no aparelho. */
 function envioValido(e) {
-  if (!e || typeof e !== "object" || !Array.isArray(e.antes) || typeof e.title !== "string" || !e.title) return null;
-  return { antes: e.antes.map(String), title: e.title, category: String(e.category || ""), texto: String(e.texto || ""), aviso: typeof e.aviso === "string" ? e.aviso : "" };
+  if (!e || typeof e !== "object" || !Array.isArray(e.antes) || typeof e.texto !== "string" || !e.texto) return null;
+  return { antes: e.antes.map(String), texto: e.texto, aviso: typeof e.aviso === "string" ? e.aviso : "" };
 }
 
 function anotarEnvio(envio) {
@@ -803,9 +804,14 @@ async function lerMissoes() {
 }
 
 function acharEnviada(envio, missoes) {
+  var enviado = {};
+  try { enviado = JSON.parse(envio.texto) || {}; } catch (erro) { return null; }
+  function igual(m, campo) { return String(m[campo] == null ? "" : m[campo]).trim() === String(enviado[campo] == null ? "" : enviado[campo]).trim(); }
   return missoes.filter(function (m) {
     return m && m.id != null && envio.antes.indexOf(String(m.id)) === -1 &&
-      String(m.title || "").trim() === envio.title && String(m.category || "") === envio.category;
+      ["title", "category", "why_it_matters", "duration_days"].every(function (campo) { return igual(m, campo); }) &&
+      /* O mínimo pode ter mudado na troca para «de parar». */
+      (m.direction_switched_at || igual(m, "daily_minimum"));
   })[0] || null;
 }
 
@@ -835,7 +841,10 @@ function mostrarJaCriada(alerta, missao) {
   busca.set("missao", String(missao.id));
   ver.href = "missao.html?" + busca.toString();
   ver.textContent = NexusDias.TEXTOS.verMissao;
-  corpo.appendChild(ver);
+  var acoes = document.createElement("div");
+  acoes.className = "alerta-acoes";
+  acoes.appendChild(ver);
+  corpo.appendChild(acoes);
   alerta.appendChild(corpo);
 }
 
@@ -926,7 +935,7 @@ async function criarAMissao(opcoes) {
       await terminar(achada);
       return;
     }
-    anotarEnvio({ antes: antes.missoes.map(function (m) { return String(m && m.id); }), title: pedido.title, category: pedido.category, texto: texto, aviso: "" });
+    anotarEnvio({ antes: antes.missoes.map(function (m) { return String(m && m.id); }), texto: texto, aviso: "" });
     if (pedido.direction === "menos" && parar.saude !== "yes" && parar.saude !== "indisponivel" && document.getElementById("saude-caixa").checked) {
       var sim = await NexusApi.autorizarSaude();
       if (sim && sim.ok) parar.saude = "yes";
