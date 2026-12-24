@@ -28,7 +28,7 @@ quer(ler("sw.js").indexOf('CACHE = "nexus-v2-v117"') !== -1, "o cache não está
 fs.readdirSync(raiz).filter(function (n) { return /\.(html|js)$/.test(n); }).forEach(function (n) {
   var t = ler(n);
   if (/cantinhoGuardado|nexus_v2_cantinho/.test(t)) quer(["urso.js", "moedas.js", "dia-30.js"].indexOf(n) !== -1, n + ": não pode ler a roupa do urso");
-  if (/\.html$/.test(n) && /urso\.js/.test(t)) quer(["hoje.html", "missao.html", "comunidade.html", "moedas.html", "novo-titulo.html", "dia-30.html"].indexOf(n) !== -1, n + ": tela sem urso");
+  if (/\.html$/.test(n) && /urso\.js/.test(t)) quer(["index.html", "hoje.html", "missao.html", "comunidade.html", "moedas.html", "novo-titulo.html", "dia-30.html"].indexOf(n) !== -1, n + ": tela sem urso");
 });
 
 /* ---------- 2. Navegador ---------- */
