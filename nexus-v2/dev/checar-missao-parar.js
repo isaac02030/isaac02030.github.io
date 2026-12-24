@@ -60,7 +60,7 @@ if (D && P) {
   ].forEach(function (c) {
     quer(D.pareceSaude(c[0]) === c[1], "pareceSaude(«" + c[0] + "») devia ser " + c[1]);
   });
-  var base = { id: 7, status: "active", mode: "solo", partner_id: null, title: "Parar de ver vídeos curtos" };
+  var base = { id: 7, user_id: 1, status: "active", mode: "solo", partner_id: null, title: "Parar de ver vídeos curtos" };
   function m(extra) { return Object.assign({}, base, extra || {}); }
   quer(P.podeTrocar(m()) === true, "dono de missão Solo ativa pode trocar");
   quer(P.podeTrocar(m({ mode: "rival", partner_id: 2 })) === false, "Rival não pode trocar");
@@ -94,7 +94,7 @@ if (D && P) {
 
 /* ---------- 2. Arquivos ---------- */
 var sw = ler("sw.js");
-quer(sw.indexOf('CACHE = "nexus-v2-v114"') !== -1, "o cache não está em nexus-v2-v114");
+quer(sw.indexOf('CACHE = "nexus-v2-v115"') !== -1, "o cache não está em nexus-v2-v115");
 quer(sw.indexOf('"./parar.js",') !== -1, "parar.js precisa estar no cache do service worker");
 var pararJs = semComentarios(ler("parar.js"));
 quer(!/innerHTML|outerHTML|insertAdjacentHTML/.test(pararJs), "parar.js: texto sempre por textContent");
@@ -144,10 +144,10 @@ async function noNavegador() {
   async function abrir(pagina, cen, extraUrl) {
     var contexto = await navegador.newContext({ viewport: { width: 390, height: 844 }, serviceWorkers: "block", colorScheme: "light" });
     await contexto.addInitScript(function () {
-      try { localStorage.setItem("nexus_v2_token", "token-de-teste"); } catch (e) {}
+      try { localStorage.setItem("nexus_v2_token", "t." + btoa(JSON.stringify({ userId: 1 })) + ".x"); } catch (e) {}
     });
     var log = [];
-    var missao = Object.assign({ id: 7, status: "active", mode: "solo", partner_id: null, title: "Parar de ver vídeos curtos", category: "outro", proof_mode: "text_note", daily_minimum: "0 vídeos", why_it_matters: "Dormir melhor", started_at: inicio, duration_days: 30, user_name: "ana" }, cen.missao || {});
+    var missao = Object.assign({ id: 7, user_id: 1, status: "active", mode: "solo", partner_id: null, title: "Parar de ver vídeos curtos", category: "outro", proof_mode: "text_note", daily_minimum: "0 vídeos", why_it_matters: "Dormir melhor", started_at: inicio, duration_days: 30, user_name: "ana" }, cen.missao || {});
     var criacoes = 0;
     await contexto.route("http://localhost:3000/**", async function (route) {
       var req = route.request();
@@ -314,6 +314,9 @@ async function noNavegador() {
     var env2 = pedidos(c2t.log, "POST", "/api/checkins");
     quer(env2.length === 1 && env2[0].corpo.relapse === true && !("difficult" in env2[0].corpo), "C2: a recaída devia ir com relapse: true");
     quer(/Passar do limite não zera seus dias/.test(await c2t.pagina.textContent("#sucesso")), "C2: a frase de sucesso («Passar do limite não zera seus dias») não apareceu");
+    /* Sem elogio (Isaac, 23/12): nem «Palavra cumprida», nem check, nem cor de sucesso. */
+    var ok2 = await c2t.pagina.$eval("#sucesso", function (c) { return { texto: c.textContent, neutro: c.classList.contains("sucesso-neutro"), desenho: c.querySelector("path").getAttribute("d") }; });
+    quer(!/Palavra cumprida/.test(ok2.texto) && ok2.neutro && ok2.desenho.indexOf("M12 13a1 1") !== -1, "C2: a recaída usa o círculo com ponto e a cor do texto (" + JSON.stringify(ok2) + ")");
     await c2t.contexto.close();
 
     /* C2b: missão de fazer mais: chips de sempre, sem recaída (caso negado). */
