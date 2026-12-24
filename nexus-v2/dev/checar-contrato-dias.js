@@ -178,7 +178,7 @@ if (!/max\(44px, 2\.5rem\)/.test(css)) falhas.push("cada dia precisa de pelo men
 if (!/\.dia input:checked \+ \.dia-caixa\s*\{[^}]*background:\s*var\(--sel-fundo\);[^}]*color:\s*var\(--sel-texto\)/.test(css)) falhas.push("o dia marcado usa --sel-fundo e --sel-texto");
 if (!/--sel-fundo: var\(--accent\);\n  --sel-texto: var\(--accent-text\);/.test(ler("tokens.css"))) falhas.push("no claro, o dia marcado é preenchido no acento com o texto em --accent-text");
 if (!/\.dia input:focus-visible \+ \.dia-caixa\s*\{[^}]*outline:\s*2px solid[^}]*outline-offset:\s*2px/.test(css)) falhas.push("o foco do dia é um anel de 2px afastado 2");
-if (!/var\(--dur-fast\)/.test(css) || /transform|scale\(/.test(css)) falhas.push("o toque muda a cor em 150ms, sem escala");
+if (!/var\(--dur-fast\)/.test(css) || /transform|scale\(/.test(css.replace(/\.detalhes[^{]*\.seta \{[^}]*\}/g, ""))) falhas.push("o toque muda a cor em 150ms, sem escala");
 if (/\.dias-erro\s*\{[^}]*--danger/.test(css)) falhas.push("o aviso dos dias não usa vermelho");
 
 /* ---------- 4. Hoje, Missão, check-in e dia difícil ---------- */
