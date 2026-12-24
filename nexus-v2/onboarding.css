@@ -1,4 +1,4 @@
-/* Começo da missão: quatro passos (objetivo, contrato, dias, lembrete).
+/* Começo da missão: cinco passos (caminho, frase, contrato, dias, avisos).
    Visual novo (spec da Clara, 21/11/2026): sem as linhas de caderno e sem o
    cartão branco com sombra. O conteúdo fica direto no papel, margem de 24px,
    como no Hoje. Cartas e prévia: fundo um degrau acima (--surface-2), sem borda,
@@ -135,7 +135,7 @@ body:has(.tela-comeco) {
   outline-offset: 2px;
 }
 
-/* Área da missão (passo 2): sempre uma marcada, sugerida pela frase. O mesmo recorte dos dias
+/* Área da missão (passo 3): sempre uma marcada, sugerida pela frase. O mesmo recorte dos dias
    (fundo escuro e borda aqua no escuro; cheio no claro), sem luz extra. */
 .areas {
   display: flex;
@@ -371,7 +371,7 @@ body:has(.tela-comeco) {
   width: 100%;
 }
 
-/* ---------- Passo 3: os 7 dias ----------
+/* ---------- Passo 4: os 7 dias ----------
    Checkbox nativo, escondido só na aparência; a caixa ao lado mostra o estado.
    7 colunas iguais, vão de 4px, altura 56. Em 390px sobram 342px: cerca de 46px
    cada. Abaixo de 360px, ou com o texto muito grande, a grade vira 4 + 3 para
@@ -528,7 +528,7 @@ body:has(.tela-comeco) {
   flex: 1 1 auto;
 }
 
-/* 503: o alerta do passo 4 ganha dois botões, sem apagar nada digitado. */
+/* 503: o alerta do passo 5 ganha dois botões, sem apagar nada digitado. */
 .alerta-acoes {
   display: flex;
   flex-direction: column;
@@ -553,7 +553,7 @@ body:has(.tela-comeco) {
   margin-top: var(--space-1);
 }
 
-/* Contexto da missão (01/12): o mesmo visual dos campos de texto. */
+/* Campos de mais de uma linha: o mesmo visual dos campos de texto. */
 .campo textarea {
   box-sizing: border-box;
   width: 100%;

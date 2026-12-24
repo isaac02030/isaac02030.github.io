@@ -31,7 +31,7 @@ function quer(ok, msg) {
 }
 
 /* ---------- 1. Textos e estrutura ---------- */
-quer(ler("sw.js").indexOf('CACHE = "nexus-v2-v118"') !== -1, "o cache não está em nexus-v2-v118");
+quer(ler("sw.js").indexOf('CACHE = "nexus-v2-v119"') !== -1, "o cache não está em nexus-v2-v119");
 var abas = semComentarios(ler("abas.js"));
 quer(/id: "missao",\s*href: "minhas-missoes\.html",\s*texto: "Missões"/.test(abas), "a aba não é «Missões» abrindo Minhas missões");
 var hojeJs = semComentarios(ler("hoje.js"));
@@ -466,12 +466,13 @@ async function casosDoNavegador() {
     var antes = await pedir("GET", "/api/missions", null, tk3);
     var ob = await abrir("onboarding.html", "tres@exemplo.com");
     await ob.pagina.check("input[name=categoria][value=aprendizagem]", { force: true });
-    await ob.pagina.fill("#objetivo", "Ler dez páginas");
     await ob.pagina.click("#passo-1 button[type=submit]");
+    await ob.pagina.fill("#objetivo", "Ler dez páginas");
+    await ob.pagina.click("#passo-2 button[type=submit]");
     await ob.pagina.fill("#porque", "Quero terminar o livro");
     await ob.pagina.fill("#minimo", "Ler uma página");
-    await ob.pagina.click("#passo-2 button[type=submit]");
     await ob.pagina.click("#passo-3 button[type=submit]");
+    await ob.pagina.click("#passo-4 button[type=submit]");
     await ob.pagina.click("#btn-comecar");
     await ob.pagina.waitForTimeout(1000);
     quer((await ob.pagina.evaluate(function () { return document.body.innerText; })).indexOf("Você já tem 3 missões ativas. Termine ou abandone uma para abrir outra.") !== -1 && /onboarding\.html/.test(ob.pagina.url()), "onboarding no limite: a frase não apareceu ou a tela saiu");

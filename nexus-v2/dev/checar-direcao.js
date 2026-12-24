@@ -87,18 +87,20 @@ var js = semComentarios(ler("onboarding.js"));
 var sw = ler("sw.js");
 var passo1 = html.slice(html.indexOf('id="passo-1"'), html.indexOf('id="passo-2"'));
 var passo2 = html.slice(html.indexOf('id="passo-2"'), html.indexOf('id="passo-3"'));
-quer(passo1.indexOf('id="grupo-area"') === -1 && passo1.indexOf('data-area="') === -1, "a Área ainda está no passo 1");
-quer(passo1.indexOf('id="grupo-direcao"') !== -1, "falta a direção no passo 1");
-quer(/<legend class="direcoes-legenda">A missão é para<\/legend>/.test(passo1), "falta a legenda da direção");
-quer(passo1.indexOf('data-direcao="mais" aria-pressed="true">Começar ou fazer mais</button>') !== -1, "falta «Começar ou fazer mais» marcado por padrão");
-quer(passo1.indexOf('data-direcao="menos" aria-pressed="false">Parar ou fazer menos</button>') !== -1, "falta «Parar ou fazer menos»");
-quer(passo2.indexOf('id="grupo-area"') !== -1, "a Área devia estar no passo 2");
-quer(passo2.indexOf('data-area="rotina" aria-pressed="true">Rotina</button>') !== -1, "Rotina devia vir marcada por padrão");
+var passo3 = html.slice(html.indexOf('id="passo-3"'), html.indexOf('id="passo-4"'));
+quer((passo1 + passo2).indexOf('data-area="') === -1, "a Área está antes do contrato");
+quer(!/<input(?! type="radio" name="categoria")|<textarea|data-direcao/.test(passo1), "o passo 1 tem só os três cartões");
+quer(passo2.indexOf('id="grupo-direcao"') !== -1, "falta a direção no passo 2");
+quer(/<legend class="direcoes-legenda">A missão é para<\/legend>/.test(passo2), "falta a legenda da direção");
+quer(passo2.indexOf('data-direcao="mais" aria-pressed="true">Começar ou fazer mais</button>') !== -1, "falta «Começar ou fazer mais» marcado por padrão");
+quer(passo2.indexOf('data-direcao="menos" aria-pressed="false">Parar ou fazer menos</button>') !== -1, "falta «Parar ou fazer menos»");
+quer(passo3.indexOf('id="grupo-area"') !== -1, "a Área devia estar no contrato");
+quer(passo3.indexOf('data-area="rotina" aria-pressed="true">Rotina</button>') !== -1, "Rotina devia vir marcada por padrão");
 quer(html.indexOf('<script src="direcao.js"></script>\n  <script src="parar.js"></script>\n  <script src="onboarding.js"></script>') !== -1, "direcao.js precisa carregar antes do onboarding.js");
 quer(/pedido\.direction = /.test(js), "Parte 5: a direção vai ao servidor junto com a missão");
 quer(!/fetch\(|XMLHttpRequest|sendBeacon/.test(semComentarios(ler("direcao.js"))), "direcao.js não pode mandar nada para fora");
 quer(!/innerHTML|outerHTML|insertAdjacentHTML/.test(js), "texto sempre por textContent");
-quer(sw.indexOf('CACHE = "nexus-v2-v118"') !== -1, "o cache não está em nexus-v2-v118");
+quer(sw.indexOf('CACHE = "nexus-v2-v119"') !== -1, "o cache não está em nexus-v2-v119");
 quer(sw.indexOf('"./direcao.js",') !== -1, "direcao.js precisa estar no cache do service worker");
 
 /* ---------- 3. No navegador ---------- */
@@ -157,19 +159,25 @@ async function noNavegador() {
     return pagina.$eval(seletor + '[aria-pressed="true"]', function (b) { return b.getAttribute("data-direcao") || b.getAttribute("data-area"); }).catch(function () { return ""; });
   }
 
-  async function ate4(pagina) {
+  async function ateFrase(pagina, caminho) {
+    await pagina.click('label.carta:has(input[value="' + caminho + '"])');
+    await pagina.click("#form-1 button[type=submit]");
+    await pagina.waitForSelector("#passo-2:not([hidden])");
+  }
+
+  async function ate5(pagina) {
     await pagina.fill("#porque", "Quero mais tempo");
     await pagina.fill("#minimo", "Cinco minutos");
-    await pagina.click("#form-2 button[type=submit]");
-    await pagina.waitForSelector("#passo-3:not([hidden])");
     await pagina.click("#form-3 button[type=submit]");
     await pagina.waitForSelector("#passo-4:not([hidden])");
+    await pagina.click("#form-4 button[type=submit]");
+    await pagina.waitForSelector("#passo-5:not([hidden])");
   }
 
   try {
     /* A: frase de parar, nada tocado → menos; área com pista → rotina sugerida. */
     var a = await abrir("ok");
-    await a.pagina.click('label.carta:has(input[value="outro"])');
+    await ateFrase(a.pagina, "outro");
     quer((await a.pagina.textContent("#direcao-aviso")) === "", "A: ao abrir, o aviso da direção fica calado");
     quer((await a.pagina.getAttribute("#direcao-aviso", "aria-live")) === "polite", "A: o aviso da direção precisa de aria-live=polite");
     /* Conta quantas vezes o aviso muda enquanto a pessoa digita letra a letra. */
@@ -199,11 +207,11 @@ async function noNavegador() {
     quer(sel.n === 1, "A: só uma direção pode estar marcada");
     quer(sel.antes.indexOf("✓") !== -1 && sel.peso === "700", "A: a direção marcada precisa de ✓ e peso 700 (veio " + sel.antes + ", " + sel.peso + ")");
     quer(sel.antesOutro.indexOf("✓") === -1 && sel.pesoOutro !== "700", "A: a direção não marcada não pode ter ✓ nem peso 700");
-    await a.pagina.click("#form-1 button[type=submit]");
-    await a.pagina.waitForSelector("#passo-2:not([hidden])");
+    await a.pagina.click("#form-2 button[type=submit]");
+    await a.pagina.waitForSelector("#passo-3:not([hidden])");
     quer((await marcada(a.pagina, ".area")) === "rotina", "A: área sugerida devia ser Rotina");
     quer((await a.pagina.textContent("#area-dica")).trim() === "Sugerida pela sua frase. Toque em outra para trocar.", "A: a dica devia dizer que veio da frase");
-    await ate4(a.pagina);
+    await ate5(a.pagina);
     await a.pagina.click("#btn-comecar");
     await a.pagina.waitForURL(/hoje\.html/, { timeout: 10000 });
     quer(a.pedidos.length === 1 && a.pedidos[0].area === "rotina", "A: a missão devia levar area rotina");
@@ -216,7 +224,7 @@ async function noNavegador() {
 
     /* B: pessoa toca na direção e na área; a frase depois não desfaz a escolha. */
     var b = await abrir("ok");
-    await b.pagina.click('label.carta:has(input[value="fitness"])');
+    await ateFrase(b.pagina, "fitness");
     await b.pagina.fill("#objetivo", "Parar de treinar tarde");
     quer((await b.pagina.textContent("#direcao-aviso")) === "Marcado: Parar ou fazer menos", "B: a troca sozinha devia avisar");
     await b.pagina.click('.direcao[data-direcao="menos"]');
@@ -226,19 +234,19 @@ async function noNavegador() {
     await b.pagina.fill("#objetivo", "Parar de treinar tarde");
     await b.pagina.fill("#objetivo", "Treinar cedo");
     quer((await b.pagina.textContent("#direcao-aviso")) === "", "B: depois do toque, mudar a frase não pode falar");
-    await b.pagina.click("#form-1 button[type=submit]");
-    await b.pagina.waitForSelector("#passo-2:not([hidden])");
+    await b.pagina.click("#form-2 button[type=submit]");
+    await b.pagina.waitForSelector("#passo-3:not([hidden])");
     quer((await marcada(b.pagina, ".area")) === "corpo", "B: «Treinar» devia sugerir Corpo");
     await b.pagina.click('.area[data-area="mente"]');
     await b.pagina.click('.area[data-area="mente"]');
     quer((await marcada(b.pagina, ".area")) === "mente", "B: tocar de novo na área marcada não pode desmarcar");
     quer((await b.pagina.textContent("#area-dica")).trim() === "Toque em outra para trocar.", "B: depois do toque a dica não diz mais «sugerida»");
-    await b.pagina.click('#passo-2 [data-voltar="1"]');
+    await b.pagina.click('#passo-3 [data-voltar="2"]');
     await b.pagina.fill("#objetivo", "Dormir antes da meia-noite");
-    await b.pagina.click("#form-1 button[type=submit]");
-    await b.pagina.waitForSelector("#passo-2:not([hidden])");
+    await b.pagina.click("#form-2 button[type=submit]");
+    await b.pagina.waitForSelector("#passo-3:not([hidden])");
     quer((await marcada(b.pagina, ".area")) === "mente", "B: a área trocada à mão não pode ser desfeita pela frase");
-    await ate4(b.pagina);
+    await ate5(b.pagina);
     await b.pagina.click("#btn-comecar");
     await b.pagina.waitForURL(/hoje\.html/, { timeout: 10000 });
     quer(b.pedidos.length === 1 && b.pedidos[0].area === "mente", "B: a missão devia levar a área escolhida (mente)");
@@ -247,14 +255,14 @@ async function noNavegador() {
 
     /* C: sem pista → Rotina com a dica do padrão. Negado: crise não guarda direção. */
     var c = await abrir("crise");
-    await c.pagina.click('label.carta:has(input[value="outro"])');
+    await ateFrase(c.pagina, "outro");
     await c.pagina.fill("#objetivo", "Lançar meu app");
     quer((await marcada(c.pagina, ".direcao")) === "mais", "C: frase neutra fica em «Começar ou fazer mais»");
-    await c.pagina.click("#form-1 button[type=submit]");
-    await c.pagina.waitForSelector("#passo-2:not([hidden])");
+    await c.pagina.click("#form-2 button[type=submit]");
+    await c.pagina.waitForSelector("#passo-3:not([hidden])");
     quer((await marcada(c.pagina, ".area")) === "rotina", "C: sem pista, Rotina");
     quer((await c.pagina.textContent("#area-dica")).trim() === "Sem pista na frase, fica Rotina. Toque em outra para trocar.", "C: falta a dica do padrão");
-    await ate4(c.pagina);
+    await ate5(c.pagina);
     await c.pagina.click("#btn-comecar");
     await c.pagina.waitForURL(/crise\.html/, { timeout: 10000 });
     var guardadoC = await c.pagina.evaluate(function () { return localStorage.getItem("nexus_v2_direcao"); });
@@ -263,10 +271,10 @@ async function noNavegador() {
 
     /* E: no escuro, a marcada tem preenchimento próprio (não só a borda) e ✓. */
     var e = await abrir("ok", "escuro");
-    await e.pagina.click('label.carta:has(input[value="outro"])');
+    await ateFrase(e.pagina, "outro");
     await e.pagina.fill("#objetivo", "Ler antes de dormir");
-    await e.pagina.click("#form-1 button[type=submit]");
-    await e.pagina.waitForSelector("#passo-2:not([hidden])");
+    await e.pagina.click("#form-2 button[type=submit]");
+    await e.pagina.waitForSelector("#passo-3:not([hidden])");
     await e.pagina.waitForTimeout(300);
     var escuro = await e.pagina.evaluate(function () {
       function info(sel) {
@@ -292,7 +300,7 @@ async function noNavegador() {
     quer(escuro.area.fundo !== escuro.areaOutra.fundo, "E: no escuro a área marcada precisa de preenchimento diferente da não marcada (as duas " + escuro.area.fundo + ")");
     quer(escuro.area.antes.indexOf("✓") !== -1 && escuro.area.peso === "700", "E: a área marcada precisa de ✓ e peso 700 no escuro");
     quer(escuro.areaOutra.antes.indexOf("✓") === -1, "E: a área não marcada não pode ter ✓");
-    await e.pagina.click('#passo-2 [data-voltar="1"]');
+    await e.pagina.click('#passo-3 [data-voltar="2"]');
     var dirEscuro = await e.pagina.evaluate(function () {
       var sonda = document.createElement("div");
       sonda.style.background = "var(--surface)";
@@ -307,13 +315,13 @@ async function noNavegador() {
 
     /* D: negado, erro do servidor não guarda direção e a tela fica. */
     var d = await abrir("erro");
-    await d.pagina.click('label.carta:has(input[value="outro"])');
+    await ateFrase(d.pagina, "outro");
     await d.pagina.fill("#objetivo", "Parar de roer unha");
-    await d.pagina.click("#form-1 button[type=submit]");
-    await d.pagina.waitForSelector("#passo-2:not([hidden])");
-    await ate4(d.pagina);
+    await d.pagina.click("#form-2 button[type=submit]");
+    await d.pagina.waitForSelector("#passo-3:not([hidden])");
+    await ate5(d.pagina);
     await d.pagina.click("#btn-comecar");
-    await d.pagina.waitForSelector("#alerta-4:not([hidden])", { timeout: 10000 });
+    await d.pagina.waitForSelector("#alerta-5:not([hidden])", { timeout: 10000 });
     var guardadoD = await d.pagina.evaluate(function () { return localStorage.getItem("nexus_v2_direcao"); });
     quer(guardadoD === null, "D: erro do servidor não pode guardar direção");
     await d.contexto.close();

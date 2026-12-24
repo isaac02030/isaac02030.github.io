@@ -11,8 +11,8 @@
   var LIMITE = 280;
 
   var TEXTOS = {
-    /* Pergunta decidida pelo Isaac em 01/12 (rótulo do campo). */
-    rotulo: "Conte em duas linhas o que é e onde você está",
+    /* Rótulo do campo na Missão e no Grande Irmão (24/12). */
+    rotulo: "Conte em duas linhas o que é e o que você já fez (opcional)",
     /* Aprovados pelo Isaac em 01/12 («sim nas 3»; tabela da Clara): na tela,
        «descrição» no lugar de «contexto» (o código continua «context»). */
     titulo: "Descrição da missão",

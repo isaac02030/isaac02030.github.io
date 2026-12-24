@@ -12,7 +12,7 @@
    3. Desligado (o servidor de teste troca true por false no abas.js servido):
       barra sem Comunidade; entrar direto em cada página da comunidade (com e
       sem .html) volta ao Hoje sem pedir nada à API da comunidade; sem o link
-      do Dia 30; Mérito volta ao Hoje; sem a dica do onboarding; Ajustes mantém
+      do Dia 30; Mérito volta ao Hoje; sem a dica do onboarding (nos dois estados); Ajustes mantém
       a «Confirmação de idade» (o portão 18+ vale também no convite de Duo e
       Rival) com «O Duo e o Rival são só para maiores de 18 anos.»; a chave de
       localhost liga de novo.
@@ -58,7 +58,7 @@ quer(abas.indexOf('id: "comunidade",') !== -1, "a aba Comunidade foi apagada (er
 ["comunidades.html", "comunidade.html", "criar-comunidade.html", "maratona.html", "comunidades.js", "comunidade.js", "comunidade-textos.js"].forEach(function (a) {
   quer(fs.existsSync(path.join(raiz, a)), "apagou " + a + " (era para só esconder)");
 });
-quer(ler("sw.js").indexOf('CACHE = "nexus-v2-v118"') !== -1, "o cache não está em nexus-v2-v118");
+quer(ler("sw.js").indexOf('CACHE = "nexus-v2-v119"') !== -1, "o cache não está em nexus-v2-v119");
 
 /* ---------- 2. Navegador ---------- */
 var TIPOS = { ".html": "text/html; charset=utf-8", ".css": "text/css; charset=utf-8", ".js": "application/javascript; charset=utf-8", ".svg": "image/svg+xml", ".woff2": "font/woff2", ".png": "image/png", ".webmanifest": "application/manifest+json" };
@@ -240,23 +240,21 @@ CASOS.merito = async function () {
   await t.contexto.close();
   return e;
 };
-/* Onboarding: a dica «…para criar comunidade» some (Clara, 22/12). */
-CASOS.onboarding = async function () {
+/* Começo: a dica «…para criar comunidade» saiu de vez (24/12), nos dois estados. */
+async function semDicaDaDuracao(o) {
   var e = [];
-  var t = await abrir("onboarding.html", { email: "vazio@exemplo.com" });
-  var dica = await t.pagina.evaluate(function () {
-    var d = document.getElementById("duracao-dica");
-    return { existe: !!d, hidden: d ? d.hidden : null, desc: document.getElementById("grupo-duracao").getAttribute("aria-describedby") };
+  var t = await abrir("onboarding.html", Object.assign({ email: "vazio@exemplo.com" }, o));
+  var r = await t.pagina.evaluate(function () {
+    var g = document.getElementById("grupo-duracao");
+    return { dica: /criar comunidade|conta para mérito/.test(document.body.textContent), desc: g.getAttribute("aria-describedby") };
   });
-  if (!dica.existe) e.push("onboarding: a dica foi apagada (era para só esconder)");
-  else if (!dica.hidden) e.push("onboarding: a dica «…para criar comunidade» aparece");
-  if (dica.desc) e.push("onboarding: a duração ainda é descrita pela dica escondida");
+  if (r.dica || r.desc) e.push("onboarding: a dica da duração voltou " + JSON.stringify(r));
   if (t.erros.length) e.push("onboarding: erro de script " + t.erros.join("; "));
   await t.contexto.close();
-  var on = await abrir("onboarding.html", { email: "vazio@exemplo.com", devComunidade: true });
-  if (await on.pagina.evaluate(function () { return document.getElementById("duracao-dica").hidden; })) e.push("onboarding: a dica não volta com a Comunidade ligada");
-  await on.contexto.close();
   return e;
+}
+CASOS.onboarding = async function () {
+  return (await semDicaDaDuracao()).concat(await semDicaDaDuracao({ devComunidade: true }));
 };
 CASOS.idade = async function (escuro) {
   /* O portão 18+ do servidor vale também para convite de Duo e Rival
@@ -365,18 +363,7 @@ LIGADO.meritoLigado = async function () {
   await t.contexto.close();
   return e;
 };
-LIGADO.onboardingLigado = async function () {
-  var e = [];
-  var t = await abrir("onboarding.html", { email: "vazio@exemplo.com" });
-  var dica = await t.pagina.evaluate(function () {
-    var d = document.getElementById("duracao-dica");
-    return { hidden: d ? d.hidden : true, texto: d ? d.textContent : "", desc: document.getElementById("grupo-duracao").getAttribute("aria-describedby") };
-  });
-  if (dica.hidden || dica.texto !== "Só a missão de 30 dias conta para mérito e para criar comunidade.") e.push("ligado, onboarding: a dica do contrato não aparece");
-  if (dica.desc !== "duracao-dica") e.push("ligado, onboarding: a duração perdeu a descrição da dica");
-  await t.contexto.close();
-  return e;
-};
+LIGADO.onboardingLigado = function () { return semDicaDaDuracao(); };
 LIGADO.idadeLigada = async function (escuro) {
   var e = [];
   var t = await abrir("ajustes.html", { email: "sem-idade@exemplo.com", escuro: escuro });
@@ -401,7 +388,7 @@ var MUTANTES_LIGADO = [
   { nome: "páginas sempre fecham", arquivo: "abas.js", de: "  if (comunidadeAtiva()) return false;\n  if (PAGINAS_DA_COMUNIDADE", para: "  if (PAGINAS_DA_COMUNIDADE", casos: ["entradaLigada"] },
   { nome: "dia 30 sempre sem link", arquivo: "dia-30.js", de: 'document.getElementById("link-comunidades").hidden = !NexusAbas.comunidadeAtiva();', para: 'document.getElementById("link-comunidades").hidden = true;', casos: ["dia30Ligado"] },
   { nome: "mérito sempre ao Hoje", arquivo: "merito.js", de: 'NexusAbas.comunidadeAtiva() ? B.link("comunidades.html") : "hoje.html" + B.busca()', para: '"hoje.html" + B.busca()', casos: ["meritoLigado"] },
-  { nome: "dica sempre escondida", arquivo: "onboarding.js", de: "  if (dicaDuracao && !(window.NexusAbas && NexusAbas.comunidadeAtiva())) {", para: "  if (dicaDuracao) {", casos: ["onboardingLigado"] },
+  { nome: "a dica da duração volta", arquivo: "onboarding.html", de: '            </div>\n          </fieldset>\n\n          <div class="campo">\n            <label for="porque">', para: '            </div>\n            <p class="dica">Só a missão de 30 dias conta para mérito e para criar comunidade.</p>\n          </fieldset>\n\n          <div class="campo">\n            <label for="porque">', casos: ["onboardingLigado"] },
   { nome: "frase antiga da idade", arquivo: "ajustes.html", de: "A comunidade, o Duo e o Rival são só para maiores de 18 anos.", para: "A comunidade é só para maiores de 18 anos.", casos: ["idadeLigada"] }
 ];
 
@@ -415,7 +402,7 @@ var MUTANTES = [
   { nome: "maratona.html abre", arquivo: "maratona.js", de: "    if (NexusAbas.fecharComunidadeSeDesligada()) return;\n", para: "", casos: ["entradaDireta"] },
   { nome: "página fora da lista", arquivo: "abas.js", de: '"criar-comunidade", "maratona"]', para: '"criar-comunidade"]', casos: ["entradaDireta"] },
   { nome: "sem .html passa", arquivo: "abas.js", de: 'nomeDaPagina().replace(/\\.html?$/, "")', para: "nomeDaPagina()", casos: ["entradaDireta"] },
-  { nome: "dica da comunidade no onboarding", arquivo: "onboarding.js", de: "  if (dicaDuracao && !(window.NexusAbas && NexusAbas.comunidadeAtiva())) {", para: "  if (false) {", casos: ["onboarding"] },
+  { nome: "dica da comunidade no onboarding", arquivo: "onboarding.html", de: '            </div>\n          </fieldset>\n\n          <div class="campo">\n            <label for="porque">', para: '            </div>\n            <p class="dica">Só a missão de 30 dias conta para mérito e para criar comunidade.</p>\n          </fieldset>\n\n          <div class="campo">\n            <label for="porque">', casos: ["onboarding"] },
   { nome: "bloco de idade escondido sem a Comunidade", arquivo: "ajustes.js", de: "  verificarIdade();\n  document.getElementById(\"btn-baixar-chave\")", para: "  if (!NexusAbas.comunidadeAtiva()) document.getElementById(\"bloco-idade\").hidden = true;\n  else verificarIdade();\n  document.getElementById(\"btn-baixar-chave\")", casos: ["idade"] },
   { nome: "frase da comunidade com ela desligada", arquivo: "ajustes.js", de: '  if (!NexusAbas.comunidadeAtiva()) document.getElementById("idade-quem")', para: '  if (false) document.getElementById("idade-quem")', casos: ["idade"] },
   { nome: "frase do Duo com a Comunidade ligada", arquivo: "ajustes.js", de: '  if (!NexusAbas.comunidadeAtiva()) document.getElementById("idade-quem")', para: '  if (true) document.getElementById("idade-quem")', casos: ["idade"] },
@@ -489,5 +476,5 @@ esperarMock(50).then(casosDoNavegador).catch(function (erro) {
     console.error("FALHOU:\n- " + falhas.join("\n- "));
     process.exit(1);
   }
-  console.log("ok: interruptor da Comunidade nos dois estados. Ligado (o normal): barra com Hoje, Missões, Comunidade e Ajustes, páginas da comunidade abrem com e sem .html, Dia 30, Mérito, dica do contrato e idade com a comunidade, o Duo e o Rival. Desligado (barra com Hoje, Missões e Ajustes; as 4 páginas, com e sem .html, voltam ao Hoje sem pedir à API da comunidade; Dia 30 e Mérito sem caminho para a comunidade; sem a dica do onboarding; Confirmação de idade com a frase do Duo e do Rival; reversível em localhost), " + reprovados + " mutantes reprovados, claro e escuro");
+  console.log("ok: interruptor da Comunidade nos dois estados. Ligado (o normal): barra com Hoje, Missões, Comunidade e Ajustes, páginas da comunidade abrem com e sem .html, Dia 30, Mérito, dica do contrato e idade com a comunidade, o Duo e o Rival. Desligado (barra com Hoje, Missões e Ajustes; as 4 páginas, com e sem .html, voltam ao Hoje sem pedir à API da comunidade; Dia 30 e Mérito sem caminho para a comunidade; sem a dica do onboarding (nos dois estados); Confirmação de idade com a frase do Duo e do Rival; reversível em localhost), " + reprovados + " mutantes reprovados, claro e escuro");
 });

@@ -1,6 +1,6 @@
 /* Urso animado, levas 1 a 4 (reuniões 18 e 19, 23/12).
    1. Leitura: só hoje.html e missao.html carregam urso.js/urso.css; só transform,
-      sem laço, até 5 s; sem biblioteca, texto ou cor fixa no desenho; cache v118;
+      sem laço, até 5 s; sem biblioteca, texto ou cor fixa no desenho; cache v119;
       Privacidade cita a escolha das animações.
    2. Os traços de dormindo, contente e acenando são os SVG finais que o Isaac viu
       (resumo sha256).
@@ -105,7 +105,7 @@ Object.keys(FINAIS).forEach(function (nome) {
   quer(crypto.createHash("sha256").update(POSES[nome].desenho).digest("hex") === FINAIS[nome], "pose " + nome + ": o traço não é o SVG final que o Isaac viu");
 });
 var sw = ler("sw.js");
-quer(sw.indexOf('CACHE = "nexus-v2-v118"') !== -1, "o cache não está em nexus-v2-v118");
+quer(sw.indexOf('CACHE = "nexus-v2-v119"') !== -1, "o cache não está em nexus-v2-v119");
 ["./urso.js", "./urso.css"].forEach(function (a) { quer(sw.indexOf('"' + a + '"') !== -1, "sw.js não guarda " + a); });
 quer(ler("privacidade.html").indexOf("preferências (tema, se as animações estão desligadas, a data que evita repetir o gesto do urso no mesmo dia,") !== -1, "a Privacidade tem de citar a escolha das animações e a data do aceno");
 /* O que vai para a cópia do dia no aparelho não leva a recaída. */
@@ -1473,10 +1473,10 @@ CASOS.vazia = async function (m) {
   return e;
 };
 
-var RASCUNHO = JSON.stringify({ passo: 4, category: "outro", title: "Escrever um pouco", area: "rotina", direcao: "mais", why_it_matters: "Quero terminar", daily_minimum: "Uma frase", duration_days: 30, mission_weekdays: [1, 2, 3, 4, 5, 6, 7], diasVistos: true });
+var RASCUNHO = JSON.stringify({ formato: 5, passo: 5, category: "outro", title: "Escrever um pouco", area: "rotina", direcao: "mais", why_it_matters: "Quero terminar", daily_minimum: "Uma frase", duration_days: 30, mission_weekdays: [1, 2, 3, 4, 5, 6, 7], diasVistos: true });
 async function assinar(o) {
   var t = await abrir("onboarding.html", Object.assign({ email: COMUM, sessao: { nexus_v2_onboarding: RASCUNHO }, sorte: 0 }, o));
-  await t.p.evaluate(function () { document.getElementById("form-4").requestSubmit(); });
+  await t.p.evaluate(function () { document.getElementById("form-5").requestSubmit(); });
   return t;
 }
 var CRIAR = /^POST .*\/api\/missions(\?|$)/;

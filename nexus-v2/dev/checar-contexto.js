@@ -36,11 +36,13 @@ var hojeHtml = ler("hoje.html");
 var missaoHtml = ler("missao.html");
 var ctxJs = ler("contexto.js");
 var assJs = ler("assistente.js");
-var ROTULO = "Conte em duas linhas o que é e onde você está";
-if (onbHtml.indexOf('<label for="contexto">' + ROTULO + ' <span class="opcional">(opcional)</span></label>') === -1) falhas.push("contrato: o campo tem a pergunta decidida e é opcional");
-if (!/<textarea id="contexto" name="context" rows="3" maxlength="280"[^>]*aria-describedby="contexto-dica (contexto-aviso-saude )?contexto-contador contexto-aviso"/.test(onbHtml)) falhas.push("contrato: até 280, com contador");
-if (onbHtml.indexOf('<p id="contexto-contador" class="contador">0 de 280</p>') === -1) falhas.push("contrato: falta o contador «0 de 280»");
-if (/aria-required="true"[^>]*id="contexto"|id="contexto"[^>]*aria-required/.test(onbHtml)) falhas.push("contrato: o contexto não é obrigatório");
+var ROTULO = "Conte em duas linhas o que é e o que você já fez (opcional)";
+/* 24/12: a descrição saiu do começo. O campo fica na Missão e no Grande Irmão. */
+if (/id="contexto|name="context"|data-texto-contexto|contexto\.js/.test(onbHtml)) falhas.push("começo: o campo da descrição não fica mais aqui");
+if (ctxJs.indexOf('rotulo: "' + ROTULO + '"') === -1) falhas.push("contexto.js: o rótulo novo do campo");
+[["missao.html", "campo-contexto"], ["hoje.html", "assistente-contexto-campo"]].forEach(function (par) {
+  if (!new RegExp('<label[^>]*for="' + par[1] + '" data-texto-contexto="rotulo"></label>\\s*<p class="aviso-saude"[^>]*data-texto-contexto="avisoSaude"></p>\\s*<textarea[^>]*id="' + par[1] + '"').test(ler(par[0]))) falhas.push(par[0] + ": rótulo, aviso e campo da descrição ficam colados");
+});
 if (!/var contexto = estado\.context\.replace\(\/\\s\+\/g, " "\)\.trim\(\);\s*if \(contexto\) pedido\.context = contexto;/.test(onbJs)) falhas.push("contrato: o contexto só vai com texto");
 if (!/resultado\.dados\.code === "context_unavailable"\) \{\s*delete pedido\.context;\s*resultado = await NexusApi\.criarMissao\(pedido\);/.test(onbJs)) falhas.push("contrato: sem a 021, cria a missão sem o contexto");
 var iCrise = onbJs.indexOf("resultado.dados.crisis === true");
@@ -55,7 +57,6 @@ if (secao(hojeHtml, "assistente-contexto").indexOf("btn-luz") !== -1 || /btn-pri
 });
 /* Revisão da Clara (01/12): o campo cresce com o texto; o erro não parece
    botão; a barra de abas não se sobrepõe com o texto grande. */
-if (!/rows="3" maxlength="280"/.test(onbHtml)) falhas.push("contrato: o campo começa com 3 linhas");
 [["onboarding.css", /\.campo textarea \{[^}]*field-sizing: content;[^}]*min-height: 4\.5em;/], ["missao.css", /\.contexto-form textarea \{[^}]*field-sizing: content;[^}]*min-height: 4\.5em;/], ["assistente.css", /\.assistente-contexto-campo \{[^}]*field-sizing: content;[^}]*min-height: 4\.5em;/]].forEach(function (par) {
   if (!par[1].test(ler(par[0]))) falhas.push(par[0] + ": o campo do contexto cresce com o texto (field-sizing e mínimo em em)");
 });
@@ -70,7 +71,7 @@ if (!/\.aba span \{[^}]*font-size: min\(1em, 14px\);/.test(ler("abas.css"))) fal
 /* O simulador aceita PATCH no CORS (sem isso o navegador nem manda o pedido). */
 if (!/"Access-Control-Allow-Methods": "[^"]*PATCH/.test(ler("dev/mock-api.js"))) falhas.push("mock: o CORS precisa aceitar PATCH");
 var sw = ler("sw.js");
-if (sw.indexOf('CACHE = "nexus-v2-v118"') === -1) falhas.push("o cache não está em nexus-v2-v118");
+if (sw.indexOf('CACHE = "nexus-v2-v119"') === -1) falhas.push("o cache não está em nexus-v2-v119");
 if (sw.indexOf('"./contexto.js"') === -1) falhas.push("sw.js sem contexto.js");
 ["hoje.html", "missao.html"].forEach(function (n) {
   var h = ler(n);
@@ -296,5 +297,5 @@ async function casosDaMissao(fonte) {
     console.error("FALHOU:\n- " + falhas.join("\n- "));
     process.exit(1);
   }
-  console.log("ok: contexto no contrato, no Hoje (needs_context sem gastar, perguntar de novo, crise, servidor antigo) e na Missão, com casos negados");
+  console.log("ok: descrição fora do começo, no Hoje (needs_context sem gastar, perguntar de novo, crise, servidor antigo) e na Missão, com casos negados");
 })();

@@ -64,19 +64,27 @@ O link "Esqueci a senha" fica escondido porque essa rota ainda não existe. Depo
 
 ## Começo da missão
 
-São 3 passos na mesma página. O que a pessoa escreve fica neste aparelho (`sessionStorage`) enquanto ela volta e avança.
+São 5 passos na mesma página, uma pergunta por vez. O que a pessoa escreve fica neste aparelho (`sessionStorage`) enquanto ela volta e avança. Os passos 1 a 4 não enviam nada. «Precisa de ajuda agora?» fica no topo de todos.
 
-1. Escolhe Estudo, Academia ou Outro objetivo e escreve o objetivo. O exemplo fica numa ajuda embaixo do rótulo, não dentro do campo. Logo abaixo, «A missão é para»: «Começar ou fazer mais» ou «Parar ou fazer menos». Enquanto ela não toca, a escolha acompanha a frase (`direcao.js`, regras de palavras no aparelho, sem IA). Nada é enviado.
-2. Escreve por que importa e o mínimo do dia. No fim do passo fica a «Área da missão», já marcada pela frase (sem pista, Rotina); ela troca com um toque. A área sempre vai no pedido. A direção não vai ao servidor: fica neste aparelho (`nexus_v2_direcao`, mapa id da missão → `mais`/`menos`) depois que a missão é criada, e some ao sair da conta. O cartão de cima tem três linhas (o objetivo, o mínimo e o porquê) e muda enquanto ela digita. Nada é enviado.
-3. O horário já vem 20:00 e ela pode mudar. Pode ativar o aviso ou pular. No iPhone, se o app não estiver na Tela de Início, aparece um recado de como instalar. "Começar a missão" cria a missão.
+1. «O que você quer cumprir?»: só os três cartões (Estudo, Academia ou Outro objetivo).
+2. «Diga em uma frase»: o objetivo, com o exemplo do caminho escolhido, e «A missão é para»: «Começar ou fazer mais» ou «Parar ou fazer menos». Enquanto ela não toca, a escolha acompanha a frase (`direcao.js`, regras de palavras no aparelho, sem IA).
+3. «O seu contrato»: duração, por que importa, o mínimo do dia, «Quando e onde», a «Área da missão» (já marcada pela frase; sem pista, Rotina) e «Assunto (opcional)». Na missão de parar ou fazer menos, o mínimo vira o limite e aparece o cartão do consentimento, com a caixa sempre desmarcada: sem ela, o plano «quando der vontade» não é pedido nem enviado.
+4. Os dias da missão (`dias-da-missao.js`), no mínimo 3.
+5. Avisos: a caixa dos lembretes e, no iPhone fora da Tela de Início, como instalar. «Começar a missão» cria a missão.
+
+A descrição da missão não é pedida aqui, e a missão nasce sem `context`. O campo fica na Missão e no Grande Irmão, quando ele pede, sempre com o aviso de saúde logo acima (`contexto.js`).
+
+O rascunho leva `formato: 5`. Um rascunho sem essa marca é do começo antigo, de 4 passos: do contrato em diante ele abre uma casa à frente. Se já trazia uma descrição, ela vai junto quando a missão é criada e pode ser vista e mudada na Missão.
+
+A checagem é `node nexus-v2/dev/checar-comeco.js` (com `PRINTS=pasta`, também grava os prints).
 
 No mock, para ver os estados do começo:
 
 - Objetivo exatamente `falha` → o servidor de teste responde erro.
 - Objetivo exatamente `lento` → o botão fica em "Criando a missão…" por 8 segundos e depois cria.
 - E-mail `com-missao@exemplo.com` → depois de entrar, cai direto no Hoje.
-- Sem internet no passo 1 ou 2: "Sem internet. Assim que a conexão voltar, tente de novo."
-- Sem internet no passo 3: "Sem internet. A missão ainda não foi criada."
+- Sem internet nos passos 1 a 4: "Sem internet. Assim que a conexão voltar, tente de novo."
+- Sem internet no passo 5: "Sem internet. A missão ainda não foi criada."
 
 O horário do lembrete vai para `PUT /api/users/me/reminder`. Essa rota ainda não existe no servidor de verdade. O mock responde. Se a rota falhar, a missão continua e o horário fica gravado neste aparelho. A tela Ajustes usa a mesma chamada. Lá, se a rota falhar, o horário não é trocado e a tela pede para tentar de novo.
 

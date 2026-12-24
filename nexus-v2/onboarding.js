@@ -1,10 +1,11 @@
-/* Começo da missão, em quatro passos.
-   Os passos 1, 2 e 3 não falam com o servidor.
-   Parte 4 (18/12): o passo 1 tem a direção (começar/fazer mais × parar/fazer
-   menos) e o passo 2 a Área, as duas sugeridas pela frase em direcao.js, no
+/* Começo da missão, em cinco passos, uma pergunta por vez (24/12):
+   caminho, frase, contrato, dias e avisos. Os passos 1 a 4 não falam com o
+   servidor. A descrição não é pedida aqui: fica na Missão e no Grande Irmão.
+   Parte 4 (18/12): o passo 2 tem a direção (começar/fazer mais × parar/fazer
+   menos) e o passo 3 a Área, as duas sugeridas pela frase em direcao.js, no
    aparelho e sem IA. A área sempre vai; a direção fica só no aparelho.
-   O passo 3 escolhe os dias da missão (de 3 a 7; textos em dias-da-missao.js).
-   O passo 4 cria a missão e, se a pessoa aceitou, liga o aviso.
+   O passo 4 escolhe os dias da missão (de 3 a 7; textos em dias-da-missao.js).
+   O passo 5 cria a missão e, se a pessoa aceitou, liga o aviso.
    Com os 7 dias marcados, mission_weekdays não vai no pedido: a missão sem
    escolha nunca depende da migração 004 do servidor. */
 
@@ -13,12 +14,14 @@ var TEXTO_SEM_REDE = "Sem internet. Assim que a conexão voltar, tente de novo."
 var TEXTO_SEM_REDE_MISSAO = NexusDias.TEXTOS.semRedeMissao;
 var TEXTO_FALHA_MISSAO = "Não foi possível criar a missão. Tente de novo.";
 var LIMITE_AVISO_MS = 8000;
+/* Rascunho com 5 passos. Sem esta marca, é o antigo, de 4: o caminho e a
+   frase eram um passo só, então do contrato em diante tudo anda uma casa. */
+var FORMATO_RASCUNHO = 5;
 
 var AREAS = ["mente", "corpo", "rotina"];
 /* Lista fechada aceita pelo servidor. Qualquer outro valor volta como vazio. */
 var CATEGORIAS = ["aprendizagem", "fitness", "outro"];
-/* Duração da missão (decisão de 05/12). Só a de 30 dias conta para mérito
-   e para criar comunidade. Valor fora da lista volta para 30. */
+/* Duração da missão (decisão de 05/12). Valor fora da lista volta para 30. */
 var DURACOES = [7, 14, 30];
 var DURACAO_PADRAO = 30;
 
@@ -31,6 +34,7 @@ var estado = {
   direcao: "mais",
   direcaoTocada: false,
   subject: "",
+  /* Só vem de um rascunho antigo: esta tela não pede mais a descrição. */
   context: "",
   why_it_matters: "",
   daily_minimum: "",
@@ -121,7 +125,8 @@ function lerRascunho() {
     var dados = JSON.parse(bruto);
     if (!dados || typeof dados !== "object") return;
     var categoria = categoriaValida(dados.category);
-    var passo = dados.passo === 2 || dados.passo === 3 || dados.passo === 4 ? dados.passo : 1;
+    var passo = [2, 3, 4, 5].indexOf(dados.passo) === -1 ? 1 : dados.passo;
+    if (dados.formato !== FORMATO_RASCUNHO && passo > 1) passo = Math.min(passo + 1, 5);
     estado.category = categoria;
     estado.title = textoLimpo(dados.title, 255);
     estado.area = areaValida(dados.area) || NexusDirecao.AREA_PADRAO;
@@ -137,9 +142,10 @@ function lerRascunho() {
     if (Array.isArray(dados.mission_weekdays)) estado.mission_weekdays = NexusDias.limpar(dados.mission_weekdays);
     estado.diasVistos = dados.diasVistos === true;
     estado.passo = passo;
-    if (estado.passo > 1 && (!estado.category || !estado.title.trim())) estado.passo = 1;
-    if (estado.passo > 2 && (!estado.why_it_matters.trim() || !estado.daily_minimum.trim())) estado.passo = 2;
-    if (estado.passo > 3 && !NexusDias.pedido(estado.mission_weekdays).ok) estado.passo = 3;
+    if (estado.passo > 1 && !estado.category) estado.passo = 1;
+    if (estado.passo > 2 && !estado.title.trim()) estado.passo = 2;
+    if (estado.passo > 3 && (!estado.why_it_matters.trim() || !estado.daily_minimum.trim())) estado.passo = 3;
+    if (estado.passo > 4 && !NexusDias.pedido(estado.mission_weekdays).ok) estado.passo = 4;
   } catch (erro) {
     estado.passo = 1;
   }
@@ -188,6 +194,7 @@ function abrirAjudaDoContrato() {
 function guardarRascunho() {
   try {
     sessionStorage.setItem(CHAVE_RASCUNHO, JSON.stringify({
+      formato: FORMATO_RASCUNHO,
       passo: estado.passo,
       category: estado.category,
       title: estado.title,
@@ -196,7 +203,7 @@ function guardarRascunho() {
       direcao: estado.direcao,
       direcaoTocada: estado.direcaoTocada,
       subject: estado.subject,
-      context: estado.context,
+      context: estado.context || undefined,
       why_it_matters: estado.why_it_matters,
       daily_minimum: estado.daily_minimum,
       commitment_window: estado.commitment_window,
@@ -290,7 +297,7 @@ function sugerirDirecao(evento) {
   if (aviso && botao && evento) aviso.textContent = "Marcado: " + botao.textContent.trim();
 }
 
-/* Ao chegar no passo 2: sem toque na área, ela vem da frase. */
+/* Ao chegar no contrato: sem toque na área, ela vem da frase. */
 function sugerirArea() {
   var dica = document.getElementById("area-dica");
   if (estado.areaTocada) {
@@ -327,16 +334,12 @@ function atualizarContadorAssunto() {
   contador.classList.toggle("no-limite", n >= 60);
 }
 
-/* O mesmo contador de 280 das notas e do chat (nota-limite.js). */
-var atualizarContadorContexto = function () {};
-
 function lerCampos() {
   estado.category = categoriaEscolhida();
   estado.title = document.getElementById("objetivo").value;
   estado.area = areaEscolhida() || NexusDirecao.AREA_PADRAO;
   estado.direcao = direcaoEscolhida();
   estado.subject = document.getElementById("assunto").value;
-  estado.context = document.getElementById("contexto").value;
   estado.why_it_matters = document.getElementById("porque").value;
   estado.daily_minimum = document.getElementById("minimo").value;
   estado.commitment_window = document.getElementById("janela").value;
@@ -356,8 +359,6 @@ function aplicarRascunho() {
   sugerirArea();
   document.getElementById("assunto").value = estado.subject;
   atualizarContadorAssunto();
-  document.getElementById("contexto").value = estado.context;
-  atualizarContadorContexto();
   document.getElementById("porque").value = estado.why_it_matters;
   document.getElementById("minimo").value = estado.daily_minimum;
   document.getElementById("janela").value = estado.commitment_window;
@@ -425,14 +426,14 @@ function atualizarPrevia() {
   preencherTrecho(document.getElementById("previa-objetivo"), document.getElementById("objetivo").value);
   preencherTrecho(document.getElementById("previa-minimo"), document.getElementById("minimo").value);
   preencherTrecho(document.getElementById("previa-porque"), document.getElementById("porque").value);
-  /* A linha «Dias» é preenchida depois que a pessoa passa pelo passo 3. */
+  /* A linha «Dias» é preenchida depois que a pessoa passa pelo passo 4. */
   preencherTrecho(document.getElementById("previa-dias"), estado.diasVistos ? NexusDias.resumo(diasMarcados()) : "");
   /* Sem dias escolhidos ainda, a linha some em vez de ficar com «…». */
   var linhaDias = document.getElementById("previa-dias");
   if (linhaDias && linhaDias.parentElement) linhaDias.parentElement.hidden = !estado.diasVistos;
 }
 
-/* ---------- Passo 3: os dias ---------- */
+/* ---------- Passo 4: os dias ---------- */
 
 var DESENHO_VISTO = "M5 12.5l4.5 4.5L19 7.5";
 
@@ -535,21 +536,21 @@ function aplicarTextosDosDias() {
 }
 
 function tituloDoPasso(numero) {
-  if (numero === 2) return "O seu contrato — Nexus";
-  if (numero === 3) return NexusDias.TEXTOS.titulo + " — Nexus";
-  if (numero === 4) return "Quer receber avisos? — Nexus";
+  if (numero === 2) return "Diga em uma frase — Nexus";
+  if (numero === 3) return "O seu contrato — Nexus";
+  if (numero === 4) return NexusDias.TEXTOS.titulo + " — Nexus";
+  if (numero === 5) return "Quer receber avisos? — Nexus";
   return "O que você quer cumprir? — Nexus";
 }
 
 function mostrarPasso(numero, moverFoco) {
   estado.passo = numero;
   lerCampos();
-  document.getElementById("passo-1").hidden = numero !== 1;
-  document.getElementById("passo-2").hidden = numero !== 2;
-  document.getElementById("passo-3").hidden = numero !== 3;
-  document.getElementById("passo-4").hidden = numero !== 4;
+  [1, 2, 3, 4, 5].forEach(function (n) {
+    document.getElementById("passo-" + n).hidden = n !== numero;
+  });
   document.title = tituloDoPasso(numero);
-  if (numero === 4) {
+  if (numero === 5) {
     fecharIndisponivel();
   }
   window.scrollTo(0, 0);
@@ -577,7 +578,7 @@ async function inscreverSeAceito() {
   await nexusInscreverAvisos();
 }
 
-function travarPasso4(ligado) {
+function travarPasso5(ligado) {
   document.querySelectorAll("[data-voltar]").forEach(function (botao) {
     botao.disabled = ligado;
   });
@@ -640,24 +641,32 @@ function vontadeParaEnviar() {
 
 function enviarPasso1(evento) {
   evento.preventDefault();
-  var objetivo = document.getElementById("objetivo");
   var grupo = document.getElementById("grupo-categoria");
-  var erroCategoria = document.getElementById("erro-categoria");
-  var erroObjetivo = document.getElementById("erro-objetivo");
   var alerta = document.getElementById("alerta-1");
   esconderAviso(alerta);
   lerCampos();
-  var textoCategoria = estado.category ? "" : "Escolha um caminho: estudo, academia ou outro objetivo.";
-  var textoObjetivo = estado.title.trim() ? "" : "Escreva o objetivo em uma frase.";
-  definirErro(grupo, erroCategoria, textoCategoria);
-  definirErro(objetivo, erroObjetivo, textoObjetivo);
-  if (textoCategoria || textoObjetivo) {
-    if (textoCategoria) {
-      var primeiro = grupo.querySelector("input");
-      if (primeiro) primeiro.focus();
-    } else {
-      objetivo.focus();
-    }
+  definirErro(grupo, document.getElementById("erro-categoria"), estado.category ? "" : "Escolha um caminho: estudo, academia ou outro objetivo.");
+  if (!estado.category) {
+    var primeiro = grupo.querySelector("input");
+    if (primeiro) primeiro.focus();
+    return;
+  }
+  if (navigator.onLine === false) {
+    mostrarAviso(alerta, "rede", TEXTO_SEM_REDE);
+    return;
+  }
+  mostrarPasso(2, true);
+}
+
+function enviarPasso2(evento) {
+  evento.preventDefault();
+  var objetivo = document.getElementById("objetivo");
+  var alerta = document.getElementById("alerta-2");
+  esconderAviso(alerta);
+  lerCampos();
+  definirErro(objetivo, document.getElementById("erro-objetivo"), estado.title.trim() ? "" : "Escreva o objetivo em uma frase.");
+  if (!estado.title.trim()) {
+    objetivo.focus();
     return;
   }
   if (navigator.onLine === false) {
@@ -666,16 +675,16 @@ function enviarPasso1(evento) {
   }
   sugerirArea();
   aplicarDirecaoNoContrato();
-  mostrarPasso(2, true);
+  mostrarPasso(3, true);
 }
 
-function enviarPasso2(evento) {
+function enviarPasso3(evento) {
   evento.preventDefault();
   var porque = document.getElementById("porque");
   var minimo = document.getElementById("minimo");
   var erroPorque = document.getElementById("erro-porque");
   var erroMinimo = document.getElementById("erro-minimo");
-  var alerta = document.getElementById("alerta-2");
+  var alerta = document.getElementById("alerta-3");
   esconderAviso(alerta);
   lerCampos();
   var textoPorque = estado.why_it_matters.trim() ? "" : "Diga por que isso importa para você.";
@@ -691,12 +700,12 @@ function enviarPasso2(evento) {
     mostrarAviso(alerta, "rede", TEXTO_SEM_REDE);
     return;
   }
-  mostrarPasso(3, true);
+  mostrarPasso(4, true);
 }
 
-function enviarPasso3(evento) {
+function enviarPasso4(evento) {
   evento.preventDefault();
-  var alerta = document.getElementById("alerta-3");
+  var alerta = document.getElementById("alerta-4");
   esconderAviso(alerta);
   lerCampos();
   var conferido = NexusDias.pedido(estado.mission_weekdays);
@@ -714,7 +723,7 @@ function enviarPasso3(evento) {
   estado.diasVistos = true;
   guardarRascunho();
   atualizarPrevia();
-  mostrarPasso(4, true);
+  mostrarPasso(5, true);
 }
 
 /* 503: a escolha dos dias ainda não existe no servidor (migração 004).
@@ -722,7 +731,7 @@ function enviarPasso3(evento) {
    Enquanto ele está aberto, «Começar a missão» some: um só botão principal
    («Começar com todos os dias»), e «Tentar de novo» fica como secundário. */
 function fecharIndisponivel() {
-  var alerta = document.getElementById("alerta-4");
+  var alerta = document.getElementById("alerta-5");
   if (alerta && alerta.querySelector("#btn-todos-os-dias")) esconderAviso(alerta);
   document.getElementById("btn-comecar").hidden = false;
 }
@@ -756,7 +765,7 @@ function mostrarIndisponivel(alerta, aoTodos, aoTentar) {
   document.getElementById("btn-comecar").hidden = true;
 }
 
-function enviarPasso4(evento) {
+function enviarPasso5(evento) {
   evento.preventDefault();
   criarAMissao({ semDias: false });
 }
@@ -764,9 +773,9 @@ function enviarPasso4(evento) {
 var TEXTO_LIMITE_MISSOES = "Você já tem {n} missões ativas. Termine ou abandone uma para abrir outra.";
 
 async function criarAMissao(opcoes) {
-  var form = document.getElementById("form-4");
+  var form = document.getElementById("form-5");
   if (form.dataset.ocupado === "sim") return;
-  var alerta = document.getElementById("alerta-4");
+  var alerta = document.getElementById("alerta-5");
   var botao = document.getElementById("btn-comecar");
   esconderAviso(alerta);
   botao.hidden = false;
@@ -780,7 +789,7 @@ async function criarAMissao(opcoes) {
   var conferido = NexusDias.pedido(estado.mission_weekdays);
   if (!conferido.ok) {
     /* Proteção: com menos de 3 dias nada é enviado. */
-    mostrarPasso(3, false);
+    mostrarPasso(4, false);
     mostrarErroDias(conferido.erro);
     focarGrupoDias();
     return;
@@ -795,7 +804,7 @@ async function criarAMissao(opcoes) {
 
   form.dataset.ocupado = "sim";
   definirCarregando(botao, true);
-  travarPasso4(true);
+  travarPasso5(true);
   var indo = false;
   try {
     var prova = estado.category === "outro" ? "text_note"
@@ -814,6 +823,8 @@ async function criarAMissao(opcoes) {
     pedido.area = areaValida(estado.area) || NexusDirecao.AREA_PADRAO;
     var assunto = estado.subject.trim();
     if (assunto) pedido.subject = assunto;
+    /* A missão nasce sem descrição. A exceção é o que já estava num rascunho
+       antigo: a pessoa escreveu para ir junto, e aparece na Missão. */
     var contexto = estado.context.replace(/\s+/g, " ").trim();
     if (contexto) pedido.context = contexto;
     pedido.duration_days = duracaoValida(estado.duration_days);
@@ -888,8 +899,8 @@ async function criarAMissao(opcoes) {
       return;
     }
     if (!resultado.ok && resultado.status === 400 && NexusDias.erroDoServidor(resultado.erro)) {
-      /* O texto do servidor aparece no lugar do aviso dos dias, no passo 3. */
-      mostrarPasso(3, false);
+      /* O texto do servidor aparece no lugar do aviso dos dias, no passo 4. */
+      mostrarPasso(4, false);
       mostrarErroDias(resultado.erro);
       focarGrupoDias();
       return;
@@ -935,7 +946,7 @@ async function criarAMissao(opcoes) {
     if (!indo) {
       form.dataset.ocupado = "";
       definirCarregando(botao, false);
-      travarPasso4(false);
+      travarPasso5(false);
     }
   }
 }
@@ -956,14 +967,6 @@ function atualizarBarra() {
 }
 
 function iniciar() {
-  /* Comunidade fora do beta (abas.js): a dica «…para criar comunidade» some;
-     volta com o interruptor ligado. */
-  var dicaDuracao = document.getElementById("duracao-dica");
-  if (dicaDuracao && !(window.NexusAbas && NexusAbas.comunidadeAtiva())) {
-    dicaDuracao.hidden = true;
-    var grupoDuracao = document.getElementById("grupo-duracao");
-    if (grupoDuracao) grupoDuracao.removeAttribute("aria-describedby");
-  }
   ligarDuracao();
   aplicarTextosDosDias();
   montarDias();
@@ -975,6 +978,7 @@ function iniciar() {
   document.getElementById("form-2").addEventListener("submit", enviarPasso2);
   document.getElementById("form-3").addEventListener("submit", enviarPasso3);
   document.getElementById("form-4").addEventListener("submit", enviarPasso4);
+  document.getElementById("form-5").addEventListener("submit", enviarPasso5);
   caixasDosDias().forEach(function (caixa) {
     caixa.addEventListener("change", function () {
       atualizarDias(true);
@@ -1043,10 +1047,6 @@ function iniciar() {
     lerCampos();
     atualizarContadorAssunto();
   });
-  atualizarContadorContexto = window.NexusNota.ligar("contexto", "contexto-contador", "contexto-aviso");
-  /* Aviso de saúde do campo (beta-3): texto num lugar só, em contexto.js. */
-  if (window.NexusContexto) window.NexusContexto.aplicar(document);
-  document.getElementById("contexto").addEventListener("input", lerCampos);
 
   limparErroAoDigitar(document.getElementById("objetivo"), document.getElementById("erro-objetivo"));
   limparErroAoDigitar(document.getElementById("porque"), document.getElementById("erro-porque"));
