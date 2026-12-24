@@ -600,6 +600,31 @@ main:has(> .topo) {
   white-space: normal;
 }
 
+/* ⚠️ Conversa: ela abre no fim, então a faixa acompanha a rolagem e a ajuda fica
+   sempre à vista. Quando «Voltar» e a ajuda não cabem numa linha, só a da ajuda
+   fica presa (--faixa-topo, medida em conversa.js). O papel atrás é o da tela. */
+.tela-conversa > .topo {
+  position: sticky;
+  top: calc(var(--safe-top) + var(--faixa-topo, 0px));
+  z-index: 4;
+}
+
+.tela-conversa > .topo::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  top: calc(-1 * var(--space-3) - var(--safe-top));
+  right: calc(-1 * var(--margem-tela));
+  bottom: 0;
+  left: calc(-1 * var(--margem-tela));
+  border-bottom: 1px solid transparent;
+  background: var(--bg);
+}
+
+.tela-conversa.rolada > .topo::before {
+  border-bottom-color: var(--border-soft);
+}
+
 /* ---------- Desenho do perfil (spec da Clara, 22/12; avatares.js) ----------
    Traço na cor do texto, sem cor própria e sem brilho. Ao lado de um nome:
    32 px, decorativo (aria-hidden). Sem desenho: círculo com a inicial

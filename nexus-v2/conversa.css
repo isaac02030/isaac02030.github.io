@@ -264,6 +264,39 @@
   background: var(--bg);
 }
 
+/* Tela baixa (teclado aberto ou zoom grande): o campo preso cobriria a conversa.
+   Ele desce com ela, no fim (classe posta por conversa.js). */
+.compositor.solto {
+  position: static;
+}
+
+/* Com pouca altura, quem escreve fica com o lugar da barra das abas. Ela volta
+   ao sair do campo e do «Enviar» (senão o toque no botão erraria o alvo) ou ao
+   fechar o teclado. */
+@media (max-height: 440px) {
+  body:has(.compositor:focus-within) .abas {
+    display: none;
+  }
+
+  .tela-conversa:has(.compositor:focus-within) {
+    --altura-abas: 0px;
+  }
+}
+
+/* O foco nunca para atrás da faixa de cima nem do campo de escrever. */
+.fio button,
+.ir-novas,
+.chip-frase {
+  scroll-margin-top: var(--alto-faixa, 4rem);
+  scroll-margin-bottom: var(--alto-pe, 12rem);
+}
+
+.compositor textarea,
+.compositor button {
+  scroll-margin-top: var(--alto-faixa, 4rem);
+  scroll-margin-bottom: calc(var(--altura-abas) + var(--safe-bottom));
+}
+
 .compositor-rotulo {
   font: var(--text-small);
   color: var(--text-muted);

@@ -14,6 +14,8 @@ var TEXTO_SEM_REDE = "Sem internet. Assim que a conexão voltar, tente de novo."
 var TEXTO_SEM_REDE_MISSAO = NexusDias.TEXTOS.semRedeMissao;
 var TEXTO_FALHA_MISSAO = "Não foi possível criar a missão. Tente de novo.";
 var LIMITE_AVISO_MS = 8000;
+/* Sem resposta, o servidor ainda pode estar gravando: a segunda conferida espera. */
+var ESPERA_CONFERIR_MS = 2000;
 /* Rascunho com 5 passos. Sem esta marca, é o antigo, de 4: o caminho e a
    frase eram um passo só, então do contrato em diante tudo anda uma casa. */
 var FORMATO_RASCUNHO = 5;
@@ -41,7 +43,9 @@ var estado = {
   commitment_window: "",
   duration_days: DURACAO_PADRAO,
   mission_weekdays: NexusDias.TODOS.slice(),
-  diasVistos: false
+  diasVistos: false,
+  /* Pedido de criar que saiu e ainda não teve resposta certa (ver «Envio»). */
+  envio: null
 };
 
 /* Missão de parar (Parte 5). O «quando der vontade» fica só na memória da
@@ -141,6 +145,7 @@ function lerRascunho() {
     estado.duration_days = duracaoValida(dados.duration_days);
     if (Array.isArray(dados.mission_weekdays)) estado.mission_weekdays = NexusDias.limpar(dados.mission_weekdays);
     estado.diasVistos = dados.diasVistos === true;
+    estado.envio = envioValido(dados.envio);
     estado.passo = passo;
     if (estado.passo > 1 && !estado.category) estado.passo = 1;
     if (estado.passo > 2 && !estado.title.trim()) estado.passo = 2;
@@ -163,6 +168,7 @@ function apagarContratoDoAparelho() {
   estado.title = "";
   estado.subject = "";
   estado.context = "";
+  estado.envio = null;
   estado.why_it_matters = "";
   estado.daily_minimum = "";
   estado.category = "";
@@ -209,7 +215,8 @@ function guardarRascunho() {
       commitment_window: estado.commitment_window,
       duration_days: estado.duration_days,
       mission_weekdays: estado.mission_weekdays,
-      diasVistos: estado.diasVistos
+      diasVistos: estado.diasVistos,
+      envio: estado.envio || undefined
     }));
   } catch (erro) {
     /* Sem espaço no aparelho, os campos da página ainda guardam o que foi digitado. */
@@ -771,6 +778,67 @@ function enviarPasso5(evento) {
   criarAMissao({ semDias: false });
 }
 
+/* ---------- Envio: a resposta de criar pode se perder ----------
+   Antes de cada pedido, a tela lê as missões que já existem e anota os ids no
+   rascunho. Se a resposta não chega, a missão criada é a que tem a mesma frase
+   e não estava na lista. Assim, repetir nunca cria a segunda sem querer, e uma
+   missão antiga igual (de propósito) não é confundida com a nova.
+   envio: { antes: [ids], title, category, texto, aviso }. O plano da vontade
+   não entra: ele não fica no aparelho. */
+function envioValido(e) {
+  if (!e || typeof e !== "object" || !Array.isArray(e.antes) || typeof e.title !== "string" || !e.title) return null;
+  return { antes: e.antes.map(String), title: e.title, category: String(e.category || ""), texto: String(e.texto || ""), aviso: typeof e.aviso === "string" ? e.aviso : "" };
+}
+
+function anotarEnvio(envio) {
+  estado.envio = envio;
+  guardarRascunho();
+}
+
+/* A lista de missões, ou null quando não deu para ler. */
+async function lerMissoes() {
+  var lista = await NexusApi.listarMissoes();
+  if (lista.ok && Array.isArray(lista.dados)) return { missoes: lista.dados };
+  return { missoes: null, semRede: lista.semRede === true, sessaoEncerrada: lista.sessaoEncerrada === true };
+}
+
+function acharEnviada(envio, missoes) {
+  return missoes.filter(function (m) {
+    return m && m.id != null && envio.antes.indexOf(String(m.id)) === -1 &&
+      String(m.title || "").trim() === envio.title && String(m.category || "") === envio.category;
+  })[0] || null;
+}
+
+/* Depois de uma resposta perdida. missao: existe. semCerteza: não deu para ler. */
+async function conferirEnvio(espera) {
+  var lida = await lerMissoes();
+  var achada = lida.missoes && acharEnviada(estado.envio, lida.missoes);
+  if (!achada && espera) {
+    await new Promise(function (resolve) { setTimeout(resolve, ESPERA_CONFERIR_MS); });
+    lida = await lerMissoes();
+    achada = lida.missoes && acharEnviada(estado.envio, lida.missoes);
+  }
+  return { missao: achada || null, semCerteza: !lida.missoes, sessaoEncerrada: lida.sessaoEncerrada };
+}
+
+/* A missão existe, mas a pessoa mudou o texto depois: nada se perde e nada é
+   criado sozinho. Ela vê a que existe ou começa outra. */
+function mostrarJaCriada(alerta, missao) {
+  mostrarAviso(alerta, "info", NexusDias.TEXTOS.jaCriada);
+  var corpo = document.createElement("div");
+  corpo.className = "alerta-corpo";
+  corpo.appendChild(alerta.querySelector("p"));
+  var ver = document.createElement("a");
+  ver.className = "btn btn-secundario";
+  ver.id = "link-ja-criada";
+  var busca = new URLSearchParams(location.search);
+  busca.set("missao", String(missao.id));
+  ver.href = "missao.html?" + busca.toString();
+  ver.textContent = NexusDias.TEXTOS.verMissao;
+  corpo.appendChild(ver);
+  alerta.appendChild(corpo);
+}
+
 var TEXTO_LIMITE_MISSOES = "Você já tem {n} missões ativas. Termine ou abandone uma para abrir outra.";
 
 async function criarAMissao(opcoes) {
@@ -799,7 +867,7 @@ async function criarAMissao(opcoes) {
   var querAviso = document.getElementById("quero-lembretes").checked && "Notification" in window && Notification.permission === "granted";
 
   if (navigator.onLine === false) {
-    mostrarAviso(alerta, "rede", TEXTO_SEM_REDE_MISSAO);
+    mostrarAviso(alerta, "rede", estado.envio ? NexusDias.TEXTOS.semCerteza : TEXTO_SEM_REDE_MISSAO);
     return;
   }
 
@@ -807,6 +875,42 @@ async function criarAMissao(opcoes) {
   definirCarregando(botao, true);
   travarPasso5(true);
   var indo = false;
+  var avisoSaude = "";
+  /* A missão existe: avisos, limpeza do rascunho e Hoje. */
+  async function terminar(missao) {
+    if (querAviso) {
+      try {
+        await comTempo(inscreverSeAceito(), LIMITE_AVISO_MS);
+      } catch (erroAviso) {
+        /* A missão já existe. O aviso pode ser ligado depois. */
+      }
+    }
+    /* Lembretes: só com a confirmação marcada (PUT reminders: true). Sem ela,
+       nada liga, mesmo com o aviso permitido. Falha aqui não desfaz a missão:
+       a escolha pode ser feita depois em Ajustes › Meus dados. */
+    if (document.getElementById("quero-lembretes").checked) {
+      try {
+        await NexusApi.mudarLembretes(true);
+      } catch (erroEscolha) {
+        /* Segue para o Hoje. */
+      }
+    }
+    /* A direção também fica neste aparelho (servidor antes da 026, Parte 4). */
+    NexusDirecao.guardar(missao.id, estado.direcao);
+    /* Falhou o sim da 5-C: o Hoje mostra o aviso uma vez. */
+    if (avisoSaude) {
+      try { sessionStorage.setItem("nexus_v2_aviso_parar", avisoSaude); } catch (erroAviso) {}
+    }
+    indo = true;
+    try {
+      sessionStorage.removeItem(CHAVE_RASCUNHO);
+      localStorage.removeItem(CHAVE_RASCUNHO);
+    } catch (erroLimpar) {
+      /* A página seguinte abre mesmo assim. */
+    }
+    nexusMarcarUrsoSim();
+    location.href = "hoje.html" + location.search;
+  }
   try {
     var prova = estado.category === "outro" ? "text_note"
       : estado.category === "fitness" ? "workout_proof" : "study_note";
@@ -833,7 +937,31 @@ async function criarAMissao(opcoes) {
        foi marcada agora, o sim é guardado ANTES; se falhar, a missão nasce
        sem o plano e a tela avisa depois. */
     pedido.direction = NexusDirecao.valida(estado.direcao) || "mais";
-    var avisoSaude = "";
+    /* Antes de criar: um pedido anterior sem resposta já virou missão? */
+    var texto = JSON.stringify(pedido);
+    var antes = await lerMissoes();
+    if (antes.sessaoEncerrada) return;
+    if (!antes.missoes) {
+      /* Nada saiu agora. Só se sabe que não foi criada se nada saiu antes. */
+      if (estado.envio) mostrarAviso(alerta, "rede", NexusDias.TEXTOS.semCerteza);
+      else if (antes.semRede) mostrarAviso(alerta, "rede", TEXTO_SEM_REDE_MISSAO);
+      else mostrarAviso(alerta, "falha", TEXTO_FALHA_MISSAO);
+      return;
+    }
+    var achada = estado.envio ? acharEnviada(estado.envio, antes.missoes) : null;
+    if (achada) {
+      var plano = vontadeParaEnviar();
+      var planoNovo = plano !== "" && !estado.envio.aviso && plano !== String(achada.urge_plan || "").trim();
+      if (estado.envio.texto !== texto || planoNovo) {
+        anotarEnvio(null);
+        mostrarJaCriada(alerta, achada);
+        return;
+      }
+      avisoSaude = estado.envio.aviso;
+      await terminar(achada);
+      return;
+    }
+    anotarEnvio({ antes: antes.missoes.map(function (m) { return String(m && m.id); }), title: pedido.title, category: pedido.category, texto: texto, aviso: "" });
     if (pedido.direction === "menos" && parar.saude !== "yes" && parar.saude !== "indisponivel" && document.getElementById("saude-caixa").checked) {
       var sim = await NexusApi.autorizarSaude();
       if (sim && sim.ok) parar.saude = "yes";
@@ -862,8 +990,22 @@ async function criarAMissao(opcoes) {
       delete pedido.context;
       resultado = await NexusApi.criarMissao(pedido);
     }
-    if (resultado.semRede) {
-      mostrarAviso(alerta, "rede", TEXTO_SEM_REDE_MISSAO);
+    if (resultado.sessaoEncerrada) return;
+    /* Sem resposta certa (a conexão caiu, ou o servidor falhou no meio): quem
+       diz se a missão existe é a lista dele, nunca a tela. */
+    var perdida = resultado.semRede || (resultado.status >= 500 && resultado.status !== 503) ||
+      (resultado.ok && !(resultado.dados && (resultado.dados.mission || resultado.dados.crisis === true)));
+    if (perdida) {
+      estado.envio.aviso = avisoSaude;
+      guardarRascunho();
+      var conferida = await conferirEnvio(resultado.semRede || resultado.status > 500);
+      if (conferida.sessaoEncerrada) return;
+      if (conferida.missao) {
+        await terminar(conferida.missao);
+        return;
+      }
+      if (conferida.semCerteza) mostrarAviso(alerta, "rede", NexusDias.TEXTOS.semCerteza);
+      else mostrarAviso(alerta, "falha", TEXTO_FALHA_MISSAO);
       return;
     }
     /* Crise no contrato (PR 47 do servidor): 200 com crisis: true. A missão
@@ -876,6 +1018,9 @@ async function criarAMissao(opcoes) {
       abrirAjudaDoContrato();
       return;
     }
+    /* Resposta certa do servidor: criou ou recusou. Não há o que conferir. */
+    if (resultado.status !== 503) estado.envio = null;
+    guardarRascunho();
     var codigo = resultado.dados && typeof resultado.dados.code === "string" ? resultado.dados.code : "";
     /* No máximo 3 missões ativas (decisão de 01/12): 409 mission_limit.
        Nada é criado; a frase aprovada diz o que fazer. */
@@ -911,38 +1056,7 @@ async function criarAMissao(opcoes) {
       mostrarAviso(alerta, "falha", TEXTO_FALHA_MISSAO);
       return;
     }
-    if (querAviso) {
-      try {
-        await comTempo(inscreverSeAceito(), LIMITE_AVISO_MS);
-      } catch (erroAviso) {
-        /* A missão já existe. O aviso pode ser ligado depois. */
-      }
-    }
-    /* Lembretes: só com a confirmação marcada (PUT reminders: true). Sem ela,
-       nada liga, mesmo com o aviso permitido. Falha aqui não desfaz a missão:
-       a escolha pode ser feita depois em Ajustes › Meus dados. */
-    if (document.getElementById("quero-lembretes").checked) {
-      try {
-        await NexusApi.mudarLembretes(true);
-      } catch (erroEscolha) {
-        /* Segue para o Hoje. */
-      }
-    }
-    /* A direção também fica neste aparelho (servidor antes da 026, Parte 4). */
-    NexusDirecao.guardar(resultado.dados.mission.id, estado.direcao);
-    /* Falhou o sim da 5-C: o Hoje mostra o aviso uma vez. */
-    if (avisoSaude) {
-      try { sessionStorage.setItem("nexus_v2_aviso_parar", avisoSaude); } catch (erroAviso) {}
-    }
-    indo = true;
-    try {
-      sessionStorage.removeItem(CHAVE_RASCUNHO);
-      localStorage.removeItem(CHAVE_RASCUNHO);
-    } catch (erroLimpar) {
-      /* A página seguinte abre mesmo assim. */
-    }
-    nexusMarcarUrsoSim();
-    location.href = "hoje.html" + location.search;
+    await terminar(resultado.dados.mission);
   } finally {
     if (!indo) {
       form.dataset.ocupado = "";

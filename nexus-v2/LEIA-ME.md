@@ -58,6 +58,12 @@ Toda tela, fora `crise.html`, `privacidade.html` e `termos.html`, começa pela m
 
 Tela nova: comece o `<main>` pela faixa e ponha a tela em `TELAS`, em `dev/checar-molde.js`; sem isso a checagem reprova. Ela percorre todas as telas em seis tamanhos e roda com `node nexus-v2/dev/checar-molde.js` (com `--prints pasta` faz os prints).
 
+## Conversa e missão repetida (cache v125)
+
+- ⚠️ A Conversa abre no fim, e a faixa do topo acompanha a rolagem: «Precisa de ajuda agora?» fica sempre à vista. Quando «Voltar» e a ajuda não cabem numa linha, só a linha da ajuda fica presa (`ajustarFaixa`, em `conversa.js`). Com o teclado aberto, a conversa continua no fim. Em tela muito baixa o campo de escrever desce com a conversa, em vez de cobri-la, e a barra das abas some enquanto se escreve.
+- O `checar-molde.js` mede a ajuda como a tela abriu, sem rolar antes, e percorre a Conversa curta e comprida, com o teclado e no meio da rolagem.
+- Criar a missão: antes do pedido, `onboarding.js` lê as missões e anota os ids no rascunho (`envio`). Se a resposta se perde, a lista do servidor diz se a missão existe: existe, segue para o Hoje; não existe, dá para repetir; não deu para ler, a tela diz que não sabe e nada é enviado até conseguir conferir. Duas missões iguais de propósito continuam possíveis. A checagem é `node nexus-v2/dev/checar-missao-repetida.js`.
+
 ## Telas sem moldura; Cantinho e mérito em Ajustes (cache v124)
 
 - O conteúdo vai direto no papel, em `.miolo` (até 27rem), com a mesma margem em toda tela. A moldura grande (`.cartao`) saiu. Continuam com borda só o cartão «Hoje», os avisos, os campos e as escolhas.
@@ -106,7 +112,7 @@ No mock, para ver os estados do começo:
 - Objetivo exatamente `lento` → o botão fica em "Criando a missão…" por 8 segundos e depois cria.
 - E-mail `com-missao@exemplo.com` → depois de entrar, cai direto no Hoje.
 - Sem internet nos passos 1 a 4: "Sem internet. Assim que a conexão voltar, tente de novo."
-- Sem internet no passo 5: "Sem internet. A missão ainda não foi criada."
+- Sem internet no passo 5, sem nenhum pedido enviado: "Sem internet. A missão não foi criada." Se um pedido já saiu e a resposta se perdeu, ver «Conversa e missão repetida».
 
 O horário do lembrete vai para `PUT /api/users/me/reminder`. Essa rota ainda não existe no servidor de verdade. O mock responde. Se a rota falhar, a missão continua e o horário fica gravado neste aparelho. A tela Ajustes usa a mesma chamada. Lá, se a rota falhar, o horário não é trocado e a tela pede para tentar de novo.
 

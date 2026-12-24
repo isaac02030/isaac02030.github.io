@@ -28,6 +28,10 @@
     comecarComTodos: "Começar com todos os dias",
     tentarDeNovo: "Tentar de novo",
     semRedeMissao: "Sem internet. A missão não foi criada. Tente de novo quando a conexão voltar.",
+    /* A resposta se perdeu no caminho (24/12): a tela só diz o que sabe. */
+    semCerteza: "Não deu para saber se a missão foi criada. O que você escreveu continua aqui. Tente de novo quando a conexão voltar: antes de criar, o Nexus confere.",
+    jaCriada: "A missão já tinha sido criada, com o texto de antes. Se você começar de novo, será outra missão.",
+    verMissao: "Ver a missão criada",
     avisoLembrete: "O aviso só toca nos dias da missão."
   };
 
