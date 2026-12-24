@@ -372,16 +372,18 @@ CASOS.quantidades = async function () {
     { nome: "um", caso: simples({}, [4]), quer: "1 dia registrado", alt: "Lembrança: 30 dias, 1 registrado" },
     { nome: "muitas-faltas", caso: simples({}, [1, 2, 3, 9, 20]), quer: "5 dias registrados", alt: "Lembrança: 30 dias, 5 registrados" },
     { nome: "7-dias", caso: simples({ duration_days: 7, day: 8 }, faixa(7, [3])), quer: "6 dias registrados", alt: "Lembrança: 7 dias, 6 registrados", arquivo: "nexus-7-dias.png" },
-    { nome: "forma-folha", caso: Object.assign(simples(), { forma: "folha" }), local: { nexus_v2_forma: "folha" }, quer: "26 dias registrados", alt: "Lembrança: 30 dias, 26 registrados" }
+    { nome: "forma-folha", caso: Object.assign(simples(), { forma: "folha" }), local: { nexus_v2_forma: "folha" }, quer: "26 dias registrados", alt: "Lembrança: 30 dias, 26 registrados" },
+    { nome: "forma-costura", caso: Object.assign(simples(), { forma: "costura" }), local: { nexus_v2_forma: "costura" }, quer: "26 dias registrados", alt: "Lembrança: 30 dias, 26 registrados" },
+    { nome: "forma-costura-escuro", escuro: true, caso: Object.assign(simples(), { forma: "costura" }), local: { nexus_v2_forma: "costura" }, quer: "26 dias registrados", alt: "Lembrança: 30 dias, 26 registrados" }
   ];
   var vistas = {};
   for (var c of lista) {
-    var t = await abrir("dia-30.html", { caso: c.caso, local: c.local });
+    var t = await abrir("dia-30.html", { caso: c.caso, local: c.local, escuro: c.escuro });
     if (!await pronta(t)) e.push(c.nome + ": sem imagem");
     var i = await estado(t);
     if (i.escritos.indexOf(c.quer) === -1 || i.alt !== c.alt) e.push(c.nome + ": " + i.escritos.join("|") + " / " + i.alt);
     if (i.escritos.length !== 4) e.push(c.nome + ": frase a mais na imagem (" + i.escritos.join("|") + ")");
-    if (c.nome !== "7-dias" && c.nome !== "forma-folha") await guardarTela(t, "tela-" + (c.nome === "um" ? "1-registro" : c.nome), "lembranca");
+    if (c.nome !== "7-dias" && c.nome.indexOf("forma-") !== 0) await guardarTela(t, "tela-" + (c.nome === "um" ? "1-registro" : c.nome), "lembranca");
     var d = await baixar(t);
     vistas[c.nome] = d.dados.toString("base64");
     if (d.nome !== (c.arquivo || "nexus-30-dias.png")) e.push(c.nome + ": arquivo " + d.nome);
@@ -391,6 +393,7 @@ CASOS.quantidades = async function () {
   var comum = await abrir("dia-30.html", { caso: simples() });
   await pronta(comum);
   if ((await baixar(comum)).dados.toString("base64") === vistas["forma-folha"]) e.push("a forma em uso não chegou à imagem");
+  if ((await baixar(comum)).dados.toString("base64") === vistas["forma-costura"]) e.push("a Costura saiu como a forma padrão");
   await comum.contexto.close();
   /* A forma muda com a resposta do servidor: a imagem acompanha. */
   var tardia = await abrir("dia-30.html", { caso: Object.assign(simples(), { forma: "folha", demora: 900 }) });
@@ -749,6 +752,7 @@ var MUTANTES = [
   { nome: "bloco com zero", casos: ["quantidades"], arquivo: "lembranca.js", de: "if (!registrados) return null;", para: "" },
   { nome: "singular errado", casos: ["quantidades"], arquivo: "lembranca.js", de: '"dia registrado", "dias registrados"', para: '"dias registrados", "dias registrados"' },
   { nome: "data sem conferir", casos: ["quantidades"], arquivo: "lembranca.js", de: "return comeco.getTime() - inicio > 2 * MS_DIA || inicio - comeco.getTime() > MS_DIA ? null : inicio;", para: "return inicio;" },
+  { nome: "Costura sem o pesponto", casos: ["quantidades"], arquivo: "lembranca.js", de: 'if (forma === "costura") pesponto(', para: "if (false) pesponto(" },
   { nome: "forma ignorada", casos: ["quantidades"], arquivo: "lembranca.js", de: "raios(forma, lado));", para: 'raios("", lado));' },
   { nome: "forma tardia ignorada", casos: ["quantidades"], arquivo: "lembranca.js", de: "if (dadosAtuais && formaPedida !== formaEmUso()) preparar();", para: "" },
   { nome: "outro urso", casos: ["urso"], arquivo: "lembranca.js", de: "M66 86Q76 74 86 86M114 86Q124 74 134 86", para: "M58 70L90 78M142 70L110 78" },
