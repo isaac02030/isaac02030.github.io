@@ -885,7 +885,7 @@ function pintarUrso(modelo, semRede) {
 /* A mesma condição do hoje.css em que o botão deixa de ficar preso no rodapé:
    solto, ele mora depois do cartão e do estado; preso, no fim da vista. Muda no
    HTML, e não só no estilo, para o teclado seguir a tela. */
-var TELA_COM_BOTAO_SOLTO = "(max-width: 240px), (max-height: 420px)";
+var TELA_COM_BOTAO_SOLTO = "(max-width: 240px), (max-height: 420px) and (max-width: 480px)";
 function lugarDoBotao() {
   var acoes = document.getElementById("acoes");
   var vista = document.getElementById("vista-dia");
@@ -940,9 +940,10 @@ function pintarAcao(modelo, semRede) {
   acoes.appendChild(link);
 }
 
-/* Com várias missões, cada link leva a missão certa (?missao=ID). */
+/* ⚠️ O link leva sempre a missão desta tela (?missao=ID), também com uma só: com o
+   Hoje aberto em duas abas, o botão antigo não cai na missão criada na outra. */
 function comMissao(busca, modelo) {
-  if (!modelo || !modelo.varias || modelo.id == null) return busca;
+  if (!modelo || modelo.id == null) return busca;
   return (busca ? busca + "&" : "?") + "missao=" + encodeURIComponent(modelo.id);
 }
 

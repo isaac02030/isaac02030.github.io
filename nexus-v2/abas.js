@@ -271,6 +271,13 @@ function missaoPedida() {
   }
 }
 
+/* A mesma busca com ?missao=ID no lugar do que houver. */
+function comMissao(busca, id) {
+  var params = new URLSearchParams(busca);
+  params.set("missao", String(id));
+  return "?" + params.toString();
+}
+
 /* A missão pedida, se ela está na lista e ativa (ou à espera do par). */
 function missaoPedidaDaLista(lista) {
   var pedida = missaoPedida();
@@ -366,6 +373,7 @@ var NexusAbas = {
   semGestoHoje: semGestoHoje,
   tipoDeCrise: tipoDeCrise,
   comTipoDeCrise: comTipoDeCrise,
+  comMissao: comMissao,
   missaoPedida: missaoPedida,
   missaoPedidaDaLista: missaoPedidaDaLista,
   souDono: souDono,

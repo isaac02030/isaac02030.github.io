@@ -52,7 +52,9 @@ Toda tela, fora `crise.html`, `privacidade.html` e `termos.html`, começa pela m
 - «Voltar» (`topo.js`) leva de onde a pessoa veio. Aberta por aviso, link direto ou app instalado, a tela-mãe (o `href`) abre no lugar desta: não sai do app e não fica indo e voltando entre duas telas. As telas de passagem (entrar, ajuda, começo, convite, senha) são puladas. Nada é guardado no aparelho.
 - No Hoje e na Missão, o urso fica na linha do título, abaixo da faixa.
 - Com 2 ou mais missões, «Ontem, “{nome}” ficou sem registro. Você fez?». O dia difícil mostra o nome da missão embaixo do título, como o registro.
-- A 200%, o «Registrar o dia» solto também muda de lugar no HTML (`lugarDoBotao`, em `hoje.js`), e as quatro abas cabem em 160 px.
+- As quatro abas cabem em 160 px.
+- «Registrar o dia» e «Hoje é dia difícil» levam sempre `?missao=ID`, também com uma missão só: com o Hoje aberto em duas abas, o botão antigo não cai na missão criada na outra.
+- Em tela muito estreita ou baixa, o «Registrar o dia» solto muda de lugar no HTML (`lugarDoBotao`, em `hoje.js`), e o teclado o segue. Com o celular deitado ele continua preso e à vista, numa faixa mais fina.
 
 Tela nova: comece o `<main>` pela faixa e ponha a tela em `TELAS`, em `dev/checar-molde.js`; sem isso a checagem reprova. Ela percorre todas as telas em seis tamanhos e roda com `node nexus-v2/dev/checar-molde.js` (com `--prints pasta` faz os prints).
 

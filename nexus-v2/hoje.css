@@ -330,7 +330,7 @@ body:has(.tela-hoje) {
    fica logo depois do cartão e do estado; o nome quebra em mais linhas (Clara, 24/12).
    Quem muda o lugar é o hoje.js (lugarDoBotao), no próprio HTML: a ordem do teclado e
    da leitura em voz alta é a da tela. */
-@media (max-width: 240px), (max-height: 420px) {
+@media (max-width: 240px), (max-height: 420px) and (max-width: 480px) {
   .acao-fixa {
     position: static;
     padding: 0;
@@ -348,6 +348,15 @@ body:has(.tela-hoje) {
   .btn-registrar-nome {
     overflow-wrap: anywhere;
     white-space: normal;
+  }
+}
+
+/* Celular deitado (844x390): solto, ele ficaria abaixo da dobra. Continua preso
+   e à vista, numa faixa mais fina. */
+@media (max-height: 420px) and (min-width: 481px) {
+  .acao-fixa {
+    padding-top: var(--space-1);
+    padding-bottom: var(--space-1);
   }
 }
 
