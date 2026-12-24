@@ -46,6 +46,8 @@ quer(/id="form-janela"/.test(missaoHtml) && /id="campo-janela"[^>]*maxlength="12
 quer(missaoJs.indexOf("NexusApi.guardarJanela") !== -1, "a Missão não guarda pelo PATCH");
 quer(missaoJs.indexOf('escrito ? "Editar" : "Adicionar"') !== -1, "o link da Missão não alterna Editar/Adicionar");
 quer(/contador\.hidden = n < 100/.test(missaoJs), "o contador da Missão não fica só perto do limite");
+/* No servidor: no Solo a janela vai ao Grande Irmão; no da dupla, não (routes/assistant-duo.js). */
+quer(missaoHtml.indexOf("Terças às 20h, na biblioteca. Seu par não vê. Na missão Solo, o Grande Irmão pode ler.") !== -1, "a dica da Missão diz quem lê o «quando e onde»");
 quer(missaoJs.indexOf("modelo.souParceiro") !== -1, "a Missão não esconde o bloco do parceiro");
 
 /* ---------- Hoje ---------- */
@@ -77,7 +79,7 @@ quer(gps.length === 0, "pedido de GPS em: " + gps.join(", "));
 /* ---------- Texto e cache ---------- */
 quer(!/innerHTML|outerHTML|insertAdjacentHTML/.test(missaoJs.slice(missaoJs.indexOf("function pintarJanela"), missaoJs.indexOf("function iniciar"))), "o bloco da janela usa innerHTML");
 quer(ler("ajustes.js").indexOf('sessionStorage.removeItem("nexus_v2_onboarding")') !== -1, "o logout não apaga o rascunho do onboarding");
-quer(sw.indexOf('CACHE = "nexus-v2-v117"') !== -1, "o cache não está em nexus-v2-v117");
+quer(sw.indexOf('CACHE = "nexus-v2-v118"') !== -1, "o cache não está em nexus-v2-v118");
 
 if (falhas.length) {
   console.error("FALHOU:\n- " + falhas.join("\n- "));

@@ -305,13 +305,20 @@ function meusRegistros(progresso) {
   return meu && Array.isArray(meu.checkins) ? meu.checkins : [];
 }
 
+/* A pessoa é a dona da missão (quem criou, ou quem ficou com ela depois do Duo).
+   Só o dono lê e escreve a descrição. Sem saber quem é a pessoa: não é. */
+function souDono(missao) {
+  var eu = meuId();
+  return !!eu && !!missao && missao.user_id != null && String(missao.user_id) === eu;
+}
+
 /* A missão é da pessoa se foi ela que criou, ou no Duo em que ela é o par (a
    missão é a mesma para os dois). Num Rival antigo a lista pode trazer a missão
    do outro: essa não é. Sem saber quem é a pessoa, nenhuma é. */
 function missaoMinha(missao) {
   var eu = meuId();
   if (!eu || !missao) return false;
-  if (missao.user_id != null && String(missao.user_id) === eu) return true;
+  if (souDono(missao)) return true;
   return missao.mode === "parceiro" && missao.partner_id != null && String(missao.partner_id) === eu;
 }
 
@@ -361,6 +368,7 @@ var NexusAbas = {
   comTipoDeCrise: comTipoDeCrise,
   missaoPedida: missaoPedida,
   missaoPedidaDaLista: missaoPedidaDaLista,
+  souDono: souDono,
   missaoMinha: missaoMinha,
   missoesMinhas: missoesMinhas,
   meuId: meuId,

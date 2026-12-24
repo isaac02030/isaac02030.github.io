@@ -98,7 +98,7 @@ quer(html.indexOf('<script src="direcao.js"></script>\n  <script src="parar.js">
 quer(/pedido\.direction = /.test(js), "Parte 5: a direção vai ao servidor junto com a missão");
 quer(!/fetch\(|XMLHttpRequest|sendBeacon/.test(semComentarios(ler("direcao.js"))), "direcao.js não pode mandar nada para fora");
 quer(!/innerHTML|outerHTML|insertAdjacentHTML/.test(js), "texto sempre por textContent");
-quer(sw.indexOf('CACHE = "nexus-v2-v117"') !== -1, "o cache não está em nexus-v2-v117");
+quer(sw.indexOf('CACHE = "nexus-v2-v118"') !== -1, "o cache não está em nexus-v2-v118");
 quer(sw.indexOf('"./direcao.js",') !== -1, "direcao.js precisa estar no cache do service worker");
 
 /* ---------- 3. No navegador ---------- */
