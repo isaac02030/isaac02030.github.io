@@ -66,6 +66,9 @@ var rascunhoFechado = false;
 /* Missão de parar (Parte 5): escolha da tela 5-C e frase de sucesso da recaída. */
 var escolhaSaude = "desconhecida";
 var sucessoRecaida = false;
+/* A mesma frase e o mesmo desenho do Hoje (hoje.js), sem elogio. */
+var TEXTO_LIMITE = "Dia registrado. O ciclo continua.";
+var DESENHO_PONTO = "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 13a1 1 0 1 0 0-2 1 1 0 0 0 0 2z";
 
 function cenarioDaPagina() {
   try {
@@ -892,13 +895,19 @@ function talvezPedirAviso(seguir) {
   return true;
 }
 
+/* «Passei do limite»: marcado agora nesta tela, ou confirmado pelo servidor. */
+function registroPassouDoLimite(dados) {
+  var feito = dados && dados.checkin;
+  return sucessoRecaida || !!(dados && dados.relapse === true) || !!(feito && feito.relapse === true);
+}
+
 /* O urso do Hoje só pula depois de um dia cumprido comum. A regra é fechada:
    sem a confirmação do servidor, não pula. */
 function registroDeixaUrsoPular(dados, volta) {
   var feito = dados && dados.checkin;
   if (!feito || feito.completed !== true) return false;
   if (feito.difficult === true || feito.is_difficult === true) return false;
-  if (sucessoRecaida || dados.relapse === true || feito.relapse === true) return false;
+  if (registroPassouDoLimite(dados)) return false;
   if (respostaIndicaCrise(dados)) return false;
   return !volta && !ontemPedido();
 }
@@ -922,13 +931,15 @@ function mostrarSucesso(dados) {
   var fraseVolta = daVolta || voltaPelaSequencia;
   var anunciarVolta = NexusAbas.abrirTelaIa() ? fraseVolta : daVolta;
   var esperandoAviso = false;
+  var neutro = registroPassouDoLimite(dados);
+  caixa.classList.toggle("sucesso-neutro", neutro);
   function anunciar() {
     var texto = document.createElement("span");
     texto.textContent = sucessoRecaida ? NexusParar.TEXTOS.sucessoRecaida
-      : ontemPedido() ? "Ontem registrado. Obrigado por voltar." : (anunciarVolta ? TEXTO_VOLTOU : "Registro feito. Palavra cumprida hoje.");
-    var desenho = icone("M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM8 12.5l2.6 2.6L16.5 9");
+      : ontemPedido() ? "Ontem registrado. Obrigado por voltar." : (anunciarVolta ? TEXTO_VOLTOU : neutro ? TEXTO_LIMITE : "Registro feito. Palavra cumprida hoje.");
+    var desenho = icone(neutro ? DESENHO_PONTO : "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM8 12.5l2.6 2.6L16.5 9");
     /* Gesto curto no check-in feito (Parte 9): o desenho anima, uma vez. */
-    if (desenho && !reduzido && nexusAnimacoesLigadas() && !nexusUrsoParadoHoje() && podeAnimarUrsoDoCheckin()) {
+    if (desenho && !neutro && !reduzido && nexusAnimacoesLigadas() && !nexusUrsoParadoHoje() && podeAnimarUrsoDoCheckin()) {
       desenho.classList.add("sucesso-anima");
       animou = true;
     }
@@ -954,8 +965,9 @@ function mostrarSucesso(dados) {
   function sairDepois() {
     /* Com o pedido de aviso na tela, quem decide a hora de sair é a pessoa. */
     if (esperandoAviso) return;
-    /* Com o urso animando, espera o gesto acabar (1,2 s); sem ele, os 300 ms de sempre. */
-    window.setTimeout(seguir, animou ? 800 : ESPERA_SUCESSO_MS);
+    /* Com o gesto, espera ele acabar; no «passei do limite», o mesmo tempo, parado,
+       para dar para ler. Nos outros, os 300 ms de sempre. */
+    window.setTimeout(seguir, animou || neutro ? 800 : ESPERA_SUCESSO_MS);
   }
   if (reduzido) {
     anunciar();

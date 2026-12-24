@@ -27,7 +27,9 @@ if (garantir.indexOf("nexusInscreverAvisos()") === -1) falhas.push("a rotina nã
 if (garantir.indexOf("localStorage.getItem(\"nexus_v2_token\")") === -1) falhas.push("a rotina não espera sessão aberta");
 if (garantir.indexOf("nexusEstadoDoAviso()") === -1) falhas.push("a rotina não respeita a permissão do aparelho");
 if (garantir.indexOf("mudarLembretes") !== -1) falhas.push("a rotina não pode ligar lembretes por conta própria");
-if (!/nexusConferirAceite\(\);\n\n\/\* A inscrição[\s\S]{0,160}\nnexusGarantirAvisos\(\);/.test(api)) {
+/* Senha por e-mail: só nova-senha.html (NEXUS_PAGINA_SEM_SESSAO) não confere a sessão. */
+if (!/if \(!NEXUS_SEM_SESSAO_AQUI\) nexusConferirAceite\(\);\n\n\/\* A inscrição[\s\S]{0,160}\nif \(!NEXUS_SEM_SESSAO_AQUI\) nexusGarantirAvisos\(\);/.test(api) ||
+    !/var NEXUS_SEM_SESSAO_AQUI = typeof window !== "undefined" && window\.NEXUS_PAGINA_SEM_SESSAO === true;/.test(api)) {
   falhas.push("a rotina não é chamada ao abrir uma tela logada");
 }
 

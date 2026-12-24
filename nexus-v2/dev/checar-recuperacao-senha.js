@@ -43,13 +43,16 @@ var vista = inicio !== -1 && fim > inicio ? html.slice(inicio, fim) : "";
 ].forEach(function (id) {
   quer(vista.indexOf('id="' + id + '"') !== -1, "falta o id " + id + " na vista Nova senha");
 });
-quer(/<h1 class="titulo" id="titulo-esqueci" tabindex="-1">Nova senha<\/h1>/.test(vista), "o título da vista não é Nova senha");
+/* Senha por e-mail: a vista da chave virou «Usar a chave» (#usar-chave); «Nova senha»
+   pede o link por e-mail e leva à chave (checar-senha-email.js). */
+quer(/<h1 class="titulo" id="titulo-esqueci" tabindex="-1"[^>]*>Usar a chave<\/h1>/.test(vista), "o título da vista da chave não é Usar a chave");
 quer(vista.indexOf("Chave de recuperação") !== -1, "a vista não diz de onde vem a chave");
 quer(vista.indexOf("btn-luz") === -1, "a vista Nova senha não pode ter outra luz");
 quer(!/[·•]/.test(vista), "a vista Nova senha tem ponto médio");
 
 /* A tela troca de vista pelo endereço e envia o formulário sem HTML cru. */
-quer(login.indexOf('location.hash === "#esqueci-a-senha"') !== -1, "o endereço não abre a vista Nova senha");
+quer(login.indexOf('location.hash === "#usar-chave"') !== -1, "o endereço não abre a vista da chave");
+quer(html.indexOf('<a href="#usar-chave" id="link-usar-chave"') !== -1, "o «Esqueci a senha» não leva à chave");
 quer(login.indexOf("async function enviarEsqueci(") !== -1, "falta o envio da nova senha");
 quer(login.indexOf("function lerArquivoDeChave(") !== -1, "falta a leitura do arquivo da chave");
 quer(login.indexOf("NexusApi.redefinirSenha(") !== -1, "a tela não chama a rota de troca");

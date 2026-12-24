@@ -1628,7 +1628,7 @@ var MUTANTES = [
   { nome: "recarregar repete o pulo", caso: "pula", arquivo: "api.js", de: '    sessionStorage.removeItem(NEXUS_CHAVE_URSO_PULA);\n    return pode;', para: "    return pode;" },
   { nome: "pula sem o servidor confirmar", caso: "naoPula", arquivo: "checkin.js", de: "if (!feito || feito.completed !== true) return false;", para: "if (!feito) return true;" },
   { nome: "pula no dia difícil", caso: "naoPula", arquivo: "checkin.js", de: "if (feito.difficult === true || feito.is_difficult === true) return false;", para: "" },
-  { nome: "pula depois do limite", caso: "naoPula", arquivo: "checkin.js", de: "if (sucessoRecaida || dados.relapse === true || feito.relapse === true) return false;", para: "" },
+  { nome: "pula depois do limite", caso: "naoPula", arquivo: "checkin.js", de: "if (registroPassouDoLimite(dados)) return false;", para: "" },
   { nome: "pula na volta", caso: "naoPula", arquivo: "checkin.js", de: "return !volta && !ontemPedido();", para: "return !ontemPedido();" },
   { nome: "sinal sobra na crise", caso: "naoPula", arquivo: "checkin.js", de: "  nexusMarcarUrso(false);\n", para: "" },
   { nome: "dia difícil deixa sinal antigo", caso: "naoPula", arquivo: "dia-dificil.js", de: "  nexusMarcarUrso(false);\n", para: "" },

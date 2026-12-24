@@ -76,6 +76,7 @@ if (!/id="estado" aria-live="polite"/.test(html)) falhas.push("o estado precisa 
 [
   "Ainda não registrou o dia.",
   "Registro feito. Palavra cumprida hoje.",
+  "Dia registrado. O ciclo continua.",
   "Dia difícil registrado. O mínimo de hoje era pequeno, e você o cumpriu.",
   "Sem internet. Mostrando o que o aparelho guardou.",
   "O registro não foi enviado. Tente de novo quando a conexão voltar.",
