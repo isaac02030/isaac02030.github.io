@@ -1498,7 +1498,7 @@ CASOS.sim = async function (m) {
   for (var nome of Object.keys(negados)) {
     var n = await assinar({ mutante: m, rotas: [[CRIAR, negados[nome]]] });
     if (/crise/.test(nome)) await n.p.waitForURL(/crise\.html/);
-    else await n.p.waitForSelector("#alerta-4:not([hidden])");
+    else await n.p.waitForSelector("#alerta-5:not([hidden])");
     if (await n.p.evaluate(function () { return sessionStorage.getItem("nexus_v2_urso_sim"); }) !== null) e.push(nome + ": sem o «sim» do urso");
     await n.ctx.close();
   }
