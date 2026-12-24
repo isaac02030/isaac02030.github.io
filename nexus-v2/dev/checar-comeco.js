@@ -126,6 +126,7 @@ async function preencher(t, ate, o) {
   await seguir(t);
   await t.p.fill("#porque", "Quero tocar com a família");
   await t.p.fill("#minimo", "Tocar cinco minutos");
+  await t.p.click("#detalhes summary");
   await t.p.fill("#janela", "À noite, na sala");
   await t.p.fill("#assunto", "violão");
   await t.p.click('.area[data-area="mente"]');
@@ -158,7 +159,7 @@ CASOS.passos = async function () {
   });
   if (r.campos !== "radio:aprendizagem,radio:fitness,radio:outro" || r.cartas !== "Estudo,Academia,Outro objetivo") e.push("o passo 1 tem só os três cartões " + JSON.stringify([r.campos, r.cartas]));
   if (r.descricao) e.push("a descrição (ou a dica do mérito) ainda está no começo");
-  if (r.ordem !== "porque,minimo,saude-caixa,vontade,janela,grupo-area,assunto") e.push("contrato fora de ordem: " + r.ordem);
+  if (r.ordem !== "porque,minimo,saude-caixa,vontade,grupo-area,janela,assunto") e.push("contrato fora de ordem: " + r.ordem);
   if (r.frase !== "Seu objetivo") e.push("passo 2: o rótulo do campo é «Seu objetivo»");
   if (r.assunto !== "Assunto (opcional)" || r.direcao !== "A missão é para") e.push("rótulos " + JSON.stringify([r.assunto, r.direcao]));
   if (!r.descritos || r.ids) e.push("aria aponta para algo que não existe, ou id repetido");
@@ -205,8 +206,9 @@ CASOS.quandoOnde = async function () {
   var e = [];
   var lista = { "  Terças às 20h,\n na biblioteca  ": "Terças às 20h, na biblioteca", "   ": undefined, "": undefined };
   await Promise.all(Object.keys(lista).map(async function (texto) {
-    var t = await abrir({ rascunho: novo({ commitment_window: "" }) });
+    var t = await abrir({ rascunho: novo({ commitment_window: "", subject: "" }) });
     for (var n = 0; n < 2; n++) await voltar(t);
+    await t.p.click("#detalhes summary");
     await t.p.fill("#janela", texto);
     await seguir(t); await seguir(t);
     await t.p.click("#btn-comecar");
@@ -221,6 +223,48 @@ CASOS.quandoOnde = async function () {
   var s = await estado(t);
   if (t.pedidos.length !== 1 || s.passo !== "5" || !s.erros || s.tudo !== TUDO) e.push("servidor recusou: não repete nem perde o texto " + JSON.stringify([t.pedidos.length, s]));
   await t.contexto.close();
+  return e;
+};
+
+/* Os opcionais recolhidos (Clara, 24/12). */
+CASOS.detalhes = async function () {
+  var e = [];
+  function bloco() {
+    var d = document.getElementById("detalhes");
+    return { aberto: d.open, nome: d.querySelector("summary").textContent, dentro: d.querySelectorAll("textarea, input").length, visto: document.getElementById("janela").checkVisibility(), janela: document.getElementById("janela").value, assunto: document.getElementById("assunto").value };
+  }
+  var t = await abrir();
+  await preencher(t, 2);
+  await seguir(t);
+  var r = await t.p.evaluate(bloco);
+  if (r.aberto || r.visto || r.dentro !== 2 || r.nome !== "Acrescentar detalhes (opcional)") e.push("sem nada escrito, os dois opcionais ficam recolhidos " + JSON.stringify(r));
+  /* Teclado: Enter abre e fecha. */
+  await t.p.focus("#detalhes summary");
+  await t.p.keyboard.press("Enter");
+  await t.p.fill("#janela", "À noite, na sala");
+  await t.p.fill("#assunto", "violão");
+  await t.p.focus("#detalhes summary");
+  await t.p.keyboard.press("Enter");
+  r = await t.p.evaluate(bloco);
+  if (r.aberto || r.janela !== "À noite, na sala" || r.assunto !== "violão") e.push("fechar não apaga " + JSON.stringify(r));
+  /* Fechado, segue, volta: abre sozinho, com tudo. */
+  await t.p.fill("#porque", "x"); await t.p.fill("#minimo", "y");
+  await seguir(t);
+  await voltar(t);
+  r = await t.p.evaluate(bloco);
+  if (!r.visto || r.janela !== "À noite, na sala" || r.assunto !== "violão") e.push("ao voltar, o bloco com algo escrito abre sozinho " + JSON.stringify(r));
+  /* Fechado de novo: vai para o servidor do mesmo jeito. */
+  await t.p.click("#detalhes summary");
+  await seguir(t); await seguir(t);
+  await t.p.click("#btn-comecar");
+  await t.p.waitForURL(/hoje\.html/).catch(function () {});
+  if (t.pedidos.length !== 1 || t.pedidos[0].commitment_window !== "À noite, na sala" || t.pedidos[0].subject !== "violão") e.push("bloco fechado: o que foi escrito vai junto " + JSON.stringify(t.pedidos));
+  await t.contexto.close();
+  await Promise.all([[{ commitment_window: "" }, true], [{ subject: "" }, true], [{ commitment_window: " ", subject: "" }, false]].map(async function (par) {
+    var u = await abrir({ rascunho: novo(Object.assign({ passo: 3 }, par[0])) });
+    if ((await u.p.evaluate(bloco)).aberto !== par[1]) e.push("rascunho " + JSON.stringify(par[0]) + ": o bloco devia estar " + (par[1] ? "aberto" : "fechado"));
+    await u.contexto.close();
+  }));
   return e;
 };
 
@@ -396,14 +440,14 @@ CASOS.estreito = async function () {
     for (var n = 1; n <= 5; n++) {
       if (n > 1) await seguir(t);
       if (n === 2) await t.p.fill("#objetivo", "Parar de fumar");
-      if (n === 3) { await t.p.waitForSelector("#bloco-parar:not([hidden])").catch(function () {}); await t.p.fill("#porque", "x"); await t.p.fill("#minimo", "0"); }
+      if (n === 3) { await t.p.waitForSelector("#bloco-parar:not([hidden])").catch(function () {}); await t.p.click("#detalhes summary"); await t.p.fill("#porque", "x"); await t.p.fill("#minimo", "0"); }
       var r = await t.p.evaluate(function () {
         var s = document.querySelector("section[id^=passo-]:not([hidden])");
         return {
           lado: document.documentElement.scrollWidth > window.innerWidth,
           cobertos: Array.prototype.filter.call(s.querySelectorAll(".dia + .dia"), function (d) { var a = d.previousElementSibling.getBoundingClientRect(), b = d.getBoundingClientRect(); return b.top < a.bottom && b.left < a.right; }).length,
           partidos: Array.prototype.filter.call(s.querySelectorAll(".carta-nome, .passo"), function (x) { return x.getBoundingClientRect().height > parseFloat(getComputedStyle(x).lineHeight) * 1.5 && x.textContent.indexOf("Outro") === -1; }).map(function (x) { return x.textContent; }),
-          baixos: Array.prototype.filter.call(s.querySelectorAll("button, .carta, .dia, .campo input, .campo textarea, .caixa-aceite input"), function (x) { var c = x.getBoundingClientRect(); return x.getClientRects().length && (c.height < 44 || c.width < 44); }).map(function (x) { return x.id || x.className + ":" + x.textContent.trim().slice(0, 20); }),
+          baixos: Array.prototype.filter.call(s.querySelectorAll("button, .carta, .dia, .campo input, .campo textarea, summary, .caixa-aceite input"), function (x) { var c = x.getBoundingClientRect(); return x.getClientRects().length && (c.height < 44 || c.width < 44); }).map(function (x) { return x.id || x.className + ":" + x.textContent.trim().slice(0, 20); }),
           fora: Array.prototype.filter.call(s.querySelectorAll("*"), function (x) { return !x.closest(".sr-only, .so-leitor, svg") && x.getClientRects().length && x.getBoundingClientRect().right > window.innerWidth + 1; }).map(function (x) { return x.id || x.className; })
         };
       });
@@ -433,6 +477,8 @@ var MUTANTES = [
   { nome: "a missão nasce com context vazio", caso: "cria", arquivo: "api.js", de: 'if (typeof dados.context === "string" && dados.context.trim()) corpo.context = dados.context.trim();', para: 'corpo.context = "";' },
   { nome: "«Quando e onde» não chega ao servidor", caso: "quandoOnde", arquivo: "api.js", de: 'corpo.commitment_window = dados.commitment_window.trim();', para: ";" },
   { nome: "«Quando e onde» vazio vai junto", caso: "quandoOnde", arquivo: "api.js", de: 'typeof dados.commitment_window === "string" && dados.commitment_window.trim()', para: "true" },
+  { nome: "os detalhes não abrem sozinhos", caso: "detalhes", arquivo: "onboarding.js", de: "  if (numero === 3) abrirDetalhesSeEscritos();\n", para: "" },
+  { nome: "fechar os detalhes apaga", caso: "detalhes", arquivo: "onboarding.js", de: "function iniciar() {\n", para: "function iniciar() {\n  document.getElementById(\"detalhes\").addEventListener(\"toggle\", function () { if (!this.open) document.getElementById(\"janela\").value = \"\"; });\n" },
   { nome: "a frase volta ao passo 1", caso: "passos", arquivo: "onboarding.html", de: '          <p id="erro-categoria" class="erro-campo" hidden></p>\n', para: '          <p id="erro-categoria" class="erro-campo" hidden></p>\n          <input type="text">\n' },
   { nome: "a ajuda some do topo", caso: "passos", arquivo: "onboarding.html", de: 'id="link-ajuda" href="crise.html"', para: 'id="link-ajuda" hidden href="crise.html"' },
   { nome: "a caixa do consentimento já marcada", caso: "parar", arquivo: "onboarding.html", de: 'name="health_consent" type="checkbox"', para: 'name="health_consent" checked type="checkbox"' },
@@ -474,7 +520,9 @@ async function prints(pasta) {
     await voltar(t);
     await t.p.fill("#objetivo", FRASE); await seguir(t);
     await t.p.fill("#porque", "Quero tocar com a família"); await t.p.fill("#minimo", "Tocar cinco minutos");
-    await foto("3-contrato"); await seguir(t);
+    await foto("3-contrato");
+    await t.p.click("#detalhes summary");
+    await foto("3-contrato-detalhes"); await seguir(t);
     await foto("4-dias"); await seguir(t);
     await foto("5-avisos");
     if (q[1] === "390") {

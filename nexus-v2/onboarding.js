@@ -550,6 +550,7 @@ function mostrarPasso(numero, moverFoco) {
     document.getElementById("passo-" + n).hidden = n !== numero;
   });
   document.title = tituloDoPasso(numero);
+  if (numero === 3) abrirDetalhesSeEscritos();
   if (numero === 5) {
     fecharIndisponivel();
   }
@@ -561,6 +562,11 @@ function mostrarPasso(numero, moverFoco) {
   } catch (erroFoco) {
     titulo.focus();
   }
+}
+
+/* Só abre: quem fechou o bloco com algo escrito não perde nada. */
+function abrirDetalhesSeEscritos() {
+  if (estado.commitment_window.trim() || estado.subject.trim()) document.getElementById("detalhes").open = true;
 }
 
 function comTempo(promessa, ms) {
