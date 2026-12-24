@@ -392,17 +392,10 @@
   height: 24px;
   flex: 0 0 auto;
   color: var(--accent);
-  transition: transform var(--dur-fast) ease;
 }
 
 .dias-moedas[open] summary .seta {
   transform: rotate(90deg);
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .dias-moedas summary .seta {
-    transition: none;
-  }
 }
 
 .dias-moedas summary:focus-visible {
