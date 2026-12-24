@@ -83,7 +83,7 @@ if (!D.erroDoServidor("Escolha pelo menos 3 dias da missão por semana.") || D.e
 
 var aprovados = {
   titulo: "Em quais dias da semana?",
-  apoio: "Escolha de 3 a 7 dias. Nos outros dias você não faz check-in e não recebe lembrete. Esses dias não contam como dia sem registro.",
+  apoio: "Escolha de 3 a 7 dias. Nos outros dias você não faz registro e não recebe lembrete. Esses dias não contam como dia sem registro.",
   contadorVarios: "{n} dias por semana.",
   erroMinimo: "Escolha pelo menos 3 dias por semana.",
   atalhoTodos: "Todos os dias",

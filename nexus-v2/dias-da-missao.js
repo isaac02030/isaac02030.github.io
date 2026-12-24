@@ -9,7 +9,7 @@
 (function () {
   var TEXTOS = {
     titulo: "Em quais dias da semana?",
-    apoio: "Escolha de 3 a 7 dias. Nos outros dias você não faz check-in e não recebe lembrete. Esses dias não contam como dia sem registro.",
+    apoio: "Escolha de 3 a 7 dias. Nos outros dias você não faz registro e não recebe lembrete. Esses dias não contam como dia sem registro.",
     contadorUm: "1 dia por semana.",
     contadorVarios: "{n} dias por semana.",
     erroMinimo: "Escolha pelo menos 3 dias por semana.",
