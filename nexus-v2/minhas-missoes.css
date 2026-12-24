@@ -87,11 +87,6 @@ body:has(.minhas-missoes) {
   background-image: none;
 }
 
-.pagina.minhas-missoes {
-  padding-left: max(var(--space-5), env(safe-area-inset-left, 0px));
-  padding-right: max(var(--space-5), env(safe-area-inset-right, 0px));
-}
-
 /* Missões terminadas, depois de «Nova missão». */
 .terminadas {
   margin-top: var(--space-3);

@@ -340,7 +340,7 @@ async function conferirTela(tela, tam, o, comum) {
       if (m.titulo.y < m.ajuda.b - 1) e.push(onde + ": o título fica abaixo da faixa");
     }
     var chave = tam + "|";
-    [["ajuda", m.estilo], ["topo", String(Math.round(m.faixa.y))], ["título", tela.semTitulo || !m.titulo ? null : m.titulo.estilo]].forEach(function (par) {
+    [["ajuda", m.estilo], ["topo", [m.faixa.x, m.faixa.y, m.faixa.d].map(Math.round).join()], ["título", tela.semTitulo || !m.titulo ? null : m.titulo.estilo]].forEach(function (par) {
       if (par[1] === null || o.off || tela.semJs) return;
       if (!comum[chave + par[0]]) comum[chave + par[0]] = { v: par[1], de: tela.nome };
       else if (comum[chave + par[0]].v !== par[1]) e.push(onde + ": " + par[0] + " diferente de " + comum[chave + par[0]].de + " (" + par[1] + " x " + comum[chave + par[0]].v + ")");
