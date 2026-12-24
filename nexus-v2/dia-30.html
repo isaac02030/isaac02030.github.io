@@ -43,6 +43,7 @@
   <link rel="stylesheet" href="abas.css">
   <link rel="stylesheet" href="dia-30.css">
   <link rel="stylesheet" href="trilha.css">
+  <link rel="stylesheet" href="urso.css">
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icons/favicon-32.png" type="image/png" sizes="32x32">
   <link rel="icon" href="icons/favicon-16.png" type="image/png" sizes="16x16">
@@ -85,6 +86,22 @@
         <p class="fato" id="fato"></p>
         <p class="ritmo" id="ritmo"></p>
         <div id="aviso-continuar" class="alerta" role="alert" hidden></div>
+        <!-- Lembrança (spec da Clara, 23/12): imagem feita neste aparelho, sem envio.
+             A caixa começa sempre desligada e não é lembrada (lembranca.js). -->
+        <section class="lembranca" id="lembranca" aria-labelledby="lembranca-titulo" hidden>
+          <h2 class="lembranca-titulo" id="lembranca-titulo">Sua lembrança</h2>
+          <div class="lembranca-previa" id="lembranca-previa"></div>
+          <label class="lembranca-caixa" id="lembranca-caixa">
+            <input type="checkbox" id="lembranca-com-nome" autocomplete="off">
+            <span>Mostrar o nome da missão</span>
+          </label>
+          <p class="lembranca-aviso" id="lembranca-aviso" role="status" aria-live="polite"></p>
+          <button type="button" class="btn btn-secundario" id="btn-lembranca-tentar" hidden>Tentar de novo</button>
+          <div class="lembranca-botoes" id="lembranca-botoes">
+            <button type="button" class="btn btn-primario" id="btn-lembranca-salvar" disabled>Salvar imagem</button>
+            <button type="button" class="btn btn-secundario" id="btn-lembranca-compartilhar" disabled hidden>Compartilhar</button>
+          </div>
+        </section>
         <div class="acoes">
           <!-- «Continuar mais 36 dias» fica escondido até o servidor ter a rota.
                TODO: quando a rota existir, voltar o botão. Quando existir a rota
@@ -105,7 +122,9 @@
   <script src="abas.js"></script>
   <script src="dias-da-missao.js"></script>
   <script src="trilha.js"></script>
+  <script src="urso.js"></script>
   <script src="forma-trilha.js"></script>
+  <script src="lembranca.js"></script>
   <script src="dia-30.js"></script>
 </body>
 </html>

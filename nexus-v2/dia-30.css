@@ -192,3 +192,84 @@
     animation: none;
   }
 }
+
+/* Lembrança: prévia, caixa e botões. */
+.lembranca {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: var(--space-3);
+  padding-top: var(--space-4);
+  border-top: 1px solid var(--borda-cartao);
+}
+
+.lembranca-titulo {
+  margin: 0;
+  color: var(--text);
+  font: var(--text-label);
+}
+
+/* O lugar da imagem fica reservado: a tela não pula quando ela chega. */
+.lembranca-previa {
+  align-self: center;
+  box-sizing: border-box;
+  width: min(280px, 100%);
+  aspect-ratio: 4 / 5;
+  border: 1px solid var(--border);
+  background: var(--bg);
+}
+
+.lembranca-previa img {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.lembranca-caixa {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: var(--target);
+  color: var(--text);
+  font: var(--text-body);
+  cursor: pointer;
+}
+
+.lembranca-caixa input {
+  flex: 0 0 auto;
+  width: 24px;
+  height: 24px;
+  margin: 0;
+  accent-color: var(--accent);
+}
+
+.lembranca-caixa input:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.lembranca-aviso {
+  min-height: 1.4em;
+  margin: 0;
+  color: var(--text);
+  font: var(--text-small);
+}
+
+/* Lado a lado quando cabem; a 320 px e a 200%, um embaixo do outro. */
+.lembranca-botoes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+}
+
+.lembranca-botoes .btn {
+  flex: 1 1 140px;
+  width: auto;
+}
+
+.lembranca[hidden],
+.lembranca-previa[hidden],
+.lembranca-caixa[hidden],
+.lembranca-botoes[hidden] {
+  display: none;
+}

@@ -417,7 +417,7 @@ function modeloDe(missao, progresso, sequencia) {
   var dia = numeroDoDia(missao, [sequencia, progresso]);
   var duracao = duracaoDe(missao);
   var encerrado = fimDoCiclo(missao.status, dia, duracao);
-  var meus = NexusRegistro.checkinsMeus(missao, progresso);
+  var meus = NexusRegistro.checkinsMeus(progresso);
   var hojeFeito = !!(sequencia && sequencia.today_done);
   var nomePar = typeof missao.partner_name === "string" ? missao.partner_name.trim() : "";
   var mostrarPar = modoDuo(missao) && nomePar && parFezHoje(progresso, nomePar, dia);
@@ -556,6 +556,7 @@ function guardarCache(modelo) {
       porque: modelo.porque || "",
       hojeFeito: modelo.hojeFeito,
       nota: modelo.nota,
+      proprios: true,
       feitos: modelo.feitos,
       tardios: Array.isArray(modelo.tardios) ? modelo.tardios : [],
       dificeis: modelo.dificeis,
@@ -1336,6 +1337,7 @@ function guardarCacheVarias(modelos, aberta) {
   try {
     localStorage.setItem(CHAVE_CACHE_VARIAS, JSON.stringify({
       versao: 1,
+      proprios: true,
       aberta: aberta.id,
       linhas: modelos.map(function (m) {
         return {
@@ -1384,10 +1386,12 @@ async function carregar() {
     return;
   }
 
-  var resumo = escolherMissao(lista.dados);
+  var minhas = NexusAbas.missoesMinhas(lista.dados);
+  NexusRegistro.esquecerDoOutro(lista.dados);
+  var resumo = escolherMissao(minhas);
   if (!resumo) {
     apagarCacheVarias();
-    if (primeiraConcluida(lista.dados) && !consumirAdiamentoDoFim()) {
+    if (primeiraConcluida(minhas) && !consumirAdiamentoDoFim()) {
       irParaOFim();
       return;
     }
@@ -1400,7 +1404,7 @@ async function carregar() {
   }
 
   /* A missão escolhida primeiro (como antes), depois as outras ativas. */
-  var ativas = ativasDe(lista.dados);
+  var ativas = ativasDe(minhas);
   var ordem = [resumo].concat(ativas.filter(function (m) { return String(m.id) !== String(resumo.id); })).slice(0, 3);
   var pedidos = [];
   ordem.forEach(function (m) {

@@ -605,8 +605,9 @@ var NexusApi = {
     return nexusPedir("/api/users/me", null, { metodo: "GET", auth: true });
   },
   /* Moedas (PR 94): fora do portão 18+. Sem a migração 030: 503 coins_unavailable.
-     GET → { balance, in_use, shapes: [{ key, price, owned, in_use, missing }] }.
-     Trocar e Usar são dois pedidos: trocar não muda a forma em uso. */
+     GET → { balance, in_use, shapes: [{ key, price, owned, in_use, missing }], items }.
+     items (PR 98): os itens do Cantinho; o servidor antigo não manda.
+     Trocar e Usar são dois pedidos: trocar não muda o que está em uso. */
   moedas: function () {
     return nexusPedir(caminhoComCenario("/api/coins"), null, { metodo: "GET", auth: true });
   },
@@ -615,6 +616,16 @@ var NexusApi = {
   },
   usarForma: function (forma) {
     return nexusPedir(caminhoComCenario("/api/coins/use"), { shape: forma }, { metodo: "POST", auth: true });
+  },
+  trocarItem: function (item) {
+    return nexusPedir(caminhoComCenario("/api/coins/buy"), { item: item }, { metodo: "POST", auth: true });
+  },
+  usarItem: function (item, ligar) {
+    return nexusPedir(caminhoComCenario("/api/coins/use"), { item: item, on: ligar === true }, { metodo: "POST", auth: true });
+  },
+  /* Meus dados: { entries: [{ kind: "dia" | "forma" | "item", amount, created_at, ... }] }. */
+  registroDeMoedas: function () {
+    return nexusPedir(caminhoComCenario("/api/coins/ledger"), null, { metodo: "GET", auth: true });
   },
   /* Perfil (PR 93): PUT /api/users/me/avatar com uma das 8 chaves ou null.
      O id vem do token. Sem a migração 029: 503 avatar_unavailable. */
