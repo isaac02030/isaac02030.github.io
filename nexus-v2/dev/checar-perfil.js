@@ -59,7 +59,7 @@ Object.keys(FRASES).forEach(function (k) { quer(TP[k] === FRASES[k], "frase da s
 var LINK = '<a class="btn btn-texto link-ajuda-topo" id="link-ajuda" href="crise.html">Precisa de ajuda agora?</a>';
 quer(ler("perfil.html").split(LINK).length === 2, "perfil.html precisa do atalho de ajuda");
 var sw = ler("sw.js");
-quer(sw.indexOf('CACHE = "nexus-v2-v114"') !== -1, "o cache não está em nexus-v2-v114");
+quer(sw.indexOf('CACHE = "nexus-v2-v115"') !== -1, "o cache não está em nexus-v2-v115");
 ["./perfil.html", "./perfil.css", "./perfil.js", "./perfil-textos.js", "./avatares.js"].forEach(function (a) {
   quer(sw.indexOf('"' + a + '"') !== -1, "sw.js não guarda " + a);
 });

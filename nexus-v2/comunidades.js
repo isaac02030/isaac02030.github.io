@@ -42,7 +42,7 @@
       var r = await NexusApi.moedas();
       var saldo = r.ok && r.dados ? Number(r.dados.balance) : NaN;
       if (!isFinite(saldo) || saldo < 0) return;
-      document.getElementById("link-moedas-texto").textContent = M.preencher(M.TEXTOS.linha, { n: Math.floor(saldo) });
+      document.getElementById("link-moedas-texto").textContent = M.textoLinha(Math.floor(saldo));
       linha.hidden = false;
     } catch (erro) {
       /* Sem resposta: a linha fica escondida e a aba segue como antes. */

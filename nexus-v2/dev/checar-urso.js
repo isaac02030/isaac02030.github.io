@@ -1,6 +1,6 @@
 /* Urso animado, levas 1 a 4 (reuniões 18 e 19, 23/12).
    1. Leitura: só hoje.html e missao.html carregam urso.js/urso.css; só transform,
-      sem laço, até 5 s; sem biblioteca, texto ou cor fixa no desenho; cache v114;
+      sem laço, até 5 s; sem biblioteca, texto ou cor fixa no desenho; cache v115;
       Privacidade cita a escolha das animações.
    2. Os traços de dormindo, contente e acenando são os SVG finais que o Isaac viu
       (resumo sha256).
@@ -56,7 +56,7 @@ var COM_URSO = {
   "missao.html": '<div class="urso-missao" id="urso-missao" aria-hidden="true" hidden></div>',
   "missao.html ": '<div class="urso-livre" id="urso-livre" aria-hidden="true" hidden></div>',
   "comunidade.html": '<div class="urso-acena" id="urso-acena" aria-hidden="true" hidden></div>',
-  "moedas.html": '<div class="urso-moedas" id="urso-moedas" aria-hidden="true" hidden></div>',
+  "moedas.html": '<div class="urso-moedas" id="urso-moedas" aria-hidden="true"></div>',
   "novo-titulo.html": '<img class="urso-novo-titulo" id="urso" src="icons/urso-contente.svg" alt=""'
 };
 fs.readdirSync(raiz).filter(function (n) { return /\.html$/.test(n); }).forEach(function (nome) {
@@ -104,7 +104,7 @@ Object.keys(FINAIS).forEach(function (nome) {
   quer(crypto.createHash("sha256").update(POSES[nome].desenho).digest("hex") === FINAIS[nome], "pose " + nome + ": o traço não é o SVG final que o Isaac viu");
 });
 var sw = ler("sw.js");
-quer(sw.indexOf('CACHE = "nexus-v2-v114"') !== -1, "o cache não está em nexus-v2-v114");
+quer(sw.indexOf('CACHE = "nexus-v2-v115"') !== -1, "o cache não está em nexus-v2-v115");
 ["./urso.js", "./urso.css"].forEach(function (a) { quer(sw.indexOf('"' + a + '"') !== -1, "sw.js não guarda " + a); });
 quer(ler("privacidade.html").indexOf("preferências (tema, se as animações estão desligadas, a data que evita repetir o gesto do urso no mesmo dia,") !== -1, "a Privacidade tem de citar a escolha das animações e a data do aceno");
 /* O que vai para a cópia do dia no aparelho não leva a recaída. */
@@ -980,11 +980,13 @@ var COINS = /^GET .*\/api\/coins(\?|$)/;
 var COMPRA = /^POST .*\/api\/coins\/buy/;
 var USO = /^POST .*\/api\/coins\/use/;
 async function trocar(t, forma) {
-  await t.p.click('.forma[data-forma="' + forma + '"] .btn-trocar');
+  await t.p.click('.forma[data-forma="' + forma + '"] .btn-experimentar');
+  await t.p.click("#btn-prova-trocar");
   await t.p.click("#btn-confirmar-troca");
   await t.p.waitForFunction(function () { return document.getElementById("btn-confirmar-troca").getAttribute("aria-busy") === "false"; });
   await t.p.waitForTimeout(400);
 }
+/* Cantinho: o urso contente está sempre na cena; o pulo é só da troca confirmada. */
 CASOS.moedas = async function (m) {
   var e = [];
   for (var escuro of [false, true]) {
@@ -992,31 +994,23 @@ CASOS.moedas = async function (m) {
     var t = await abrir("moedas.html", { email: COMUM, escuro: escuro, mutante: m, rotas: [
       [COINS, json(200, moedas([], 30))],
       [COMPRA, function (r) { vez += 1; return json(200, vez === 1 ? moedas(["bolinha"], 23) : moedas(["bolinha", "folha"], 9))(r); }],
-      [USO, json(200, moedas(["bolinha", "folha"], 9, "bolinha"))]
+      [USO, function (r) { return json(200, vez === 1 ? moedas(["bolinha"], 23, "bolinha") : moedas(["bolinha", "folha"], 9, "folha"))(r); }]
     ] });
     var s = await t.p.evaluate(urso, "urso-moedas");
-    if (s.vista !== "vista-moedas" || s.ve || s.gestos) e.push("Moedas: ao abrir, sem urso");
-    var antes = await t.p.evaluate(function () { return document.getElementById("formas").getBoundingClientRect().top; });
+    if (s.vista !== "vista-moedas" || !s.ve || s.pose !== "contente" || !s.mudo || !s.dentro || s.gestos) e.push("Cantinho: ao abrir, o urso contente parado (" + JSON.stringify(s) + ")");
     await trocar(t, "bolinha");
     s = await t.p.evaluate(urso, "urso-moedas");
-    if (!s.ve || s.pose !== "contente" || s.largura !== 76 || !s.mudo || !s.dentro || s.ursos !== 1 || s.gestos !== "uc-pulo" || s.tempos !== "1100x1") e.push("Moedas: troca confirmada, um pulinho de 1,1 s (" + JSON.stringify(s) + ")");
-    if (await t.p.evaluate(function () { return document.getElementById("formas").getBoundingClientRect().top; }) !== antes) e.push("Moedas: a lista não pode descer quando o urso entra");
-    var bate = await t.p.evaluate(function () {
-      var r = document.getElementById("urso-moedas").getBoundingClientRect();
-      return ["link-ajuda", "voltar", "titulo", "saldo"].filter(function (id) { var f = document.createRange(); f.selectNodeContents(document.getElementById(id)); var q = f.getBoundingClientRect(); return q.right > r.left && q.left < r.right && q.bottom > r.top && q.top < r.bottom; }).join();
-    });
-    if (bate) e.push("Moedas: o urso encosta em " + bate);
-    if (!/btn-usar/.test(await t.p.evaluate(function () { return document.activeElement.className; }))) e.push("Moedas: o foco continua no «Usar»");
+    if (!s.ve || s.gestos !== "uc-pulo" || s.tempos !== "1100x1") e.push("Cantinho: troca confirmada, um pulinho de 1,1 s (" + JSON.stringify(s) + ")");
     await t.p.waitForTimeout(900);
     await trocar(t, "folha");
     s = await t.p.evaluate(urso, "urso-moedas");
-    if (s.gestos !== "uc-pulo,uc-pulo") e.push("Moedas: outra troca, outro pulo (" + s.gestos + ")");
+    if (s.gestos !== "uc-pulo,uc-pulo") e.push("Cantinho: outra troca, outro pulo (" + s.gestos + ")");
     await t.p.waitForTimeout(900);
     await t.p.click('.forma[data-forma="bolinha"] .btn-usar');
     await t.p.waitForTimeout(400);
     s = await t.p.evaluate(urso, "urso-moedas");
-    if (s.ve || s.gestos !== "uc-pulo,uc-pulo") e.push("Moedas: «Usar» não tem urso");
-    if (t.erros.length) e.push("Moedas: erro de script " + t.erros[0]);
+    if (s.gestos !== "uc-pulo,uc-pulo") e.push("Cantinho: «Usar» não tem pulo");
+    if (t.erros.length) e.push("Cantinho: erro de script " + t.erros[0]);
     await t.ctx.close();
   }
   var negados = {
@@ -1028,12 +1022,15 @@ CASOS.moedas = async function (m) {
   await emLotes(Object.keys(negados), 4, async function (nome) {
     var n = await abrir("moedas.html", { email: COMUM, mutante: m, rotas: [[COINS, json(200, moedas([], 30))]].concat(negados[nome]) });
     await trocar(n, "bolinha");
+    /* Com a cena à vista: fora dela, o pulo ficaria só esperando. */
+    await n.p.evaluate(function () { window.scrollTo(0, 0); });
+    await n.p.waitForTimeout(250);
     var x = await n.p.evaluate(urso, "urso-moedas");
-    if (x.ve || x.gestos) e.push("Moedas, " + nome + ": sem urso");
+    if (x.gestos) e.push("Cantinho, " + nome + ": sem pulo");
     await n.ctx.close();
   });
-  var boa = [[COINS, json(200, moedas([], 30))], [COMPRA, json(200, moedas(["bolinha"], 23))]];
-  var modos = { "Animações desligadas": { local: { nexus_v2_animacoes: "nao" }, ve: true }, "movimento reduzido": { reduzido: true, ve: true }, "sem urso.js": { sem: "urso.js", ve: false }, "urso com erro": { quebra: "tudo", ve: false }, "320 px a 200%": { largura: 160, altura: 320, escala: 2, ve: false } };
+  var boa = [[COINS, json(200, moedas([], 30))], [COMPRA, json(200, moedas(["bolinha"], 23))], [USO, json(200, moedas(["bolinha"], 23, "bolinha"))]];
+  var modos = { "Animações desligadas": { local: { nexus_v2_animacoes: "nao" }, ve: true }, "movimento reduzido": { reduzido: true, ve: true }, "sem urso.js": { sem: "urso.js", ve: false }, "urso com erro": { quebra: "tudo", ve: false } };
   await emLotes(Object.keys(modos), 3, async function (nome) {
     var q = await abrir("moedas.html", Object.assign({ email: COMUM, mutante: m, rotas: boa }, modos[nome]));
     await trocar(q, "bolinha");
@@ -1574,11 +1571,9 @@ var MUTANTES = [
   { nome: "visto do registro depois da ajuda", caso: "diaDaAjuda", arquivo: "checkin.js", de: " && !nexusUrsoParadoHoje()", para: "" },
   { nome: "Dia 30 anima no dia da ajuda", caso: "diaDaAjuda", arquivo: "dia-30.js", de: " || nexusUrsoParadoHoje()", para: "" },
   { nome: "o sinal vale para sempre", caso: "diaDaAjuda", arquivo: "api.js", de: "sessionStorage.getItem(NEXUS_CHAVE_URSO_PARADO) === hoje", para: "!!sessionStorage.getItem(NEXUS_CHAVE_URSO_PARADO)" },
-  { nome: "moedas: pula sem a forma na conta", caso: "moedas", arquivo: "moedas.js", de: " || !forma.minha) return;", para: ") return;" },
-  { nome: "moedas: pula no erro", caso: "moedas", arquivo: "moedas.js", de: "  definirTrocando(false);\n", para: '  definirTrocando(false);\n  comemorarTroca({ formas: [{ key: f.key, minha: true }] }, f.key);\n' },
-  { nome: "moedas: urso no «Usar»", caso: "moedas", arquivo: "moedas.js", de: "  esconderUrso();\n  esconderAviso(alerta);\n", para: "  esconderAviso(alerta);\n" },
-  { nome: "moedas: a segunda troca não pula", caso: "moedas", arquivo: "moedas.js", de: '    caixa.removeAttribute("data-mexeu");\n', para: "" },
-  { nome: "moedas: o urso empurra a lista", caso: "moedas", arquivo: "urso.css", de: ".urso-moedas {\n  position: absolute;", para: ".urso-moedas {" },
+  { nome: "moedas: pula no erro", caso: "moedas", arquivo: "moedas.js", de: "  if (!minha || !minha.minha) {\n", para: "  if (!minha || !minha.minha) {\n    comemorarTroca();\n" },
+  { nome: "moedas: pula no «Usar»", caso: "moedas", arquivo: "moedas.js", de: "  if (dados) pintar(dados);\n  else {", para: "  if (dados) comemorarTroca();\n  if (dados) pintar(dados);\n  else {" },
+  { nome: "moedas: a segunda troca não pula", caso: "moedas", arquivo: "moedas.js", de: '  caixa.removeAttribute("data-mexeu");\n', para: "" },
   { nome: "entrada: sair na espera perde o título", caso: "titulo", arquivo: "titulo-novo.js", de: "    if (repetido(atual)) {\n      registrar(atual);\n      return false;\n    }\n", para: "    if (repetido(atual)) return false;\n    registrar(atual);\n", mais: { de: "      if (repetido(atual)) return true;\n", para: "" } },
   { nome: "entrada: pedido derrubado ao sair conta como resposta", caso: "titulo", arquivo: "titulo-novo.js", de: "r && r.semRede ? new Promise(function () {}) : r", para: "r" },
   { nome: "entrada: abre duas vezes", caso: "titulo", arquivo: "titulo-novo.js", de: "      if (repetido(atual)) return true;\n", para: "" },
@@ -1617,8 +1612,8 @@ var MUTANTES = [
   { nome: "Missão sem a recuperação", caso: "missaoCanto", arquivo: "missao.js", de: "s.recovery_needed === true, missedYesterday: s.missed_yesterday === true", para: "false, missedYesterday: false" },
   { nome: "o limite vai para o aparelho", caso: "missaoCanto", arquivo: "missao.js", de: "function rostoNaMissao(modelo) {\n", para: 'function rostoNaMissao(modelo) {\n  if ((sequenciaAtual.relapse_days || []).length) localStorage.setItem("nexus_v2_recaida", "1");\n' },
   { nome: "o urso da Missão se mexe", caso: "missaoCanto", arquivo: "missao.js", de: "rostoNaMissao(modelo)));\n", para: "rostoNaMissao(modelo)));\n    U.mexer(canto);\n" },
-  { nome: "o urso da Missão empurra a tela", caso: "missaoCanto", arquivo: "urso.css", de: ".urso-moedas {\n  position: absolute;", para: ".urso-moedas {" },
-  { nome: "o urso da Missão fica até 320 px", caso: "missaoCanto", arquivo: "urso.css", de: "(max-width: 340px) {\n  .urso-missao,\n", para: "(max-width: 340px) {\n" },
+  { nome: "o urso da Missão empurra a tela", caso: "missaoCanto", arquivo: "urso.css", de: ".urso-missao {\n  position: absolute;", para: ".urso-missao {" },
+  { nome: "o urso da Missão fica até 320 px", caso: "missaoCanto", arquivo: "urso.css", de: "(max-width: 340px) {\n  .urso-missao {", para: "(max-width: 340px) {\n  .nenhum {" },
   { nome: "erro do urso troca a frase de crise", caso: "criseNaMissao", arquivo: "missao.js", de: "} catch (erroUrso) {}", para: "} finally {}" },
   { nome: "urso quebrado fica junto da frase de crise", caso: "criseNaMissao", arquivo: "missao.js", de: '        document.getElementById("urso-livre").hidden = true;\n', para: "" },
   { nome: "dois ursos no Hoje", caso: "dorme", arquivo: "hoje.js", de: 'canto.classList.toggle("urso-fora", dorme || some);', para: "" },
@@ -1698,9 +1693,10 @@ async function tirarPrints() {
         try { (await CASOS[nome]()).forEach(function (x) { falhas.push(x); }); } catch (erro) { falhas.push(nome + ": não rodou (" + erro.message.split("\n")[0] + ")"); }
       });
       if (!falhas.length) await emLotes(MUTANTES, 4, async function (m) {
-        var r;
-        try { r = await CASOS[m.caso](m); } catch (erro) { r = [erro.message]; }
-        if (!m.usado) falhas.push("mutante «" + m.nome + "»: o trecho não existe mais no arquivo");
+        var r, caiu = "";
+        try { r = await CASOS[m.caso](m); } catch (erro) { caiu = erro.message.split("\n")[0]; r = [caiu]; }
+        if (!m.usado && caiu) falhas.push("mutante «" + m.nome + "»: não rodou (" + caiu + ")");
+        else if (!m.usado) falhas.push("mutante «" + m.nome + "»: o trecho não existe mais no arquivo");
         else if (!r.length) falhas.push("mutante passou: " + m.nome);
       });
     } catch (erro) {

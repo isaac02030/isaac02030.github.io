@@ -1117,13 +1117,26 @@ function responderDesenho(req, res) {
   });
 }
 
-/* ---------- Moedas (PR 94 do servidor) ----------
-   GET /api/coins, POST /api/coins/buy { shape }, POST /api/coins/use { shape }.
-   Preços 7, 14 e 21. Saldo inicial por conta: NEXUS_MOCK_MOEDAS='{"email": 12}'.
+/* ---------- Moedas e Cantinho (PRs 94 e 98 do servidor) ----------
+   GET /api/coins e /api/coins/ledger, POST /api/coins/buy { shape } ou { item },
+   POST /api/coins/use { shape } ou { item, on }. No máximo 1 na cabeça, 1 no
+   pescoço e 2 no chão. Saldo inicial por conta: NEXUS_MOCK_MOEDAS='{"email": 12}'.
    ?cenario= moedas-503 (sem a 030), moedas-sem-rota (404), moedas-erro (GET 500),
-   troca-erro (buy 500), troca-lenta (buy espera 1,2 s), usar-erro (use 500).
+   troca-erro (buy 500), troca-lenta (buy espera 1,2 s), usar-erro (use 500),
+   moedas-antigo (servidor sem items nem costura), itens-503 (compra e uso de item
+   sem a 031), lugar-cheio (use 409 place_full). NEXUS_MOCK_CANTINHO='{"email":
+   ["gorro"]}': itens já trocados e em uso.
    POST /api/checkins 201 ganha coins_earned: 1 na primeira vez do dia, 0 depois. */
-var PRECOS_FORMA = { bolinha: 7, folha: 14, arco: 21 };
+var PRECOS_FORMA = { bolinha: 7, folha: 14, arco: 21, costura: 9 };
+var ITENS_DO_CANTINHO = { caneca: [4, "chao"], vaso: [8, "chao"], gorro: [14, "cabeca"], cachecol: [12, "pescoco"] };
+var LIMITES_DO_CANTINHO = { cabeca: 1, pescoco: 1, chao: 2 };
+var CANTINHO_INICIAL = (function () {
+  try {
+    return JSON.parse(process.env.NEXUS_MOCK_CANTINHO || "{}") || {};
+  } catch (erro) {
+    return {};
+  }
+})();
 var moedasPorConta = {};
 var MOEDAS_INICIAIS = (function () {
   try {
@@ -1136,21 +1149,66 @@ var MOEDAS_INICIAIS = (function () {
 function contaDeMoedas(email) {
   if (!moedasPorConta[email]) {
     var inicial = Number(MOEDAS_INICIAIS[email]) || 0;
-    moedasPorConta[email] = { saldo: inicial, minhas: [], emUso: "padrao", dias: {} };
+    moedasPorConta[email] = { saldo: inicial, minhas: [], emUso: "padrao", dias: {}, trocas: [] };
+    var itens = Array.isArray(CANTINHO_INICIAL[email]) ? CANTINHO_INICIAL[email] : [];
+    moedasPorConta[email].itens = itens.slice();
+    moedasPorConta[email].cantinho = itens.slice();
+    itens.forEach(function (k) { moedasPorConta[email].trocas.unshift({ kind: "item", item: k, amount: -ITENS_DO_CANTINHO[k][0], created_at: new Date().toISOString() }); });
   }
   return moedasPorConta[email];
 }
-function corpoDasMoedas(email) {
+function corpoDasMoedas(email, antigo) {
   var c = contaDeMoedas(email);
-  return {
+  var corpo = {
     balance: c.saldo,
     in_use: c.emUso,
-    shapes: ["padrao", "bolinha", "folha", "arco"].map(function (k) {
+    shapes: ["padrao", "bolinha", "folha", "arco"].concat(antigo ? [] : "costura").map(function (k) {
       var preco = PRECOS_FORMA[k] || 0;
       var minha = k === "padrao" || c.minhas.indexOf(k) !== -1;
       return { key: k, price: preco, owned: minha, in_use: c.emUso === k, missing: minha ? 0 : Math.max(0, preco - c.saldo) };
     })
   };
+  if (!antigo) corpo.items = Object.keys(ITENS_DO_CANTINHO).map(function (k) {
+    var meu = c.itens.indexOf(k) !== -1;
+    var custa = ITENS_DO_CANTINHO[k][0];
+    return { key: k, price: custa, place: ITENS_DO_CANTINHO[k][1], owned: meu, in_use: c.cantinho.indexOf(k) !== -1, missing: meu ? 0 : Math.max(0, custa - c.saldo) };
+  });
+  return corpo;
+}
+/* { item } ou { item, on }: a mesma ordem de recusas do servidor. */
+function responderItem(res, url, corpo, c, email, cenario) {
+  var item = ITENS_DO_CANTINHO[corpo.item];
+  var comprar = url === "/api/coins/buy";
+  if (!item || corpo.shape !== undefined || (!comprar && corpo.on !== undefined && typeof corpo.on !== "boolean")) return enviar(res, 400, { code: "invalid_item", error: "Escolha um dos itens da lista." });
+  if (cenario === "itens-503" || cenario === "moedas-antigo") return enviar(res, 503, { code: "items_unavailable", error: "Isso ainda não está disponível. Suas moedas estão guardadas. Tente mais tarde." });
+  var tem = c.itens.indexOf(corpo.item) !== -1;
+  var responder = function () { enviar(res, 200, corpoDasMoedas(email)); };
+  if (comprar) {
+    if (cenario === "troca-erro") return enviar(res, 500, { error: "x" });
+    if (tem) return enviar(res, 409, { code: "already_owned", error: "Você já tem esse item." });
+    if (item[0] > c.saldo) return enviar(res, 409, { code: "not_enough_coins", missing: item[0] - c.saldo, error: "Faltam moedas." });
+    var trocar = function () {
+      c.saldo -= item[0];
+      c.itens.push(corpo.item);
+      c.trocas.unshift({ kind: "item", item: corpo.item, amount: -item[0], created_at: new Date().toISOString() });
+      if (cenario === "troca-gravou-erro") return enviar(res, 500, { error: "x" });
+      responder();
+    };
+    return cenario === "troca-lenta" ? setTimeout(trocar, 1200) : trocar();
+  }
+  if (cenario === "usar-erro") return enviar(res, 500, { error: "x" });
+  if (corpo.on === false) {
+    c.cantinho = c.cantinho.filter(function (k) { return k !== corpo.item; });
+    return responder();
+  }
+  if (!tem) return enviar(res, 403, { code: "not_owned", error: "Troque as moedas por esse item antes de usar." });
+  if (c.cantinho.indexOf(corpo.item) === -1) {
+    var noLugar = c.cantinho.filter(function (k) { return ITENS_DO_CANTINHO[k][1] === item[1]; }).length;
+    if (cenario === "lugar-cheio" || noLugar >= LIMITES_DO_CANTINHO[item[1]]) return enviar(res, 409, { code: "place_full", error: "Tire um antes." });
+    c.cantinho.push(corpo.item);
+  }
+  if (cenario === "usar-gravou-erro") return enviar(res, 500, { error: "x" });
+  responder();
 }
 function responderMoedas(req, res, url) {
   var acesso = autorizar(req);
@@ -1161,12 +1219,14 @@ function responderMoedas(req, res, url) {
   var email = acesso.email;
   if (url === "/api/coins" && req.method === "GET") {
     if (cenario === "moedas-erro") return enviar(res, 500, { error: "Não deu para abrir agora." });
-    return enviar(res, 200, corpoDasMoedas(email));
+    return enviar(res, 200, corpoDasMoedas(email, cenario === "moedas-antigo"));
   }
+  if (url === "/api/coins/ledger" && req.method === "GET") return enviar(res, 200, { entries: contaDeMoedas(email).trocas, max: 1000 });
   if ((url === "/api/coins/buy" || url === "/api/coins/use") && req.method === "POST") {
     return lerCorpo(req).then(function (corpo) {
       var forma = corpo && typeof corpo.shape === "string" ? corpo.shape : "";
       var c = contaDeMoedas(email);
+      if (corpo && corpo.item !== undefined) return responderItem(res, url, corpo, c, email, cenario);
       if (url === "/api/coins/buy") {
         if (!PRECOS_FORMA[forma]) return enviar(res, 400, { code: "invalid_shape", error: "Escolha uma das formas da lista." });
         if (cenario === "troca-erro") return enviar(res, 500, { error: "Não deu para trocar agora. Confira seu saldo e tente de novo." });
@@ -1176,6 +1236,7 @@ function responderMoedas(req, res, url) {
         var trocar = function () {
           c.saldo -= PRECOS_FORMA[forma];
           c.minhas.push(forma);
+          c.trocas.unshift({ kind: "forma", shape: forma, amount: -PRECOS_FORMA[forma], created_at: new Date().toISOString() });
           /* Gravou, mas a resposta se perdeu: o site tem de pedir o saldo de novo. */
           if (cenario === "troca-gravou-erro") return enviar(res, 500, { error: "x" });
           enviar(res, 200, corpoDasMoedas(email));
@@ -1203,6 +1264,7 @@ function comMoedaDoDia(dados, email) {
   else {
     c.dias[hoje] = true;
     c.saldo += 1;
+    c.trocas.unshift({ kind: "dia", date: hoje, amount: 1, created_at: new Date().toISOString() });
     copia.coins_earned = 1;
   }
   return copia;
@@ -4182,6 +4244,14 @@ var servidor = http.createServer(function (req, res) {
 
   var url = req.url.split("?")[0];
   if (url === "/api/users/me/avatar") return responderDesenho(req, res);
+  /* Só do mock: conta de teste com saldo e itens já em uso (checar-cantinho.js). */
+  if (url === "/api/dev/cantinho" && req.method === "POST") return lerCorpo(req).then(function (corpo) {
+    var c = contaDeMoedas(corpo.email);
+    c.saldo = Number(corpo.saldo) || 0;
+    c.itens = corpo.itens.slice();
+    c.cantinho = corpo.itens.slice();
+    enviar(res, 200, { ok: true });
+  });
   if (url === "/api/coins" || url.indexOf("/api/coins/") === 0) return responderMoedas(req, res, url);
   if (req.method === "POST" && (url === "/api/users/email/verify-request" || url === "/api/users/email/verify" || url === "/api/users/forgot-password" || url === "/api/users/reset-password")) return responderSenhaPorEmail(req, res, url);
   if (url === "/api/checkins" && req.method === "POST") {

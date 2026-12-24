@@ -6,7 +6,7 @@
    volta ao padrão. */
 (function () {
   var CHAVE = "nexus_v2_forma";
-  var FORMAS = ["bolinha", "folha", "arco"];
+  var FORMAS = ["bolinha", "folha", "arco", "costura"];
 
   function valida(forma) {
     return FORMAS.indexOf(forma) !== -1 ? forma : "";

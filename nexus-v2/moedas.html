@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title>Moedas — Nexus</title>
+  <title>Cantinho do urso — Nexus</title>
   <meta id="cor-da-barra" name="theme-color" content="#0B5F52">
   <meta name="color-scheme" content="light dark">
   <meta name="mobile-web-app-capable" content="yes">
@@ -54,35 +54,61 @@
   <a class="saltar" href="#conteudo">Pular para o conteúdo</a>
   <main class="pagina pagina-com-abas" id="conteudo">
     <div class="cartao cartao-topo moedas">
-      <!-- Troca confirmada pelo servidor: o urso dá um pulinho (urso.js). Decorativo. -->
-      <div class="urso-moedas" id="urso-moedas" aria-hidden="true" hidden></div>
       <noscript>
-        <p class="alerta alerta-neutro">O Nexus precisa de JavaScript para abrir as moedas.</p>
+        <p class="alerta alerta-neutro">O Nexus precisa de JavaScript para abrir o cantinho.</p>
       </noscript>
       <!-- Atalho de ajuda (reunião 15): o mesmo link de Ajustes, sempre no topo. Texto no HTML, sem rede e sem IA. -->
       <a class="btn btn-texto link-ajuda-topo" id="link-ajuda" href="crise.html">Precisa de ajuda agora?</a>
       <a class="btn btn-texto btn-voltar" id="voltar" href="comunidades.html" data-texto-moedas="voltar">Voltar</a>
-      <h1 class="titulo" id="titulo" tabindex="-1" data-texto-moedas="titulo">Moedas</h1>
+      <h1 class="titulo" id="titulo" tabindex="-1" data-texto-moedas="titulo">Cantinho do urso</h1>
 
       <section class="vista" id="vista-carregando" aria-live="polite">
-        <p class="carregando" data-texto-moedas="abrindo">Abrindo as moedas…</p>
+        <p class="carregando" data-texto-moedas="abrindo">Abrindo o cantinho…</p>
+      </section>
+
+      <!-- Cantinho (spec da Clara, 23/12). A cena é uma imagem só para o leitor de
+           tela; o urso contente pula uma vez na troca confirmada (urso.js). As peças do
+           chão são do mesmo desenho e têm a mesma luz (.urso). -->
+      <div class="cena" id="cena" role="img" hidden>
+        <div class="urso cena-esquerda" id="cena-esquerda" aria-hidden="true" hidden></div>
+        <div class="urso-moedas" id="urso-moedas" aria-hidden="true"></div>
+        <div class="urso cena-direita" id="cena-direita" aria-hidden="true" hidden></div>
+      </div>
+      <p class="so-leitor" id="cena-aviso" role="status" aria-live="polite"></p>
+
+      <section class="vista" id="vista-moedas" hidden>
+        <p class="saldo" id="saldo"></p>
+        <p class="apoio" id="regra" data-texto-moedas="regra"></p>
+        <!-- Prova: só nesta tela, nada vai para o servidor. -->
+        <div class="prova" id="prova" role="group" aria-labelledby="prova-texto" tabindex="-1" hidden>
+          <div id="prova-amostra"></div>
+          <p class="prova-texto" id="prova-texto"></p>
+          <p class="prova-falta" id="prova-falta" hidden></p>
+          <div class="prova-botoes">
+            <button type="button" class="btn btn-secundario" id="btn-prova-trocar"></button>
+            <button type="button" class="btn btn-texto" id="btn-prova-parar" data-texto-moedas="parar">Parar</button>
+          </div>
+        </div>
+        <div id="alerta-troca" class="alerta alerta-neutro" role="alert" hidden></div>
+        <section class="grupo" id="grupo-urso" aria-labelledby="titulo-no-urso">
+          <h2 class="grupo-titulo" id="titulo-no-urso" data-texto-moedas="noUrso"></h2>
+          <p class="apoio" data-texto-moedas="gratisMudar"></p>
+          <ul class="formas" id="lista-urso"></ul>
+        </section>
+        <section class="grupo" id="grupo-chao" aria-labelledby="titulo-no-chao">
+          <h2 class="grupo-titulo" id="titulo-no-chao" data-texto-moedas="noChao"></h2>
+          <ul class="formas" id="lista-chao"></ul>
+        </section>
+        <section class="grupo" id="grupo-formas" aria-labelledby="titulo-formas">
+          <h2 class="grupo-titulo" id="titulo-formas" data-texto-moedas="formaDosDias"></h2>
+          <p class="apoio" data-texto-moedas="forma"></p>
+          <ul class="formas" id="formas"></ul>
+        </section>
       </section>
 
       <section class="vista" id="vista-erro" hidden>
         <div id="alerta-abrir" class="alerta alerta-neutro" role="alert"></div>
         <button type="button" class="btn btn-secundario" id="btn-tentar" aria-disabled="false" data-texto-moedas="tentar">Tentar de novo</button>
-      </section>
-
-      <!-- Spec da Clara (22/12, parte 1): saldo, frase e 4 linhas (amostra de 5
-           quadrados, nome, preço, botão de 44 px). Sem comemoração nem brilho novo.
-           «Trocar» e «Usar» são dois passos. -->
-      <section class="vista" id="vista-moedas" hidden>
-        <p class="saldo" id="saldo"></p>
-        <p class="apoio" id="regra" data-texto-moedas="regra"></p>
-        <p class="apoio" data-texto-moedas="forma"></p>
-        <div id="alerta-troca" class="alerta alerta-neutro" role="alert" hidden></div>
-        <p id="aviso-troca" class="aviso-status" role="status" aria-live="polite" hidden></p>
-        <ul class="formas" id="formas"></ul>
       </section>
     </div>
   </main>

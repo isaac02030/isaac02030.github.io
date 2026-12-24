@@ -160,6 +160,24 @@
     return [lado * 6 / 22, lado * 6 / 22, lado * 6 / 22, lado * 6 / 22];
   }
 
+  /* Costura: o pesponto de trilha.css (a 2 da borda, traço de 1,5, num quadrado de 22). */
+  function pesponto(ctx, x, y, lado, cor) {
+    var traco = lado * 1.5 / 22;
+    var recuo = lado * 2 / 22 + traco / 2;
+    var dentro = lado - 2 * recuo;
+    var r = lado * 4 / 22 - traco / 2;
+    var volta = 4 * (dentro - 2 * r) + 2 * Math.PI * r;
+    var ponto = volta / Math.round(volta / (4.5 * traco));
+    ctx.save();
+    cantos(ctx, x + recuo, y + recuo, dentro, dentro, [r, r, r, r]);
+    ctx.setLineDash([ponto * 0.6, ponto * 0.4]);
+    ctx.lineCap = "butt";
+    ctx.strokeStyle = cor;
+    ctx.lineWidth = traco;
+    ctx.stroke();
+    ctx.restore();
+  }
+
   function desenharTrilha(ctx, cheios, y, lado, vao, forma, tinta) {
     var colunas = Math.min(10, cheios.length);
     var x0 = (LARGURA - (colunas * lado + (colunas - 1) * vao)) / 2;
@@ -170,6 +188,7 @@
         cantos(ctx, x, topo, lado, lado, raios(forma, lado));
         ctx.fillStyle = tinta.verde;
         ctx.fill();
+        if (forma === "costura") pesponto(ctx, x, topo, lado, tinta.fundo);
         return;
       }
       var traco = lado * 1.5 / 22;
