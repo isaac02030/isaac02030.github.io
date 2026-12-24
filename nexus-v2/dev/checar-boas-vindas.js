@@ -1,6 +1,6 @@
 /* Boas-vindas antes do login (spec «Arrumar a casa», PR 1, 23/12).
    1. Leitura: a frase escolhida, um urso só, vazio e decorativo; Privacidade cita
-      a marca; cache v115.
+      a marca; cache v117.
    2. Navegador (sem mock e sem porta: site e API por rota simulada):
       - quem é novo vê a tela inteira, e Entrar nunca pisca antes; «Começar» abre
         Criar conta, «Já tenho conta» abre Entrar, voltar devolve as boas-vindas;
@@ -35,7 +35,7 @@ function quer(ok, msg) { if (!ok) falhas.push(msg); }
 var html = ler("index.html");
 quer(html.split('<div class="urso-boas-vindas" id="urso-boas-vindas" aria-hidden="true"></div>').length === 2, "index.html: um lugar do urso, vazio e decorativo");
 quer(ler("privacidade.html").split("se alguém já entrou neste aparelho,").length === 2, "a Privacidade cita a marca «já entrou» uma vez");
-quer(ler("sw.js").indexOf('CACHE = "nexus-v2-v115"') !== -1, "o cache não está em nexus-v2-v115");
+quer(ler("sw.js").indexOf('CACHE = "nexus-v2-v117"') !== -1, "o cache não está em nexus-v2-v117");
 quer(JSON.parse(ler("manifest.webmanifest")).start_url === "./", "o app instalado abre no mesmo endereço de sempre");
 
 /* ---------- 2. Navegador ---------- */
