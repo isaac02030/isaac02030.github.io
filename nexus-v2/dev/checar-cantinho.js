@@ -70,7 +70,7 @@ var priv = ler("privacidade.html");
   quer(priv.split(f).length === 2, "Privacidade sem o texto do Cantinho: " + f.slice(0, 50));
 });
 quer(/VERSAO_PRIVACIDADE = "beta-4"/.test(ler("legal-textos.js")), "a versão da política não pode mudar");
-quer(ler("sw.js").indexOf('CACHE = "nexus-v2-v122"') !== -1, "o cache não está em nexus-v2-v122");
+quer(ler("sw.js").indexOf('CACHE = "nexus-v2-v123"') !== -1, "o cache não está em nexus-v2-v123");
 quer(!/@keyframes|animation|transition/.test(ler("moedas.css")), "Cantinho: sem animação própria");
 quer(!/innerHTML/.test(ler("moedas.js")), "Cantinho: sem innerHTML");
 /* As telas proibidas não carregam o urso nem leem a cópia. */
@@ -244,7 +244,7 @@ CASOS.abrir = async function (m) {
   if (Object.keys(l).some(function (k) { return l[k].alto && l[k].alto < 44; })) e.push("abrir: botões de 44 px");
   if (!l.costura || l.costura.preco !== "9 moedas" || l.costura.rotulo !== "Experimentar forma Costura" || await t.p.locator("#grupo-formas button").filter({ hasText: "Ver tudo" }).count()) e.push("abrir: as 5 formas à vista, sem «Ver tudo»");
   if (s.copia !== '["caneca"]') e.push("abrir: a cópia do aparelho tem só o que está em uso (" + s.copia + ")");
-  var acima = await t.p.evaluate(function () { return ["link-ajuda", "voltar", "titulo", "cena", "saldo", "regra", "grupo-urso"].map(function (id) { return document.getElementById(id).getBoundingClientRect().top; }); });
+  var acima = await t.p.evaluate(function () { return ["link-ajuda", "titulo", "cena", "saldo", "regra", "grupo-urso"].map(function (id) { return document.getElementById(id).getBoundingClientRect().top; }); });
   if (acima.some(function (y, i) { return i && y <= acima[i - 1]; })) e.push("abrir: a ajuda vem primeiro e a ordem é a da spec");
   if (t.erros.length) e.push("abrir: erro de script " + t.erros[0]);
   await t.ctx.close();

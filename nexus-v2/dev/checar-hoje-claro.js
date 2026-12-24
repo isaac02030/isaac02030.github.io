@@ -546,7 +546,7 @@ async function prints() {
 
 async function principal() {
   var falhas = [];
-  if (ler("sw.js").indexOf('CACHE = "nexus-v2-v122"') === -1) falhas.push("o cache não está em nexus-v2-v122");
+  if (ler("sw.js").indexOf('CACHE = "nexus-v2-v123"') === -1) falhas.push("o cache não está em nexus-v2-v123");
   if (ler("moedas-textos.js").indexOf('"A forma muda os quadradinhos dos dias que você cumpriu."') === -1) falhas.push("Moedas: falta a frase da forma");
   MUTANTES.forEach(function (m) { if (ler(m.arquivo).split(m.de).length !== 2) falhas.push("mutante sem alvo único: " + m.nome); });
   if (falhas.length) throw new Error(falhas.join("; "));

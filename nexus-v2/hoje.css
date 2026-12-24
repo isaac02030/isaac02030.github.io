@@ -35,14 +35,7 @@ body:has(.tela-hoje) {
 
 /* Com a faixa de sem internet, o conteúdo desce a altura dela. */
 .tela-hoje.com-faixa {
-  padding-top: calc(var(--space-5) + var(--safe-top) + 3rem);
-}
-
-.hoje-titulo {
-  margin: 0;
-  font: var(--text-display);
-  letter-spacing: var(--tracking-display);
-  color: var(--text);
+  padding-top: calc(var(--space-3) + var(--safe-top) + 3rem);
 }
 
 .tela-hoje .vista {
@@ -108,7 +101,7 @@ body:has(.tela-hoje) {
   }
 
   .tela-hoje.com-faixa {
-    padding-top: var(--space-5);
+    padding-top: var(--space-3);
   }
 }
 
@@ -296,7 +289,7 @@ body:has(.tela-hoje) {
   bottom: calc(var(--altura-abas) + var(--safe-bottom));
   display: flex;
   justify-content: center;
-  padding: var(--space-3) max(var(--space-5), env(safe-area-inset-right, 0px)) var(--space-3) max(var(--space-5), env(safe-area-inset-left, 0px));
+  padding: var(--space-3) max(var(--margem-tela), env(safe-area-inset-right, 0px)) var(--space-3) max(var(--margem-tela), env(safe-area-inset-left, 0px));
   background: var(--bg);
 }
 
@@ -334,7 +327,9 @@ body:has(.tela-hoje) {
 }
 
 /* Tela muito estreita (200%) ou baixa: o botão fixo taparia o conteúdo. Ele solta e
-   fica logo depois do cartão e do estado; o nome quebra em mais linhas (Clara, 24/12). */
+   fica logo depois do cartão e do estado; o nome quebra em mais linhas (Clara, 24/12).
+   Quem muda o lugar é o hoje.js (lugarDoBotao), no próprio HTML: a ordem do teclado e
+   da leitura em voz alta é a da tela. */
 @media (max-width: 240px), (max-height: 420px) {
   .acao-fixa {
     position: static;
@@ -343,11 +338,6 @@ body:has(.tela-hoje) {
 
   .acao-fixa .btn {
     width: 100%;
-  }
-
-  #vista-dia > :has(~ #dia-numero),
-  #vista-dia > .acao-fixa {
-    order: -1;
   }
 
   .tela-hoje,
@@ -362,14 +352,6 @@ body:has(.tela-hoje) {
 }
 
 /* ---------- Recuperação (Tela 6, dentro do Hoje) ---------- */
-
-/* Primeiro o texto com o nome da missão e as ações; depois o dia, a trilha e as
-   outras missões (Clara, 24/12). */
-#dia-numero-recuperacao,
-#regua-recuperacao,
-#vista-recuperacao > .bloco-varias {
-  order: 1;
-}
 
 .fato-falta,
 .calor {
@@ -485,19 +467,26 @@ body:has(.tela-hoje) {
 }
 
 /* Ponto de luz 4: o urso do canto, só no Hoje. O halo é só do escuro (o token
-   é «nenhum» no claro). Decorativo: aria-hidden. Nunca nas telas sóbrias. */
+   é «nenhum» no claro). Decorativo: aria-hidden. Nunca nas telas sóbrias.
+   Fica na linha do título, preso ao começo da vista (e não ao alto da tela):
+   assim nunca sobe até a faixa do topo, onde fica a ajuda. */
 .urso-hoje {
   position: absolute;
-  top: calc(var(--space-3) + var(--safe-top));
-  right: max(var(--space-5), env(safe-area-inset-right, 0px));
+  right: 0;
+  bottom: calc(100% + 3px);
   width: 76px;
   height: auto;
   pointer-events: none;
   filter: var(--glow-urso);
 }
 
-/* Tela estreita (ou 200%): o atalho de ajuda quebra em duas linhas e o urso
-   ficaria em cima dele. O urso é decorativo; o atalho fica. Até 340 px. */
+/* Na volta depois da falta, o título mora dentro da vista. */
+#vista-recuperacao .urso-hoje {
+  top: calc(var(--space-4) * -1);
+  bottom: auto;
+}
+
+/* Tela estreita (ou 200%): o urso é decorativo e sai; a ajuda fica. */
 @media (max-width: 340px) {
   .tela-hoje .urso-hoje.so-escuro,
   .tela-hoje .urso-hoje.urso {
@@ -505,7 +494,30 @@ body:has(.tela-hoje) {
   }
 }
 
-/* O urso fica no topo, ao lado do título «Hoje» (spec: 76 px, uma vez). */
+@media (min-width: 341px) {
+  /* O lugar do urso já fica guardado: nada desce quando ele entra. */
+  .tela-hoje > .titulo {
+    display: flex;
+    align-items: center;
+    min-height: 56px;
+    padding-right: calc(76px + var(--space-3));
+  }
+
+  .tela-hoje:has(#contagem-missoes:not([hidden])) > .titulo {
+    min-height: 0;
+  }
+
+  #titulo-recuperacao {
+    min-height: 69px;
+    padding-right: calc(76px + var(--space-3));
+  }
+}
+
+.tela-hoje #vista-dia,
+.tela-hoje #vista-recuperacao {
+  position: relative;
+}
+
 .tela-hoje {
   position: relative;
 }
@@ -605,7 +617,7 @@ body:has(.tela-hoje) {
 
 /* O urso fica no canto de cima: a frase de contagem não passa por
    baixo dele. A 390 px, ela guarda a largura do urso à direita; a 200%, o
-   título «Hoje» desce até o pé do urso e a frase começa abaixo dele. */
+   urso sai e a frase usa a linha inteira. */
 [data-theme] .contagem-missoes {
   padding-right: calc(76px + var(--space-3));
 }
@@ -620,19 +632,11 @@ body:has(.tela-hoje) {
   [data-theme] .contagem-missoes {
     padding-right: 0;
   }
-
-  [data-theme="dark"] .tela-hoje:has(#contagem-missoes:not([hidden])) .hoje-titulo {
-    min-height: calc(var(--space-3) + 85px - var(--space-5));
-  }
 }
 
 @media (max-width: 300px) and (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) .contagem-missoes {
     padding-right: 0;
-  }
-
-  :root:not([data-theme="light"]) .tela-hoje:has(#contagem-missoes:not([hidden])) .hoje-titulo {
-    min-height: calc(var(--space-3) + 85px - var(--space-5));
   }
 }
 

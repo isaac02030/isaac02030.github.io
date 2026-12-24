@@ -100,7 +100,7 @@ quer(html.indexOf('<script src="direcao.js"></script>\n  <script src="parar.js">
 quer(/pedido\.direction = /.test(js), "Parte 5: a direção vai ao servidor junto com a missão");
 quer(!/fetch\(|XMLHttpRequest|sendBeacon/.test(semComentarios(ler("direcao.js"))), "direcao.js não pode mandar nada para fora");
 quer(!/innerHTML|outerHTML|insertAdjacentHTML/.test(js), "texto sempre por textContent");
-quer(sw.indexOf('CACHE = "nexus-v2-v122"') !== -1, "o cache não está em nexus-v2-v122");
+quer(sw.indexOf('CACHE = "nexus-v2-v123"') !== -1, "o cache não está em nexus-v2-v123");
 quer(sw.indexOf('"./direcao.js",') !== -1, "direcao.js precisa estar no cache do service worker");
 
 /* ---------- 3. No navegador ---------- */
@@ -241,7 +241,7 @@ async function noNavegador() {
     await b.pagina.click('.area[data-area="mente"]');
     quer((await marcada(b.pagina, ".area")) === "mente", "B: tocar de novo na área marcada não pode desmarcar");
     quer((await b.pagina.textContent("#area-dica")).trim() === "Toque em outra para trocar.", "B: depois do toque a dica não diz mais «sugerida»");
-    await b.pagina.click('#passo-3 [data-voltar="2"]');
+    await b.pagina.click('#voltar-passo[data-voltar="2"]');
     await b.pagina.fill("#objetivo", "Dormir antes da meia-noite");
     await b.pagina.click("#form-2 button[type=submit]");
     await b.pagina.waitForSelector("#passo-3:not([hidden])");
@@ -300,7 +300,7 @@ async function noNavegador() {
     quer(escuro.area.fundo !== escuro.areaOutra.fundo, "E: no escuro a área marcada precisa de preenchimento diferente da não marcada (as duas " + escuro.area.fundo + ")");
     quer(escuro.area.antes.indexOf("✓") !== -1 && escuro.area.peso === "700", "E: a área marcada precisa de ✓ e peso 700 no escuro");
     quer(escuro.areaOutra.antes.indexOf("✓") === -1, "E: a área não marcada não pode ter ✓");
-    await e.pagina.click('#passo-3 [data-voltar="2"]');
+    await e.pagina.click('#voltar-passo[data-voltar="2"]');
     var dirEscuro = await e.pagina.evaluate(function () {
       var sonda = document.createElement("div");
       sonda.style.background = "var(--surface)";

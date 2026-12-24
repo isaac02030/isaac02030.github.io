@@ -33,13 +33,6 @@ body:has(.tela-comunidade) {
   animation: none;
 }
 
-.comunidade-titulo {
-  margin: 0;
-  font: var(--text-display);
-  letter-spacing: var(--tracking-display);
-  color: var(--text);
-}
-
 .tela-comunidade .vista {
   display: flex;
   flex-direction: column;
@@ -665,11 +658,6 @@ body:has(.tela-comunidade) {
    Lista por área, comunidade por dentro, criar e Meu mérito. Tudo plano: a
    única luz é o «Publicar» (classe .btn-luz da base, por dentro da comunidade).
    O símbolo do título é a fita de marcas em cor cheia, sem halo. */
-
-.voltar {
-  align-self: flex-start;
-  margin: calc(var(--space-2) * -1) 0 calc(var(--space-3) * -1) calc(var(--space-2) * -1);
-}
 
 .secao-titulo {
   margin: 0;
@@ -1321,13 +1309,11 @@ body:has(.tela-comunidade) {
    partir palavras ao meio, e o link de hoje continua com 44 px. */
 @media (max-width: 360px) {
   .tela-comunidade {
-    padding-right: 12px;
-    padding-left: 12px;
     overflow-wrap: normal;
   }
 
-  .comunidade-titulo {
-    font-size: 1.5rem;
+  .tela-comunidade .alerta {
+    overflow-wrap: anywhere;
   }
 
   .comunidade-descricao {

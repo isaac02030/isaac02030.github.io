@@ -9,18 +9,6 @@
   padding: var(--space-4);
 }
 
-.perfil .btn-voltar {
-  align-self: flex-start;
-  min-height: 48px;
-  padding-inline: 0;
-}
-
-.perfil .titulo {
-  margin: 0;
-  font: var(--text-title);
-  color: var(--text);
-}
-
 .perfil .vista {
   display: flex;
   flex-direction: column;

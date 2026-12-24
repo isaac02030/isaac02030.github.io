@@ -47,10 +47,6 @@ body:has(.tela-comeco) {
   color: var(--text-muted);
 }
 
-.btn-voltar {
-  padding-inline: var(--space-2);
-}
-
 .escolha {
   display: flex;
   flex-direction: column;

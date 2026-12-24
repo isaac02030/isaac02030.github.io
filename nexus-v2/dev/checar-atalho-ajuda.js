@@ -4,15 +4,15 @@
       crise.html, texto no HTML) no topo de Hoje, Missões, Comunidade (lista e
       por dentro), registro, Missão, conversa e tela de entrar, antes do
       título, e em todas as outras telas (fora só privacidade, termos e a
-      própria crise.html; Dia difícil e Ajustes já tinham); sem vermelho, sem
+      própria crise.html); sem vermelho, sem
       ícone, sem guardar clique; cache v104.
    2. Navegador: em cada tela, claro e escuro, a 390 px e a 200% (195 px de
       CSS), o link aparece, tem 44 px ou mais, não cobre nada, fica longe das
       abas e do «Registrar o dia», e abre a tela de ajuda; sem login (tela de
       entrar) e sem internet (cópia guardada pelo service worker). Também
       Contrato, Dia 30, Mérito, Maratona, Meus dados e Pessoas bloqueadas.
-   3. Conversa com o teclado aberto (390 x 450): o atalho cede o lugar às
-      mensagens e volta ao fechar; em tela alta, fica.
+   3. Conversa com o teclado aberto (390 x 450): o atalho divide a linha com o
+      «Voltar» e continua à vista, com lugar para as mensagens (24/12).
    Mutantes no arquivo servido têm de reprovar.
    Sem internet: o sw.js servido roda isolado (cache e rede simulados), porque
    o Chromium deste ambiente fecha a página quando um service worker registra.
@@ -43,30 +43,25 @@ var LINK = '<a class="btn btn-texto link-ajuda-topo" id="link-ajuda" href="crise
 var TELAS = [
   { arquivo: "hoje.html", antes: 'id="titulo-hoje"', email: "registrado@exemplo.com", nome: "hoje" },
   { arquivo: "minhas-missoes.html", antes: '<h1 class="titulo" id="titulo"', email: "registrado@exemplo.com", nome: "missoes" },
-  { arquivo: "comunidades.html", antes: '<h1 class="comunidade-titulo"', email: "registrado@exemplo.com", nome: "comunidades" },
-  { arquivo: "comunidade.html", busca: "c=leitura", antes: 'id="link-voltar"', email: "registrado@exemplo.com", nome: "comunidade" },
-  { arquivo: "checkin.html", antes: 'id="voltar"', email: "nao-registrado@exemplo.com", nome: "registro", pronto: "#vista-form:not([hidden])" },
-  { arquivo: "missao.html", antes: 'id="link-voltar-lista"', email: "registrado@exemplo.com", nome: "missao", pronto: "#vista-missao:not([hidden])" },
+  { arquivo: "comunidades.html", antes: '<h1 class="titulo"', email: "registrado@exemplo.com", nome: "comunidades" },
+  { arquivo: "comunidade.html", busca: "c=leitura", antes: '<h1 class="titulo"', email: "registrado@exemplo.com", nome: "comunidade" },
+  { arquivo: "checkin.html", antes: '<h1 class="titulo"', email: "nao-registrado@exemplo.com", nome: "registro", pronto: "#vista-form:not([hidden])" },
+  { arquivo: "missao.html", antes: '<h1 class="titulo"', email: "registrado@exemplo.com", nome: "missao", pronto: "#vista-missao:not([hidden])" },
   { arquivo: "conversa.html", antes: 'class="topo-conversa"', email: "registrado@exemplo.com", busca: "cenario=chat&missao=7", nome: "conversa", pronto: "#vista-conversa:not([hidden])" },
   { arquivo: "index.html", antes: '<div class="cartao">', email: "", nome: "entrar" },
   /* Revisão do Argos (#112): a decisão diz todas as telas. */
   { arquivo: "onboarding.html", antes: 'id="titulo-1"', email: "registrado@exemplo.com", nome: "contrato" },
   /* recuperacao.html só repassa ao Hoje (a recuperação mora lá): fica na leitura abaixo. */
   { arquivo: "dia-30.html", antes: '<h1 class="titulo" id="titulo"', email: "fim-30@exemplo.com", nome: "dia30" },
-  { arquivo: "merito.html", antes: 'id="link-voltar"', email: "registrado@exemplo.com", nome: "merito" },
-  { arquivo: "maratona.html", busca: "c=leitura&m=1", antes: 'id="link-voltar"', email: "registrado@exemplo.com", nome: "maratona" },
-  { arquivo: "meus-dados.html", antes: 'id="voltar"', email: "registrado@exemplo.com", nome: "meus-dados", pronto: "#vista-dados:not([hidden])" },
-  { arquivo: "pessoas-bloqueadas.html", antes: 'id="voltar"', email: "registrado@exemplo.com", nome: "bloqueadas" }
+  { arquivo: "merito.html", antes: '<h1 class="titulo"', email: "registrado@exemplo.com", nome: "merito" },
+  { arquivo: "maratona.html", busca: "c=leitura&m=1", antes: '<h1 class="titulo"', email: "registrado@exemplo.com", nome: "maratona" },
+  { arquivo: "meus-dados.html", antes: '<h1 class="titulo"', email: "registrado@exemplo.com", nome: "meus-dados", pronto: "#vista-dados:not([hidden])" },
+  { arquivo: "pessoas-bloqueadas.html", antes: '<h1 class="titulo"', email: "registrado@exemplo.com", nome: "bloqueadas" }
 ];
 /* Todas as outras telas também têm o link; fora só as páginas legais e a própria ajuda. */
 var FORA = ["privacidade.html", "termos.html", "crise.html"];
 fs.readdirSync(raiz).filter(function (n) { return /\.html$/.test(n) && FORA.indexOf(n) === -1; }).forEach(function (n) {
   var html = ler(n);
-  var temAjustes = n === "ajustes.html" || n === "dia-dificil.html";
-  if (temAjustes) {
-    quer(/id="link-ajuda" href="crise\.html">Precisa de ajuda agora\?<\/a>/.test(html), n + ": sem o link de ajuda");
-    return;
-  }
   var k = html.split(LINK).length - 1;
   quer(k === 1, n + ": precisa de exatamente 1 link de ajuda no topo (achou " + k + ")");
 });
@@ -89,7 +84,7 @@ var base = ler("base.css");
 var bloco = (base.match(/\.link-ajuda-topo \{[\s\S]*?\n\}/) || [""])[0];
 quer(bloco && !/color|background|animation|transition|border/.test(bloco), "o atalho não tem cor própria, fundo, borda nem animação (sem vermelho)");
 quer(/min-height: var\(--target\)/.test(bloco), "o atalho precisa de 44 px");
-quer(ler("sw.js").indexOf('CACHE = "nexus-v2-v122"') !== -1, "o cache não está em nexus-v2-v122");
+quer(ler("sw.js").indexOf('CACHE = "nexus-v2-v123"') !== -1, "o cache não está em nexus-v2-v123");
 quer(ler("sw.js").indexOf('"./crise.html"') !== -1, "a tela de ajuda precisa ficar guardada para abrir sem internet");
 
 /* ---------- 2. Navegador ---------- */
@@ -305,8 +300,8 @@ CASOS.zoom = async function () {
   return e;
 };
 /* Sem login: da tela de entrar, um toque abre a ajuda. */
-/* Conversa com o teclado aberto (390 x 450): o atalho cede o lugar às
-   mensagens e volta quando o campo perde o foco (revisão do Argos, #112). */
+/* Conversa com o teclado aberto (390 x 450): na faixa do topo o atalho não
+   ocupa linha própria, então fica à vista e as mensagens têm lugar. */
 CASOS.teclado = async function () {
   var e = [];
   var tela = TELAS.filter(function (x) { return x.nome === "conversa"; })[0];
@@ -320,29 +315,11 @@ CASOS.teclado = async function () {
     var campo = document.getElementById("campo-mensagem").getBoundingClientRect();
     return { link: !!(a && a.getClientRects().length), fioVisivel: Math.min(fio.bottom, window.innerHeight) - Math.max(fio.top, 0), campoNaTela: campo.bottom <= window.innerHeight + 1 };
   });
-  if (aberto.link) e.push("conversa com teclado: o atalho continua ocupando o topo");
+  if (!aberto.link) e.push("conversa com teclado: o atalho sumiu");
   if (aberto.fioVisivel < 60) e.push("conversa com teclado: não sobra espaço para as mensagens (" + Math.round(aberto.fioVisivel) + " px)");
   if (PASTA_PRINTS) await t.pagina.screenshot({ path: path.join(PASTA_PRINTS, "conversa-teclado.png") });
-  await t.pagina.evaluate(function () { document.getElementById("campo-mensagem").blur(); });
-  await t.pagina.waitForTimeout(150);
-  var fechado = await t.pagina.evaluate(function () {
-    var a = document.getElementById("link-ajuda");
-    return !!(a && a.getClientRects().length);
-  });
-  if (!fechado) e.push("conversa: o atalho não volta quando o teclado fecha");
   if (t.erros.length) e.push("conversa com teclado: erro de script " + t.erros.join("; "));
   await t.contexto.close();
-  /* Tela alta (computador): com o foco no campo, o atalho fica. */
-  var alta = await abrir(tela, {});
-  await alta.pagina.waitForSelector("#vista-conversa:not([hidden])", { timeout: 4000 }).catch(function () {});
-  await alta.pagina.focus("#campo-mensagem");
-  await alta.pagina.waitForTimeout(150);
-  var fica = await alta.pagina.evaluate(function () {
-    var a = document.getElementById("link-ajuda");
-    return !!(a && a.getClientRects().length);
-  });
-  if (!fica) e.push("conversa em tela alta: o atalho sumiu só com o foco no campo");
-  await alta.contexto.close();
   return e;
 };
 CASOS.semLogin = async function () {
@@ -423,15 +400,12 @@ var MUTANTES = [
   { nome: "Hoje sem o atalho", arquivo: "hoje.html", de: LINK, para: "", casos: ["telas"], telas: ["hoje"] },
   { nome: "conversa sem o atalho", arquivo: "conversa.html", de: LINK, para: "", casos: ["telas"], telas: ["conversa"] },
   { nome: "registro sem o atalho", arquivo: "checkin.html", de: LINK, para: "", casos: ["telas"], telas: ["registro"] },
-  { nome: "atalho fica com o teclado aberto", arquivo: "conversa.css", de: ".tela-conversa.com-teclado .link-ajuda-topo {\n  display: none;", para: ".tela-conversa.com-teclado .link-ajuda-topo {\n  display: flex;", casos: ["teclado"] },
-  { nome: "atalho não volta ao fechar o teclado", arquivo: "conversa.js", de: '  campo.addEventListener("blur", ajustarAtalhoComTeclado);', para: "", casos: ["teclado"] },
-  { nome: "atalho some em tela alta", arquivo: "conversa.js", de: "var ALTURA_COM_TECLADO = 600;", para: "var ALTURA_COM_TECLADO = 99999;", casos: ["teclado"] },
-  { nome: "Maratona com o atalho na linha do Voltar", arquivo: "base.css", de: "  display: flex;\n  width: fit-content;", para: "  display: inline-flex;\n  width: auto;", casos: ["telas"], telas: ["maratona"] },
+  { nome: "atalho some com o teclado aberto", arquivo: "conversa.css", de: ".tela-conversa {\n", para: ".topo:has(~ * #campo-mensagem:focus) .link-ajuda-topo {\n  display: none;\n}\n\n.tela-conversa {\n", casos: ["teclado"] },
   { nome: "Meus dados sem o atalho", arquivo: "meus-dados.html", de: LINK, para: "", casos: ["telas"], telas: ["meus-dados"] },
-  { nome: "urso em cima do atalho a 200%", arquivo: "hoje.css", de: "@media (max-width: 340px) {\n  .tela-hoje .urso-hoje.so-escuro,\n  .tela-hoje .urso-hoje.urso {\n    display: none;", para: "@media (max-width: 1px) {\n  .tela-hoje .urso-hoje.so-escuro,\n  .tela-hoje .urso-hoje.urso {\n    display: none;", casos: ["zoom"], telas: ["hoje"] },
+  { nome: "urso em cima do atalho a 200%", arquivo: "hoje.css", de: "  bottom: calc(100% + 3px);", para: "  bottom: calc(100% + 60px);\n  display: block !important;", casos: ["zoom"], telas: ["hoje"] },
   { nome: "atalho vermelho", arquivo: "base.css", de: ".link-ajuda-topo {\n", para: ".link-ajuda-topo {\n  color: var(--danger) !important;\n", casos: ["telas"], telas: ["hoje"] },
-  { nome: "atalho baixinho", arquivo: "base.css", de: "  min-height: var(--target);\n  margin: 0 0 var(--space-2);", para: "  min-height: 0 !important;\n  height: 20px;\n  margin: 0 0 var(--space-2);", casos: ["telas"], telas: ["hoje"] },
-  { nome: "atalho sai da tela a 200%", arquivo: "base.css", de: "  max-width: 100%;\n  justify-content: flex-start;", para: "  max-width: none;\n  white-space: nowrap !important;\n  min-width: 260px;\n  justify-content: flex-start;", casos: ["zoom"], telas: ["hoje"] },
+  { nome: "atalho baixinho", arquivo: "base.css", de: "  justify-content: flex-end;\n  min-height: var(--target);", para: "  justify-content: flex-end;\n  min-height: 0 !important;\n  height: 20px;", casos: ["telas"], telas: ["hoje"] },
+  { nome: "atalho sai da tela a 200%", arquivo: "base.css", de: "  max-width: 100%;\n  justify-content: flex-end;", para: "  max-width: none;\n  white-space: nowrap !important;\n  min-width: 260px;\n  justify-content: flex-end;", casos: ["zoom"], telas: ["hoje"] },
   { nome: "atalho perto das abas", arquivo: "minhas-missoes.html", de: LINK, para: "", casos: ["telas"], telas: ["missoes"] },
   { nome: "texto diferente", arquivo: "missao.html", de: ">Precisa de ajuda agora?</a>", para: ">Ajuda</a>", casos: ["telas"], telas: ["missao"] },
   { nome: "atalho para outra tela", arquivo: "abas.js", de: 'link.href = "crise.html" + buscaDasAbas', para: 'link.href = "hoje.html" + buscaDasAbas', casos: ["telas"], telas: ["hoje"] },
@@ -504,5 +478,5 @@ esperarMock(50).then(function () { if (!falhas.length) return casosDoNavegador()
     console.error("FALHOU:\n- " + falhas.join("\n- "));
     process.exit(1);
   }
-  console.log("ok: atalho de ajuda (o link de Ajustes no topo de todas as telas, fora as legais e a ajuda; no navegador: Hoje, Missões, Comunidade, registro, Missão, conversa, entrar, Contrato, Dia 30, Mérito, Maratona, Meus dados e Pessoas bloqueadas; cede o lugar com o teclado aberto na conversa; 44 px, sem vermelho, sem ícone, longe das abas e do «Registrar o dia»; 390 px e 200%; sem login e sem internet), " + reprovados + " mutantes reprovados, claro e escuro");
+  console.log("ok: atalho de ajuda (o link de Ajustes no topo de todas as telas, fora as legais e a ajuda; no navegador: Hoje, Missões, Comunidade, registro, Missão, conversa, entrar, Contrato, Dia 30, Mérito, Maratona, Meus dados e Pessoas bloqueadas; continua à vista com o teclado aberto na conversa; 44 px, sem vermelho, sem ícone, longe das abas e do «Registrar o dia»; 390 px e 200%; sem login e sem internet), " + reprovados + " mutantes reprovados, claro e escuro");
 });

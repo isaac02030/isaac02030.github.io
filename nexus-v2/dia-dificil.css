@@ -24,19 +24,6 @@ body:has(.tela-dificil) {
   overflow-wrap: break-word;
 }
 
-.btn-voltar {
-  align-self: flex-start;
-  margin-bottom: calc(var(--space-2) * -1);
-  padding-inline: 0;
-}
-
-.dificil-titulo {
-  margin: 0;
-  font: var(--text-display);
-  letter-spacing: var(--tracking-display);
-  color: var(--text);
-}
-
 .vista {
   display: flex;
   flex-direction: column;
@@ -135,24 +122,4 @@ textarea {
   flex: 0 0 auto;
   margin-top: 1px;
   color: var(--success);
-}
-
-/* ---------- Ajuda no rodapé: discreta, no HTML, sem rede ---------- */
-
-.rodape-ajuda {
-  display: flex;
-  margin: auto 0 0;
-  padding-top: var(--space-2);
-}
-
-.rodape-ajuda .link-ajuda {
-  align-self: flex-start;
-  justify-content: flex-start;
-  min-height: var(--target);
-  margin: 0;
-  padding: 0;
-  color: var(--text-muted);
-  font: var(--text-small);
-  font-weight: 500;
-  text-align: left;
 }

@@ -52,13 +52,16 @@
 <body>
   <a class="saltar" href="#conteudo">Pular para o conteúdo</a>
   <main class="pagina pagina-com-abas" id="conteudo">
+    <!-- Faixa do topo, igual em todas as telas (base.css): «Voltar» à esquerda, ajuda sempre à direita.
+         Texto no HTML, sem rede e sem IA. -->
+    <div class="topo">
+      <a class="btn btn-texto topo-voltar" id="voltar" href="ajustes.html" data-texto-perfil="voltar">Voltar</a>
+      <a class="btn btn-texto link-ajuda-topo" id="link-ajuda" href="crise.html">Precisa de ajuda agora?</a>
+    </div>
     <div class="cartao cartao-topo perfil">
       <noscript>
         <p class="alerta alerta-neutro">O Nexus precisa de JavaScript para abrir o perfil.</p>
       </noscript>
-      <!-- Atalho de ajuda (reunião 15): o mesmo link de Ajustes, sempre no topo. Texto no HTML, sem rede e sem IA. -->
-      <a class="btn btn-texto link-ajuda-topo" id="link-ajuda" href="crise.html">Precisa de ajuda agora?</a>
-      <a class="btn btn-texto btn-voltar" id="voltar" href="ajustes.html" data-texto-perfil="voltar">Voltar</a>
       <h1 class="titulo" id="titulo" tabindex="-1" data-texto-perfil="titulo">Perfil</h1>
 
       <section class="vista" id="vista-carregando" aria-live="polite">
@@ -92,6 +95,7 @@
   </main>
 
   <nav class="abas" id="abas" aria-label="Seções"></nav>
+  <script src="topo.js"></script>
   <script src="perfil-textos.js"></script>
   <script src="avatares.js"></script>
   <script src="api.js"></script>

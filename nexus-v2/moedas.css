@@ -9,18 +9,6 @@
   padding: var(--space-4);
 }
 
-.moedas .btn-voltar {
-  align-self: flex-start;
-  min-height: 48px;
-  padding-inline: 0;
-}
-
-.moedas .titulo {
-  margin: 0;
-  font: var(--text-title);
-  color: var(--text);
-}
-
 .moedas .vista {
   display: flex;
   flex-direction: column;

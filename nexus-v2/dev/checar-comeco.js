@@ -107,7 +107,7 @@ async function seguir(t) {
   await t.p.waitForTimeout(60);
 }
 async function voltar(t) {
-  await t.p.click("section[id^=passo-]:not([hidden]) [data-voltar]");
+  await t.p.click("#voltar-passo");
   await t.p.waitForTimeout(60);
 }
 async function dias(t, lista) {
@@ -493,7 +493,7 @@ var MUTANTES = [
   { nome: "rascunho sem frase pula o passo 2", caso: "antigo", arquivo: "onboarding.js", de: "    if (estado.passo > 2 && !estado.title.trim()) estado.passo = 2;\n", para: "" },
   { nome: "rascunho sem contrato pula o passo 3", caso: "antigo", arquivo: "onboarding.js", de: "estado.passo > 3 && (!estado", para: "false && (!estado" },
   { nome: "rascunho com 2 dias pula o passo 4", caso: "antigo", arquivo: "onboarding.js", de: "if (estado.passo > 4 && ", para: "if (false && " },
-  { nome: "Voltar do contrato pula a frase", caso: "volta", arquivo: "onboarding.html", de: 'data-voltar="2"', para: 'data-voltar="1"' },
+  { nome: "Voltar do contrato pula a frase", caso: "volta", arquivo: "onboarding.js", de: "String(Math.max(1, numero - 1))", para: "String(numero === 3 ? 1 : numero - 1)" },
   { nome: "Voltar perde o assunto", caso: "volta", arquivo: "onboarding.js", de: '  estado.subject = document.getElementById("assunto").value;\n', para: "" },
   { nome: "a missão nasce com context vazio", caso: "cria", arquivo: "api.js", de: 'if (typeof dados.context === "string" && dados.context.trim()) corpo.context = dados.context.trim();', para: 'corpo.context = "";' },
   { nome: "«Quando e onde» não chega ao servidor", caso: "quandoOnde", arquivo: "api.js", de: 'corpo.commitment_window = dados.commitment_window.trim();', para: ";" },

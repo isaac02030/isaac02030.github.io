@@ -35,16 +35,6 @@
   border-bottom: 1px solid var(--border-soft);
 }
 
-.voltar-gi-duo {
-  margin-left: calc(var(--space-2) * -1);
-}
-
-.titulo-gi-duo {
-  margin: 0;
-  font: var(--text-title);
-  color: var(--text);
-}
-
 .link-notas {
   margin-left: calc(var(--space-2) * -1);
   min-height: var(--target);

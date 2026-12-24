@@ -11,10 +11,6 @@
   overflow-wrap: break-word;
 }
 
-.minhas-missoes .titulo {
-  color: var(--text);
-}
-
 .lista-missoes {
   display: flex;
   flex-direction: column;

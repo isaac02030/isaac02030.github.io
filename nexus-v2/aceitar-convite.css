@@ -24,13 +24,6 @@
   transition: none;
 }
 
-.titulo-convite {
-  margin: 0;
-  font: var(--text-display);
-  letter-spacing: var(--tracking-display);
-  color: var(--text);
-}
-
 .pagina-convite .vista {
   display: flex;
   flex-direction: column;

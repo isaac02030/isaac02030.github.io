@@ -56,15 +56,18 @@
        a aba Missão fica ativa. Sem urso, sem «visto», sem «digitando». Luz: só o
        botão «Enviar» e a barrinha da aba (2 de 4). -->
   <main class="pagina-com-abas tela-conversa" id="conteudo">
+    <!-- Faixa do topo, igual em todas as telas (base.css): «Voltar» à esquerda, ajuda sempre à direita.
+         Texto no HTML, sem rede e sem IA. -->
+    <div class="topo">
+      <a class="btn btn-texto topo-voltar" id="voltar" href="missao.html" data-texto-chat="voltar">Voltar</a>
+      <a class="btn btn-texto link-ajuda-topo" id="link-ajuda" href="crise.html">Precisa de ajuda agora?</a>
+    </div>
     <noscript>
       <p class="alerta alerta-rede">O Nexus precisa de JavaScript para abrir a conversa.</p>
     </noscript>
 
-    <!-- Atalho de ajuda (reunião 15): o mesmo link de Ajustes, sempre no topo. Texto no HTML, sem rede e sem IA. -->
-    <a class="btn btn-texto link-ajuda-topo" id="link-ajuda" href="crise.html">Precisa de ajuda agora?</a>
     <div class="topo-conversa">
-      <a class="btn btn-texto voltar-conversa" id="voltar" href="missao.html" data-texto-chat="voltar"></a>
-      <h1 class="titulo-conversa" id="titulo" tabindex="-1" data-texto-chat="tituloSemNome"></h1>
+      <h1 class="titulo" id="titulo" tabindex="-1" data-texto-chat="tituloSemNome"></h1>
       <p class="missao-conversa" id="missao-linha" hidden></p>
     </div>
 
@@ -156,6 +159,7 @@
   </dialog>
 
   <nav class="abas" id="abas" aria-label="Seções"></nav>
+  <script src="topo.js"></script>
   <script src="comunidade-textos.js"></script>
   <script src="chat-textos.js"></script>
   <script src="avatares.js"></script>
