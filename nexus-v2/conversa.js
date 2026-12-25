@@ -220,8 +220,14 @@ function pertoDoFim() {
   return resto < 160;
 }
 
+/* Quem estava no fim continua no fim quando a tela muda de altura (teclado). */
+var estavaNoFim = false;
+var alturaVista = 0;
+
 function irParaOFim() {
-  window.scrollTo(0, document.documentElement.scrollHeight);
+  estavaNoFim = true;
+  alturaVista = document.documentElement.scrollHeight;
+  window.scrollTo(0, alturaVista);
   document.getElementById("ir-novas").hidden = true;
 }
 
@@ -785,8 +791,64 @@ function ajustarTextoGrande() {
   document.body.classList.toggle("texto-grande", tamanho >= 24);
 }
 
+/* ⚠️ A ajuda à vista com a conversa no fim. A faixa fica presa no alto do que se
+   vê: no iPhone o teclado empurra a tela por dentro (visualViewport.offsetTop)
+   sem mudar a altura dela. Se a ajuda está na segunda linha, sobe só o «Voltar». */
+function ajustarFaixa() {
+  var tela = document.getElementById("conteudo");
+  var faixa = tela.querySelector(".topo");
+  var pe = document.getElementById("form-mensagem");
+  var visual = window.visualViewport;
+  var desce = visual && visual.scale < 1.05 ? Math.max(0, Math.round(visual.offsetTop)) : 0;
+  var linha = document.getElementById("link-ajuda").offsetTop;
+  var alto = faixa.offsetHeight - linha + desce;
+  var abas = parseFloat(getComputedStyle(tela).paddingBottom) || 0;
+  faixa.style.setProperty("--faixa-topo", (desce - linha) + "px");
+  /* Menos de 96 px para as mensagens: o campo não fica preso. */
+  var solto = window.innerHeight - alto - abas - pe.offsetHeight < 96;
+  pe.classList.toggle("solto", solto);
+  tela.style.setProperty("--alto-faixa", (alto + 8) + "px");
+  tela.style.setProperty("--alto-pe", (abas + 8 + (solto ? 0 : pe.offsetHeight)) + "px");
+  tela.classList.toggle("rolada", window.scrollY > 4);
+}
+
+function acompanharAltura() {
+  var fica = estavaNoFim && !document.getElementById("vista-conversa").hidden;
+  ajustarFaixa();
+  if (fica) {
+    irParaOFim();
+    /* Sobrou tão pouco lugar que o fim esconde o campo: quem escreve vê o campo. */
+    var campo = document.getElementById("campo-mensagem");
+    if (document.activeElement === campo) campo.scrollIntoView({ block: "nearest" });
+  } else alturaVista = document.documentElement.scrollHeight;
+}
+
+function ligarFaixa() {
+  ajustarFaixa();
+  window.addEventListener("scroll", function () {
+    /* Só a pessoa sai do fim: conversa que cresceu (letra, fonte) não conta. */
+    if (document.documentElement.scrollHeight === alturaVista) estavaNoFim = pertoDoFim();
+    ajustarFaixa();
+  }, { passive: true });
+  window.addEventListener("resize", acompanharAltura);
+  /* Entrar e sair do campo mostra e esconde a barra das abas em tela baixa. */
+  document.getElementById("form-mensagem").addEventListener("focusin", acompanharAltura);
+  document.getElementById("form-mensagem").addEventListener("focusout", acompanharAltura);
+  if (window.visualViewport) {
+    window.visualViewport.addEventListener("resize", ajustarFaixa);
+    window.visualViewport.addEventListener("scroll", ajustarFaixa);
+  }
+  if (typeof ResizeObserver === "function") {
+    var medidas = new ResizeObserver(acompanharAltura);
+    medidas.observe(document.querySelector(".tela-conversa .topo"));
+    medidas.observe(document.getElementById("form-mensagem"));
+    medidas.observe(document.getElementById("conteudo"), { box: "border-box" });
+  }
+}
+
 function iniciar() {
   ajustarTextoGrande();
+  ligarFaixa();
   window.addEventListener("resize", ajustarTextoGrande);
   if (typeof ResizeObserver === "function") new ResizeObserver(ajustarTextoGrande).observe(document.documentElement);
   /* ?cenario= só vale com o mock local (localhost, 127.0.0.1, [::1]). */

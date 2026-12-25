@@ -4,6 +4,9 @@
       tamanho e a mesma cor, 44 px, à vista sem rolar, sem nada em cima, em
       390 px (claro e escuro), 320 px, 320 px com a letra a 200% e 320 px com
       zoom de 200% (160 px). Se não couber, quebra linha; nunca vira ícone.
+      A medida é feita como a tela abriu, sem rolar antes: a Conversa abre no fim.
+      Nela, também com a conversa comprida, no meio da rolagem, com o teclado
+      aberto e no iPhone, sem tapar a última mensagem nem o campo de escrever.
    2. «Voltar» à esquerda, antes da ajuda no teclado e na leitura; a ordem do
       teclado é a ordem da tela.
    3. O título: um por tela, um estilo só, à esquerda, sem partir palavra.
@@ -96,6 +99,9 @@ if (!process.env.NEXUS_RAIZ) {
         return /link-ajuda|\.topo(?![\w-])/.test(seletor.trim().split(/[\s>~+]+/).pop());
       });
       if (!delas) return;
+      /* Só o papel atrás da faixa que acompanha a conversa: é o da tela. */
+      if (n === "base.css" && regra.split("{")[0].trim() === ".tela-conversa > .topo::before") return quer(/background: var\(--bg\);/.test(regra), "base.css: a faixa da Conversa tem o papel da tela atrás");
+      if (n === "base.css" && regra.replace(/\s+/g, " ").trim() === ".tela-conversa.rolada > .topo::before { border-bottom-color: var(--border-soft); }") return;
       quer(n === "base.css", n + ": a faixa do topo só tem estilo em base.css (" + regra.trim().split("\n")[0] + ")");
       if (/^\s*body:has/.test(regra)) return; /* o papel da tela, não a faixa */
       quer(!/display: none|visibility|opacity|color|font|background|animation|transition/.test(regra), n + ": a faixa não some nem muda de cor ou de letra (" + regra.trim().split("\n")[0] + ")");
@@ -305,6 +311,143 @@ function medir() {
   };
 }
 
+/* "" quando a ajuda inteira está à vista e nada a cobre; senão, o motivo. */
+function aVista() {
+  var ajuda = document.getElementById("link-ajuda");
+  if (!ajuda || !ajuda.checkVisibility({ checkOpacity: true, checkVisibilityCSS: true })) return "não aparece";
+  var r = ajuda.getBoundingClientRect();
+  if (r.top < 0 || r.bottom > innerHeight || r.left < 0 || r.right > innerWidth + 0.5) return "de " + Math.round(r.top) + " a " + Math.round(r.bottom) + " numa tela de " + innerHeight;
+  return [[r.left + 3, r.top + 5], [r.right - 3, r.bottom - 5]].map(function (q) {
+    var el = document.elementFromPoint(q[0], q[1]);
+    return el === ajuda ? "" : "coberta por " + (el ? el.id || el.className || el.tagName : "nada");
+  }).filter(Boolean)[0] || "";
+}
+
+/* ---------- 2b. ⚠️ Conversa: abre no fim ---------- */
+function medirConversa() {
+  function livre(el, inteiro) {
+    var r = el.getBoundingClientRect();
+    var topo = document.getElementById("link-ajuda").getBoundingClientRect().bottom;
+    if (r.bottom > innerHeight + 0.5 || (inteiro && r.top < topo - 0.5)) return "de " + Math.round(r.top) + " a " + Math.round(r.bottom) + ", com a ajuda até " + Math.round(topo) + " e a tela com " + innerHeight;
+    var x = (r.left + r.right) / 2;
+    return [inteiro ? r.top + 4 : r.bottom - 4, r.bottom - 4].map(function (y) {
+      var q = document.elementFromPoint(x, y);
+      return q === el || el.contains(q) ? "" : "coberto por " + (q ? q.id || q.className || q.tagName : "nada");
+    }).filter(Boolean)[0] || "";
+  }
+  var baloes = document.querySelectorAll(".balao");
+  var campo = document.getElementById("campo-mensagem");
+  return {
+    fim: document.documentElement.scrollHeight - scrollY - innerHeight,
+    rolavel: document.documentElement.scrollHeight - innerHeight,
+    ultima: livre(baloes[baloes.length - 1], false),
+    campo: livre(campo, true),
+    solto: getComputedStyle(document.getElementById("form-mensagem")).position === "static"
+  };
+}
+var CONVERSA = Object.keys(TAMANHOS).reduce(function (lista, tam) {
+  [false, true].forEach(function (comprida) { lista.push({ tam: tam, comprida: comprida }); });
+  return lista;
+}, []);
+/* Quanto sobra da tela com o teclado aberto. A 200%, o teclado tem metade dos px. */
+var COM_TECLADO = { "390": 420, "390-escuro": 420, "390-letra-200": 420, "320": 290, "320-letra-200": 290, "320-a-200": 145 };
+async function conferirConversa(c, o) {
+  var onde = "conversa " + (c.comprida ? "comprida" : "curta") + " (" + c.tam + ")";
+  var e = [];
+  var tela = TELAS.filter(function (x) { return x.nome === "conversa"; })[0];
+  var tam = TAMANHOS[c.tam];
+  var t = await abrirAba(tela.email, { tamanho: tam, mutante: o && o.mutante });
+  async function ajuda(quando) {
+    var a = await t.p.evaluate(aVista);
+    if (a) e.push(onde + ", " + quando + ": ⚠️ a ajuda não está à vista (" + a + ")");
+  }
+  try {
+    await t.contexto.addInitScript(function () {
+      /* No iPhone o teclado não muda a altura da tela: só desloca o que se vê. */
+      var falso = new EventTarget();
+      falso.offsetTop = 0;
+      falso.scale = 1;
+      Object.defineProperty(window, "visualViewport", { value: falso });
+    });
+    if (c.comprida) await t.contexto.route("**/api/messages/7*", function (rota) {
+      var lista = [];
+      for (var i = 1; i <= 30; i++) lista.push({ id: i, sender_name: i % 2 ? "Ana" : "eu", content: "Mensagem " + i + " de exemplo, com texto que quebra a linha.", created_at: "2026-12-2" + (i < 16 ? "2" : "3") + "T10:" + (10 + i) + ":00Z" });
+      return rota.fulfill({ status: 200, headers: { "Access-Control-Allow-Origin": "*" }, json: { mission_id: 7, messages: lista } });
+    });
+    await t.p.goto(await endereco(tela), { waitUntil: "load" });
+    await t.p.waitForSelector(tela.pronto);
+    await assentar(t.p);
+    await ajuda("ao abrir");
+    var m = await t.p.evaluate(medirConversa);
+    if (m.fim > 1) e.push(onde + ": não abriu no fim (faltam " + Math.round(m.fim) + " px)");
+    if (m.ultima && !m.solto) e.push(onde + ": a última mensagem não está à vista (" + m.ultima + ")");
+    if (m.campo) e.push(onde + ": o campo de escrever não está à vista (" + m.campo + ")");
+    /* A letra (ou a fonte) que chega depois não tira a conversa do fim. */
+    await t.p.evaluate(function () { document.getElementById("fio").style.fontSize = "1.2rem"; document.getElementById("fio").style.gap = "2rem"; });
+    await t.p.waitForTimeout(80);
+    m = await t.p.evaluate(medirConversa);
+    if (m.fim > 1) e.push(onde + ": a conversa cresceu e saiu do fim (faltam " + Math.round(m.fim) + " px)");
+    await t.p.evaluate(function () { document.getElementById("fio").removeAttribute("style"); });
+    await t.p.waitForTimeout(80);
+    if (PASTA_PRINTS && !o) await t.p.screenshot({ path: path.join(PASTA_PRINTS, "conversa-aberta-" + (c.comprida ? "comprida-" : "") + c.tam + ".png") });
+    /* No meio, e no começo. */
+    for (var parte of [0.5, 0]) {
+      await t.p.evaluate(function (x) { scrollTo(0, (document.documentElement.scrollHeight - innerHeight) * x); }, parte);
+      await t.p.waitForTimeout(60);
+      await ajuda(parte ? "no meio" : "no começo");
+    }
+    /* O foco do teclado numa mensagem não para atrás da faixa nem do campo. */
+    var escondidos = [];
+    var opcoes = await t.p.locator(".btn-opcoes").count();
+    await t.p.evaluate(function () { document.getElementById("link-ajuda").focus(); });
+    for (var k = 0; k < Math.min(opcoes, 6); k++) {
+      await t.p.keyboard.press("Tab");
+      await t.p.waitForTimeout(40);
+      var atras = await t.p.evaluate(function () {
+        var el = document.activeElement;
+        var r = el.getBoundingClientRect();
+        var q = document.elementFromPoint((r.left + r.right) / 2, (r.top + r.bottom) / 2);
+        return q === el || el.contains(q) ? "" : (el.className || el.id) + " atrás de " + (q ? q.id || q.className || q.tagName : "nada");
+      });
+      if (atras) escondidos.push(atras);
+    }
+    if (escondidos.length) e.push(onde + ": foco escondido: " + escondidos[0]);
+    /* Teclado aberto a partir do fim: a tela encolhe e a conversa continua no fim. */
+    await t.p.evaluate(function () { irParaOFim(); });
+    await t.p.waitForTimeout(60);
+    await t.p.click("#campo-mensagem");
+    await t.p.setViewportSize({ width: tam.largura, height: COM_TECLADO[c.tam] });
+    await t.p.waitForTimeout(150);
+    await t.p.keyboard.type("Oi");
+    await t.p.waitForTimeout(100);
+    await ajuda("com o teclado aberto");
+    m = await t.p.evaluate(medirConversa);
+    /* Onde quase não sobra tela, o campo inteiro vale mais que os últimos px do fim. */
+    if (m.fim > (m.solto ? 60 : 1)) e.push(onde + ", com o teclado: saiu do fim (faltam " + Math.round(m.fim) + " px)");
+    if (m.ultima && !m.solto) e.push(onde + ", com o teclado: a última mensagem não está à vista (" + m.ultima + ")");
+    if (m.campo) e.push(onde + ", com o teclado: o campo não está à vista (" + m.campo + ")");
+    if (PASTA_PRINTS && !o) await t.p.screenshot({ path: path.join(PASTA_PRINTS, "conversa-teclado-" + (c.comprida ? "comprida-" : "") + c.tam + ".png") });
+    /* O toque em «Enviar» acerta o botão: nada muda de lugar no meio dele. */
+    await t.p.click("#btn-enviar");
+    await t.p.waitForTimeout(250);
+    if ((await t.p.locator(".balao").last().textContent()) !== "Oi") e.push(onde + ", com o teclado: o toque em «Enviar» não mandou a mensagem");
+    await ajuda("depois de enviar");
+    await t.p.setViewportSize({ width: tam.largura, height: tam.altura });
+    await t.p.evaluate(function () { document.activeElement.blur(); });
+    await t.p.waitForTimeout(100);
+    if (!(await t.p.isVisible(".abas"))) e.push(onde + ": as abas não voltaram");
+    /* iPhone: a parte que se vê desce 40 px dentro da tela; a ajuda desce junto. */
+    if (m.rolavel > 100) {
+      await t.p.evaluate(function () { irParaOFim(); visualViewport.offsetTop = 40; visualViewport.dispatchEvent(new Event("scroll")); });
+      await t.p.waitForTimeout(60);
+      var y = await t.p.evaluate(function () { return document.getElementById("link-ajuda").getBoundingClientRect().top; });
+      if (y < 40) e.push(onde + ": ⚠️ no iPhone, com o teclado, a ajuda sai de vista (" + Math.round(y) + ")");
+    }
+    if (t.erros.length) e.push(onde + ": erro de script " + t.erros.join("; "));
+  } finally { await t.contexto.close(); }
+  return e;
+}
+
 /* O estilo da ajuda e do título tem de ser o mesmo em todas as telas do mesmo tamanho. */
 async function conferirTela(tela, tam, o, comum) {
   var onde = tela.nome + " (" + tam + (o.off ? ", sem internet" : "") + ")";
@@ -317,6 +460,11 @@ async function conferirTela(tela, tam, o, comum) {
     if (tela.pronto && !o.off) {
       var ok = await t.p.waitForSelector(tela.pronto, { timeout: 5000 }).then(function () { return true; }, function () { return false; });
       if (!ok) e.push(onde + ": a tela não abriu de verdade (" + tela.pronto + ", em " + t.p.url().split("/").pop() + ")");
+    }
+    /* Como a tela abriu, antes de qualquer rolagem deste script. */
+    if (!process.env.NEXUS_RAIZ) {
+      var a = await t.p.evaluate(aVista);
+      if (a) e.push(onde + ": ⚠️ ao abrir, a ajuda não está à vista (" + a + ")");
     }
     await t.p.evaluate(function () { window.scrollTo(0, 0); });
     if (PASTA_PRINTS && !o.mutante && !o.off) await t.p.screenshot({ path: path.join(PASTA_PRINTS, tela.nome + "-" + tam + ".png") });
@@ -522,6 +670,16 @@ var MUTANTES = [
   { nome: "título partido a 200%", arquivo: "base.css", de: "  font-size: clamp(1.25rem, 8.2vw, 2rem);", para: "  font-size: 2rem;", tela: "comunidades", tam: "320-letra-200" },
   { nome: "«Voltar» comprido na Missão", arquivo: "missao.html", de: '">Voltar</a>', para: '">Voltar para Minhas missões</a>', tela: "missao", tam: "390" },
   { nome: "ícone de Ajustes cortado", arquivo: "abas.css", de: "    min-width: 0;\n    padding-left: 0;", para: "    min-width: 44px;\n    padding-left: 0;", tela: "ajustes", tam: "320-a-200" },
+  { nome: "⚠️ Conversa: a ajuda rola junto", arquivo: "base.css", de: ".tela-conversa > .topo {\n  position: sticky;", para: ".tela-conversa > .topo {\n  position: relative;", conversa: { tam: "320", comprida: false } },
+  { nome: "⚠️ Conversa: prende o «Voltar» e cobre o campo", arquivo: "conversa.js", de: '(desce - linha) + "px"', para: 'desce + "px"', conversa: { tam: "320-a-200", comprida: false } },
+  { nome: "⚠️ Conversa: no iPhone a ajuda fica para trás", arquivo: "conversa.js", de: "Math.max(0, Math.round(visual.offsetTop))", para: "0", conversa: { tam: "390", comprida: true } },
+  { nome: "Conversa: não abre no fim", arquivo: "conversa.js", de: "  focarTitulo();\n  irParaOFim();\n", para: "  focarTitulo();\n", conversa: { tam: "390", comprida: true } },
+  { nome: "Conversa: o teclado tira do fim", arquivo: "conversa.js", de: "  if (fica) {", para: "  if (false) {", conversa: { tam: "390", comprida: true } },
+  { nome: "Conversa: cresceu e saiu do fim", arquivo: "conversa.js", de: "    medidas.observe(document.getElementById(\"conteudo\"), { box: \"border-box\" });\n", para: "", conversa: { tam: "390", comprida: true } },
+  { nome: "Conversa: o campo preso cobre tudo", arquivo: "conversa.js", de: "- pe.offsetHeight < 96", para: "- pe.offsetHeight < -9999", conversa: { tam: "320-a-200", comprida: true } },
+  { nome: "Conversa: o campo some com o teclado", arquivo: "conversa.js", de: 'campo.scrollIntoView({ block: "nearest" });', para: "", conversa: { tam: "320-a-200", comprida: false } },
+  { nome: "Conversa: as abas voltam no meio do toque", arquivo: "conversa.css", de: ".compositor:focus-within", para: ".compositor textarea:focus", conversa: { tam: "390", comprida: true } },
+  { nome: "Conversa: o foco para atrás da faixa", arquivo: "conversa.css", de: "  scroll-margin-top: var(--alto-faixa, 4rem);\n  scroll-margin-bottom: var(--alto-pe, 12rem);", para: "", conversa: { tam: "320", comprida: true } },
   { nome: "«Voltar» sempre abre a tela-mãe", arquivo: "topo.js", de: "      if (n) history.go(-n);", para: "      if (false) history.go(-n);", caso: "de onde veio" },
   { nome: "«Voltar» empilha a tela-mãe", arquivo: "topo.js", de: "      else location.replace(link.href);", para: "      else location.href = link.href;", caso: "aberta direto" },
   { nome: "«Voltar» confia só no histórico", arquivo: "topo.js", de: "      var n = passos();", para: "      var n = 1;", caso: "aberta direto" },
@@ -570,6 +728,9 @@ async function rodar() {
       tams.forEach(function (tam) { tarefas.push(function () { return conferirTela(tela, tam, {}, comum); }); });
       if (!process.env.NEXUS_RAIZ && tams.indexOf("320-a-200") !== -1) tarefas.push(function () { return conferirTela(tela, "320-a-200", { off: true }, comum); });
     });
+    if ((!so || so.indexOf("conversa") !== -1) && !process.env.NEXUS_RAIZ) CONVERSA.forEach(function (c) {
+      if (tams.indexOf(c.tam) !== -1) tarefas.push(function () { return conferirConversa(c); });
+    });
     falhas.push.apply(falhas, await emFila(tarefas));
     if (process.env.NEXUS_RAIZ) return;
     if (!so) {
@@ -579,12 +740,13 @@ async function rodar() {
         });
       }))));
     }
-    if (falhas.length || so || process.env.NEXUS_SEM_MUTANTES) return;
-    falhas.push.apply(falhas, await emFila(MUTANTES.map(function (m) {
+    if (falhas.length || (so && !process.env.NEXUS_MUTANTES) || process.env.NEXUS_SEM_MUTANTES) return;
+    falhas.push.apply(falhas, await emFila(MUTANTES.filter(function (m) { return !so || !!m.conversa; }).map(function (m) {
       return async function () {
         var erros;
         try {
           if (m.caso) erros = await VOLTAR[m.caso]({ mutante: m, semLista: m.semLista });
+          else if (m.conversa) erros = await conferirConversa(m.conversa, { mutante: m });
           else erros = await conferirTela(TELAS.filter(function (t) { return t.nome === m.tela; })[0], m.tam, { mutante: m }, m.comum ? Object.assign({}, comum) : {});
         } catch (erro) { erros = [erro.message]; }
         if (!m.aplicado) return ["mutante «" + m.nome + "»: trecho não achado em " + m.arquivo];

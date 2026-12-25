@@ -94,7 +94,7 @@ if (D && P) {
 
 /* ---------- 2. Arquivos ---------- */
 var sw = ler("sw.js");
-quer(sw.indexOf('CACHE = "nexus-v2-v124"') !== -1, "o cache não está em nexus-v2-v124");
+quer(sw.indexOf('CACHE = "nexus-v2-v125"') !== -1, "o cache não está em nexus-v2-v125");
 quer(sw.indexOf('"./parar.js",') !== -1, "parar.js precisa estar no cache do service worker");
 var pararJs = semComentarios(ler("parar.js"));
 quer(!/innerHTML|outerHTML|insertAdjacentHTML/.test(pararJs), "parar.js: texto sempre por textContent");

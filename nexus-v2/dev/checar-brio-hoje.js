@@ -44,7 +44,7 @@ if (/transition|animation/.test(cssBrio.slice(0, cssBrio.indexOf(".brio-hoje +")
 if (!/:has\(\.assistente\.crise\)/.test(css)) falhas.push("a barra tem de sumir na crise");
 if (html.indexOf('<script src="brio-hoje.js"></script>') === -1) falhas.push("hoje.html não carrega brio-hoje.js");
 if (sw.indexOf('"./brio-hoje.js"') === -1) falhas.push("o cache não guarda brio-hoje.js");
-if (sw.indexOf('CACHE = "nexus-v2-v124"') === -1) falhas.push("o cache não está em nexus-v2-v124");
+if (sw.indexOf('CACHE = "nexus-v2-v125"') === -1) falhas.push("o cache não está em nexus-v2-v125");
 if (js.indexOf("PROPOSTOS") === -1) falhas.push("as frases têm de estar marcadas como propostas");
 ["Sua força no hábito", "Cresce com os seus registros.", "Começando", "Pegando o ritmo", "Firme", "Sólido"].forEach(function (frase) {
   if (js.indexOf('"' + frase + '"') === -1) falhas.push("falta a frase proposta: " + frase);

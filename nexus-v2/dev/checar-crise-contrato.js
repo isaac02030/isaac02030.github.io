@@ -48,6 +48,7 @@ function conferirFluxo(fonte) {
   if (pedido === -1) erros.push("criarAMissao não chama a API");
   if (crise === -1) erros.push("crise: falta o ramo que apaga o contrato e abre a ajuda");
   if (crise !== -1 && (crise < pedido || crise > sucesso || crise > aviso || crise > lembrete)) erros.push("crise: o ramo tem de vir logo depois do pedido, antes do aviso, do lembrete e do Hoje");
+  if (crise !== -1 && crise > f.indexOf("await terminar(resultado.dados.mission)")) erros.push("crise: o ramo vem antes de seguir com a missão criada");
   if (!/if \(!resultado\.ok \|\| !resultado\.dados \|\| !resultado\.dados\.mission\) \{\s*mostrarAviso\(alerta, "falha", TEXTO_FALHA_MISSAO\);/.test(f)) erros.push("sem a missão na resposta, não conta como criada");
   return erros;
 }
@@ -114,7 +115,7 @@ fs.readdirSync(raiz).filter(function (n) { return /\.js$/.test(n) && n !== "api.
 var crise = semComentarios(ler("crise.html"));
 if (/\burso|btn-luz/.test(crise)) falhas.push("crise.html: sem urso e sem luz");
 var sw = ler("sw.js");
-if (sw.indexOf('CACHE = "nexus-v2-v124"') === -1) falhas.push("o cache não está em nexus-v2-v124");
+if (sw.indexOf('CACHE = "nexus-v2-v125"') === -1) falhas.push("o cache não está em nexus-v2-v125");
 
 /* ---------- 5. Mock: crise não cria; contrato comum cria ---------- */
 function pedir(metodo, caminho, corpo, token) {

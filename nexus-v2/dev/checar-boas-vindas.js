@@ -36,7 +36,7 @@ function quer(ok, msg) { if (!ok) falhas.push(msg); }
 var html = ler("index.html");
 quer(html.split('<div class="urso-boas-vindas" id="urso-boas-vindas" aria-hidden="true"></div>').length === 2, "index.html: um lugar do urso, vazio e decorativo");
 quer(ler("privacidade.html").split("se alguém já entrou neste aparelho (só um sim, que continua depois de sair),").length === 2, "a Privacidade cita a marca «já entrou» uma vez");
-quer(ler("sw.js").indexOf('CACHE = "nexus-v2-v124"') !== -1, "o cache não está em nexus-v2-v124");
+quer(ler("sw.js").indexOf('CACHE = "nexus-v2-v125"') !== -1, "o cache não está em nexus-v2-v125");
 quer(JSON.parse(ler("manifest.webmanifest")).start_url === "./", "o app instalado abre no mesmo endereço de sempre");
 
 /* ---------- 2. Navegador ---------- */
