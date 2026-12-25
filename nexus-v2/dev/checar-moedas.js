@@ -39,7 +39,7 @@ quer(ler("hoje.js").indexOf('var TEXTO_MOEDA_GANHA = "Você ganhou 1 moeda.";') 
 var LINK = '<a class="btn btn-texto link-ajuda-topo" id="link-ajuda" href="crise.html">Precisa de ajuda agora?</a>';
 quer(ler("moedas.html").split(LINK).length === 2, "moedas.html precisa do atalho de ajuda");
 var sw = ler("sw.js");
-quer(sw.indexOf('CACHE = "nexus-v2-v116"') !== -1, "o cache não está em nexus-v2-v116");
+quer(sw.indexOf('CACHE = "nexus-v2-v117"') !== -1, "o cache não está em nexus-v2-v117");
 ["./moedas.html", "./moedas.css", "./moedas.js", "./moedas-textos.js", "./forma-trilha.js"].forEach(function (a) {
   quer(sw.indexOf('"' + a + '"') !== -1, "sw.js não guarda " + a);
 });
@@ -415,7 +415,7 @@ CASOS.negados = async function () {
 };
 
 var MUTANTES = [
-  { nome: "sair deixa a forma no aparelho", arquivo: "api.js", de: '      if (chave && chave.indexOf("nexus_v2_") === 0 && chave !== "nexus_v2_tema" && chave !== "nexus_v2_animacoes" && chave !== "nexus_v2_urso_acenou") localStorage.removeItem(chave);', para: '      if (chave && chave.indexOf("nexus_v2_") === 0 && chave !== "nexus_v2_tema" && chave !== "nexus_v2_animacoes" && chave !== "nexus_v2_urso_acenou" && chave !== "nexus_v2_forma") localStorage.removeItem(chave);', casos: ["sair"] },
+  { nome: "sair deixa a forma no aparelho", arquivo: "api.js", de: 'chave !== "nexus_v2_urso_acenou"', para: 'chave !== "nexus_v2_urso_acenou" && chave !== "nexus_v2_forma"', casos: ["sair"] },
   { nome: "linha das moedas com servidor antigo", arquivo: "comunidades.js", de: "      if (!isFinite(saldo) || saldo < 0) return;", para: "      if (!isFinite(saldo)) saldo = 0;", casos: ["entrada"] },
   { nome: "linha das moedas atrás do portão 18+", arquivo: "comunidades.js", de: '    if (qual === "idade") document.getElementById("vista-idade").appendChild(linha);', para: "    if (false) {}", casos: ["entrada"] },
   { nome: "forma muda o dia de hoje", arquivo: "trilha.css", de: '[data-forma="folha"] .trilha30 .s-f:not(.e-hoje) i,', para: '[data-forma="folha"] .trilha30 .e-hoje i,\n[data-forma="folha"] .trilha30 .s-f i,', casos: ["trilha"] },

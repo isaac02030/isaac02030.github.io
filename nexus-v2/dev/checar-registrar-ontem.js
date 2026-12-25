@@ -52,7 +52,7 @@ quer(/\^\(parceiro\|duo\|rival\)\$/.test(checkinJs), "o aviso do par não é só
 quer(/loggedLate: item\.logged_late === true/.test(ler("registro-dias.js")), "a trilha não lê a marca");
 quer(/tardio/.test(trilha) && /Registrado depois/.test(trilha), "a trilha não mostra o registrado depois");
 
-quer(sw.indexOf('CACHE = "nexus-v2-v116"') !== -1, "o cache não está em nexus-v2-v116");
+quer(sw.indexOf('CACHE = "nexus-v2-v117"') !== -1, "o cache não está em nexus-v2-v117");
 quer(/function decidirMissao\(missao, todayDone, semRede\) \{\n  missaoAtual = missao;[\s\S]{0,120}pintarOntem\(\);/.test(checkinJs), "pintarOntem() não roda depois de missaoAtual");
 quer(/TITULO_REGISTRO = "Registro de ontem"/.test(checkinJs), "o título de ontem não sobrevive à troca de vista");
 

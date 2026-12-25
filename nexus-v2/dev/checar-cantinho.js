@@ -70,13 +70,15 @@ var priv = ler("privacidade.html");
   quer(priv.split(f).length === 2, "Privacidade sem o texto do Cantinho: " + f.slice(0, 50));
 });
 quer(/VERSAO_PRIVACIDADE = "beta-4"/.test(ler("legal-textos.js")), "a versão da política não pode mudar");
-quer(ler("sw.js").indexOf('CACHE = "nexus-v2-v116"') !== -1, "o cache não está em nexus-v2-v116");
+quer(ler("sw.js").indexOf('CACHE = "nexus-v2-v117"') !== -1, "o cache não está em nexus-v2-v117");
 quer(!/@keyframes|animation|transition/.test(ler("moedas.css")), "Cantinho: sem animação própria");
 quer(!/innerHTML/.test(ler("moedas.js")), "Cantinho: sem innerHTML");
 /* As telas proibidas não carregam o urso nem leem a cópia. */
-["crise.html", "index.html", "privacidade.html", "termos.html", "excluir-conta.html", "conta-excluida.html", "meus-dados.html", "offline.html", "equipe.html", "conversa.html"].forEach(function (n) {
+["crise.html", "privacidade.html", "termos.html", "excluir-conta.html", "conta-excluida.html", "meus-dados.html", "offline.html", "equipe.html", "conversa.html"].forEach(function (n) {
   quer(!/urso\.js|moedas\.js/.test(ler(n)), n + ": não pode ter o urso nem as peças");
 });
+/* As boas-vindas (index.html) têm o urso, mas não as peças. */
+quer(!/moedas\.js/.test(ler("index.html")), "index.html: não pode ter as peças");
 
 /* ---------- 2. Navegador ---------- */
 var TIPOS = { ".html": "text/html; charset=utf-8", ".css": "text/css; charset=utf-8", ".js": "application/javascript; charset=utf-8", ".svg": "image/svg+xml", ".woff2": "font/woff2", ".png": "image/png", ".webmanifest": "application/manifest+json" };

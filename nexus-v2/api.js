@@ -54,25 +54,34 @@ var NEXUS_CHAVE_AVISO_LOGIN = "nexus_v2_aviso_login";
 var NEXUS_CHAVE_CONFIRMAR_EMAIL = "nexus_v2_confirmar_email";
 var NEXUS_CHAVE_ACEITE_OK = "nexus_v2_aceite_conferido";
 
+/* «Já entrou neste aparelho»: só um sim, sem nada da conta. Gravado quando há
+   sessão; continua depois de sair, para as boas-vindas não voltarem. */
+function nexusMarcarJaEntrou() {
+  try {
+    if (localStorage.getItem("nexus_v2_token")) localStorage.setItem("nexus_v2_ja_entrou", "sim");
+  } catch (erro) {}
+}
+nexusMarcarJaEntrou();
+
 /* Opcional: uma lista de chaves da aba (sessionStorage) que atravessam a
-   limpeza. Só o login usa, para o convite aberto antes de entrar. */
+   limpeza. Só o login usa, para o convite aberto antes de entrar.
+   Primeiro lista, depois apaga: o navegador muda a ordem das chaves a cada
+   remoção, e apagar durante a contagem deixava alguma para trás (23/12). */
 function nexusLimparSessao() {
   var manter = Array.isArray(arguments[0]) ? arguments[0] : [];
   try {
-    var i = localStorage.length;
-    while (i > 0) {
-      i -= 1;
-      var chave = localStorage.key(i);
-      if (chave && chave.indexOf("nexus_v2_") === 0 && chave !== "nexus_v2_tema" && chave !== "nexus_v2_animacoes" && chave !== "nexus_v2_urso_acenou") localStorage.removeItem(chave);
-    }
+    var chaves = [];
+    for (var i = 0; i < localStorage.length; i += 1) chaves.push(localStorage.key(i));
+    chaves.forEach(function (chave) {
+      if (chave && chave.indexOf("nexus_v2_") === 0 && chave !== "nexus_v2_tema" && chave !== "nexus_v2_animacoes" && chave !== "nexus_v2_urso_acenou" && chave !== "nexus_v2_ja_entrou") localStorage.removeItem(chave);
+    });
   } catch (erroLocal) {}
   try {
-    var j = sessionStorage.length;
-    while (j > 0) {
-      j -= 1;
-      var chaveSessao = sessionStorage.key(j);
+    var chavesDaAba = [];
+    for (var j = 0; j < sessionStorage.length; j += 1) chavesDaAba.push(sessionStorage.key(j));
+    chavesDaAba.forEach(function (chaveSessao) {
       if (chaveSessao && chaveSessao.indexOf("nexus_v2_") === 0 && chaveSessao !== "nexus_v2_urso_parado" && manter.indexOf(chaveSessao) === -1) sessionStorage.removeItem(chaveSessao);
-    }
+    });
   } catch (erroSessao) {}
 }
 
