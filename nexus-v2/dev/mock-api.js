@@ -326,6 +326,14 @@ var LIMITE_MISSOES_MOCK = 3;
 var proximoUsuario = 1;
 
 var CENARIO_POR_EMAIL = {
+  "descricao-dona@exemplo.com": "descricao-dona",
+  "descricao-dona-vazia@exemplo.com": "descricao-dona-vazia",
+  "descricao-par@exemplo.com": "descricao-par",
+  "descricao-solo@exemplo.com": "descricao-solo",
+  "descricao-solo-vazia@exemplo.com": "descricao-solo-vazia",
+  "descricao-rival@exemplo.com": "descricao-rival",
+  "descricao-dona-antigo@exemplo.com": "descricao-dona-antigo",
+  "descricao-par-antigo@exemplo.com": "descricao-par-antigo",
   "nao-registrado@exemplo.com": "nao-registrado",
   "registrado@exemplo.com": "registrado",
   "duo@exemplo.com": "duo",
@@ -444,6 +452,16 @@ var CENARIOS = {
   "convidado-dia1": { dia: 1, feitos: [], dificeis: [], restantes: 4, modo: "parceiro", parNome: "Ana", parFeitos: [1], parDificeis: [1], souParceiro: true },
   "dona-do-duo": { dia: 5, feitos: [2, 4], dificeis: [4], restantes: 3, modo: "parceiro", parNome: "Ana", parFeitos: [1, 2, 3, 5], parDificeis: [2, 5] },
   "solo-com-dias": { dia: 5, feitos: [2, 4], dificeis: [4], restantes: 3 },
+  /* Descrição da missão (PRs 101 e 102 do servidor): só o dono a recebe e a
+     escreve. Nas contas «antigo», o servidor de antes: o par recebe e escreve. */
+  "descricao-dona": { dia: 5, feitos: [2, 4], modo: "parceiro", parNome: "Ana", parFeitos: [1, 2], contexto: "Texto da dona da missão." },
+  "descricao-dona-vazia": { dia: 5, feitos: [2, 4], modo: "parceiro", parNome: "Ana", parFeitos: [1, 2] },
+  "descricao-par": { dia: 5, feitos: [2, 4], modo: "parceiro", parNome: "Ana", parFeitos: [1, 2], souParceiro: true, contexto: "Texto da dona da missão." },
+  "descricao-solo": { dia: 5, feitos: [2, 4], contexto: "Texto de quem está em Solo." },
+  "descricao-solo-vazia": { dia: 5, feitos: [2, 4], titulo: "Projeto" },
+  "descricao-rival": { dia: 5, feitos: [2, 4], modo: "rival", parNome: "Ana", parFeitos: [1, 2], contexto: "Texto de quem está em Rival." },
+  "descricao-dona-antigo": { dia: 5, feitos: [2, 4], modo: "parceiro", parNome: "Ana", parFeitos: [1, 2], contexto: "Texto da dona da missão.", servidorAntigo: true },
+  "descricao-par-antigo": { dia: 5, feitos: [2, 4], modo: "parceiro", parNome: "Ana", parFeitos: [1, 2], souParceiro: true, contexto: "Texto da dona da missão.", servidorAntigo: true },
   /* O par saiu e a missão ficou Solo para quem tinha aceitado: os registros dele
      continuam na missão, e o progresso do servidor ainda os devolve. */
   "ex-par-zero": { dia: 5, feitos: [], dificeis: [], restantes: 4, modo: "parceiro", parNome: "Ana", parFeitos: [1, 2, 3, 5], parDificeis: [2, 5], souParceiro: true, parSaiu: true },
@@ -1820,6 +1838,16 @@ function sequenciaDoCenario(spec, dificeis, restantes, acrescentouDificil) {
   return extra;
 }
 
+/* Como lib/mission-public.js do servidor: o que é só do dono sai da resposta
+   das outras pessoas. Antes do PR 102, a descrição ainda ia ao par. */
+var descricoesDoCenario = {};
+function soDoDono(missao, quemLe, servidorAntigo) {
+  if (missao.user_id === quemLe) return missao;
+  var saida = Object.assign({}, missao);
+  (servidorAntigo ? ["commitment_window", "urge_plan"] : ["commitment_window", "urge_plan", "context", "description"]).forEach(function (campo) { delete saida[campo]; });
+  return saida;
+}
+
 function montarCenario(nome, usuario) {
   var spec = CENARIOS[nome];
   if (!spec) return null;
@@ -1905,6 +1933,9 @@ function montarCenario(nome, usuario) {
     mission.user_name = partner.name;
     mission.partner_name = usuario.username;
   }
+  var descrita = usuario.email + "|" + nome;
+  mission.context = Object.prototype.hasOwnProperty.call(descricoesDoCenario, descrita) ? descricoesDoCenario[descrita] : (spec.contexto || null);
+  mission = soDoDono(mission, usuario.id, spec.servidorAntigo === true);
   if (diasDaSemana) mission.mission_weekdays = diasDaSemana;
   if (typeof spec.duracao === "number" && isFinite(spec.duracao) && spec.duracao >= 1) {
     mission.duration_days = Math.floor(spec.duracao);
@@ -2027,8 +2058,14 @@ async function contextoMock(email, id, corpo, cenario) {
   var lido = textoDoContexto(bruto);
   if (!lido.ok) return { status: 400, dados: { error: lido.longo ? "A descrição passou do limite de 280 letras. Encurte um pouco e guarde de novo." : "A descrição precisa ser um texto. Escreva de novo e guarde.", code: lido.longo ? "context_too_long" : "invalid_context" } };
   if (cenario === "contexto-indisponivel") return { status: 503, dados: { error: "Ainda não dá para guardar a descrição. Tente de novo mais tarde.", code: "context_unavailable" } };
-  var missao = acharMissao(email, id);
+  /* Só o dono escreve (PR 102 do servidor); para as outras pessoas, 404. */
+  var conta = CENARIO_POR_EMAIL[email] || (/^descricao-/.test(cenario || "") ? cenario : "");
+  var pacote = conta ? montarCenario(conta, usuarios[email]) : null;
+  var doCenario = pacote && pacote.mission && String(pacote.mission.id) === String(id) ? pacote.mission : null;
+  if (doCenario && doCenario.user_id !== usuarios[email].id && CENARIOS[conta].servidorAntigo !== true) doCenario = null;
+  var missao = doCenario || acharMissao(email, id);
   if (!missao) return { status: 404, dados: { error: "Missão não encontrada." } };
+  if (doCenario) descricoesDoCenario[email + "|" + conta] = lido.valor;
   missao.context = lido.valor;
   return { status: 200, dados: { saved: true, context: lido.valor, message: lido.valor ? "Descrição guardada." : "Descrição apagada." } };
 }

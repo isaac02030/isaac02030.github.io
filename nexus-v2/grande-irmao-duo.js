@@ -405,6 +405,8 @@ function tratarResposta(r, texto) {
     resposta.textContent = typeof dados.answer === "string" && dados.answer ? dados.answer : A.TEXTOS.semResposta;
     return;
   }
+  /* No Duo ninguém é levado a escrever a descrição: ela não vai à IA daqui. */
+  if (dados.needs_context === true) return falhou(A.TEXTOS.semResposta);
   var textoResposta = typeof dados.answer === "string" && dados.answer ? dados.answer : "";
   if (!textoResposta) return falhou(A.TEXTOS.semResposta);
   campo.value = "";

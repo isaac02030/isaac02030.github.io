@@ -430,6 +430,8 @@ function modeloDe(missao, progresso, sequencia) {
     diasSemana: lerDiasDaSemana(missao, sequencia),
     semanaDia1: NexusDias.diaDaSemana(missao.started_at),
     id: missao.id,
+    /* Só o dono escreve a descrição: o Grande Irmão não a pede a outra pessoa. */
+    souDono: NexusAbas.souDono(missao),
     /* O Grande Irmão fala só no Solo; o Hoje já sabia o modo, só não passava. */
     modo: String(missao.mode || "solo"),
     /* Para o aviso «a dupla acabou» (Parte 3): o id do par agora, se houver. */
