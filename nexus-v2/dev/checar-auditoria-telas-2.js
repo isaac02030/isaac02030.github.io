@@ -28,7 +28,7 @@ function quer(ok, msg) {
 
 /* ---------- 1. Textos e estrutura ---------- */
 var sw = ler("sw.js");
-quer(sw.indexOf('CACHE = "nexus-v2-v119"') !== -1, "o cache não está em nexus-v2-v119");
+quer(sw.indexOf('CACHE = "nexus-v2-v120"') !== -1, "o cache não está em nexus-v2-v120");
 
 var hoje = ler("hoje.html");
 var assistente = semComentarios(ler("assistente.js"));
@@ -379,15 +379,17 @@ async function casosDoNavegador() {
     await Promise.all([fl.pagina.waitForURL(/onboarding\.html/, { timeout: 8000 }), fl.pagina.click("#link-outra-missao")]);
     await fl.pagina.waitForLoadState("networkidle");
     await fl.pagina.check('input[name=categoria][value=aprendizagem]', { force: true });
+    var passar = async function (n) {
+      await fl.pagina.click("#passo-" + n + " button[type=submit]");
+      await fl.pagina.waitForSelector("#passo-" + (n + 1) + ":not([hidden])", { timeout: 5000 });
+    };
+    await passar(1);
     await fl.pagina.fill("#objetivo", "Ler dez páginas");
-    await fl.pagina.click("#passo-1 button[type=submit]");
-    await fl.pagina.waitForSelector("#passo-2:not([hidden])", { timeout: 5000 });
+    await passar(2);
     await fl.pagina.fill("#porque", "Quero terminar o livro");
     await fl.pagina.fill("#minimo", "Ler uma página");
-    await fl.pagina.click("#passo-2 button[type=submit]");
-    await fl.pagina.waitForSelector("#passo-3:not([hidden])", { timeout: 5000 });
-    await fl.pagina.click("#passo-3 button[type=submit]");
-    await fl.pagina.waitForSelector("#passo-4:not([hidden])", { timeout: 5000 });
+    await passar(3);
+    await passar(4);
     await Promise.all([fl.pagina.waitForURL(/hoje\.html/, { timeout: 10000 }), fl.pagina.click("#btn-comecar")]);
     await fl.pagina.waitForLoadState("networkidle");
     await fl.pagina.waitForTimeout(800);

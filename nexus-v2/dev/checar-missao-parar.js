@@ -94,7 +94,7 @@ if (D && P) {
 
 /* ---------- 2. Arquivos ---------- */
 var sw = ler("sw.js");
-quer(sw.indexOf('CACHE = "nexus-v2-v119"') !== -1, "o cache não está em nexus-v2-v119");
+quer(sw.indexOf('CACHE = "nexus-v2-v120"') !== -1, "o cache não está em nexus-v2-v120");
 quer(sw.indexOf('"./parar.js",') !== -1, "parar.js precisa estar no cache do service worker");
 var pararJs = semComentarios(ler("parar.js"));
 quer(!/innerHTML|outerHTML|insertAdjacentHTML/.test(pararJs), "parar.js: texto sempre por textContent");
@@ -194,20 +194,22 @@ async function noNavegador() {
   async function ateContrato(t, frase, direcao) {
     await t.pagina.waitForSelector("#passo-1:not([hidden])", { timeout: 10000 });
     await t.pagina.click('label.carta:has(input[value="outro"])');
-    await t.pagina.fill("#objetivo", frase);
-    if (direcao) await t.pagina.click('.direcao[data-direcao="' + direcao + '"]');
     await t.pagina.click("#form-1 button[type=submit]");
     await t.pagina.waitForSelector("#passo-2:not([hidden])");
+    await t.pagina.fill("#objetivo", frase);
+    if (direcao) await t.pagina.click('.direcao[data-direcao="' + direcao + '"]');
+    await t.pagina.click("#form-2 button[type=submit]");
+    await t.pagina.waitForSelector("#passo-3:not([hidden])");
     await t.pagina.waitForTimeout(150);
   }
 
   async function ateCriar(t) {
     await t.pagina.fill("#porque", "Quero dormir melhor");
     await t.pagina.fill("#minimo", "0");
-    await t.pagina.click("#form-2 button[type=submit]");
-    await t.pagina.waitForSelector("#passo-3:not([hidden])");
     await t.pagina.click("#form-3 button[type=submit]");
     await t.pagina.waitForSelector("#passo-4:not([hidden])");
+    await t.pagina.click("#form-4 button[type=submit]");
+    await t.pagina.waitForSelector("#passo-5:not([hidden])");
     await t.pagina.click("#btn-comecar");
     await t.pagina.waitForURL(/hoje\.html/, { timeout: 10000 });
   }

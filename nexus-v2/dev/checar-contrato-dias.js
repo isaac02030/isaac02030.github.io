@@ -118,11 +118,11 @@ var js = ler("onboarding.js");
 var css = ler("onboarding.css");
 var jsLimpo = semComentarios(js);
 
-["1 de 4", "2 de 4", "3 de 4", "4 de 4"].forEach(function (passo) {
+["1 de 5", "2 de 5", "3 de 5", "4 de 5", "5 de 5"].forEach(function (passo) {
   if (html.indexOf("</span>" + passo + "</p>") === -1) falhas.push("falta o indicador «" + passo + "»");
 });
-if (/\d de 3</.test(html)) falhas.push("ainda há indicador «de 3»");
-var ordem = ['id="passo-1"', 'id="passo-2"', 'id="previa-dias"', 'id="passo-3"', 'id="grupo-dias"', 'id="contador-dias"', 'id="erro-dias"', 'id="apoio-dias"', 'id="atalho-todos"', 'id="atalho-uteis"', 'id="passo-4"', 'data-texto-dias="avisoLembrete"', 'id="btn-comecar"'];
+if (/\d de [34]</.test(html)) falhas.push("ainda há indicador «de 3» ou «de 4»");
+var ordem = ['id="passo-1"', 'id="passo-2"', 'id="objetivo"', 'id="passo-3"', 'id="previa-dias"', 'id="passo-4"', 'id="grupo-dias"', 'id="contador-dias"', 'id="erro-dias"', 'id="apoio-dias"', 'id="atalho-todos"', 'id="atalho-uteis"', 'id="passo-5"', 'data-texto-dias="avisoLembrete"', 'id="btn-comecar"'];
 var ultimo = -1;
 ordem.forEach(function (peca) {
   var i = html.indexOf(peca);
@@ -211,7 +211,7 @@ if (!/if \(modelo\.diaLivre === true\) mostrarLinha\("minimo", NexusDias\.TEXTOS
 });
 
 var sw = ler("sw.js");
-if (sw.indexOf('CACHE = "nexus-v2-v119"') === -1) falhas.push("o cache não está em nexus-v2-v119");
+if (sw.indexOf('CACHE = "nexus-v2-v120"') === -1) falhas.push("o cache não está em nexus-v2-v120");
 if (sw.indexOf('"./dias-da-missao.js"') === -1) falhas.push("o cache não guarda dias-da-missao.js");
 if (sw.indexOf('"./registro-dias.js"') === -1) falhas.push("o cache não guarda registro-dias.js");
 ["hoje.html", "missao.html"].forEach(function (nome) {

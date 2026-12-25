@@ -64,7 +64,7 @@
         <header class="cabecalho">
           <p class="marca marca-logo"><span class="so-leitor">Nexus</span><svg class="logo so-claro" viewBox="-6 -6 532 132" aria-hidden="true" focusable="false"><path d="M78 38 V82 L42 38 V82 Q38 92 29.2 96.8 A48 48 0 1 1 96.8 29.2" fill="none" stroke="#0B5F52" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/><text x="140" y="84" font-family="Figtree,system-ui,sans-serif" font-weight="800" font-size="76" letter-spacing="-1.5" fill="#1C1916">Nexus</text></svg><svg class="logo so-escuro" viewBox="-6 -6 532 132" aria-hidden="true" focusable="false"><defs><linearGradient id="fita-passo1" gradientUnits="userSpaceOnUse" x1="10" y1="10" x2="110" y2="110"><stop offset="0" stop-color="#2DF2D0"/><stop offset="1" stop-color="#3DD8FF"/></linearGradient></defs><path class="logo-fita" d="M78 38 V82 L42 38 V82 Q38 92 29.2 96.8 A48 48 0 1 1 96.8 29.2" fill="none" stroke="url(#fita-passo1)" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/><text x="140" y="84" font-family="Figtree,system-ui,sans-serif" font-weight="800" font-size="76" letter-spacing="-1.5" fill="#F2F6F4">Nexus</text></svg></p>
           <div class="topo-passo">
-            <p class="passo" id="passo-indicador-1"><span class="sr-only">Passo </span>1 de 4</p>
+            <p class="passo" id="passo-indicador-1"><span class="sr-only">Passo </span>1 de 5</p>
           </div>
           <h1 class="titulo" id="titulo-1" tabindex="-1" aria-describedby="passo-indicador-1">O que você quer cumprir?</h1>
           <p class="apoio" id="apoio-1">Escolha o caminho da sua missão.</p>
@@ -101,8 +101,25 @@
           </fieldset>
           <p id="erro-categoria" class="erro-campo" hidden></p>
 
+          <button type="submit" class="btn btn-primario btn-luz">Continuar</button>
+        </form>
+      </section>
+
+      <section id="passo-2" aria-labelledby="titulo-2" hidden>
+        <header class="cabecalho">
+          <p class="marca marca-logo"><span class="so-leitor">Nexus</span><svg class="logo so-claro" viewBox="-6 -6 532 132" aria-hidden="true" focusable="false"><path d="M78 38 V82 L42 38 V82 Q38 92 29.2 96.8 A48 48 0 1 1 96.8 29.2" fill="none" stroke="#0B5F52" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/><text x="140" y="84" font-family="Figtree,system-ui,sans-serif" font-weight="800" font-size="76" letter-spacing="-1.5" fill="#1C1916">Nexus</text></svg><svg class="logo so-escuro" viewBox="-6 -6 532 132" aria-hidden="true" focusable="false"><defs><linearGradient id="fita-passo2" gradientUnits="userSpaceOnUse" x1="10" y1="10" x2="110" y2="110"><stop offset="0" stop-color="#2DF2D0"/><stop offset="1" stop-color="#3DD8FF"/></linearGradient></defs><path class="logo-fita" d="M78 38 V82 L42 38 V82 Q38 92 29.2 96.8 A48 48 0 1 1 96.8 29.2" fill="none" stroke="url(#fita-passo2)" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/><text x="140" y="84" font-family="Figtree,system-ui,sans-serif" font-weight="800" font-size="76" letter-spacing="-1.5" fill="#F2F6F4">Nexus</text></svg></p>
+          <div class="topo-passo">
+            <button type="button" class="btn btn-texto btn-voltar" data-voltar="1">Voltar</button>
+            <p class="passo" id="passo-indicador-2"><span class="sr-only">Passo </span>2 de 5</p>
+          </div>
+          <h1 class="titulo" id="titulo-2" tabindex="-1" aria-describedby="passo-indicador-2">Diga em uma frase</h1>
+        </header>
+
+        <form class="formulario" id="form-2" method="post" action="#passo-2" novalidate>
+          <div id="alerta-2" class="alerta" role="alert" hidden></div>
+
           <div class="campo">
-            <label for="objetivo">O objetivo, em uma frase</label>
+            <label for="objetivo">Seu objetivo</label>
             <p id="objetivo-dica" class="dica">Ex.: Praticar inglês todos os dias</p>
             <input id="objetivo" name="title" type="text" maxlength="255" autocomplete="off" aria-required="true" aria-describedby="objetivo-dica erro-objetivo">
             <p id="erro-objetivo" class="erro-campo" hidden></p>
@@ -120,41 +137,23 @@
           <!-- Fala só quando a frase troca a direção sozinha (Clara, 18/12). -->
           <p class="sr-only" id="direcao-aviso" aria-live="polite"></p>
 
-          <div class="campo">
-            <label for="assunto">Assunto</label>
-            <p id="assunto-dica" class="dica">Ex.: filosofia</p>
-            <input id="assunto" name="subject" type="text" maxlength="60" autocomplete="off" aria-describedby="assunto-dica assunto-contador">
-            <p id="assunto-contador" class="contador">0 de 60</p>
-          </div>
-
-          <!-- Contexto da missão (decisão de 01/12): opcional, até 280, editável
-               depois na Missão. O Grande Irmão usa para não chutar. -->
-          <div class="campo">
-            <label for="contexto">Conte em duas linhas o que é e onde você está <span class="opcional">(opcional)</span></label>
-            <p id="contexto-dica" class="dica">Ex.: É o app que estou criando. Já tenho a tela de entrar.</p>
-            <p id="contexto-aviso-saude" class="aviso-saude" data-texto-contexto="avisoSaude"></p>
-            <textarea id="contexto" name="context" rows="3" maxlength="280" autocomplete="off" aria-describedby="contexto-dica contexto-aviso-saude contexto-contador contexto-aviso"></textarea>
-            <p id="contexto-contador" class="contador">0 de 280</p>
-            <p class="sr-only" id="contexto-aviso" aria-live="polite"></p>
-          </div>
-
           <button type="submit" class="btn btn-primario btn-luz">Continuar</button>
         </form>
       </section>
 
-      <section id="passo-2" aria-labelledby="titulo-2" hidden>
+      <section id="passo-3" aria-labelledby="titulo-3" hidden>
         <header class="cabecalho">
-          <p class="marca marca-logo"><span class="so-leitor">Nexus</span><svg class="logo so-claro" viewBox="-6 -6 532 132" aria-hidden="true" focusable="false"><path d="M78 38 V82 L42 38 V82 Q38 92 29.2 96.8 A48 48 0 1 1 96.8 29.2" fill="none" stroke="#0B5F52" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/><text x="140" y="84" font-family="Figtree,system-ui,sans-serif" font-weight="800" font-size="76" letter-spacing="-1.5" fill="#1C1916">Nexus</text></svg><svg class="logo so-escuro" viewBox="-6 -6 532 132" aria-hidden="true" focusable="false"><defs><linearGradient id="fita-passo2" gradientUnits="userSpaceOnUse" x1="10" y1="10" x2="110" y2="110"><stop offset="0" stop-color="#2DF2D0"/><stop offset="1" stop-color="#3DD8FF"/></linearGradient></defs><path class="logo-fita" d="M78 38 V82 L42 38 V82 Q38 92 29.2 96.8 A48 48 0 1 1 96.8 29.2" fill="none" stroke="url(#fita-passo2)" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/><text x="140" y="84" font-family="Figtree,system-ui,sans-serif" font-weight="800" font-size="76" letter-spacing="-1.5" fill="#F2F6F4">Nexus</text></svg></p>
+          <p class="marca marca-logo"><span class="so-leitor">Nexus</span><svg class="logo so-claro" viewBox="-6 -6 532 132" aria-hidden="true" focusable="false"><path d="M78 38 V82 L42 38 V82 Q38 92 29.2 96.8 A48 48 0 1 1 96.8 29.2" fill="none" stroke="#0B5F52" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/><text x="140" y="84" font-family="Figtree,system-ui,sans-serif" font-weight="800" font-size="76" letter-spacing="-1.5" fill="#1C1916">Nexus</text></svg><svg class="logo so-escuro" viewBox="-6 -6 532 132" aria-hidden="true" focusable="false"><defs><linearGradient id="fita-passo3" gradientUnits="userSpaceOnUse" x1="10" y1="10" x2="110" y2="110"><stop offset="0" stop-color="#2DF2D0"/><stop offset="1" stop-color="#3DD8FF"/></linearGradient></defs><path class="logo-fita" d="M78 38 V82 L42 38 V82 Q38 92 29.2 96.8 A48 48 0 1 1 96.8 29.2" fill="none" stroke="url(#fita-passo3)" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/><text x="140" y="84" font-family="Figtree,system-ui,sans-serif" font-weight="800" font-size="76" letter-spacing="-1.5" fill="#F2F6F4">Nexus</text></svg></p>
           <div class="topo-passo">
-            <button type="button" class="btn btn-texto btn-voltar" data-voltar="1">Voltar</button>
-            <p class="passo" id="passo-indicador-2"><span class="sr-only">Passo </span>2 de 4</p>
+            <button type="button" class="btn btn-texto btn-voltar" data-voltar="2">Voltar</button>
+            <p class="passo" id="passo-indicador-3"><span class="sr-only">Passo </span>3 de 5</p>
           </div>
-          <h1 class="titulo" id="titulo-2" tabindex="-1" aria-describedby="passo-indicador-2">O seu contrato</h1>
+          <h1 class="titulo" id="titulo-3" tabindex="-1" aria-describedby="passo-indicador-3">O seu contrato</h1>
           <p class="apoio">Isso fica escrito. O check-in e o Grande Irmão usam estas palavras.</p>
         </header>
 
-        <form class="formulario" id="form-2" method="post" action="#passo-2" novalidate>
-          <div id="alerta-2" class="alerta" role="alert" hidden></div>
+        <form class="formulario" id="form-3" method="post" action="#passo-3" novalidate>
+          <div id="alerta-3" class="alerta" role="alert" hidden></div>
 
           <div class="previa" aria-live="polite">
             <p class="previa-linha">
@@ -175,14 +174,13 @@
             </p>
           </div>
 
-          <fieldset class="duracoes" id="grupo-duracao" aria-describedby="duracao-dica">
+          <fieldset class="duracoes" id="grupo-duracao">
             <legend class="duracoes-legenda">Duração da missão</legend>
             <div class="duracoes-grade">
               <button type="button" class="duracao" data-duracao="7" aria-pressed="false">7 dias</button>
               <button type="button" class="duracao" data-duracao="14" aria-pressed="false">14 dias</button>
               <button type="button" class="duracao" data-duracao="30" aria-pressed="true">30 dias</button>
             </div>
-            <p id="duracao-dica" class="dica">Só a missão de 30 dias conta para mérito e para criar comunidade.</p>
           </fieldset>
 
           <div class="campo">
@@ -240,7 +238,7 @@
             <p id="janela-contador" class="contador">0 de 120</p>
           </div>
 
-          <!-- Área (Parte 4): saiu do passo 1. Vem sugerida pela frase do
+          <!-- Área (Parte 4): fica no contrato. Vem sugerida pela frase do
                objetivo (direcao.js, no aparelho, sem IA); sem pista, Rotina.
                Sempre uma marcada: é ela que liga a missão às comunidades. -->
           <fieldset class="areas" id="grupo-area" aria-describedby="area-dica">
@@ -259,24 +257,29 @@
             </div>
           </fieldset>
 
-
+          <div class="campo">
+            <label for="assunto">Assunto <span class="opcional">(opcional)</span></label>
+            <p id="assunto-dica" class="dica">Ex.: filosofia</p>
+            <input id="assunto" name="subject" type="text" maxlength="60" autocomplete="off" aria-describedby="assunto-dica assunto-contador">
+            <p id="assunto-contador" class="contador">0 de 60</p>
+          </div>
 
           <button type="submit" class="btn btn-primario btn-luz">Continuar</button>
         </form>
       </section>
 
-      <section id="passo-3" aria-labelledby="titulo-3" hidden>
+      <section id="passo-4" aria-labelledby="titulo-4" hidden>
         <header class="cabecalho">
-          <p class="marca marca-logo"><span class="so-leitor">Nexus</span><svg class="logo so-claro" viewBox="-6 -6 532 132" aria-hidden="true" focusable="false"><path d="M78 38 V82 L42 38 V82 Q38 92 29.2 96.8 A48 48 0 1 1 96.8 29.2" fill="none" stroke="#0B5F52" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/><text x="140" y="84" font-family="Figtree,system-ui,sans-serif" font-weight="800" font-size="76" letter-spacing="-1.5" fill="#1C1916">Nexus</text></svg><svg class="logo so-escuro" viewBox="-6 -6 532 132" aria-hidden="true" focusable="false"><defs><linearGradient id="fita-passo3" gradientUnits="userSpaceOnUse" x1="10" y1="10" x2="110" y2="110"><stop offset="0" stop-color="#2DF2D0"/><stop offset="1" stop-color="#3DD8FF"/></linearGradient></defs><path class="logo-fita" d="M78 38 V82 L42 38 V82 Q38 92 29.2 96.8 A48 48 0 1 1 96.8 29.2" fill="none" stroke="url(#fita-passo3)" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/><text x="140" y="84" font-family="Figtree,system-ui,sans-serif" font-weight="800" font-size="76" letter-spacing="-1.5" fill="#F2F6F4">Nexus</text></svg></p>
+          <p class="marca marca-logo"><span class="so-leitor">Nexus</span><svg class="logo so-claro" viewBox="-6 -6 532 132" aria-hidden="true" focusable="false"><path d="M78 38 V82 L42 38 V82 Q38 92 29.2 96.8 A48 48 0 1 1 96.8 29.2" fill="none" stroke="#0B5F52" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/><text x="140" y="84" font-family="Figtree,system-ui,sans-serif" font-weight="800" font-size="76" letter-spacing="-1.5" fill="#1C1916">Nexus</text></svg><svg class="logo so-escuro" viewBox="-6 -6 532 132" aria-hidden="true" focusable="false"><defs><linearGradient id="fita-passo4" gradientUnits="userSpaceOnUse" x1="10" y1="10" x2="110" y2="110"><stop offset="0" stop-color="#2DF2D0"/><stop offset="1" stop-color="#3DD8FF"/></linearGradient></defs><path class="logo-fita" d="M78 38 V82 L42 38 V82 Q38 92 29.2 96.8 A48 48 0 1 1 96.8 29.2" fill="none" stroke="url(#fita-passo4)" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/><text x="140" y="84" font-family="Figtree,system-ui,sans-serif" font-weight="800" font-size="76" letter-spacing="-1.5" fill="#F2F6F4">Nexus</text></svg></p>
           <div class="topo-passo">
-            <button type="button" class="btn btn-texto btn-voltar" data-voltar="2">Voltar</button>
-            <p class="passo" id="passo-indicador-3"><span class="sr-only">Passo </span>3 de 4</p>
+            <button type="button" class="btn btn-texto btn-voltar" data-voltar="3">Voltar</button>
+            <p class="passo" id="passo-indicador-4"><span class="sr-only">Passo </span>4 de 5</p>
           </div>
-          <h1 class="titulo" id="titulo-3" tabindex="-1" aria-describedby="passo-indicador-3" data-texto-dias="titulo"></h1>
+          <h1 class="titulo" id="titulo-4" tabindex="-1" aria-describedby="passo-indicador-4" data-texto-dias="titulo"></h1>
         </header>
 
-        <form class="formulario" id="form-3" method="post" action="#passo-3" novalidate>
-          <div id="alerta-3" class="alerta" role="alert" hidden></div>
+        <form class="formulario" id="form-4" method="post" action="#passo-4" novalidate>
+          <div id="alerta-4" class="alerta" role="alert" hidden></div>
 
           <fieldset class="dias" id="grupo-dias" tabindex="-1" aria-describedby="apoio-dias contador-dias erro-dias">
             <legend class="sr-only" data-texto-dias="titulo"></legend>
@@ -295,20 +298,20 @@
         </form>
       </section>
 
-      <section id="passo-4" aria-labelledby="titulo-4" hidden>
+      <section id="passo-5" aria-labelledby="titulo-5" hidden>
         <header class="cabecalho">
-          <p class="marca marca-logo"><span class="so-leitor">Nexus</span><svg class="logo so-claro" viewBox="-6 -6 532 132" aria-hidden="true" focusable="false"><path d="M78 38 V82 L42 38 V82 Q38 92 29.2 96.8 A48 48 0 1 1 96.8 29.2" fill="none" stroke="#0B5F52" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/><text x="140" y="84" font-family="Figtree,system-ui,sans-serif" font-weight="800" font-size="76" letter-spacing="-1.5" fill="#1C1916">Nexus</text></svg><svg class="logo so-escuro" viewBox="-6 -6 532 132" aria-hidden="true" focusable="false"><defs><linearGradient id="fita-passo4" gradientUnits="userSpaceOnUse" x1="10" y1="10" x2="110" y2="110"><stop offset="0" stop-color="#2DF2D0"/><stop offset="1" stop-color="#3DD8FF"/></linearGradient></defs><path class="logo-fita" d="M78 38 V82 L42 38 V82 Q38 92 29.2 96.8 A48 48 0 1 1 96.8 29.2" fill="none" stroke="url(#fita-passo4)" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/><text x="140" y="84" font-family="Figtree,system-ui,sans-serif" font-weight="800" font-size="76" letter-spacing="-1.5" fill="#F2F6F4">Nexus</text></svg></p>
+          <p class="marca marca-logo"><span class="so-leitor">Nexus</span><svg class="logo so-claro" viewBox="-6 -6 532 132" aria-hidden="true" focusable="false"><path d="M78 38 V82 L42 38 V82 Q38 92 29.2 96.8 A48 48 0 1 1 96.8 29.2" fill="none" stroke="#0B5F52" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/><text x="140" y="84" font-family="Figtree,system-ui,sans-serif" font-weight="800" font-size="76" letter-spacing="-1.5" fill="#1C1916">Nexus</text></svg><svg class="logo so-escuro" viewBox="-6 -6 532 132" aria-hidden="true" focusable="false"><defs><linearGradient id="fita-passo5" gradientUnits="userSpaceOnUse" x1="10" y1="10" x2="110" y2="110"><stop offset="0" stop-color="#2DF2D0"/><stop offset="1" stop-color="#3DD8FF"/></linearGradient></defs><path class="logo-fita" d="M78 38 V82 L42 38 V82 Q38 92 29.2 96.8 A48 48 0 1 1 96.8 29.2" fill="none" stroke="url(#fita-passo5)" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/><text x="140" y="84" font-family="Figtree,system-ui,sans-serif" font-weight="800" font-size="76" letter-spacing="-1.5" fill="#F2F6F4">Nexus</text></svg></p>
           <div class="topo-passo">
-            <button type="button" class="btn btn-texto btn-voltar" data-voltar="3">Voltar</button>
-            <p class="passo" id="passo-indicador-4"><span class="sr-only">Passo </span>4 de 4</p>
+            <button type="button" class="btn btn-texto btn-voltar" data-voltar="4">Voltar</button>
+            <p class="passo" id="passo-indicador-5"><span class="sr-only">Passo </span>5 de 5</p>
           </div>
-          <h1 class="titulo" id="titulo-4" tabindex="-1" aria-describedby="passo-indicador-4">Quer receber avisos?</h1>
+          <h1 class="titulo" id="titulo-5" tabindex="-1" aria-describedby="passo-indicador-5">Quer receber avisos?</h1>
           <p class="apoio" id="apoio-avisos">Até 3 por dia, nunca de noite. Você não precisa escolher horário: o Nexus se guia pela hora em que você costuma registrar.</p>
           <p class="apoio" data-texto-dias="avisoLembrete"></p>
         </header>
 
-        <form class="formulario" id="form-4" method="post" action="#passo-4" novalidate>
-          <div id="alerta-4" class="alerta" role="alert" hidden></div>
+        <form class="formulario" id="form-5" method="post" action="#passo-5" novalidate>
+          <div id="alerta-5" class="alerta" role="alert" hidden></div>
 
           <div id="nota-iphone" class="nota" hidden>
             <svg class="icone" aria-hidden="true" viewBox="0 0 24 24">
@@ -342,8 +345,6 @@
   </main>
   <script src="dados-textos.js"></script>
   <script src="api.js"></script>
-  <script src="nota-limite.js"></script>
-  <script src="contexto.js"></script>
   <script src="abas.js"></script>
   <script src="dias-da-missao.js"></script>
   <script src="direcao.js"></script>

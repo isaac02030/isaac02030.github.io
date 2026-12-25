@@ -134,12 +134,14 @@ vm.runInNewContext(ler("contexto.js"), { window: ctx, navigator: {}, location: {
 if (!ctx.NexusContexto || ctx.NexusContexto.TEXTOS.avisoSaude !== AVISO) falhas.push("contexto.js: o aviso de saúde aprovado");
 if (/Nexus responde|assistente Nexus/.test(ler("contexto.js") + ler("dados-textos.js"))) falhas.push("os textos chamam o assistente de Grande Irmão");
 if (ler("hoje.html").indexOf('id="assistente-titulo">Grande Irmão</h2>') === -1) falhas.push("Hoje: a conversa se chama Grande Irmão");
-[["onboarding.html", "contexto-aviso-saude"], ["hoje.html", "assistente-contexto-aviso-saude"], ["missao.html", "contexto-aviso-saude"]].forEach(function (par) {
+/* 24/12: a descrição saiu do começo; o campo e o aviso ficam no Hoje e na Missão. */
+if (/name="context"|id="contexto"/.test(ler("onboarding.html"))) falhas.push("onboarding.html: campo da descrição sem o aviso");
+[["hoje.html", "assistente-contexto-aviso-saude"], ["missao.html", "contexto-aviso-saude"]].forEach(function (par) {
   var h = ler(par[0]);
   if (h.indexOf('id="' + par[1] + '"') === -1 || !/data-texto-contexto="avisoSaude"/.test(h)) falhas.push(par[0] + ": o aviso de saúde no campo do contexto");
   if (!new RegExp('aria-describedby="[^"]*' + par[1]).test(h)) falhas.push(par[0] + ": o campo aponta o aviso (aria-describedby)");
   if (h.indexOf(AVISO) !== -1) falhas.push(par[0] + ": o aviso fica num lugar só (contexto.js)");
-  /* Revisão da Clara: acima do campo, com a mesma classe nas 3 telas. */
+  /* Revisão da Clara: acima do campo, com a mesma classe nas 2 telas. */
   var iAviso = h.indexOf('id="' + par[1] + '"');
   var iCampo = h.indexOf("<textarea", h.lastIndexOf("<", iAviso));
   var tagAviso = h.slice(h.lastIndexOf("<", iAviso), h.indexOf(">", iAviso));
@@ -163,7 +165,7 @@ if (/como contexto/.test(dadosTextos)) falhas.push("dados-textos.js: as notas se
 });
 if (!/\.rodape-legal \.linha-email a \{[^}]*display: inline;/.test(ler("legal.css"))) falhas.push("legal.css: o link do e-mail do rodapé é inline");
 if (!/@media \(prefers-reduced-motion: reduce\)[\s\S]*?\.spinner \{\s*animation: none;/.test(ler("base.css"))) falhas.push("base.css: o ícone de «Enviando…» para com movimento reduzido");
-if (ler("sw.js").indexOf('CACHE = "nexus-v2-v119"') === -1) falhas.push("o cache não está em nexus-v2-v119");
+if (ler("sw.js").indexOf('CACHE = "nexus-v2-v120"') === -1) falhas.push("o cache não está em nexus-v2-v120");
 
 if (falhas.length) {
   console.error("FALHOU:\n- " + falhas.join("\n- "));

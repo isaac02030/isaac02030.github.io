@@ -54,11 +54,11 @@ if (/<input[^>]*name="area"/.test(html)) falhas.push("a área não pode ir num c
 
 var iAreaHtml = html.indexOf('id="grupo-area"');
 var iAssunto = html.indexOf('id="assunto"');
-var iPasso2 = html.indexOf('id="passo-2"');
 var iPasso3 = html.indexOf('id="passo-3"');
-if (!(iAssunto !== -1 && iAssunto < iPasso2)) falhas.push("o assunto fica no passo 1");
-if (!(iAreaHtml > iPasso2 && iAreaHtml < iPasso3)) falhas.push("a área fica no passo 2 (saiu do passo 1)");
-if (html.indexOf('<label for="assunto">Assunto</label>') === -1) falhas.push("falta o rótulo Assunto");
+var iPasso4 = html.indexOf('id="passo-4"');
+if (!(iAssunto > iAreaHtml && iAssunto < iPasso4)) falhas.push("o assunto fica no contrato, junto da área");
+if (!(iAreaHtml > iPasso3 && iAreaHtml < iPasso4)) falhas.push("a área fica no contrato (passo 3)");
+if (html.indexOf('<label for="assunto">Assunto <span class="opcional">(opcional)</span></label>') === -1) falhas.push("falta o rótulo Assunto");
 if (html.indexOf('<p id="assunto-dica" class="dica">Ex.: filosofia</p>') === -1) falhas.push("falta a dica Ex.: filosofia");
 if (!/<input id="assunto" name="subject" type="text" maxlength="60" autocomplete="off" aria-describedby="assunto-dica assunto-contador">/.test(html)) {
   falhas.push("o assunto precisa de maxlength 60 e não pode ser obrigatório");
@@ -110,7 +110,7 @@ if (/#2DF2D0|#3DD8FF|var\(--glow-|var\(--grad\)/.test(css.slice(css.indexOf(".ar
   falhas.push("a área não ganha luz própria");
 }
 
-if (ler("sw.js").indexOf('CACHE = "nexus-v2-v119"') === -1) falhas.push("o cache não está em nexus-v2-v119");
+if (ler("sw.js").indexOf('CACHE = "nexus-v2-v120"') === -1) falhas.push("o cache não está em nexus-v2-v120");
 
 function pedir(metodo, caminho, corpo, cabecalhos) {
   return new Promise(function (resolve, reject) {
@@ -246,7 +246,7 @@ provarMock().then(function () {
     console.error(falhas.join("\n"));
     process.exit(1);
   }
-  console.log("ok: área no passo 2 e sempre enviada pelo site (o servidor aceita sem); subject só até 60 e só quando preenchido");
+  console.log("ok: área e assunto no contrato, área sempre enviada pelo site (o servidor aceita sem); subject só até 60 e só quando preenchido");
 }).catch(function (erro) {
   console.error(erro && erro.message ? erro.message : erro);
   process.exit(1);

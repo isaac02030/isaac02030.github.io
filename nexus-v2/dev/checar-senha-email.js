@@ -110,7 +110,7 @@ quer(/novaSenhaPorEmail: function \(token, senha\) \{\n\s*return nexusPedir\(cam
 quer(/guardarSessao\(resultado\.dados\)[\s\S]{0,400}await nexusGarantirAvisos\(\)/.test(ler("login.js")), "login.js: depois de entrar, reinscreve o push (nexusGarantirAvisos)");
 quer(/\nif \(!NEXUS_SEM_SESSAO_AQUI\) nexusGarantirAvisos\(\);\n/.test(api) && /NEXUS_PAGINA_SEM_SESSAO = true/.test(ler("nova-senha.html")) && ler("confirmar-email.html").indexOf("NEXUS_PAGINA_SEM_SESSAO") === -1, "api.js: cada tela com sessão confere a inscrição do push (menos nova-senha.html)");
 var sw = ler("sw.js");
-quer(sw.indexOf('var CACHE = "nexus-v2-v119";') !== -1, "sw.js: cache v119");
+quer(sw.indexOf('var CACHE = "nexus-v2-v120";') !== -1, "sw.js: cache v120");
 ["confirmar-email.html", "confirmar-email.js", "nova-senha.html", "nova-senha.js", "senha-email.css", "senha-email-textos.js"].forEach(function (f) {
   quer(sw.indexOf('"./' + f + '"') !== -1, "sw.js: pré-guarda " + f);
 });
