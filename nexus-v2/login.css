@@ -255,9 +255,14 @@ html.retomando-sessao .saltar {
   gap: var(--space-3);
 }
 
+/* As boas-vindas ficam no meio da tela; as outras vistas começam no alto. */
+html.boas-vindas .pagina > .topo ~ .miolo,
+.pagina > .topo ~ .miolo:has(> #vista-boas-vindas:not([hidden])) {
+  margin-top: auto;
+  margin-bottom: auto;
+}
+
 .urso-boas-vindas {
-  /* O miolo do desenho usa --bg; aqui ele fica sobre o cartão. */
-  --bg: var(--surface);
   width: min(140px, 40vw);
   aspect-ratio: 27 / 28;
   clip-path: inset(-40px -30px 0 -30px);
@@ -286,12 +291,8 @@ html.boas-vindas #vista-entrar {
   display: none;
 }
 
-/* 320 px a 200% (160 px de CSS): menos margem no cartão, para o texto caber. */
+/* 320 px a 200% (160 px de CSS). */
 @media (max-width: 180px) {
-  .cartao {
-    padding: var(--space-3);
-  }
-
   /* A logo e a frase do aceite passavam da tela. */
   .marca.marca-logo .logo {
     height: 24px;

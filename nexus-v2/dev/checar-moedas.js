@@ -2,7 +2,7 @@
    1. Leitura: a forma só muda .s-f e .s-d, nunca o dia de hoje; os arquivos no
       sw.js; os preços vêm do servidor.
    2. Navegador (mock local):
-      - Comunidade: «Cantinho do urso · 12 moedas» acima de «Meu mérito»; some
+      - Ajustes: «Cantinho do urso · 12 moedas» acima de «Meu mérito»; some
         sem a rota; aparece também para quem não confirmou 18+;
       - a trilha (Hoje, Missão) usa a forma em uso, também a Costura; o dia de
         hoje não muda; sem internet, fica a última forma salva;
@@ -39,7 +39,7 @@ quer(ler("hoje.js").indexOf('var TEXTO_MOEDA_GANHA = "Você ganhou 1 moeda.";') 
 var LINK = '<a class="btn btn-texto link-ajuda-topo" id="link-ajuda" href="crise.html">Precisa de ajuda agora?</a>';
 quer(ler("moedas.html").split(LINK).length === 2, "moedas.html precisa do atalho de ajuda");
 var sw = ler("sw.js");
-quer(sw.indexOf('CACHE = "nexus-v2-v123"') !== -1, "o cache não está em nexus-v2-v123");
+quer(sw.indexOf('CACHE = "nexus-v2-v124"') !== -1, "o cache não está em nexus-v2-v124");
 ["./moedas.html", "./moedas.css", "./moedas.js", "./moedas-textos.js", "./forma-trilha.js"].forEach(function (a) {
   quer(sw.indexOf('"' + a + '"') !== -1, "sw.js não guarda " + a);
 });
@@ -193,32 +193,31 @@ var RAPIDO = false;
 
 CASOS.entrada = async function () {
   var e = [];
-  var t = await abrir("comunidades.html", { email: "registrado@exemplo.com" });
-  await t.pagina.waitForSelector("#vista-lista:not([hidden])", { timeout: 6000 }).catch(function () {});
+  var t = await abrir("ajustes.html", { email: "registrado@exemplo.com" });
+  await t.pagina.waitForSelector("#link-moedas:not([hidden])", { timeout: 6000 }).catch(function () {});
   await t.pagina.waitForTimeout(300);
   var r = await t.pagina.evaluate(function () {
     var a = document.getElementById("link-moedas");
     var m = document.getElementById("link-meu-merito");
     return { ve: !!(a && !a.closest("[hidden]") && a.getClientRects().length), texto: a ? a.textContent.trim() : "", antes: !!(a && m && (a.compareDocumentPosition(m) & Node.DOCUMENT_POSITION_FOLLOWING)), href: a ? a.getAttribute("href") : "" };
   });
-  if (!r.ve || r.texto !== "Cantinho do urso · 12 moedas" || !r.antes || !/^moedas\.html/.test(r.href)) e.push("Comunidade: «Cantinho do urso · 12 moedas» acima de «Meu mérito» (" + JSON.stringify(r) + ")");
-  await print(t, "comunidade-moedas");
+  if (!r.ve || r.texto !== "Cantinho do urso · 12 moedas" || !r.antes || !/^moedas\.html/.test(r.href)) e.push("Ajustes: «Cantinho do urso · 12 moedas» acima de «Meu mérito» (" + JSON.stringify(r) + ")");
+  await print(t, "ajustes-moedas");
   await t.contexto.close();
-  var velho = await abrir("comunidades.html", { email: "registrado@exemplo.com", rotas: [[SO_MOEDAS, sem404]] });
+  var velho = await abrir("ajustes.html", { email: "registrado@exemplo.com", rotas: [[SO_MOEDAS, sem404]] });
   await velho.pagina.waitForTimeout(500);
-  if (await velho.pagina.evaluate(visivel, "#link-moedas")) e.push("Comunidade: sem a rota, a linha das moedas some");
+  if (await velho.pagina.evaluate(visivel, "#link-moedas")) e.push("Ajustes: sem a rota, a linha das moedas some");
   await velho.contexto.close();
-  var s503 = await abrir("comunidades.html", { email: "registrado@exemplo.com", rotas: [[SO_MOEDAS, sem503]] });
+  var s503 = await abrir("ajustes.html", { email: "registrado@exemplo.com", rotas: [[SO_MOEDAS, sem503]] });
   await s503.pagina.waitForTimeout(500);
-  if (await s503.pagina.evaluate(visivel, "#link-moedas")) e.push("Comunidade: com 503, a linha das moedas some");
+  if (await s503.pagina.evaluate(visivel, "#link-moedas")) e.push("Ajustes: com 503, a linha das moedas some");
   await s503.contexto.close();
-  /* Fora do portão 18+: aparece também na vista da idade. */
-  var idade = await abrir("comunidades.html", { email: "sem-idade@exemplo.com" });
-  await idade.pagina.waitForSelector("#vista-idade:not([hidden])", { timeout: 6000 }).catch(function () {});
+  /* Fora do portão 18+: aparece também para quem ainda não confirmou a idade. */
+  var idade = await abrir("ajustes.html", { email: "sem-idade@exemplo.com" });
   await idade.pagina.waitForTimeout(400);
-  var vi = await idade.pagina.evaluate(function () { var a = document.getElementById("link-moedas"); return !!(a && !a.closest("[hidden]") && a.closest("#vista-idade")); });
-  if (!vi) e.push("Comunidade: sem confirmar 18+, a linha das moedas também aparece");
-  await print(idade, "comunidade-moedas-sem-idade");
+  var vi = await idade.pagina.evaluate(visivel, "#link-moedas");
+  if (!vi) e.push("Ajustes: sem confirmar 18+, a linha das moedas também aparece");
+  await print(idade, "ajustes-moedas-sem-idade");
   await idade.contexto.close();
   return e;
 };
@@ -416,8 +415,8 @@ CASOS.negados = async function () {
 
 var MUTANTES = [
   { nome: "sair deixa a forma no aparelho", arquivo: "api.js", de: 'chave !== "nexus_v2_urso_acenou"', para: 'chave !== "nexus_v2_urso_acenou" && chave !== "nexus_v2_forma"', casos: ["sair"] },
-  { nome: "linha das moedas com servidor antigo", arquivo: "comunidades.js", de: "      if (!isFinite(saldo) || saldo < 0) return;", para: "      if (!isFinite(saldo)) saldo = 0;", casos: ["entrada"] },
-  { nome: "linha das moedas atrás do portão 18+", arquivo: "comunidades.js", de: '    if (qual === "idade") document.getElementById("vista-idade").appendChild(linha);', para: "    if (false) {}", casos: ["entrada"] },
+  { nome: "linha das moedas com servidor antigo", arquivo: "ajustes.js", de: "    if (!isFinite(saldo) || saldo < 0) return;", para: "    if (!isFinite(saldo)) saldo = 0;", casos: ["entrada"] },
+  { nome: "linha das moedas atrás do portão 18+", arquivo: "ajustes.js", de: 'document.getElementById("link-moedas").hidden = false;', para: 'document.getElementById("link-moedas").hidden = !document.getElementById("bloco-idade").hidden;', casos: ["entrada"] },
   { nome: "forma muda o dia de hoje", arquivo: "trilha.css", de: '[data-forma="folha"] .trilha30 .s-f:not(.e-hoje) i,', para: '[data-forma="folha"] .trilha30 .e-hoje i,\n[data-forma="folha"] .trilha30 .s-f i,', casos: ["trilha"] },
   { nome: "Missão não confere a forma", arquivo: "missao.js", de: "  if (window.NexusForma && !semRedeAgora()) NexusForma.conferir();", para: "", casos: ["trilha"] },
   { nome: "Hoje não confere a forma", arquivo: "hoje.js", de: "  if (window.NexusForma && !semRedeAgora()) NexusForma.conferir();", para: "", casos: ["trilha"] },
@@ -505,5 +504,5 @@ esperarMock(50).then(function () { return casosDoNavegador(); }).catch(function 
     console.error("FALHOU:\n- " + falhas.join("\n- "));
     process.exit(1);
   }
-  console.log("ok: moedas (linha da Comunidade fora do portão 18+, trilha na forma em uso sem mudar hoje, ganho só com coins_earned 1, forma sai ao sair da conta, Meus dados com itens e trocas, negados), " + reprovados + " mutantes reprovados, claro e escuro");
+  console.log("ok: moedas (linha de Ajustes fora do portão 18+, trilha na forma em uso sem mudar hoje, ganho só com coins_earned 1, forma sai ao sair da conta, Meus dados com itens e trocas, negados), " + reprovados + " mutantes reprovados, claro e escuro");
 });

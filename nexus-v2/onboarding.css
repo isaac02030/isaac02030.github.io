@@ -16,7 +16,7 @@ body:has(.tela-comeco) {
 }
 
 .comeco {
-  width: min(100%, 28rem);
+  width: min(100%, 27rem);
   overflow-wrap: break-word;
 }
 

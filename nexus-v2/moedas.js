@@ -519,7 +519,7 @@ async function mudar(p, b) {
 function iniciar() {
   window.NEXUS_CENARIO = parametro("cenario");
   aplicarTextos();
-  document.getElementById("voltar").href = "comunidades.html" + NexusAbas.busca(["tema", "cenario", "rede"]);
+  document.getElementById("voltar").href = "ajustes.html" + NexusAbas.busca(["tema", "cenario", "rede"]);
   document.getElementById("btn-tentar").addEventListener("click", function () {
     if (document.getElementById("btn-tentar").getAttribute("aria-disabled") === "true") return;
     carregar();
@@ -549,7 +549,7 @@ function iniciar() {
     var trocar = document.getElementById("btn-prova-trocar");
     focar(trocar.hidden || document.getElementById("prova").hidden ? document.getElementById("titulo") : trocar);
   });
-  NexusAbas.iniciar("comunidade");
+  NexusAbas.iniciar("ajustes");
   carregar();
 }
 

@@ -1,12 +1,11 @@
 /* Cantinho do urso (spec da Clara, 23/12). Sem contagem animada nem brilho
    novo: a luz é a do urso. A amostra usa as cores da trilha. */
 
-.moedas.cartao {
+.moedas {
   display: flex;
   flex-direction: column;
   align-items: stretch;
   gap: var(--space-3);
-  padding: var(--space-4);
 }
 
 .moedas .vista {
@@ -47,7 +46,6 @@
    As proporções são as da prévia que o Isaac viu: urso 170, planta 78,2 e
    caneca 54,4. O urso fica no meio, com ou sem peças no chão. */
 .cena {
-  --bg: var(--surface);
   display: grid;
   grid-template-columns: 23fr 54fr 23fr;
   align-items: end;
@@ -159,7 +157,6 @@
   width: 48px;
   height: 44px;
   color: var(--accent-standout);
-  --bg: var(--surface);
 }
 
 .peca svg {
@@ -317,6 +314,11 @@
 
 /* 320 px (ou o texto a 200%): a linha empilha e o botão ocupa a largura toda. */
 @media (max-width: 340px) {
+  /* Sem a moldura, a cena alargou; o urso continua até 140 px. */
+  .cena {
+    max-width: 256px;
+  }
+
   .forma .btn,
   .prova-botoes .btn {
     flex: 1 1 100%;
@@ -340,14 +342,6 @@
 
 /* 320 px a 200% (160 px): menos margem, para nenhuma palavra quebrar no meio. */
 @media (max-width: 200px) {
-  .pagina {
-    padding-inline: var(--space-2);
-  }
-
-  .moedas.cartao {
-    padding: var(--space-2);
-  }
-
   .moedas .btn,
   .dialogo .btn {
     padding-inline: var(--space-2);

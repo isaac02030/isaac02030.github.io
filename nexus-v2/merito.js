@@ -168,10 +168,10 @@
     C.aplicar(document);
     document.title = T.meritoTitulo + " — Nexus";
     document.getElementById("btn-agora-nao").href = "hoje.html" + B.busca();
-    /* Comunidade fora do beta (abas.js): «Voltar» leva ao Hoje. */
-    document.getElementById("link-voltar").href = NexusAbas.comunidadeAtiva() ? B.link("comunidades.html") : "hoje.html" + B.busca();
+    /* «Meu mérito» mora em Ajustes; o de uma comunidade (?c=) volta para ela. */
+    document.getElementById("link-voltar").href = B.link("ajustes.html");
     document.getElementById("btn-tentar").addEventListener("click", carregar);
-    NexusAbas.montar("comunidade");
+    NexusAbas.montar(B.parametro("c") && NexusAbas.comunidadeAtiva() ? "comunidade" : "ajustes");
     if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(function () {});
     carregar();
   }

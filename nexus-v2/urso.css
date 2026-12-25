@@ -7,13 +7,6 @@
   pointer-events: none;
 }
 
-/* O miolo do desenho usa --bg; na Missão ele fica sobre o cartão. */
-.missao .urso,
-.moedas .urso,
-.dia-30 .urso {
-  --bg: var(--surface);
-}
-
 .urso[hidden] {
   display: none;
 }

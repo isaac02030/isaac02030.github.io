@@ -97,6 +97,7 @@ if (!process.env.NEXUS_RAIZ) {
       });
       if (!delas) return;
       quer(n === "base.css", n + ": a faixa do topo só tem estilo em base.css (" + regra.trim().split("\n")[0] + ")");
+      if (/^\s*body:has/.test(regra)) return; /* o papel da tela, não a faixa */
       quer(!/display: none|visibility|opacity|color|font|background|animation|transition/.test(regra), n + ": a faixa não some nem muda de cor ou de letra (" + regra.trim().split("\n")[0] + ")");
     });
   });
@@ -292,7 +293,14 @@ function medir() {
     titulos: titulos.length, titulo: h ? { estilo: [ch.fontSize, ch.fontWeight, ch.textAlign, ch.color].join(" "), x: caixa(h).x, y: caixa(h).y, partidas: partidas } : null,
     principais: Array.prototype.filter.call(document.querySelectorAll(".btn-primario"), ve).map(nome),
     ursos: Array.prototype.filter.call(document.querySelectorAll(".urso, img[src*=urso]"), function (u) { return ve(u) && !u.closest(".cena-esquerda, .cena-direita"); }).length,
-    cartoes: Array.prototype.filter.call(document.querySelectorAll("main .cartao"), ve).length,
+    /* Cartão em volta: um pai do título com borda, sombra ou fundo próprio. */
+    moldura: (function () {
+      for (var pai = h && h.parentElement; pai && pai !== document.body; pai = pai.parentElement) {
+        var c = getComputedStyle(pai);
+        if (c.boxShadow !== "none" || parseFloat(c.borderLeftWidth) > 0 || !/, 0\)$|transparent/.test(c.backgroundColor)) return nome(pai);
+      }
+      return getComputedStyle(document.body).backgroundImage === "none" ? "" : "linhas de caderno";
+    })(),
     largura: innerWidth, altura: innerHeight, sobra: document.documentElement.scrollWidth - innerWidth, abas: abas
   };
 }
@@ -332,15 +340,20 @@ async function conferirTela(tela, tam, o, comum) {
     if (m.sobra > 0) e.push(onde + ": a tela rola para o lado (" + m.sobra + " px)");
     if (m.ursos > 1) e.push(onde + ": mais de um urso (" + m.ursos + ")");
     if (m.principais.length > 1) e.push(onde + ": mais de um botão principal (" + m.principais.join(", ") + ")");
+    if (m.moldura) e.push(onde + ": a tela tem cartão em volta (" + m.moldura + ")");
     if (m.titulos !== 1 && !o.off) e.push(onde + ": um título por tela (" + m.titulos + ")");
-    if (m.titulo && !m.cartoes && m.titulo.partidas.length) e.push(onde + ": o título parte a palavra " + m.titulo.partidas.join(", "));
+    if (m.titulo && m.titulo.partidas.length) e.push(onde + ": o título parte a palavra " + m.titulo.partidas.join(", "));
     if (m.abas.some(function (a) { return a.x < 0 || a.d > m.largura || a.d - a.x < 20 || a.b > m.altura || a.a < 20; })) e.push(onde + ": ícone das abas cortado");
     if (m.titulo && !tela.semTitulo) {
+      if (Math.abs(m.titulo.x - m.faixa.x) > 1) e.push(onde + ": o título não começa na margem da tela");
       if (!/ (left|start) /.test(m.titulo.estilo)) e.push(onde + ": o título fica à esquerda");
       if (m.titulo.y < m.ajuda.b - 1) e.push(onde + ": o título fica abaixo da faixa");
     }
     var chave = tam + "|";
-    [["ajuda", m.estilo], ["topo", [m.faixa.x, m.faixa.y, m.faixa.d].map(Math.round).join()], ["título", tela.semTitulo || !m.titulo ? null : m.titulo.estilo]].forEach(function (par) {
+    /* O título começa na mesma altura; no Hoje a linha guarda o lugar do urso, e
+       onde há logo, «Sua missão» ou urso em cima ele vem depois. */
+    var alto = /^(ajustes|perfil|cantinho|merito|meus-dados|pessoas-bloqueadas|opiniao|minhas-missoes|registro|dia-dificil|comunidades|comunidade|criar-comunidade|conversa|equipe|grande-irmao|convite)$/.test(tela.nome) && m.titulo ? String(Math.round(m.titulo.y - m.faixa.b)) : null;
+    [["altura do título", alto], ["ajuda", m.estilo], ["topo", [m.faixa.x, m.faixa.y, m.faixa.d].map(Math.round).join()], ["título", tela.semTitulo || !m.titulo ? null : m.titulo.estilo]].forEach(function (par) {
       if (par[1] === null || o.off || tela.semJs) return;
       if (!comum[chave + par[0]]) comum[chave + par[0]] = { v: par[1], de: tela.nome };
       else if (comum[chave + par[0]].v !== par[1]) e.push(onde + ": " + par[0] + " diferente de " + comum[chave + par[0]].de + " (" + par[1] + " x " + comum[chave + par[0]].v + ")");
@@ -424,6 +437,40 @@ var VOLTAR = {
     await t.contexto.close();
     return e;
   },
+  "Cantinho e Mérito em Ajustes": async function (o) {
+    var e = [];
+    var t = await abrirAba(COMUM, o);
+    await t.p.goto(SITE + "ajustes.html");
+    await assentar(t.p);
+    var linhas = await t.p.evaluate(function () {
+      return Array.prototype.filter.call(document.querySelectorAll(".linha-lista"), function (x) { return x.checkVisibility(); }).map(function (x) { return x.id + "=" + x.innerText.trim(); });
+    });
+    if (!/^link-perfil=Perfil,link-moedas=Cantinho do urso · \d+ moedas?,link-meu-merito=Meu mérito,link-meus-dados=/.test(linhas.join())) e.push("as linhas são " + linhas.join());
+    for (var par of [["#link-moedas", "#voltar"], ["#link-meu-merito", "#link-voltar"]]) {
+      await andar(t, par[0]);
+      var ativa = await t.p.evaluate(function () { return document.querySelector(".aba[aria-current]").innerText.trim(); });
+      if (ativa !== "Ajustes") e.push(par[0] + ": a aba acesa é " + ativa);
+      await andar(t, par[1]);
+      if (onde(t) !== "ajustes.html") e.push(par[0] + ": voltou para " + onde(t));
+    }
+    await t.p.goto(SITE + "comunidades.html");
+    await assentar(t.p);
+    if (await t.p.locator("#link-moedas, #link-meu-merito, main a[href^='moedas'], main a[href^='merito']").count()) e.push("a lista de Comunidades ainda tem Cantinho ou Mérito");
+    if (!(await t.p.locator("#link-criar").count())) e.push("a lista de Comunidades perdeu «Criar uma comunidade»");
+    /* Dentro de uma comunidade, o Mérito continua e volta para ela. */
+    await t.p.goto(SITE + "merito.html?c=leitura");
+    await assentar(t.p);
+    if ((await t.p.getAttribute("#link-voltar", "href")).indexOf("comunidade.html?") !== 0) e.push("o Mérito de uma comunidade volta para ela");
+    await t.contexto.close();
+    /* Negado: servidor sem a rota das moedas ou fora do ar. */
+    var n = await abrirAba(COMUM, o);
+    await n.contexto.route("**/api/coins", function (rota) { return rota.fulfill({ status: 503, json: { error: "x" } }); });
+    await n.p.goto(SITE + "ajustes.html");
+    await assentar(n.p);
+    if (await n.p.isVisible("#link-moedas") || !(await n.p.isVisible("#link-meu-merito"))) e.push("sem as moedas do servidor, só a linha do Cantinho some");
+    await n.contexto.close();
+    return e;
+  },
   "relê a tela guardada": async function (o) {
     var e = [];
     var t = await abrirAba(COMUM, o);
@@ -482,6 +529,11 @@ var MUTANTES = [
   { nome: "sem a lista do navegador, sai do app", arquivo: "topo.js", de: 'history.length > 1 && serve(document.referrer || "") ? 1 : 0', para: "1", caso: "aberta direto", semLista: true },
   { nome: "a tela guardada fica velha", arquivo: "topo.js", de: "    if (!escrito) location.reload();", para: "", caso: "relê a tela guardada" },
   { nome: "recarrega e perde o que foi escrito", arquivo: "topo.js", de: "    if (!escrito) location.reload();", para: "    location.reload();", caso: "relê a tela guardada" },
+  { nome: "cartão em volta da tela", arquivo: "base.css", de: ".miolo {\n", para: ".miolo {\n  border: 1px solid;\n  padding: 16px;\n", tela: "perfil", tam: "390" },
+  { nome: "linhas de caderno atrás do texto", arquivo: "base.css", de: "body:has(> main > .topo)", para: "body.nunca", tela: "ajustes", tam: "390" },
+  { nome: "Cantinho aparece sem o servidor", arquivo: "ajustes.html", de: 'id="link-moedas" href="moedas.html" hidden', para: 'id="link-moedas" href="moedas.html"', caso: "Cantinho e Mérito em Ajustes" },
+  { nome: "Cantinho volta para a Comunidade", arquivo: "moedas.js", de: 'NexusAbas.iniciar("ajustes")', para: 'NexusAbas.iniciar("comunidade")', caso: "Cantinho e Mérito em Ajustes" },
+  { nome: "Mérito de uma comunidade volta para Ajustes", arquivo: "merito.js", de: 'B.link("comunidade.html", { c: slug })', para: 'B.link("ajustes.html")', caso: "Cantinho e Mérito em Ajustes" },
   { nome: "«Voltar» do começo fica no lugar", arquivo: "onboarding.js", de: "String(Math.max(1, numero - 1))", para: "String(numero)", caso: "começo e confirmação" }
 ];
 

@@ -42,7 +42,7 @@ function trecho(fonte, de, ate) {
 }
 
 /* ---------- 0. Estrutura ---------- */
-quer(ler("sw.js").indexOf('CACHE = "nexus-v2-v123"') !== -1, "o cache não está em nexus-v2-v123");
+quer(ler("sw.js").indexOf('CACHE = "nexus-v2-v124"') !== -1, "o cache não está em nexus-v2-v124");
 var dia30Js = ler("dia-30.js");
 var dia30Html = ler("dia-30.html");
 var ajustesHtml = ler("ajustes.html");
@@ -487,7 +487,7 @@ async function casosDoNavegador() {
           confereAjustes("Ajustes 200%" + (esc ? " escuro" : " claro"), await z.pagina.evaluate(lerAjustes), esc ? "escuro" : "claro");
           if (!esc) {
             /* Mutante: sem o fit-content, o ✓ sai da borda a 200%. */
-            await z.pagina.addStyleTag({ content: ".tema-botoes .btn-tema{min-width:var(--target)!important}" });
+            await z.pagina.addStyleTag({ content: ".ajustes{max-width:129px}.tema-botoes .btn-tema{min-width:var(--target)!important}" });
             await z.pagina.evaluate(function () { document.getElementById("btn-tema-claro").setAttribute("aria-pressed", "true"); });
             var zm = await z.pagina.evaluate(lerAjustes);
             quer(!zm.claro.dentro, "o teste não reprovou o mutante (200%): ✓ fora da borda sem o fit-content");

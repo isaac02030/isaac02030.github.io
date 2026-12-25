@@ -1,9 +1,5 @@
 /* Tela Ajustes. Sem a cor de alarme: o sair e o erro usam texto, borda e destaque. */
 
-.ajustes.cartao {
-  padding: var(--space-4);
-}
-
 .ajustes .cabecalho {
   margin-bottom: var(--space-4);
 }

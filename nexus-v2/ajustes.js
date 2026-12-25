@@ -481,6 +481,21 @@ async function pedirConfirmacaoEmail() {
   avisoEmail("erro", T.ajustes503);
 }
 
+/* Cantinho do urso: a linha só aparece com o saldo dito pelo servidor. */
+async function mostrarMoedas() {
+  var M = window.NexusMoedas;
+  if (!M || !window.NexusApi || !NexusApi.moedas) return;
+  try {
+    var r = await NexusApi.moedas();
+    var saldo = r.ok && r.dados ? Number(r.dados.balance) : NaN;
+    if (!isFinite(saldo) || saldo < 0) return;
+    document.getElementById("link-moedas-texto").textContent = M.textoLinha(Math.floor(saldo));
+    document.getElementById("link-moedas").hidden = false;
+  } catch (erro) {
+    /* Sem resposta: a linha fica escondida e o resto de Ajustes segue. */
+  }
+}
+
 async function verificarIdade() {
   var bloco = document.getElementById("bloco-idade");
   if (!bloco || !window.NexusApi || !NexusApi.eu) return;
@@ -627,6 +642,7 @@ function iniciar() {
     pintarEmail(null);
     document.getElementById("btn-confirmar-email").addEventListener("click", pedirConfirmacaoEmail);
   }
+  mostrarMoedas();
   verificarIdade();
   document.getElementById("btn-baixar-chave").addEventListener("click", baixarChave);
   document.getElementById("btn-pedir-saida").addEventListener("click", pedirSaida);
@@ -649,6 +665,8 @@ function iniciar() {
   carregarAvisos();
   document.getElementById("link-meus-dados").href = "meus-dados.html" + buscaTema();
   document.getElementById("link-perfil").href = "perfil.html" + NexusAbas.busca(["tema", "cenario", "rede"]);
+  document.getElementById("link-moedas").href = "moedas.html" + NexusAbas.busca(["tema", "cenario", "rede"]);
+  document.getElementById("link-meu-merito").href = "merito.html" + NexusAbas.busca(["tema", "cenario", "rede"]);
   document.getElementById("link-pessoas-bloqueadas").href = "pessoas-bloqueadas.html" + NexusAbas.busca(["tema", "cenario", "rede"]);
   NexusAbas.iniciar("ajustes");
 }

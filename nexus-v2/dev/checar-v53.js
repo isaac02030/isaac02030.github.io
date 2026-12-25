@@ -1,5 +1,5 @@
 /* V53: a 4.ª aba «Comunidade» (Hoje, Missão, Comunidade, Ajustes).
-   Saem o atalho do Hoje, a linha da Missão e «Meu mérito» de Ajustes;
+   Saem o atalho do Hoje e a linha da Missão;
    a linha vira o fim da lista em comunidades.html. A tela «Novo título»,
    o urso e a fita da v52 continuam. Casos negados: 3 abas, aba ativa errada,
    duas abas ativas, rótulo escondido, porta antiga de volta, innerHTML,
@@ -80,7 +80,7 @@ var comAtiva = {
   "comunidades.js": 'NexusAbas.montar("comunidade")',
   "comunidade.js": 'NexusAbas.montar("comunidade")',
   "criar-comunidade.js": 'NexusAbas.montar("comunidade")',
-  "merito.js": 'NexusAbas.montar("comunidade")',
+  "merito.js": 'NexusAbas.montar(B.parametro("c") && NexusAbas.comunidadeAtiva() ? "comunidade" : "ajustes")',
   "maratona.js": 'NexusAbas.montar("comunidade")',
   "novo-titulo.js": 'NexusAbas.montar("comunidade")',
   "hoje.js": 'NexusAbas.montar("hoje")',
@@ -100,16 +100,14 @@ Object.keys(comAtiva).forEach(function (nome) {
 });
 quer(ler("recuperacao.html").indexOf('NexusAbas.iniciar("hoje")') !== -1, "recuperação: aba ativa errada");
 
-/* ---------- 4. Portas antigas fora; mérito dentro da Comunidade ---------- */
+/* ---------- 4. Portas antigas fora; «Meu mérito» em Ajustes (Isaac, 23/12) e dentro de cada comunidade ---------- */
 quer(hojeHtml.indexOf("link-comunidades") === -1 && hojeJs.indexOf("link-comunidades") === -1, "o atalho do Hoje precisa sair");
 quer(hojeJs.indexOf("pintarAtalhoComunidades") === -1, "a pintura do atalho do Hoje precisa sair");
 quer(textosJs.indexOf("comunidadeLinhaHoje") === -1 && hojeJs.indexOf("comunidadeLinhaHoje") === -1, "a frase «Comunidade: {nome}» saiu junto com o atalho");
 quer(missaoHtml.indexOf("linha-comunidades") === -1 && missaoCss.indexOf("linha-comunidades") === -1, "a linha «Comunidades» da Missão precisa sair");
-quer(ajustesHtml.indexOf("link-meu-merito") === -1 && ajustesJs.indexOf("atualizarLinkMerito") === -1, "«Meu mérito» precisa sair de Ajustes");
+quer(/id="link-perfil"[\s\S]*id="link-moedas"[\s\S]*id="link-meu-merito" href="merito\.html">\s*<span>Meu mérito<\/span>[\s\S]*id="link-meus-dados"/.test(ajustesHtml), "«Cantinho» e «Meu mérito» ficam em Ajustes, entre Perfil e Meus dados");
 quer(ajustesJs.indexOf("encodeURIComponent") === -1, "Ajustes não escolhe mais a comunidade principal");
-quer(/<a class="linha-seta" id="link-meu-merito" href="merito\.html"><span data-texto-comunidade="meritoTitulo">/.test(comunidadesHtml), "falta a linha «Meu mérito» na lista de comunidades");
-quer(comunidadesHtml.indexOf('id="link-meu-merito"') < comunidadesHtml.indexOf('id="link-criar"'), "«Meu mérito» precisa ficar antes de «Criar uma comunidade»");
-quer(comunidadesJs.indexOf('getElementById("link-meu-merito").href = B.link("merito.html")') !== -1, "o link de mérito da lista não usa o ajudante de busca");
+quer(!/merito|moedas/.test(comunidadesHtml) && !/link-meu-merito|link-moedas/.test(comunidadesJs), "Cantinho e «Meu mérito» saem da lista de comunidades");
 quer(textosJs.indexOf('meritoTitulo: "Meu mérito"') !== -1, "o texto da linha «Meu mérito» mudou");
 quer(textosJs.indexOf('meritoERanking: "Meu mérito"') !== -1 && !/meritoERanking: "Meu mérito e o ranking"/.test(textosJs), "o mérito dentro da comunidade tem de ter o mesmo nome da lista");
 quer(/id="link-merito" href="merito\.html"><span data-texto-comunidade="meritoERanking">/.test(comunidadeHtml), "a comunidade por dentro precisa da linha «Meu mérito»");
@@ -195,7 +193,7 @@ if (funcaoApi && funcaoSaida) {
   quer(restantes.join(",") === "nexus_v2_tema", "Sair: devia ficar só o tema, ficou " + restantes.join(","));
   quer(Object.keys(ctxSaida.sessionStorage.dados).length === 0, "Sair: sobrou chave na sessão");
 }
-quer(sw.indexOf('CACHE = "nexus-v2-v123"') !== -1, "o cache não está em nexus-v2-v123");
+quer(sw.indexOf('CACHE = "nexus-v2-v124"') !== -1, "o cache não está em nexus-v2-v124");
 ["ajustes.html", "ajustes.js", "hoje.html", "hoje.js", "missao.html", "missao.css", "checkin.html", "checkin.js", "dia-dificil.html", "dia-dificil.js", "comunidade.html", "comunidade.js", "comunidades.html", "comunidades.js", "novo-titulo.html", "novo-titulo.css", "novo-titulo.js", "titulo-novo.js", "comunidade-textos.js", "icons/urso-contente-claro.svg"].forEach(function (nome) {
   quer(sw.indexOf('"./' + nome + '"') !== -1, "sw.js sem " + nome);
 });
@@ -260,5 +258,5 @@ function finalizar() {
     console.log("FALHOU:\n- " + falhas.join("\n- "));
     process.exit(1);
   }
-  console.log("v53: 4 abas, ativa certa, portas antigas fora, mérito na lista, urso e fita; casos negados passaram");
+  console.log("v53: 4 abas, ativa certa, portas antigas fora, mérito em Ajustes, urso e fita; casos negados passaram");
 }

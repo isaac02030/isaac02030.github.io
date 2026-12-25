@@ -1,12 +1,11 @@
 /* Perfil (spec da Clara, 22/12, parte 2). Tela sóbria: traço na cor do texto,
    sem cor própria, sem brilho, sem degradê. A escolhida tem borda de 2px e ✓. */
 
-.perfil.cartao {
+.perfil {
   display: flex;
   flex-direction: column;
   align-items: stretch;
   gap: var(--space-3);
-  padding: var(--space-4);
 }
 
 .perfil .vista {
@@ -198,9 +197,6 @@
 @media (max-width: 340px) {
   .grade {
     grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-  .perfil.cartao {
-    padding: var(--space-2);
   }
   .opcao {
     padding-inline: 2px;

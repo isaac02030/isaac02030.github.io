@@ -19,34 +19,6 @@
     ["carregando", "aviso", "idade", "lista"].forEach(function (nome) {
       document.getElementById("vista-" + nome).hidden = nome !== qual;
     });
-    posicionarMoedas(qual);
-  }
-
-  /* Moedas (PR 94): a linha mora acima de «Meu mérito»; para quem ainda não
-     confirmou 18+, vai para o fim da vista da idade (as moedas ficam fora do portão). */
-  function posicionarMoedas(qual) {
-    var linha = document.getElementById("link-moedas");
-    if (!linha) return;
-    if (qual === "idade") document.getElementById("vista-idade").appendChild(linha);
-    else {
-      var merito = document.getElementById("link-meu-merito");
-      merito.parentNode.insertBefore(linha, merito);
-    }
-  }
-
-  async function carregarMoedas() {
-    var M = window.NexusMoedas;
-    var linha = document.getElementById("link-moedas");
-    if (!M || !linha || !NexusApi.moedas || B.semRedeAgora()) return;
-    try {
-      var r = await NexusApi.moedas();
-      var saldo = r.ok && r.dados ? Number(r.dados.balance) : NaN;
-      if (!isFinite(saldo) || saldo < 0) return;
-      document.getElementById("link-moedas-texto").textContent = M.textoLinha(Math.floor(saldo));
-      linha.hidden = false;
-    } catch (erro) {
-      /* Sem resposta: a linha fica escondida e a aba segue como antes. */
-    }
   }
 
   function focarTitulo() {
@@ -246,15 +218,12 @@
     document.title = T.comunidadesTitulo + " — Nexus";
     document.getElementById("btn-agora-nao").href = "hoje.html" + B.busca();
     document.getElementById("link-comecar").href = B.link("onboarding.html");
-    document.getElementById("link-meu-merito").href = B.link("merito.html");
-    document.getElementById("link-moedas").href = B.link("moedas.html");
     document.getElementById("link-criar").href = B.link("criar-comunidade.html");
     document.getElementById("btn-tentar").addEventListener("click", carregar);
     marcarSegmento = B.ligarSegmentos(document.getElementById("segmentos"), "mente", pintarArea);
     NexusAbas.montar("comunidade");
     if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(function () {});
     carregar();
-    carregarMoedas();
   }
 
   iniciar();

@@ -221,7 +221,7 @@ if (!/botao\.className = "btn btn-apoiar btn-apoiar-comentario"/.test(comJs)) fa
 /* As portas antigas saem: a comunidade é a 3.ª aba, sem linha nem atalho. */
 if (/id="linha-comunidades"|linha-comunidades/.test(ler("missao.html") + ler("missao.css"))) falhas.push("Missão: a linha «Comunidades» precisa sair");
 if (/link-comunidades|pintarAtalhoComunidades/.test(ler("hoje.html") + ler("hoje.js"))) falhas.push("Hoje: o atalho da comunidade precisa sair");
-if (!/<a class="linha-seta" id="link-meu-merito" href="merito\.html">/.test(ler("comunidades.html"))) falhas.push("lista: falta a linha «Meu mérito» no fim");
+if (/link-meu-merito|link-moedas/.test(ler("comunidades.html"))) falhas.push("lista: «Meu mérito» e «Cantinho» ficam em Ajustes");
 
 /* CSS sóbrio. */
 var css = ler("comunidade.css");
@@ -230,7 +230,7 @@ if (/var\(--(grad|glow-[a-z0-9]+|neon-[a-z]+)\)|#2DF2D0|#3DD8FF/i.test(css)) fal
 
 /* Cache. */
 var sw = ler("sw.js");
-if (sw.indexOf('CACHE = "nexus-v2-v123"') === -1) falhas.push("o cache não está em nexus-v2-v123");
+if (sw.indexOf('CACHE = "nexus-v2-v124"') === -1) falhas.push("o cache não está em nexus-v2-v124");
 NOVAS_JS.concat(NOVAS_HTML).forEach(function (n) {
   if (sw.indexOf('"./' + n + '"') === -1) falhas.push("sw.js sem " + n);
 });

@@ -58,7 +58,7 @@ quer(abas.indexOf('id: "comunidade",') !== -1, "a aba Comunidade foi apagada (er
 ["comunidades.html", "comunidade.html", "criar-comunidade.html", "maratona.html", "comunidades.js", "comunidade.js", "comunidade-textos.js"].forEach(function (a) {
   quer(fs.existsSync(path.join(raiz, a)), "apagou " + a + " (era para só esconder)");
 });
-quer(ler("sw.js").indexOf('CACHE = "nexus-v2-v123"') !== -1, "o cache não está em nexus-v2-v123");
+quer(ler("sw.js").indexOf('CACHE = "nexus-v2-v124"') !== -1, "o cache não está em nexus-v2-v124");
 
 /* ---------- 2. Navegador ---------- */
 var TIPOS = { ".html": "text/html; charset=utf-8", ".css": "text/css; charset=utf-8", ".js": "application/javascript; charset=utf-8", ".svg": "image/svg+xml", ".woff2": "font/woff2", ".png": "image/png", ".webmanifest": "application/manifest+json" };
@@ -235,7 +235,7 @@ CASOS.merito = async function () {
   var e = [];
   var t = await abrir("merito.html");
   var href = await t.pagina.evaluate(function () { var l = document.getElementById("link-voltar"); return l ? l.getAttribute("href") : ""; });
-  if (!/^hoje\.html/.test(href)) e.push("mérito: «Voltar» vai para " + href);
+  if (!/^ajustes\.html/.test(href)) e.push("mérito: «Voltar» vai para " + href);
   if (await rotulosDasAbas(t) !== "Hoje,Missões,Ajustes") e.push("mérito: barra com Comunidade");
   await t.contexto.close();
   return e;
@@ -359,7 +359,7 @@ LIGADO.meritoLigado = async function () {
   var e = [];
   var t = await abrir("merito.html");
   var href = await t.pagina.evaluate(function () { var l = document.getElementById("link-voltar"); return l ? l.getAttribute("href") : ""; });
-  if (!/^comunidades\.html/.test(href)) e.push("ligado, mérito: «Voltar» vai para " + href);
+  if (!/^ajustes\.html/.test(href)) e.push("ligado, mérito: «Voltar» vai para " + href);
   await t.contexto.close();
   return e;
 };
@@ -387,7 +387,7 @@ var MUTANTES_LIGADO = [
   { nome: "a barra sempre tira a Comunidade", arquivo: "abas.js", de: '    if (aba.id === "comunidade" && !comunidadeAtiva()) return;\n', para: '    if (aba.id === "comunidade") return;\n', casos: ["barraLigada"] },
   { nome: "páginas sempre fecham", arquivo: "abas.js", de: "  if (comunidadeAtiva()) return false;\n  if (PAGINAS_DA_COMUNIDADE", para: "  if (PAGINAS_DA_COMUNIDADE", casos: ["entradaLigada"] },
   { nome: "dia 30 sempre sem link", arquivo: "dia-30.js", de: 'document.getElementById("link-comunidades").hidden = !NexusAbas.comunidadeAtiva();', para: 'document.getElementById("link-comunidades").hidden = true;', casos: ["dia30Ligado"] },
-  { nome: "mérito sempre ao Hoje", arquivo: "merito.js", de: 'NexusAbas.comunidadeAtiva() ? B.link("comunidades.html") : "hoje.html" + B.busca()', para: '"hoje.html" + B.busca()', casos: ["meritoLigado"] },
+  { nome: "mérito sempre ao Hoje", arquivo: "merito.js", de: 'B.link("ajustes.html")', para: '"hoje.html" + B.busca()', casos: ["meritoLigado"] },
   { nome: "a dica da duração volta", arquivo: "onboarding.html", de: '            </div>\n          </fieldset>\n\n          <div class="campo">\n            <label for="porque">', para: '            </div>\n            <p class="dica">Só a missão de 30 dias conta para mérito e para criar comunidade.</p>\n          </fieldset>\n\n          <div class="campo">\n            <label for="porque">', casos: ["onboardingLigado"] },
   { nome: "frase antiga da idade", arquivo: "ajustes.html", de: "A comunidade, o Duo e o Rival são só para maiores de 18 anos.", para: "A comunidade é só para maiores de 18 anos.", casos: ["idadeLigada"] }
 ];
@@ -407,7 +407,7 @@ var MUTANTES = [
   { nome: "frase da comunidade com ela desligada", arquivo: "ajustes.js", de: '  if (!NexusAbas.comunidadeAtiva()) document.getElementById("idade-quem")', para: '  if (false) document.getElementById("idade-quem")', casos: ["idade"] },
   { nome: "frase do Duo com a Comunidade ligada", arquivo: "ajustes.js", de: '  if (!NexusAbas.comunidadeAtiva()) document.getElementById("idade-quem")', para: '  if (true) document.getElementById("idade-quem")', casos: ["idade"] },
   { nome: "dia 30 com o link", arquivo: "dia-30.js", de: 'document.getElementById("link-comunidades").hidden = !NexusAbas.comunidadeAtiva();', para: "", casos: ["dia30"] },
-  { nome: "mérito volta à comunidade", arquivo: "merito.js", de: 'NexusAbas.comunidadeAtiva() ? B.link("comunidades.html") : "hoje.html" + B.busca()', para: 'B.link("comunidades.html")', casos: ["merito"] }
+  { nome: "mérito volta à comunidade", arquivo: "merito.js", de: 'B.link("ajustes.html")', para: 'B.link("comunidades.html")', casos: ["merito"] }
 ];
 
 async function rodarCasos(nomes, escuro) {
