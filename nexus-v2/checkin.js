@@ -129,7 +129,16 @@ function mostrarVista(qual) {
   document.getElementById("vista-pergunta").hidden = qual !== "pergunta";
   document.getElementById("titulo").textContent = qual === "pergunta" ? NexusDados.texto("perguntaTitulo") : TITULO_REGISTRO;
   document.getElementById("vista-sucesso").hidden = qual !== "sucesso";
+  pintarNome(qual);
   document.getElementById("conteudo").setAttribute("aria-busy", qual === "carregando" ? "true" : "false");
+}
+
+/* O nome da missão que será registrada, embaixo do título. */
+function pintarNome(qual) {
+  var linha = document.getElementById("nome-missao");
+  var nome = missaoAtual && typeof missaoAtual.title === "string" ? missaoAtual.title.trim() : "";
+  linha.textContent = qual === "form" || qual === "sucesso" ? nome : "";
+  linha.hidden = !linha.textContent;
 }
 
 function descreverNota(campo, comErro) {
@@ -268,6 +277,8 @@ function escolherMissao(lista) {
   /* Várias missões: a escolhida na URL (?missao=) vem primeiro. */
   var pedida = NexusAbas.missaoPedidaDaLista(lista);
   if (pedida) return pedida;
+  /* A pedida acabou ou não é da pessoa: nunca registrar o dia em outra. */
+  if (NexusAbas.missaoPedida()) return null;
   var i;
   for (i = 0; i < lista.length; i++) {
     if (lista[i] && lista[i].status === "active") return lista[i];
@@ -434,6 +445,9 @@ function preencherForma(missao, semRede) {
     escreveu.textContent = "";
   }
   pintarParar(missao);
+  /* Sem internet a cópia não diz se a missão é de parar, e «ontem» não é hora de
+     fazer o mínimo: nos dois casos, sem a instrução. */
+  document.getElementById("pergunta").hidden = !ehMissaoDeParar(missao) && (semRede === true || ontemPedido());
   var regra = regraDaNota(missao);
   var ajuda = document.getElementById("nota-ajuda");
   ajuda.textContent = regra.ajuda;
@@ -453,14 +467,19 @@ function preencherForma(missao, semRede) {
 /* Missão de parar: o limite no lugar do mínimo, «Fiquei no limite» no botão
    principal e «Passei do limite hoje» só com o sim da 5-C (fora do Rival e
    fora do registro de ontem, que o servidor recusa). */
+function ehMissaoDeParar(missao) {
+  return !!(window.NexusParar && NexusParar.ehDeParar(missao));
+}
+
 function pintarParar(missao) {
   var P = window.NexusParar;
-  var deParar = !!(P && P.ehDeParar(missao));
+  var deParar = ehMissaoDeParar(missao);
   var botao = document.getElementById("btn-registrar");
   var rotulo = document.querySelector(".rotulo-minimo");
   if (deParar) {
     if (rotulo && !ontemPedido()) rotulo.textContent = P.TEXTOS.rotuloLimiteHoje;
     document.getElementById("pergunta").textContent = P.TEXTOS.perguntaParar;
+    document.getElementById("pergunta").className = "pergunta";
     botao.setAttribute("data-texto", P.TEXTOS.btnNoLimite);
     botao.querySelector(".btn-rotulo").textContent = P.TEXTOS.btnNoLimite;
   }
@@ -669,6 +688,7 @@ function cacheViraMissao(cache) {
   if (!cache || cache.id == null) return null;
   return {
     id: cache.id,
+    title: typeof cache.titulo === "string" ? cache.titulo : "",
     status: "active",
     category: cache.category || "",
     proof_mode: cache.proof_mode || "",
@@ -681,6 +701,10 @@ function cacheViraMissao(cache) {
 
 function abrirOffline() {
   var cache = lerCache();
+  /* A cópia é da missão aberta no Hoje. Se o toque foi em outra, ela não serve:
+     o dia sairia na missão errada quando a internet voltasse. */
+  var pedida = NexusAbas.missaoPedida();
+  if (cache && pedida && String(cache.id) !== pedida) cache = null;
   if (cache && cache.hojeFeito) {
     irParaHoje(TEXTO_JA);
     return;

@@ -2,6 +2,8 @@
    - O brio vem do servidor em GET /api/checkins/:missionId/streak (0 a 100).
      O /checkins/:missionId não devolve brio (só progress, day e local_date).
    - Mostra uma barra fina e a palavra do nível: sem porcentagem, sem vermelho.
+   - Só a partir do 7.º registro da própria pessoa naquela missão (decisão do dono
+     do projeto, 23/12). Sem saber quantos são, não mostra.
    - Esconde na crise, no dia difícil, na recuperação, com brio ausente ou
      quando a API falhou.
    - A barra não anima (nem para descer): nada de efeito de queda.
@@ -9,8 +11,11 @@
 var NexusBrio = (function () {
   var TEXTOS = {
     rotulo: "Sua força no hábito",
+    explica: "Cresce com os seus registros.",
     niveis: ["Começando", "Pegando o ritmo", "Firme", "Sólido"]
   };
+
+  var MINIMO_DE_REGISTROS = 7;
 
   function limitar(valor) {
     var n = Number(valor);
@@ -31,6 +36,7 @@ var NexusBrio = (function () {
   /* Só mostra com brio de verdade, fora de crise, dia difícil e recuperação. */
   function deveMostrar(modelo) {
     if (!modelo || typeof modelo.brio !== "number" || !isFinite(modelo.brio)) return false;
+    if (typeof modelo.registros !== "number" || !(modelo.registros >= MINIMO_DE_REGISTROS)) return false;
     if (modelo.diaDificil === true) return false;
     if (modelo.recuperacao === true) return false;
     if (modelo.crise === true) return false;

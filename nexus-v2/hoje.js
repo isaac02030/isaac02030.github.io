@@ -133,13 +133,31 @@ function esconderAlertaRegistro() {
   });
 }
 
+/* Com 2 ou mais missões, o botão diz em qual o dia será registrado. O nome fica
+   numa linha, com reticências; o leitor de tela ouve inteiro. */
+function rotularRegistrar(botao, modelo) {
+  var nome = modelo && modelo.varias === true && typeof modelo.titulo === "string" ? modelo.titulo.trim() : "";
+  if (!nome) {
+    botao.textContent = "Registrar o dia";
+    return;
+  }
+  botao.classList.add("btn-registrar-duplo");
+  var acao = document.createElement("span");
+  acao.textContent = "Registrar o dia";
+  var linha = document.createElement("span");
+  linha.className = "btn-registrar-nome";
+  linha.textContent = nome;
+  botao.replaceChildren(acao, linha);
+  botao.setAttribute("aria-label", TEXTO_REGISTRAR_DE.replace("{missao}", function () { return nome; }));
+}
+
 /* Sem internet, Registrar não abre o check-in: diz que nada foi enviado. */
-function botaoRegistrarSemRede(idAlerta) {
+function botaoRegistrarSemRede(idAlerta, modelo) {
   var botao = document.createElement("button");
   botao.type = "button";
   botao.className = "btn btn-primario";
   botao.id = "btn-registrar";
-  botao.textContent = "Registrar o dia";
+  rotularRegistrar(botao, modelo);
   botao.addEventListener("click", function () {
     var alerta = document.getElementById(idAlerta);
     alerta.hidden = true;
@@ -254,15 +272,15 @@ function primeiraConcluida(lista) {
   return null;
 }
 
-function grupos(progresso) {
-  if (!progresso || typeof progresso.progress !== "object" || !progresso.progress) return [];
-  return Object.keys(progresso.progress).map(function (chave) {
-    var grupo = progresso.progress[chave];
-    return {
-      username: grupo && typeof grupo.username === "string" ? grupo.username : "",
-      checkins: grupo && Array.isArray(grupo.checkins) ? grupo.checkins : []
-    };
-  });
+/* A outra pessoa do Duo, pelo id: quem criou vê o par; o convidado vê quem criou.
+   Sem saber quem é a pessoa, ninguém: o próprio nome nunca entra aqui. */
+function outraPessoa(missao) {
+  var eu = NexusAbas.meuId();
+  if (!eu || !missao || missao.user_id == null || missao.partner_id == null) return null;
+  var souDono = String(missao.user_id) === eu;
+  if (!souDono && String(missao.partner_id) !== eu) return null;
+  var nome = souDono ? missao.partner_name : missao.user_name;
+  return { id: String(souDono ? missao.partner_id : missao.user_id), nome: typeof nome === "string" ? nome.trim() : "" };
 }
 
 function modoDuo(missao) {
@@ -280,16 +298,19 @@ function esperandoPar(missao) {
   return querPar && String(missao.mode || "solo") === "solo";
 }
 
-function parFezHoje(progresso, nome, dia) {
-  var lista = grupos(progresso);
-  for (var i = 0; i < lista.length; i++) {
-    if (lista[i].username !== nome) continue;
-    var checks = lista[i].checkins;
-    for (var j = 0; j < checks.length; j++) {
-      if (Number(checks[j].day) === dia && checks[j].completed === true) return true;
-    }
-  }
-  return false;
+function parFezHoje(progresso, id, dia) {
+  var todos = progresso && progresso.progress;
+  var grupo = todos && typeof todos === "object" ? todos[id] : null;
+  return !!grupo && Array.isArray(grupo.checkins) && grupo.checkins.some(function (c) {
+    return !!c && Number(c.day) === dia && c.completed === true;
+  });
+}
+
+/* Quantos dias a própria pessoa registrou nesta missão (sem os do par). */
+function contarRegistros(meus) {
+  var dias = {};
+  meus.forEach(function (c) { if (c.completed === true) dias[c.day] = true; });
+  return Object.keys(dias).length;
 }
 
 function numeroRestante(fonte) {
@@ -419,8 +440,8 @@ function modeloDe(missao, progresso, sequencia) {
   var encerrado = fimDoCiclo(missao.status, dia, duracao);
   var meus = NexusRegistro.checkinsMeus(progresso);
   var hojeFeito = !!(sequencia && sequencia.today_done);
-  var nomePar = typeof missao.partner_name === "string" ? missao.partner_name.trim() : "";
-  var mostrarPar = modoDuo(missao) && nomePar && parFezHoje(progresso, nomePar, dia);
+  var outra = modoDuo(missao) ? outraPessoa(missao) : null;
+  var mostrarPar = !!outra && !!outra.nome && parFezHoje(progresso, outra.id, dia);
   return {
     recuperacao: !!(sequencia && sequencia.recovery_needed === true),
     missedYesterday: !!(sequencia && sequencia.missed_yesterday === true),
@@ -441,6 +462,7 @@ function modeloDe(missao, progresso, sequencia) {
     /* Força do hábito (Parte 4): o brio vem do /streak (é a resposta da sequência),
        não do /checkins/:id. Número ou null; 0 é valor válido. */
     brio: sequencia && typeof sequencia.brio === "number" ? sequencia.brio : null,
+    registros: contarRegistros(meus),
     /* Duo ou Rival com par ativo: o bloco mostra a linha da dupla ou do Rival. */
     parAtivo: !!(window.NexusChat && NexusChat.temPar(missao)),
     category: typeof missao.category === "string" ? missao.category : "",
@@ -460,7 +482,7 @@ function modeloDe(missao, progresso, sequencia) {
     dificeis: NexusRegistro.lerDiasDificeis(sequencia, missao, meus),
     apelidoPar: apelidoParaEscrever(missao),
     restantes: lerRestantes(sequencia, missao),
-    parNome: mostrarPar ? nomePar : "",
+    parNome: mostrarPar ? outra.nome : "",
     esperando: esperandoPar(missao),
     /* «Passei do limite» hoje: para o urso não pular e a frase não elogiar. Não entra no cache. */
     recaidaHoje: !!(sequencia && Array.isArray(sequencia.relapse_days) && sequencia.relapse_days.map(Number).indexOf(dia) !== -1),
@@ -564,6 +586,8 @@ function guardarCache(modelo) {
       dificeis: modelo.dificeis,
       restantes: modelo.restantes,
       parNome: modelo.parNome,
+      /* Cópia de antes desta marca podia ter o próprio nome no lugar do par. */
+      parConferido: true,
       modo: modelo.modo,
       parId: modelo.parId,
       combinado: modelo.combinado,
@@ -583,6 +607,7 @@ function lerCache() {
     var dados = JSON.parse(bruto);
     if (!dados || dados.versao !== 1 || typeof dados.titulo !== "string") return null;
     dados.apelidoPar = apelidoSeguro(dados.apelidoPar);
+    if (dados.parConferido !== true) dados.parNome = "";
     return dados;
   } catch (erro) {
     return null;
@@ -622,13 +647,14 @@ function pintarBrio(modelo) {
   var caixa = document.getElementById("brio-hoje");
   var B = window.NexusBrio;
   if (!caixa || !B) return;
-  if (!B.deveMostrar({ brio: modelo ? modelo.brio : null, diaDificil: hojeEhDificil(modelo), recuperacao: !!(modelo && modelo.recuperacao) })) {
+  if (!B.deveMostrar({ brio: modelo ? modelo.brio : null, registros: modelo ? modelo.registros : null, diaDificil: hojeEhDificil(modelo), recuperacao: !!(modelo && modelo.recuperacao) })) {
     caixa.hidden = true;
     return;
   }
   var palavra = B.nivel(modelo.brio);
   document.getElementById("brio-cheio").style.width = B.limitar(modelo.brio) + "%";
   document.getElementById("brio-nivel").textContent = palavra;
+  document.getElementById("brio-explica").textContent = B.TEXTOS.explica;
   document.getElementById("brio-barra").setAttribute("aria-label", B.TEXTOS.rotulo + ": " + palavra);
   caixa.hidden = false;
 }
@@ -884,7 +910,7 @@ function pintarAcao(modelo, semRede) {
   }
   if (modelo.diaLivre === true) return;
   if (semRede) {
-    acoes.appendChild(botaoRegistrarSemRede("alerta-registro"));
+    acoes.appendChild(botaoRegistrarSemRede("alerta-registro", modelo));
     return;
   }
   var link = document.createElement("a");
@@ -892,7 +918,7 @@ function pintarAcao(modelo, semRede) {
   link.className = "btn btn-primario btn-luz";
   link.id = "btn-registrar";
   link.href = "checkin.html" + comMissao(NexusAbas.busca(["tema", "cenario", "ia"]), modelo);
-  link.textContent = "Registrar o dia";
+  rotularRegistrar(link, modelo);
   acoes.appendChild(link);
 }
 
@@ -960,7 +986,9 @@ function pintarCalor(modelo) {
   }
   var intro = document.createElement("span");
   intro.className = "calor-intro";
-  intro.textContent = "Acontece. O ciclo não acabou. O mínimo de hoje:";
+  /* A tela da volta não mostra o cartão: o nome diz de qual missão é o mínimo. */
+  var nome = typeof modelo.titulo === "string" ? modelo.titulo.trim() : "";
+  intro.textContent = "Acontece. O ciclo não acabou. " + (nome ? "Em “" + nome + "”, o" : "O") + " mínimo de hoje:";
   var forte = document.createElement("strong");
   forte.className = "calor-minimo";
   forte.textContent = guardado;
@@ -974,13 +1002,13 @@ function pintarAcoesRecuperacao(modelo, semRede) {
   acoes.replaceChildren();
   if (modelo.cicloEncerrado !== true) {
     if (semRede && !modelo.hojeFeito) {
-      acoes.appendChild(botaoRegistrarSemRede("alerta-registro-recuperacao"));
+      acoes.appendChild(botaoRegistrarSemRede("alerta-registro-recuperacao", modelo));
     } else {
       var link = document.createElement("a");
       link.className = "btn btn-primario";
       link.id = "btn-registrar";
       link.href = "checkin.html" + extra;
-      link.textContent = "Registrar o dia";
+      rotularRegistrar(link, modelo);
       acoes.appendChild(link);
     }
   }
@@ -1254,7 +1282,7 @@ function linhaDaMissao(modelo, semRede) {
     item.appendChild(estado);
     return item;
   }
-  var rotulo = TEXTO_REGISTRAR_DE.replace("{missao}", modelo.titulo);
+  var rotulo = TEXTO_REGISTRAR_DE.replace("{missao}", function () { return modelo.titulo; });
   if (semRede) {
     var botao = document.createElement("button");
     botao.type = "button";

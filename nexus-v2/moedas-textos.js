@@ -14,7 +14,7 @@ window.NexusMoedas = {
     noUrso: "No urso",
     noChao: "No chão",
     formaDosDias: "Forma dos dias",
-    forma: "A forma muda os dias cumpridos na sua trilha.",
+    forma: "A forma muda os quadradinhos dos dias que você cumpriu.",
     preco: "{n} moedas",
     precoUma: "1 moeda",
     gratis: "Grátis",

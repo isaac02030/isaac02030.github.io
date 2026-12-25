@@ -59,7 +59,9 @@
       <!-- Atalho de ajuda (reunião 15): o mesmo link de Ajustes, sempre no topo. Texto no HTML, sem rede e sem IA. -->
       <a class="btn btn-texto link-ajuda-topo" id="link-ajuda" href="crise.html">Precisa de ajuda agora?</a>
       <a class="btn btn-texto btn-voltar" id="voltar" href="hoje.html">Voltar</a>
-      <h1 class="titulo" id="titulo" tabindex="-1">Registro de hoje</h1>
+      <h1 class="titulo" id="titulo" tabindex="-1" aria-describedby="nome-missao">Registro de hoje</h1>
+      <!-- De qual missão é o registro: a mesma que vai no envio (missaoAtual). -->
+      <p class="nome-missao" id="nome-missao" hidden></p>
       <!-- Registrar ontem (Parte 3): confirmação com a data e o aviso do par. Frases PROPOSTAS. -->
       <div class="linha-ontem" id="linha-ontem" role="status" hidden>
         <p class="linha-ontem-data" id="ontem-data"></p>
@@ -101,7 +103,7 @@
         <div class="bloco-pergunta">
           <p class="rotulo-minimo">O mínimo de hoje:</p>
           <p class="minimo-hoje" id="minimo-hoje" hidden><strong id="minimo-valor"></strong></p>
-          <p class="pergunta" id="pergunta">Você cumpriu?</p>
+          <p class="instrucao" id="pergunta">Registre depois de fazer o mínimo.</p>
         </div>
         <p class="escreveu" id="escreveu" hidden></p>
         <form class="formulario" id="form-nota" method="post" action="checkin.html" novalidate>

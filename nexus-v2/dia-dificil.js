@@ -230,6 +230,8 @@ function escolherMissao(lista) {
   /* Várias missões: a escolhida na URL (?missao=) vem primeiro. */
   var pedida = NexusAbas.missaoPedidaDaLista(lista);
   if (pedida) return pedida;
+  /* A pedida acabou ou não é da pessoa: nunca registrar o dia em outra. */
+  if (NexusAbas.missaoPedida()) return null;
   var i;
   for (i = 0; i < lista.length; i++) {
     if (lista[i] && lista[i].status === "active") return lista[i];
@@ -507,6 +509,9 @@ function cacheViraMissao(cache) {
 
 function abrirOffline() {
   var cache = lerCache();
+  /* A cópia é da missão aberta no Hoje: se o toque foi em outra, não serve. */
+  var pedida = NexusAbas.missaoPedida();
+  if (cache && pedida && String(cache.id) !== pedida) cache = null;
   if (cache && cache.hojeFeito) {
     irParaHoje(TEXTO_JA);
     return;

@@ -1,7 +1,7 @@
 /* Tela Hoje (guia visual v2.1 da Clara).
    Uma ideia: o que eu faço hoje e já fiz?
-   De cima para baixo: título, «Dia X de 30» e régua, cartão da missão,
-   estado, linha do par e o botão colado acima das abas. */
+   De cima para baixo: título, cartão da missão, estado, «Dia X de 30» e régua,
+   linha do par e o botão colado acima das abas. */
 
 /* ---------- Página ---------- */
 
@@ -99,6 +99,17 @@ body:has(.tela-hoje) {
 
 .faixa-rede p {
   margin: 0;
+}
+
+/* A 200% a faixa passa de 3rem e taparia «Precisa de ajuda agora?»: ela solta. */
+@media (max-width: 240px) {
+  .faixa-rede {
+    position: static;
+  }
+
+  .tela-hoje.com-faixa {
+    padding-top: var(--space-5);
+  }
 }
 
 /* ---------- Dia X de 30 e a régua de 30 marcas ---------- */
@@ -298,7 +309,67 @@ body:has(.tela-hoje) {
   min-height: 48px;
 }
 
+/* Com 2 ou mais missões: «Registrar o dia» e, embaixo, o nome numa linha só. */
+.btn-registrar-duplo {
+  flex-direction: column;
+  gap: 0;
+  padding-top: var(--space-2);
+  padding-bottom: var(--space-2);
+}
+
+.btn-registrar-duplo > span {
+  max-width: 100%;
+}
+
+.btn-registrar-nome {
+  overflow: hidden;
+  font: var(--text-small);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* O botão mais alto pede mais espaço no fim da página. */
+.tela-hoje:has(.acao-fixa .btn-registrar-duplo) {
+  --altura-botao: max(56px, calc(18px + 3rem));
+}
+
+/* Tela muito estreita (200%) ou baixa: o botão fixo taparia o conteúdo. Ele solta e
+   fica logo depois do cartão e do estado; o nome quebra em mais linhas (Clara, 24/12). */
+@media (max-width: 240px), (max-height: 420px) {
+  .acao-fixa {
+    position: static;
+    padding: 0;
+  }
+
+  .acao-fixa .btn {
+    width: 100%;
+  }
+
+  #vista-dia > :has(~ #dia-numero),
+  #vista-dia > .acao-fixa {
+    order: -1;
+  }
+
+  .tela-hoje,
+  .tela-hoje:has(.acao-fixa .btn-registrar-duplo) {
+    --altura-botao: 0px;
+  }
+
+  .btn-registrar-nome {
+    overflow-wrap: anywhere;
+    white-space: normal;
+  }
+}
+
 /* ---------- Recuperação (Tela 6, dentro do Hoje) ---------- */
+
+/* Primeiro o texto com o nome da missão e as ações; depois o dia, a trilha e as
+   outras missões (Clara, 24/12). */
+#dia-numero-recuperacao,
+#regua-recuperacao,
+#vista-recuperacao > .bloco-varias {
+  order: 1;
+}
 
 .fato-falta,
 .calor {
@@ -616,9 +687,10 @@ body:has(.tela-hoje) {
 /* Força do hábito (brio, Parte 4): barra fina + palavra, sem % e sem vermelho. */
 .brio-hoje {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: var(--space-3);
-  margin: 0 0 var(--space-4);
+  gap: var(--space-1) var(--space-3);
+  margin: 0;
 }
 
 .brio-rotulo,
@@ -627,8 +699,15 @@ body:has(.tela-hoje) {
   font: var(--text-label);
 }
 
+.brio-explica {
+  flex: 0 0 100%;
+  margin: 0;
+  color: var(--text-muted);
+  font: var(--text-small);
+}
+
 .brio-barra {
-  flex: 1;
+  flex: 1 1 3rem;
   height: 6px;
   border-radius: 999px;
   background: var(--border);
@@ -648,6 +727,7 @@ body:has(.tela-hoje) {
 @media (max-width: 360px) {
   .brio-hoje {
     flex-direction: column;
+    flex-wrap: nowrap;
     align-items: stretch;
     gap: 4px;
   }
@@ -656,6 +736,10 @@ body:has(.tela-hoje) {
     flex: none;
     width: 100%;
     height: 6px;
+  }
+
+  .brio-explica {
+    flex: none;
   }
 
   .brio-rotulo,

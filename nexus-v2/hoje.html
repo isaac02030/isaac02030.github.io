@@ -129,15 +129,7 @@
         <p class="recomeco-titulo" id="recomeco-titulo"></p>
         <p class="recomeco-texto" id="recomeco-texto"></p>
       </div>
-      <p class="dia-numero" id="dia-numero"></p>
-      <!-- Trilha de luz: um resumo só para o leitor de tela (role="img"). -->
-      <ol class="trilha30" id="regua" role="img"></ol>
-      <!-- Força do hábito (brio, Parte 4): calma, sem % e sem vermelho. -->
-      <div class="brio-hoje" id="brio-hoje" hidden>
-        <p class="brio-rotulo" id="brio-rotulo">Sua força no hábito</p>
-        <div class="brio-barra" id="brio-barra" role="img" aria-label=""><span class="brio-cheio" id="brio-cheio"></span></div>
-        <p class="brio-nivel" id="brio-nivel"></p>
-      </div>
+      <!-- Primeiro o que fazer (cartão e estado); depois o dia, a trilha e a força. -->
       <article class="cartao-missao" aria-labelledby="titulo-missao">
         <div class="cabeca-missao">
           <h2 class="titulo-missao" id="titulo-missao" tabindex="-1"></h2>
@@ -155,6 +147,17 @@
       <!-- Dia livre: o urso dorme aqui (urso.js). Decorativo; vazio, não ocupa espaço. -->
       <div class="urso-livre" id="urso-livre" aria-hidden="true" hidden></div>
       <div id="alerta-registro" class="alerta alerta-rede" role="alert" hidden></div>
+      <p class="dia-numero" id="dia-numero"></p>
+      <!-- Trilha de luz: um resumo só para o leitor de tela (role="img"). -->
+      <ol class="trilha30" id="regua" role="img"></ol>
+      <!-- Força do hábito (brio, Parte 4): calma, sem % e sem vermelho.
+           Só a partir do 7.º registro da pessoa nesta missão (23/12). -->
+      <div class="brio-hoje" id="brio-hoje" hidden>
+        <p class="brio-rotulo" id="brio-rotulo">Sua força no hábito</p>
+        <div class="brio-barra" id="brio-barra" role="img" aria-label=""><span class="brio-cheio" id="brio-cheio"></span></div>
+        <p class="brio-nivel" id="brio-nivel"></p>
+        <p class="brio-explica" id="brio-explica">Cresce com os seus registros.</p>
+      </div>
       <p class="linha-par" id="linha-par" hidden></p>
       <a class="btn btn-texto link-escrever" id="link-escrever" href="conversa.html" hidden></a>
       <!-- Chat: só uma linha, e só quando há mensagem nova (sem trecho, sem brilho). -->
