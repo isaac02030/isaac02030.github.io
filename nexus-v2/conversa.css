@@ -36,16 +36,6 @@
   border-bottom: 1px solid var(--border-soft);
 }
 
-.voltar-conversa {
-  margin-left: calc(var(--space-2) * -1);
-}
-
-.titulo-conversa {
-  margin: 0;
-  font: var(--text-title);
-  color: var(--text);
-}
-
 .missao-conversa {
   margin: 0;
   font: var(--text-small);
@@ -231,14 +221,9 @@
   cursor: pointer;
 }
 
-/* Texto grande: sem o subtítulo e com o título um passo menor. */
+/* Texto grande: sem o subtítulo. */
 .texto-grande .missao-conversa {
   display: none;
-}
-
-.texto-grande .titulo-conversa {
-  font: var(--text-label);
-  font-size: 1.125rem;
 }
 
 .ir-novas {
@@ -273,8 +258,8 @@
   display: flex;
   flex-direction: column;
   gap: var(--space-2);
-  margin: 0 calc(var(--space-5) * -1);
-  padding: var(--space-3) var(--space-5);
+  margin: 0 calc(var(--margem-tela) * -1);
+  padding: var(--space-3) var(--margem-tela);
   border-top: 1px solid var(--border-soft);
   background: var(--bg);
 }
@@ -303,8 +288,9 @@
 .compositor-linha {
   display: flex;
   align-items: center;
+  flex-wrap: wrap;
   justify-content: space-between;
-  gap: var(--space-3);
+  gap: var(--space-2) var(--space-3);
 }
 
 .compositor .contador {
@@ -379,9 +365,4 @@
     background: var(--accent);
     box-shadow: none;
   }
-}
-
-/* Teclado aberto: o atalho de ajuda cede o lugar e volta ao fechar (conversa.js). */
-.tela-conversa.com-teclado .link-ajuda-topo {
-  display: none;
 }

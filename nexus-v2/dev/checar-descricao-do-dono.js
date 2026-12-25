@@ -296,7 +296,7 @@ async function rodar(nome, mutante) {
 
 async function principal() {
   var falhas = [];
-  if (ler("sw.js").indexOf('CACHE = "nexus-v2-v122"') === -1) falhas.push("o cache não está em nexus-v2-v122");
+  if (ler("sw.js").indexOf('CACHE = "nexus-v2-v123"') === -1) falhas.push("o cache não está em nexus-v2-v123");
   MUTANTES.forEach(function (m) { if (ler(m.arquivo).split(m.de).length !== 2) falhas.push("mutante sem alvo único: " + m.nome); });
   var chromium = null;
   ["playwright", "/opt/node22/lib/node_modules/playwright"].forEach(function (t) { if (!chromium) try { chromium = require(t).chromium; } catch (e) {} });

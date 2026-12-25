@@ -9,16 +9,6 @@
   padding: var(--space-4);
 }
 
-.meus-dados .btn-voltar {
-  align-self: flex-start;
-  padding-inline: 0;
-}
-
-.meus-dados .titulo {
-  margin: 0;
-  font: var(--text-title);
-}
-
 .vista {
   display: flex;
   flex-direction: column;

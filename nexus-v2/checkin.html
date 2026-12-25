@@ -51,14 +51,17 @@
 <body>
   <a class="saltar" href="#conteudo">Pular para o registro</a>
   <main class="pagina" id="conteudo">
+    <!-- Faixa do topo, igual em todas as telas (base.css): «Voltar» à esquerda, ajuda sempre à direita.
+         Texto no HTML, sem rede e sem IA. -->
+    <div class="topo">
+      <a class="btn btn-texto topo-voltar" id="voltar" href="hoje.html">Voltar</a>
+      <a class="btn btn-texto link-ajuda-topo" id="link-ajuda" href="crise.html">Precisa de ajuda agora?</a>
+    </div>
     <div class="cartao cartao-topo checkin">
       <noscript>
         <p class="alerta alerta-rede">O Nexus precisa de JavaScript para registrar o dia.</p>
       </noscript>
 
-      <!-- Atalho de ajuda (reunião 15): o mesmo link de Ajustes, sempre no topo. Texto no HTML, sem rede e sem IA. -->
-      <a class="btn btn-texto link-ajuda-topo" id="link-ajuda" href="crise.html">Precisa de ajuda agora?</a>
-      <a class="btn btn-texto btn-voltar" id="voltar" href="hoje.html">Voltar</a>
       <h1 class="titulo" id="titulo" tabindex="-1" aria-describedby="nome-missao">Registro de hoje</h1>
       <!-- De qual missão é o registro: a mesma que vai no envio (missaoAtual). -->
       <p class="nome-missao" id="nome-missao" hidden></p>
@@ -168,6 +171,7 @@
       </section>
     </div>
   </main>
+  <script src="topo.js"></script>
   <script src="dados-textos.js"></script>
   <script src="api.js"></script>
   <script src="abas.js"></script>

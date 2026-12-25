@@ -12,21 +12,6 @@
   color: var(--text);
 }
 
-.dia-30 .titulo {
-  font: var(--text-title);
-  color: var(--text);
-}
-
-.dia-30 .titulo::after {
-  content: "";
-  display: block;
-  width: 2rem;
-  height: 3px;
-  margin-top: var(--space-2);
-  border-radius: var(--radius-pill);
-  background: var(--accent);
-}
-
 .vista {
   display: flex;
   flex-direction: column;

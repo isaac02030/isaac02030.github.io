@@ -48,7 +48,7 @@ var ckJs = ler("checkin.js");
 var sw = ler("sw.js");
 var dados = ler("dados-textos.js");
 
-quer(sw.indexOf('CACHE = "nexus-v2-v122"') !== -1, "o cache não está em nexus-v2-v122");
+quer(sw.indexOf('CACHE = "nexus-v2-v123"') !== -1, "o cache não está em nexus-v2-v123");
 quer(sw.indexOf("horario.js") === -1 && !fs.existsSync(path.join(raiz, "horario.js")), "horario.js saiu do site e do cache");
 quer(!/horario\.js|id="horario|reminder_time/.test(ob + aj), "sobrou campo ou script de horário no onboarding ou em Ajustes");
 quer(!/reminder_time|saveReminderTime|NexusHorario|nexus_v2_lembrete|HORA_PADRAO/.test(obJs + ajJs), "sobrou código morto do horário (reminder_time) em onboarding.js ou ajustes.js");

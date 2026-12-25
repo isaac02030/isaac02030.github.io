@@ -1,6 +1,6 @@
 /* Urso animado, levas 1 a 4 (reuniões 18 e 19, 23/12).
    1. Leitura: só hoje.html e missao.html carregam urso.js/urso.css; só transform,
-      sem laço, até 5 s; sem biblioteca, texto ou cor fixa no desenho; cache v122;
+      sem laço, até 5 s; sem biblioteca, texto ou cor fixa no desenho; cache v123;
       Privacidade cita a escolha das animações.
    2. Os traços de dormindo, contente e acenando são os SVG finais que o Isaac viu
       (resumo sha256).
@@ -106,7 +106,7 @@ Object.keys(FINAIS).forEach(function (nome) {
   quer(crypto.createHash("sha256").update(POSES[nome].desenho).digest("hex") === FINAIS[nome], "pose " + nome + ": o traço não é o SVG final que o Isaac viu");
 });
 var sw = ler("sw.js");
-quer(sw.indexOf('CACHE = "nexus-v2-v122"') !== -1, "o cache não está em nexus-v2-v122");
+quer(sw.indexOf('CACHE = "nexus-v2-v123"') !== -1, "o cache não está em nexus-v2-v123");
 ["./urso.js", "./urso.css"].forEach(function (a) { quer(sw.indexOf('"' + a + '"') !== -1, "sw.js não guarda " + a); });
 quer(ler("privacidade.html").indexOf("preferências (tema, se as animações estão desligadas, a data que evita repetir o gesto do urso no mesmo dia,") !== -1, "a Privacidade tem de citar a escolha das animações e a data do aceno");
 /* O que vai para a cópia do dia no aparelho não leva a recaída. */
@@ -1634,7 +1634,7 @@ var MUTANTES = [
   { nome: "pula depois da ajuda", caso: "sinalNoHoje", arquivo: "hoje.js", de: "return pode && !veioDaAjuda();", para: "return pode;" },
   { nome: "a escolha de Ajustes não vale", caso: "parado", arquivo: "urso.js", de: "return nexusAnimacoesLigadas() === true;", para: "return true;" },
   { nome: "sair apaga a escolha", caso: "ajustes", arquivo: "api.js", de: ' && chave !== "nexus_v2_animacoes"', para: "" },
-  { nome: "Hoje exige o urso.js", caso: "semScript", arquivo: "hoje.js", de: "  if (!U) return;\n  var livre", para: "  var livre", mais: { de: "  } catch (erro) {}\n}\n\nfunction pintarAcao", para: "  } finally {}\n}\n\nfunction pintarAcao" } },
+  { nome: "Hoje exige o urso.js", caso: "semScript", arquivo: "hoje.js", de: "  if (!U) return;\n  var livre", para: "  var livre", mais: { de: "  } catch (erro) {}\n}\n\n/* A mesma condição do hoje.css", para: "  } finally {}\n}\n\n/* A mesma condição do hoje.css" } },
   { nome: "urso largo demais a 200%", caso: "estreito", arquivo: "urso.css", de: "width: min(200px, 60vw);", para: "width: 200px;" },
   { nome: "urso do canto cobre a ajuda", caso: "estreito", arquivo: "hoje.css", de: ".tela-hoje .urso-hoje.so-escuro,\n  .tela-hoje .urso-hoje.urso {", para: ".tela-hoje .urso-hoje.so-escuro {" }
 ];

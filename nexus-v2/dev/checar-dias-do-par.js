@@ -386,7 +386,7 @@ async function rodar(nome, mutante) {
 
 async function principal() {
   var falhas = [];
-  if (ler("sw.js").indexOf('CACHE = "nexus-v2-v122"') === -1) falhas.push("o cache não está em nexus-v2-v122");
+  if (ler("sw.js").indexOf('CACHE = "nexus-v2-v123"') === -1) falhas.push("o cache não está em nexus-v2-v123");
   if (/partner_name|user_name|username/.test(ler("registro-dias.js").replace(/\/\*[\s\S]*?\*\//g, ""))) falhas.push("registro-dias.js: o dono do registro não se decide pelo nome");
   if (/hasOwnProperty\.call\(todos/.test(ler("dia-30.js") + ler("registro-dias.js"))) falhas.push("a regra de quem é o registro tem de ficar só em abas.js");
   MUTANTES.forEach(function (m) { if (ler(m.arquivo).split(m.de).length !== 2) falhas.push("mutante sem alvo único: " + m.nome); });

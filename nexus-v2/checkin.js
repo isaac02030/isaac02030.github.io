@@ -665,6 +665,8 @@ function decidirMissao(missao, todayDone, semRede) {
   missaoAtual = missao;
   /* Só agora se sabe o modo: o aviso do parceiro/rival depende dele. */
   pintarOntem();
+  /* ⚠️ O dia difícil é desta missão, mesmo que outra aba crie mais uma. */
+  if (missao && missao.id != null) document.getElementById("link-dificil").href = "dia-dificil.html" + NexusAbas.comMissao(busca(), missao.id);
   if (!missao || missao.id == null) {
     mostrarBloqueio(TEXTO_INATIVA);
     return;

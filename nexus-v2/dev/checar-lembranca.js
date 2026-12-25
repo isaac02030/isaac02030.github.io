@@ -43,7 +43,7 @@ quer(!/dificil|difícil|falta|livre\(|note|minimum|partner|why_/i.test(js), "lem
 var CONTENTE = (ler("urso.js").match(/contente: \{\s*degrade[^\n]*\n\s*desenho: '(<svg.*?<\/svg>)'/) || [])[1] || "";
 quer(CONTENTE && ler("lembranca.js").indexOf("var URSO = '" + CONTENTE + "';") !== -1, "o urso da lembrança não é, letra por letra, o contente de urso.js");
 quer(ler("sw.js").indexOf('"./lembranca.js"') !== -1, "sw.js: falta lembranca.js para abrir sem internet");
-quer(ler("sw.js").indexOf('CACHE = "nexus-v2-v122"') !== -1, "o cache não está em nexus-v2-v122");
+quer(ler("sw.js").indexOf('CACHE = "nexus-v2-v123"') !== -1, "o cache não está em nexus-v2-v123");
 var htmlDia = ler("dia-30.html");
 quer(htmlDia.indexOf('id="link-ajuda"') < htmlDia.indexOf('id="lembranca"'), "⚠️ a ajuda vem antes da lembrança");
 quer(htmlDia.indexOf('id="ritmo"') < htmlDia.indexOf('id="lembranca"') && htmlDia.indexOf('id="lembranca"') < htmlDia.indexOf('id="link-outra-missao"'), "a lembrança fica depois da frase final e antes de «Começar outra missão»");

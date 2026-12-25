@@ -59,15 +59,19 @@
        Luz: só «Enviar para os dois». A pergunta e a resposta nunca ficam
        neste aparelho; o campo não guarda rascunho. Texto só por textContent. -->
   <main class="pagina-com-abas tela-gi-duo" id="conteudo">
+    <!-- Faixa do topo, igual em todas as telas (base.css): «Voltar» à esquerda, ajuda sempre à direita.
+         Texto no HTML, sem rede e sem IA. -->
+    <div class="topo">
+      <a class="btn btn-texto topo-voltar" id="voltar" href="missao.html" data-texto-chat="voltar">Voltar</a>
+      <button type="button" class="btn btn-texto topo-voltar" id="btn-desistir-voltar" data-texto-chat="voltar" hidden>Voltar</button>
+      <a class="btn btn-texto link-ajuda-topo" id="link-ajuda" href="crise.html">Precisa de ajuda agora?</a>
+    </div>
     <noscript>
       <p class="alerta alerta-rede">O Nexus precisa de JavaScript para abrir o Grande Irmão.</p>
     </noscript>
 
-    <!-- Atalho de ajuda (reunião 15): o mesmo link de Ajustes, sempre no topo. Texto no HTML, sem rede e sem IA. -->
-    <a class="btn btn-texto link-ajuda-topo" id="link-ajuda" href="crise.html">Precisa de ajuda agora?</a>
     <div class="topo-gi-duo" id="topo-gi">
-      <a class="btn btn-texto voltar-gi-duo" id="voltar" href="missao.html" data-texto-chat="voltar"></a>
-      <h1 class="titulo-gi-duo" id="titulo" tabindex="-1" data-texto-gi-duo="titulo"></h1>
+      <h1 class="titulo" id="titulo" tabindex="-1" data-texto-gi-duo="titulo"></h1>
       <a class="btn btn-texto link-notas" id="link-notas" href="#notas" data-texto-gi-duo="notas" hidden></a>
     </div>
 
@@ -149,8 +153,7 @@
          Sem luz e sem vermelho: «Manter como está» é o principal. -->
     <section class="vista vista-desistir" id="vista-desistir" aria-labelledby="desistir-titulo" hidden>
       <div class="topo-desistir">
-        <button type="button" class="btn btn-texto voltar-gi-duo" id="btn-desistir-voltar" data-texto-chat="voltar"></button>
-        <h1 class="titulo-gi-duo" id="desistir-titulo" tabindex="-1" data-texto-gi-duo="desistirTitulo"></h1>
+        <h1 class="titulo" id="desistir-titulo" tabindex="-1" data-texto-gi-duo="desistirTitulo"></h1>
       </div>
       <p class="desistir-texto" id="desistir-texto"></p>
       <div id="alerta-desistir" class="alerta alerta-neutro" role="alert" hidden></div>
@@ -162,6 +165,7 @@
   </main>
 
   <nav class="abas" id="abas" aria-label="Seções"></nav>
+  <script src="topo.js"></script>
   <script src="api.js"></script>
   <script src="abas.js"></script>
   <script src="chat-textos.js"></script>

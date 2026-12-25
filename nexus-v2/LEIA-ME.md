@@ -42,6 +42,22 @@ Abra `api.js`. A tela escolhe o endereço pelo host da página:
 
 O servidor antigo está desligado. O login usa `POST /api/users/login`. O cadastro usa `POST /api/users/register`.
 
+## Molde das telas: a faixa do topo e o título (cache v123)
+
+Toda tela, fora `crise.html`, `privacidade.html` e `termos.html`, começa pela mesma faixa (`.topo`, em `base.css`):
+
+- «Voltar» à esquerda, quando há para onde voltar, e «Precisa de ajuda agora?» **sempre à direita**. ⚠️ A ajuda tem o mesmo tamanho e a mesma cor em todas, aparece sem rolar e sem internet. Se não couber (tela estreita ou letra grande), quebra linha; nunca encolhe nem vira ícone. Nenhum outro arquivo de estilo mexe nela.
+- A ordem no HTML é a da tela: «Voltar», ajuda, título. O teclado e a leitura em voz alta seguem a mesma ordem. Só «Mostrar senha» fica na linha do rótulo e vem depois do campo.
+- O título é um só por tela, com um estilo só (`.titulo`), à esquerda.
+- «Voltar» (`topo.js`) leva de onde a pessoa veio. Aberta por aviso, link direto ou app instalado, a tela-mãe (o `href`) abre no lugar desta: não sai do app e não fica indo e voltando entre duas telas. As telas de passagem (entrar, ajuda, começo, convite, senha) são puladas. Nada é guardado no aparelho.
+- No Hoje e na Missão, o urso fica na linha do título, abaixo da faixa.
+- Com 2 ou mais missões, «Ontem, “{nome}” ficou sem registro. Você fez?». O dia difícil mostra o nome da missão embaixo do título, como o registro.
+- As quatro abas cabem em 160 px.
+- «Registrar o dia» e «Hoje é dia difícil» levam sempre `?missao=ID`, também com uma missão só: com o Hoje aberto em duas abas, o botão antigo não cai na missão criada na outra.
+- Em tela muito estreita ou baixa, o «Registrar o dia» solto muda de lugar no HTML (`lugarDoBotao`, em `hoje.js`), e o teclado o segue. Com o celular deitado ele continua preso e à vista, numa faixa mais fina.
+
+Tela nova: comece o `<main>` pela faixa e ponha a tela em `TELAS`, em `dev/checar-molde.js`; sem isso a checagem reprova. Ela percorre todas as telas em seis tamanhos e roda com `node nexus-v2/dev/checar-molde.js` (com `--prints pasta` faz os prints).
+
 ## Boas-vindas
 
 Quem abre o app pela primeira vez neste aparelho vê as boas-vindas em `index.html`: o urso acenando, a frase, «Começar» (abre Criar conta) e «Já tenho conta» (abre Entrar). «Precisa de ajuda agora?» continua no topo.

@@ -120,7 +120,9 @@
   .aba {
     position: relative;
     flex: 1 1 0;
-    min-width: 44px;
+    /* Quatro colunas iguais: 44 px ou mais a partir de 176 px. Mais estreito
+       (320 px a 200%), dividem o que houver, e «Ajustes» não sai da tela. */
+    min-width: 0;
     padding-left: 0;
     padding-right: 0;
   }
@@ -151,13 +153,4 @@
     border-radius: 2px;
     background: currentColor;
   }
-}
-
-/* Ajuda em Ajustes, no topo do cartão. Fica no HTML, sem rede e sem IA. */
-.link-ajuda {
-  justify-content: flex-start;
-  align-self: flex-start;
-  min-height: var(--target);
-  margin: 0;
-  text-align: left;
 }

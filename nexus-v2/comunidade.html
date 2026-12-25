@@ -74,14 +74,17 @@
        Uma luz só: «Publicar». Sem ?c=, a página leva à lista (comunidades.html).
        Os textos vêm de comunidade-textos.js. -->
   <main class="pagina-com-abas tela-comunidade" id="conteudo">
+    <!-- Faixa do topo, igual em todas as telas (base.css): «Voltar» à esquerda, ajuda sempre à direita.
+         Texto no HTML, sem rede e sem IA. -->
+    <div class="topo">
+      <a class="btn btn-texto topo-voltar" id="link-voltar" href="comunidades.html" data-texto-comunidade="voltar">Voltar</a>
+      <a class="btn btn-texto link-ajuda-topo" id="link-ajuda" href="crise.html">Precisa de ajuda agora?</a>
+    </div>
     <noscript>
       <p class="alerta alerta-rede">O Nexus precisa de JavaScript para abrir a comunidade.</p>
     </noscript>
 
-    <!-- Atalho de ajuda (reunião 15): o mesmo link de Ajustes, sempre no topo. Texto no HTML, sem rede e sem IA. -->
-    <a class="btn btn-texto link-ajuda-topo" id="link-ajuda" href="crise.html">Precisa de ajuda agora?</a>
-    <a class="btn btn-texto voltar" id="link-voltar" href="comunidades.html" data-texto-comunidade="voltar"></a>
-    <h1 class="comunidade-titulo" id="titulo" tabindex="-1" data-texto-comunidade="comunidadesTitulo"></h1>
+    <h1 class="titulo" id="titulo" tabindex="-1" data-texto-comunidade="comunidadesTitulo"></h1>
 
     <section class="vista" id="vista-carregando" aria-live="polite">
       <p class="carregando-texto" data-texto-comunidade="abrindo"></p>
@@ -239,6 +242,7 @@
   <nav class="abas" id="abas" aria-label="Seções"></nav>
   <!-- Aviso de cópia: fixo no pé da tela, acima da barra de abas, some em 3,5 s. -->
   <p class="aviso-compartilhar" id="aviso-compartilhar" role="status" aria-live="polite" hidden></p>
+  <script src="topo.js"></script>
   <script src="comunidade-textos.js"></script>
   <script src="chat-textos.js"></script>
   <script src="avatares.js"></script>

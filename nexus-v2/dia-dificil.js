@@ -117,7 +117,16 @@ function mostrarVista(qual) {
   document.getElementById("vista-limite").hidden = qual !== "limite";
   document.getElementById("vista-form").hidden = qual !== "form";
   document.getElementById("vista-sucesso").hidden = qual !== "sucesso";
+  pintarNome(qual);
   document.getElementById("conteudo").setAttribute("aria-busy", qual === "carregando" ? "true" : "false");
+}
+
+/* Em qual missão: embaixo do título, como no registro. */
+function pintarNome(qual) {
+  var linha = document.getElementById("nome-missao");
+  var nome = missaoAtual && typeof missaoAtual.title === "string" ? missaoAtual.title.trim() : "";
+  linha.textContent = qual === "form" || qual === "limite" || qual === "sucesso" ? nome : "";
+  linha.hidden = !linha.textContent;
 }
 
 function definirCarregando(ligado) {
@@ -469,6 +478,12 @@ function missaoTerminou(missao) {
 
 function decidirMissao(missao, sequencia, semRede) {
   missaoAtual = missao;
+  /* «Registrar o dia normal» e «Voltar» ficam nesta missão. */
+  if (missao && missao.id != null) {
+    ["voltar", "btn-dia-normal"].forEach(function (id) {
+      document.getElementById(id).href = "checkin.html" + NexusAbas.comMissao(busca(), missao.id);
+    });
+  }
   if (!missao || missao.id == null) {
     mostrarBloqueio(TEXTO_INATIVA);
     return;
@@ -497,6 +512,7 @@ function cacheViraMissao(cache) {
   if (!cache || cache.id == null) return null;
   return {
     id: cache.id,
+    title: typeof cache.titulo === "string" ? cache.titulo : "",
     status: "active",
     category: cache.category || "",
     proof_mode: cache.proof_mode || "",

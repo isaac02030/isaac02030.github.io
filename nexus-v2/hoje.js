@@ -47,6 +47,8 @@ var TEXTO_REGISTRADO = "Registrado.";
 var TEXTO_DIFICIL_LINHA = "Dia difícil registrado.";
 var TEXTO_REGISTRAR_CURTO = "Registrar";
 var TEXTO_REGISTRAR_DE = "Registrar o dia: {missao}";
+var TEXTO_ONTEM = "Ontem ficou sem registro. Você fez?";
+var TEXTO_ONTEM_DE = "Ontem, “{missao}” ficou sem registro. Você fez?";
 var CHAVE_CACHE_VARIAS = "nexus_v2_hoje_varias";
 var CHAVE_REGISTROU = "nexus_v2_registrou";
 var DESENHO_REDE = "M12 20h.01M8.5 16.4a5 5 0 0 1 7 0M5 12.6a10 10 0 0 1 4.2-2.2M19 12.6a10 10 0 0 0-2-.9M2 8.8a15 15 0 0 1 4.2-2.6M22 8.8a15 15 0 0 0-11.2-3.7M3 3l18 18";
@@ -880,7 +882,23 @@ function pintarUrso(modelo, semRede) {
   } catch (erro) {}
 }
 
+/* A mesma condição do hoje.css em que o botão deixa de ficar preso no rodapé:
+   solto, ele mora depois do cartão e do estado; preso, no fim da vista. Muda no
+   HTML, e não só no estilo, para o teclado seguir a tela. */
+var TELA_COM_BOTAO_SOLTO = "(max-width: 240px), (max-height: 420px) and (max-width: 480px)";
+function lugarDoBotao() {
+  var acoes = document.getElementById("acoes");
+  var vista = document.getElementById("vista-dia");
+  var solto = !!window.matchMedia && window.matchMedia(TELA_COM_BOTAO_SOLTO).matches;
+  var antesDe = solto ? document.getElementById("dia-numero") : null;
+  if (acoes.nextElementSibling === antesDe) return;
+  var comFoco = acoes.contains(document.activeElement) ? document.activeElement : null;
+  vista.insertBefore(acoes, antesDe);
+  if (comFoco) comFoco.focus();
+}
+
 function pintarAcao(modelo, semRede) {
+  lugarDoBotao();
   levarUrsoPara("vista-dia");
   pintarUrso(modelo, semRede);
   var acoes = document.getElementById("acoes");
@@ -922,9 +940,10 @@ function pintarAcao(modelo, semRede) {
   acoes.appendChild(link);
 }
 
-/* Com várias missões, cada link leva a missão certa (?missao=ID). */
+/* ⚠️ O link leva sempre a missão desta tela (?missao=ID), também com uma só: com o
+   Hoje aberto em duas abas, o botão antigo não cai na missão criada na outra. */
 function comMissao(busca, modelo) {
-  if (!modelo || !modelo.varias || modelo.id == null) return busca;
+  if (!modelo || modelo.id == null) return busca;
   return (busca ? busca + "&" : "?") + "missao=" + encodeURIComponent(modelo.id);
 }
 
@@ -1081,6 +1100,11 @@ function pintarDia(modelo, semRede) {
   if (cartaoOntem) {
     var mostrarOntem = podeRegistrarOntem(modelo);
     cartaoOntem.hidden = !mostrarOntem;
+    /* Com 2 ou mais missões, a pergunta diz de qual. */
+    var nomeOntem = modelo.varias === true && typeof modelo.titulo === "string" ? modelo.titulo.trim() : "";
+    document.getElementById("cartao-ontem-titulo").textContent = nomeOntem
+      ? TEXTO_ONTEM_DE.replace("{missao}", function () { return nomeOntem; })
+      : TEXTO_ONTEM;
     if (mostrarOntem) {
       var extraOntem = NexusAbas.busca(["tema", "cenario", "rede"]);
       var comMissaoOntem = (extraOntem ? extraOntem + "&" : "?") + "missao=" + encodeURIComponent(modelo.id) + "&for_day=yesterday";
@@ -1553,6 +1577,7 @@ function iniciar() {
   /* Moedas: confere a forma da trilha em silêncio (sem internet, fica a guardada). */
   if (window.NexusForma && !semRedeAgora()) NexusForma.conferir();
   NexusAbas.montar("hoje");
+  window.addEventListener("resize", lugarDoBotao);
   ursoPodePular = lerSinalDoUrso();
   ursoPodeDizerSim = nexusLerUrsoSim() && !veioDaAjuda();
   document.getElementById("btn-tentar").addEventListener("click", function () {

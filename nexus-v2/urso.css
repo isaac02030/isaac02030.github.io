@@ -70,15 +70,23 @@
   }
 }
 
-/* Missão: no canto de cima do cartão, para nada descer quando ele entra. */
-.missao.cartao {
+/* Missão: na linha do título, com o lugar já guardado, para nada descer quando
+   ele entra. Começa ao lado de «Sua missão», abaixo da faixa do topo. */
+#vista-missao {
   position: relative;
+}
+
+@media (min-width: 341px) {
+  .missao .cabeca {
+    padding-right: calc(76px + var(--space-3));
+    min-height: 56px;
+  }
 }
 
 .urso-missao {
   position: absolute;
-  top: var(--space-3);
-  right: var(--space-4);
+  top: -32px;
+  right: 0;
   width: 76px;
   clip-path: inset(-40px -30px 0 -30px);
 }

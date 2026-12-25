@@ -79,7 +79,7 @@ fs.readdirSync(raiz).forEach(function (nome) {
   if (/pulso\.html|href=["'][^"']*pulso/i.test(texto)) falhas.push(nome + " aponta para o pulso");
 });
 fs.readdirSync(path.join(raiz, "dev")).forEach(function (nome) {
-  if (!/\.(html|js|css)$/.test(nome) || nome === "checar-pulso.js") return;
+  if (!/\.(html|js|css)$/.test(nome) || nome === "checar-pulso.js" || nome === "checar-molde.js") return; /* o molde percorre todas as telas */
   var texto = fs.readFileSync(path.join(raiz, "dev", nome), "utf8");
   if (/pulso\.html|href=["'][^"']*pulso/i.test(texto)) falhas.push("dev/" + nome + " aponta para o pulso");
 });

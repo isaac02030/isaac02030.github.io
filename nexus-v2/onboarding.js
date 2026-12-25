@@ -542,6 +542,10 @@ function mostrarPasso(numero, moverFoco) {
   [1, 2, 3, 4, 5].forEach(function (n) {
     document.getElementById("passo-" + n).hidden = n !== numero;
   });
+  /* O «Voltar» da faixa do topo leva ao passo de antes; no primeiro não há. */
+  var voltar = document.getElementById("voltar-passo");
+  voltar.hidden = numero === 1;
+  voltar.setAttribute("data-voltar", String(Math.max(1, numero - 1)));
   document.title = tituloDoPasso(numero);
   if (numero === 3) abrirDetalhesSeEscritos();
   if (numero === 5) {
@@ -578,9 +582,7 @@ async function inscreverSeAceito() {
 }
 
 function travarPasso5(ligado) {
-  document.querySelectorAll("[data-voltar]").forEach(function (botao) {
-    botao.disabled = ligado;
-  });
+  document.getElementById("voltar-passo").disabled = ligado;
 }
 
 /* Parte 5: a pergunta do mínimo vira a do limite na missão de parar, o
@@ -994,10 +996,8 @@ function iniciar() {
   });
   if (window.NexusDados) NexusDados.aplicar(document);
 
-  document.querySelectorAll("[data-voltar]").forEach(function (botao) {
-    botao.addEventListener("click", function () {
-      mostrarPasso(Number(botao.getAttribute("data-voltar")), true);
-    });
+  document.getElementById("voltar-passo").addEventListener("click", function () {
+    mostrarPasso(Number(this.getAttribute("data-voltar")), true);
   });
 
   /* A área não desmarca: tocar de novo na marcada não muda nada. */

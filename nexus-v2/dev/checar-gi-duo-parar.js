@@ -7,7 +7,7 @@
       sem luz e sem vermelho; a confirmação é tela própria com «Voltar», título
       com tabindex=-1, «Manter como está» principal e «Apagar e parar» com
       contorno; erro em role=alert e sucesso em role=status; só textContent;
-      api.js manda DELETE em /consent; cache nexus-v2-v122.
+      api.js manda DELETE em /consent; cache nexus-v2-v123.
    2. No navegador, com o mock (porta própria, um mock novo por rodada):
       - sem aceite, o botão não existe; com aceite, aparece depois das notas;
       - «Manter como está» e «Voltar» não apagam nada e o foco volta ao botão;
@@ -79,7 +79,7 @@ var iBloco = html.indexOf('id="bloco-desistir"');
 quer(iBloco > iNotasFim && iBloco < html.indexOf('id="vista-desistir"'), "o botão não fica no fim da tela, depois das notas");
 quer(/<div class="desistir-gi-duo" id="bloco-desistir" hidden>\s*<button type="button" class="btn btn-texto btn-desistir" id="btn-desistir" data-texto-gi-duo="desistir"><\/button>/.test(html), "o botão não é link de texto (btn btn-texto) escondido de início");
 quer(/<section class="vista vista-desistir" id="vista-desistir" aria-labelledby="desistir-titulo" hidden>/.test(html), "falta a confirmação em tela própria");
-quer(/<button type="button" class="btn btn-texto voltar-gi-duo" id="btn-desistir-voltar" data-texto-chat="voltar"><\/button>\s*<h1 class="titulo-gi-duo" id="desistir-titulo" tabindex="-1" data-texto-gi-duo="desistirTitulo"><\/h1>/.test(html), "a confirmação sem «Voltar» no topo ou sem o título focável");
+quer(/<button type="button" class="btn btn-texto topo-voltar" id="btn-desistir-voltar" data-texto-chat="voltar" hidden>Voltar<\/button>/.test(html) && /<h1 class="titulo" id="desistir-titulo" tabindex="-1" data-texto-gi-duo="desistirTitulo"><\/h1>/.test(html), "a confirmação sem «Voltar» no topo ou sem o título focável");
 quer(/id="alerta-desistir" class="alerta alerta-neutro" role="alert" hidden/.test(html), "o erro da confirmação não tem role=alert");
 quer(/class="aviso-desistiu" id="desistiu-ok" role="status" tabindex="-1" hidden/.test(html), "o aviso de sucesso não tem role=status");
 quer(/<button type="button" class="btn btn-primario" id="btn-manter" data-texto-gi-duo="manter"><\/button>/.test(html), "«Manter como está» não é o botão principal");
@@ -95,7 +95,7 @@ quer(!/innerHTML|outerHTML|insertAdjacentHTML|document\.write/.test(js), "texto 
 quer(!/localStorage|sessionStorage|indexedDB|caches\./.test(js), "grande-irmao-duo.js não guarda nada no aparelho");
 quer(/retirarGiDuo: function \(missaoId\) \{\s*return nexusPedir\(caminhoComCenario\("\/api\/assistant\/duo\/" \+ encodeURIComponent\(missaoId\) \+ "\/consent"\), null, \{ metodo: "DELETE", auth: true \}\);/.test(ler("api.js")), "api.js: «Apagar e parar» não manda DELETE em /consent com login");
 quer(/Access-Control-Allow-Methods": "[^"]*DELETE/.test(ler("dev/mock-api.js")), "o mock não libera DELETE");
-quer(ler("sw.js").indexOf('CACHE = "nexus-v2-v122"') !== -1, "o cache não está em nexus-v2-v122");
+quer(ler("sw.js").indexOf('CACHE = "nexus-v2-v123"') !== -1, "o cache não está em nexus-v2-v123");
 
 /* ---------- 2. Navegador ---------- */
 function acharPlaywright() {

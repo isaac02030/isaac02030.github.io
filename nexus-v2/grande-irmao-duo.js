@@ -75,6 +75,9 @@ function mostrarVista(qual) {
   el("link-notas").hidden = qual !== "gi";
   /* A confirmação tem o seu próprio «Voltar» e título. */
   el("topo-gi").hidden = qual === "desistir";
+  /* A faixa tem um «Voltar» só: na confirmação, ele volta para a conversa. */
+  el("voltar").hidden = qual === "desistir";
+  el("btn-desistir-voltar").hidden = qual !== "desistir";
 }
 
 function avisar(caixa, texto) {

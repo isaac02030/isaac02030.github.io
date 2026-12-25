@@ -13,7 +13,8 @@
   animation: none;
 }
 
-.tela-maratona .comunidade-titulo {
+.tela-maratona .titulo {
+  margin-top: var(--space-4);
   margin-bottom: var(--space-2);
 }
 
@@ -94,10 +95,6 @@
 
 /* Sem rede e 503: o aviso respira antes de «Voltar» e «Tentar de novo».
    A seção tem classe `vista`; o id é que é `vista-aviso`. */
-.tela-maratona .voltar {
-  margin-bottom: var(--space-3);
-}
-
 #vista-aviso .alerta {
   margin-bottom: var(--space-4);
 }

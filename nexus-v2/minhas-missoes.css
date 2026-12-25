@@ -11,10 +11,6 @@
   overflow-wrap: break-word;
 }
 
-.minhas-missoes .titulo {
-  color: var(--text);
-}
-
 .lista-missoes {
   display: flex;
   flex-direction: column;
@@ -89,11 +85,6 @@
    texto) e com a margem lateral de 24 px das outras telas. */
 body:has(.minhas-missoes) {
   background-image: none;
-}
-
-.pagina.minhas-missoes {
-  padding-left: max(var(--space-5), env(safe-area-inset-left, 0px));
-  padding-right: max(var(--space-5), env(safe-area-inset-right, 0px));
 }
 
 /* Missões terminadas, depois de «Nova missão». */

@@ -55,15 +55,18 @@
        ranking daquela comunidade: os 3 primeiros e a sua posição.
        Tela de leitura, sóbria: sem luz e sem urso. Textos: comunidade-textos.js. -->
   <main class="pagina-com-abas tela-comunidade tela-merito" id="conteudo">
+    <!-- Faixa do topo, igual em todas as telas (base.css): «Voltar» à esquerda, ajuda sempre à direita.
+         Texto no HTML, sem rede e sem IA. -->
+    <div class="topo">
+      <a class="btn btn-texto topo-voltar" id="link-voltar" href="comunidades.html" data-texto-comunidade="voltar">Voltar</a>
+      <a class="btn btn-texto link-ajuda-topo" id="link-ajuda" href="crise.html">Precisa de ajuda agora?</a>
+    </div>
     <noscript>
       <p class="alerta alerta-rede">O Nexus precisa de JavaScript para abrir o mérito.</p>
     </noscript>
 
-    <!-- Atalho de ajuda (reunião 15): o mesmo link de Ajustes, sempre no topo. Texto no HTML, sem rede e sem IA. -->
-    <a class="btn btn-texto link-ajuda-topo" id="link-ajuda" href="crise.html">Precisa de ajuda agora?</a>
 
-    <a class="btn btn-texto voltar" id="link-voltar" href="comunidades.html" data-texto-comunidade="voltar"></a>
-    <h1 class="comunidade-titulo" id="titulo" tabindex="-1" data-texto-comunidade="meritoTitulo"></h1>
+    <h1 class="titulo" id="titulo" tabindex="-1" data-texto-comunidade="meritoTitulo"></h1>
 
     <section class="vista" id="vista-carregando" aria-live="polite">
       <p class="carregando-texto" data-texto-comunidade="abrindoMerito"></p>
@@ -105,6 +108,7 @@
   </main>
 
   <nav class="abas" id="abas" aria-label="Seções"></nav>
+  <script src="topo.js"></script>
   <script src="comunidade-textos.js"></script>
   <script src="avatares.js"></script>
   <script src="api.js"></script>

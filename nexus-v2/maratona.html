@@ -56,14 +56,17 @@
        Sem urso, sem cartão com sombra, sem ranking individual e sem sair.
        Texto de outra pessoa entra só por textContent. -->
   <main class="pagina-com-abas tela-maratona" id="conteudo">
+    <!-- Faixa do topo, igual em todas as telas (base.css): «Voltar» à esquerda, ajuda sempre à direita.
+         Texto no HTML, sem rede e sem IA. -->
+    <div class="topo">
+      <a class="btn btn-texto topo-voltar" id="link-voltar" href="comunidade.html" data-texto-maratona="voltar">Voltar</a>
+      <a class="btn btn-texto link-ajuda-topo" id="link-ajuda" href="crise.html">Precisa de ajuda agora?</a>
+    </div>
     <noscript>
       <p class="alerta alerta-rede">O Nexus precisa de JavaScript para abrir a maratona.</p>
     </noscript>
 
-    <!-- Atalho de ajuda (reunião 15): o mesmo link de Ajustes, sempre no topo. Texto no HTML, sem rede e sem IA. -->
-    <a class="btn btn-texto link-ajuda-topo" id="link-ajuda" href="crise.html">Precisa de ajuda agora?</a>
 
-    <a class="btn btn-texto voltar" id="link-voltar" href="comunidade.html" data-texto-maratona="voltar"></a>
 
     <section class="vista" id="vista-carregando" aria-live="polite">
       <p class="carregando-texto" data-texto-maratona="abrindo"></p>
@@ -80,14 +83,14 @@
     </section>
 
     <section class="vista" id="vista-lista" hidden>
-      <h1 class="comunidade-titulo" id="titulo-lista" tabindex="-1" data-texto-maratona="listaTitulo"></h1>
+      <h1 class="titulo" id="titulo-lista" tabindex="-1" data-texto-maratona="listaTitulo"></h1>
       <ul class="lista-maratonas" id="lista-maratonas"></ul>
       <p class="vazio-texto" id="lista-vazia" data-texto-maratona="semMaratona" hidden></p>
       <a class="btn btn-secundario btn-grande" id="link-criar" href="maratona.html?criar=1" data-texto-maratona="criarLinha" hidden></a>
     </section>
 
     <section class="vista" id="vista-detalhe" hidden>
-      <h1 class="comunidade-titulo" id="nome-maratona" tabindex="-1"></h1>
+      <h1 class="titulo" id="nome-maratona" tabindex="-1"></h1>
       <p class="maratona-dia" id="texto-dia-maratona" hidden></p>
       <p class="maratona-minimo"><span data-texto-maratona="minimoRotulo"></span><span id="valor-minimo"></span></p>
       <p class="maratona-grupo" id="texto-grupo"></p>
@@ -103,7 +106,7 @@
     </section>
 
     <section class="vista" id="vista-criar" hidden>
-      <h1 class="comunidade-titulo" id="titulo-criar" tabindex="-1" data-texto-maratona="criarTitulo"></h1>
+      <h1 class="titulo" id="titulo-criar" tabindex="-1" data-texto-maratona="criarTitulo"></h1>
       <form class="formulario-maratona" id="form-criar" method="post" action="#criar" novalidate>
         <div id="alerta-criar" class="alerta" role="alert" hidden></div>
         <div class="campo">
@@ -156,6 +159,7 @@
   </dialog>
 
   <nav class="abas" id="abas" aria-label="Seções"></nav>
+  <script src="topo.js"></script>
   <script src="comunidade-textos.js"></script>
   <script src="maratona-textos.js"></script>
   <script src="api.js"></script>

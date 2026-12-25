@@ -103,10 +103,17 @@ button {
   background: var(--accent);
 }
 
+/* O título de toda tela: um estilo só, à esquerda. Em tela estreita encolhe com
+   a largura, para nenhuma palavra partir no meio com a letra a 200%. */
 .titulo {
   margin: 0;
-  font: var(--text-title);
+  font: var(--text-display);
+  font-size: clamp(1.25rem, 8.2vw, 2rem);
+  letter-spacing: var(--tracking-display);
   color: var(--text);
+  text-align: left;
+  overflow-wrap: break-word;
+  text-wrap: balance;
 }
 
 .apoio,
@@ -509,6 +516,7 @@ input:-webkit-autofill {
 .logo {
   height: 40px;
   width: auto;
+  max-width: 100%;
   overflow: visible;
 }
 
@@ -526,20 +534,71 @@ input:-webkit-autofill {
   overflow-wrap: break-word;
 }
 
-/* Atalho de ajuda (reunião 15, 22/12): o mesmo «Precisa de ajuda agora?» de
-   Ajustes, no topo de cada tela, longe das abas e do «Registrar o dia».
-   Link de texto, 44 px, sem vermelho, sem ícone, sem animação. */
+/* O nome da missão embaixo do título (registro e dia difícil). */
+.nome-missao {
+  margin: 0;
+  color: var(--text);
+  font: var(--text-label);
+  overflow-wrap: anywhere;
+}
+
+/* ---------- Faixa do topo, igual em todas as telas ----------
+   «Voltar» à esquerda e «Precisa de ajuda agora?» sempre à direita, mesma
+   letra, mesma cor e 44 px. Se não couber (tela estreita ou letra grande), a
+   ajuda desce para a linha de baixo, ainda à direita; nunca encolhe nem vira
+   ícone. A ordem no HTML é a da tela: primeiro «Voltar», depois a ajuda.
+   Fora só a tela de ajuda e as páginas legais, que têm o próprio topo. */
+.topo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 var(--space-4);
+  width: 100%;
+  margin: 0;
+}
+
+.pagina > .topo {
+  width: min(100%, 28rem);
+  margin-bottom: var(--space-2);
+}
+
+.topo-voltar {
+  justify-content: flex-start;
+  padding: 0;
+}
+
+/* Todas as telas começam na mesma altura e com a mesma margem dos lados. */
+main:has(> .topo) {
+  padding-top: calc(var(--space-3) + var(--safe-top));
+  padding-right: max(var(--margem-tela), env(safe-area-inset-right, 0px));
+  padding-left: max(var(--margem-tela), env(safe-area-inset-left, 0px));
+}
+
+:root {
+  --margem-tela: var(--space-5);
+}
+
+@media (max-width: 360px) {
+  :root {
+    --margem-tela: var(--space-4);
+  }
+}
+
+@media (max-width: 240px) {
+  :root {
+    --margem-tela: var(--space-3);
+  }
+}
+
 .link-ajuda-topo {
-  /* Linha própria, mesmo em container que não é coluna (Maratona). */
   display: flex;
   width: fit-content;
   max-width: 100%;
-  justify-content: flex-start;
-  align-self: flex-start;
+  justify-content: flex-end;
   min-height: var(--target);
-  margin: 0 0 var(--space-2);
+  margin: 0 0 0 auto;
   padding: 0;
-  text-align: left;
+  text-align: right;
   white-space: normal;
 }
 

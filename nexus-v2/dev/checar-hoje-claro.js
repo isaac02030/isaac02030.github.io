@@ -176,6 +176,72 @@ function botaoDe(v, x, onde, e) {
 
 var CASOS = {
   /* Com uma missão, o botão de sempre; o cartão e o estado antes do dia e da trilha. */
+  /* ⚠️ Hoje aberto com uma missão; outra é criada noutra aba. O botão antigo, o
+     dia difícil e «Voltar» continuam na missão que a pessoa estava vendo. */
+  duasAbas: async function (m, e) {
+    for (var volta of [false, true]) {
+      var t = await abrir("hoje.html", { lista: [ler10(volta ? { seq: FALTOU, feitos: ate(9) } : {})], mutante: m });
+      try {
+        t.lista = [andar({ dia: 1 }), ler10(volta ? { seq: FALTOU, feitos: ate(9) } : {})];
+        var outra = await t.c.newPage();
+        await outra.goto(SITE + "minhas-missoes.html");
+        await t.p.bringToFront();
+        if (volta) {
+          var direto = await t.p.getAttribute("#link-dificil", "href");
+          if (!/[?&]missao=71(&|$)/.test(direto || "")) e.push("duas abas: na volta, o dia difícil vai sem a missão: " + direto);
+        }
+        await t.p.click("#btn-registrar");
+        await t.p.waitForURL(/checkin\.html/);
+        await assentar(t);
+        if ((await noRegistro(t)).nome !== "Ler dez páginas") { e.push("⚠️ duas abas: o botão antigo abriu " + (await noRegistro(t)).nome); return; }
+        await t.p.click("#link-dificil");
+        await t.p.waitForURL(/dia-dificil\.html/);
+        await assentar(t);
+        if (await t.p.innerText("#nome-missao") !== "Ler dez páginas") { e.push("⚠️ duas abas: o dia difícil abriu " + await t.p.innerText("#nome-missao")); return; }
+        await t.p.click("#btn-registrar");
+        await t.p.waitForURL(/hoje\.html/);
+        if (t.posts.map(function (x) { return x.mission_id; }).join() !== "71") e.push("⚠️ duas abas: o dia foi para " + JSON.stringify(t.posts));
+      } finally { await t.c.close(); }
+    }
+    /* Registro aberto sem ?missao= (aviso, favorito): o dia difícil leva a que está na tela. */
+    var s = await abrir("checkin.html", { lista: [ler10()], mutante: m });
+    try {
+      s.lista = [andar({ dia: 1 }), ler10()];
+      await s.p.click("#link-dificil");
+      await s.p.waitForURL(/dia-dificil\.html/);
+      await assentar(s);
+      if (await s.p.innerText("#nome-missao") !== "Ler dez páginas") e.push("⚠️ registro sem ?missao=: o dia difícil abriu " + await s.p.innerText("#nome-missao"));
+      if (!/missao=71/.test(await s.p.getAttribute("#voltar", "href"))) e.push("dia difícil: «Voltar» sem a missão");
+    } finally { await s.c.close(); }
+  },
+  /* A ordem do teclado é a da tela, e o botão aparece sem rolar: estreita, deitada e em pé. */
+  focoEDobra: async function (m, e) {
+    for (var tam of [[160, 420], [844, 390], [390, 844]]) {
+      var t = await abrir("hoje.html", { lista: [ler10()], mutante: m, largura: tam[0], altura: tam[1] });
+      try {
+        var r = await t.p.evaluate(function () {
+          window.scrollTo(0, 0);
+          var b = document.getElementById("btn-registrar").getBoundingClientRect();
+          var abas = document.getElementById("abas").getBoundingClientRect();
+          var preso = getComputedStyle(document.getElementById("acoes")).position === "fixed";
+          var ajuda = document.getElementById("link-ajuda").getBoundingClientRect();
+          var ids = [].filter.call(document.querySelectorAll("main a[href], main button, main input, main textarea"), function (x) { return x.checkVisibility(); });
+          var tops = ids.map(function (x) { return x.getBoundingClientRect().top; });
+          var i = ids.findIndex(function (x) { return x.id === "btn-registrar"; });
+          return { preso: preso, visto: b.top >= ajuda.bottom && b.bottom <= abas.top + 1, ultimo: i === ids.length - 1, sobe: tops.every(function (y, k) { return !k || y >= tops[k - 1] - 1; }), y: Math.round(b.top), tela: innerHeight };
+        });
+        var onde = "foco " + tam.join("x") + ": ";
+        if (r.preso ? !r.ultimo : !r.sobe) e.push(onde + "o teclado não segue a tela " + JSON.stringify(r));
+        if (!r.preso && !(await antes(t, "btn-registrar", "dia-numero"))) e.push(onde + "o botão solto não vem logo depois do estado");
+        if (tam[0] > 240 && !r.visto) e.push(onde + "o botão fica abaixo da dobra " + JSON.stringify(r));
+        /* Virar o celular com o botão em foco não perde o foco. */
+        await t.p.focus("#btn-registrar");
+        await t.p.setViewportSize({ width: tam[1], height: tam[0] });
+        await t.p.waitForTimeout(150);
+        if (await t.p.evaluate(function () { return document.activeElement.id; }) !== "btn-registrar") e.push(onde + "virar a tela perdeu o foco");
+      } finally { await t.c.close(); }
+    }
+  },
   umaMissao: async function (m, e) {
     for (var larg of [390, 320, 160]) {
       var t = await abrir("hoje.html", { lista: [ler10()], mutante: m, largura: larg, altura: larg === 160 ? 422 : 844 });
@@ -471,7 +537,10 @@ var MUTANTES = [
   { nome: "o botão sem o nome", casos: ["missaoCerta"], arquivo: "hoje.js", de: "modelo && modelo.varias === true &&", para: "false &&" },
   { nome: "o nome aparece com uma missão só", casos: ["umaMissao"], arquivo: "hoje.js", de: "modelo && modelo.varias === true &&", para: "modelo &&" },
   { nome: "o nome é o da primeira da lista", casos: ["missaoCerta"], arquivo: "hoje.js", de: "modelo.titulo.trim() : \"\";\n  if (!nome) {\n    botao", para: "(missoesDoDia || [modelo])[0].titulo.trim() : \"\";\n  if (!nome) {\n    botao" },
-  { nome: "o link sem a missão", casos: ["missaoCerta"], arquivo: "hoje.js", de: "if (!modelo || !modelo.varias || modelo.id == null) return busca;", para: "return busca;" },
+  { nome: "o link sem a missão", casos: ["missaoCerta"], arquivo: "hoje.js", de: "if (!modelo || modelo.id == null) return busca;", para: "return busca;" },
+  { nome: "o link só leva a missão quando há várias", casos: ["duasAbas"], arquivo: "hoje.js", de: "if (!modelo || modelo.id == null) return busca;", para: "if (!modelo || !modelo.varias || modelo.id == null) return busca;" },
+  { nome: "o dia difícil sem a missão da tela", casos: ["duasAbas"], arquivo: "checkin.js", de: '"dia-dificil.html" + NexusAbas.comMissao(busca(), missao.id)', para: '"dia-dificil.html" + busca()' },
+  { nome: "deitado, o botão cai abaixo da dobra", casos: ["focoEDobra"], arquivo: "hoje.css", de: "(max-height: 420px) and (max-width: 480px) {", para: "(max-height: 420px) {" },
   { nome: "o leitor de tela sem o nome", casos: ["missaoCerta"], arquivo: "hoje.js", de: "  botao.setAttribute(\"aria-label\", TEXTO_REGISTRAR_DE", para: "  if (false) botao.setAttribute(\"aria-label\", TEXTO_REGISTRAR_DE" },
   { nome: "o registro ignora a missão pedida", casos: ["missaoCerta"], arquivo: "checkin.js", de: "if (pedida) return pedida;", para: "" },
   { nome: "o registro cai na primeira missão", casos: ["trocarMissao"], arquivo: "checkin.js", de: "  if (pedida) return pedida;\n  /* A pedida acabou ou não é da pessoa: nunca registrar o dia em outra. */\n  if (NexusAbas.missaoPedida()) return null;\n", para: "" },
@@ -499,8 +568,8 @@ var MUTANTES = [
   { nome: "o nome quebra em várias linhas", casos: ["nomeComprido"], arquivo: "hoje.css", de: "  text-overflow: ellipsis;\n  white-space: nowrap;", para: "" },
   { nome: "a 200%, o botão continua fixo", casos: ["nomeComprido"], arquivo: "hoje.css", de: "    position: static;\n    padding: 0;", para: "" },
   { nome: "a 200%, o nome corta", casos: ["nomeComprido"], arquivo: "hoje.css", de: "    white-space: normal;\n", para: "" },
-  { nome: "o botão solto vai para o fim da página", casos: ["nomeComprido"], arquivo: "hoje.css", de: "  #vista-dia > :has(~ #dia-numero),\n  #vista-dia > .acao-fixa {\n    order: -1;\n  }\n", para: "" },
-  { nome: "a volta com a trilha primeiro", casos: ["volta"], arquivo: "hoje.css", de: "  order: 1;\n", para: "" },
+  { nome: "o botão solto vai para o fim da página", casos: ["focoEDobra", "nomeComprido"], arquivo: "hoje.js", de: "var antesDe = solto ?", para: "var antesDe = false ?" },
+  { nome: "a volta com a trilha primeiro", casos: ["volta"], arquivo: "hoje.css", de: "#titulo-recuperacao {", para: "#dia-numero-recuperacao, #regua-recuperacao { order: -1; }\n  #titulo-recuperacao {" },
   { nome: "sem internet, a faixa tapa a ajuda a 200%", casos: ["nomeComprido"], arquivo: "hoje.css", de: "@media (max-width: 240px) {\n  .faixa-rede {\n    position: static;", para: "@media (max-width: 240px) {\n  .faixa-rede {" },
   { nome: "o botão alto cobre o fim", casos: ["nomeComprido"], arquivo: "hoje.css", de: "--altura-botao: max(56px, calc(18px + 3rem));", para: "--altura-botao: 0px;" },
   { nome: "a frase do Rival na missão de parar", casos: ["convites"], arquivo: "missao.js", de: "  document.getElementById(\"apoio-rival\").hidden = document.getElementById(\"btn-rival\").hidden;\n", para: "" }
@@ -546,7 +615,7 @@ async function prints() {
 
 async function principal() {
   var falhas = [];
-  if (ler("sw.js").indexOf('CACHE = "nexus-v2-v122"') === -1) falhas.push("o cache não está em nexus-v2-v122");
+  if (ler("sw.js").indexOf('CACHE = "nexus-v2-v123"') === -1) falhas.push("o cache não está em nexus-v2-v123");
   if (ler("moedas-textos.js").indexOf('"A forma muda os quadradinhos dos dias que você cumpriu."') === -1) falhas.push("Moedas: falta a frase da forma");
   MUTANTES.forEach(function (m) { if (ler(m.arquivo).split(m.de).length !== 2) falhas.push("mutante sem alvo único: " + m.nome); });
   if (falhas.length) throw new Error(falhas.join("; "));
