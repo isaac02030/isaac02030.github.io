@@ -106,7 +106,7 @@ var guarda = login.slice(login.indexOf("function guardarRascunhoCadastro"), logi
 if (/cadastro-(dia|mes|ano|senha|confirma)|birth|nascimento/.test(guarda)) falhas.push("o rascunho do cadastro não pode guardar a data nem a senha");
 (function () {
   /* Roda guardarRascunhoCadastro de verdade, com os campos preenchidos. */
-  var valores = { "cadastro-nome": "Leitora", "cadastro-email": "leitora@exemplo.com", "cadastro-dia": "07", "cadastro-mes": "03", "cadastro-ano": "1995", "cadastro-senha": "senha123", "cadastro-confirma": "senha123" };
+  var valores = { "cadastro-nome": "Leitora", "cadastro-email": "leitora@exemplo.com", "cadastro-dia": "07", "cadastro-mes": "03", "cadastro-ano": "1995", "cadastro-senha": "senha123" };
   var guardado = {};
   var ctx = {
     document: { getElementById: function (id) { return { value: valores[id] || "" }; } },

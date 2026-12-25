@@ -665,11 +665,9 @@ async function enviarCadastro(form) {
   var nome = document.getElementById("cadastro-nome");
   var email = document.getElementById("cadastro-email");
   var senha = document.getElementById("cadastro-senha");
-  var confirma = document.getElementById("cadastro-confirma");
   var erroNome = document.getElementById("cadastro-nome-erro");
   var erroEmail = document.getElementById("cadastro-email-erro");
   var erroSenha = document.getElementById("cadastro-senha-erro");
-  var erroConfirma = document.getElementById("cadastro-confirma-erro");
   var alerta = document.getElementById("alerta-cadastro");
   var botao = document.getElementById("btn-criar");
 
@@ -679,8 +677,6 @@ async function enviarCadastro(form) {
   var textoSenha = "";
   if (senha.value.length === 0) textoSenha = "Escreva sua senha.";
   else if (senha.value.length < 6) textoSenha = "A senha precisa ter pelo menos 6 letras ou números.";
-  var textoConfirma = "";
-  if (!textoSenha && senha.value !== confirma.value) textoConfirma = "As duas senhas não são iguais.";
   var partes = camposDaData();
   var nascimento = TEXTOS_IDADE().dataDeNascimento(partes[0].value, partes[1].value, partes[2].value);
   var textoData = nascimento ? "" : TEXTOS_IDADE().TEXTOS.dataErro;
@@ -691,15 +687,13 @@ async function enviarCadastro(form) {
   definirErro(nome, erroNome, textoNome);
   definirErro(email, erroEmail, textoEmail);
   definirErro(senha, erroSenha, textoSenha);
-  definirErro(confirma, erroConfirma, textoConfirma);
   definirErroDaData(textoData);
   definirErro(caixaAceite, erroAceite, textoAceite);
-  if (textoNome || textoEmail || textoSenha || textoConfirma || textoData || textoAceite) {
+  if (textoNome || textoEmail || textoSenha || textoData || textoAceite) {
     focarPrimeiro([
       { campo: nome, texto: textoNome },
       { campo: email, texto: textoEmail },
       { campo: senha, texto: textoSenha },
-      { campo: confirma, texto: textoConfirma },
       { campo: campoDaDataParaCorrigir(), texto: textoData },
       { campo: caixaAceite, texto: textoAceite }
     ]);
@@ -985,7 +979,6 @@ function iniciar() {
   ligarOlho(document.getElementById("esqueci-olho"), document.getElementById("esqueci-senha"));
   ligarOlho(document.getElementById("esqueci-confirma-olho"), document.getElementById("esqueci-confirma"));
   ligarOlho(document.getElementById("cadastro-olho"), document.getElementById("cadastro-senha"));
-  ligarOlho(document.getElementById("cadastro-confirma-olho"), document.getElementById("cadastro-confirma"));
 
   limparAoDigitar(document.getElementById("entrar-email"), document.getElementById("entrar-email-erro"));
   limparAoDigitar(document.getElementById("entrar-senha"), document.getElementById("entrar-senha-erro"));
@@ -997,7 +990,6 @@ function iniciar() {
   limparAoDigitar(document.getElementById("cadastro-nome"), document.getElementById("cadastro-nome-erro"));
   limparAoDigitar(document.getElementById("cadastro-email"), document.getElementById("cadastro-email-erro"));
   limparAoDigitar(document.getElementById("cadastro-senha"), document.getElementById("cadastro-senha-erro"));
-  limparAoDigitar(document.getElementById("cadastro-confirma"), document.getElementById("cadastro-confirma-erro"));
   ligarCamposDaData();
 
   var formReaceite = document.getElementById("form-reaceite");

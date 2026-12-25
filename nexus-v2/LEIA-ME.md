@@ -52,6 +52,12 @@ Quem abre o app pela primeira vez neste aparelho vê as boas-vindas em `index.ht
 
 A checagem é `node nexus-v2/dev/checar-boas-vindas.js`.
 
+## Conta curta
+
+«Criar conta» pede nome, e-mail, senha, data de nascimento e a caixa do aceite. Não há «Confirmar senha»: quem quer conferir usa «Mostrar senha». Os links para ler os Termos e a Privacidade ficam logo abaixo da caixa. A versão e a data do aceite continuam indo no pedido e aparecem em Meus dados.
+
+A checagem é `node nexus-v2/dev/checar-conta-curta.js`.
+
 ## O que esta tela ainda não faz
 
 O link "Esqueci a senha" fica escondido porque essa rota ainda não existe. Depois de entrar ou criar conta, a tela olha as missões. Sem missão ativa, abre o começo (`onboarding.html`). Com missão, abre o Hoje (`hoje.html`).

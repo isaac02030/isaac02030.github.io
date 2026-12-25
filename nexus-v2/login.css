@@ -291,4 +291,14 @@ html.boas-vindas #vista-entrar {
   .cartao {
     padding: var(--space-3);
   }
+
+  /* A logo e a frase do aceite passavam da tela. */
+  .marca.marca-logo .logo {
+    height: 24px;
+  }
+
+  .caixa-aceite label {
+    min-width: 0;
+    hyphens: auto;
+  }
 }

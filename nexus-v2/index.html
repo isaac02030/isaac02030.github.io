@@ -256,7 +256,6 @@
         <header class="cabecalho">
           <p class="marca marca-logo"><span class="so-leitor">Nexus</span><svg class="logo so-claro" viewBox="-6 -6 532 132" aria-hidden="true" focusable="false"><path d="M78 38 V82 L42 38 V82 Q38 92 29.2 96.8 A48 48 0 1 1 96.8 29.2" fill="none" stroke="#0B5F52" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/><text x="140" y="84" font-family="Figtree,system-ui,sans-serif" font-weight="800" font-size="76" letter-spacing="-1.5" fill="#1C1916">Nexus</text></svg><svg class="logo so-escuro" viewBox="-6 -6 532 132" aria-hidden="true" focusable="false"><defs><linearGradient id="fita-cadastro" gradientUnits="userSpaceOnUse" x1="10" y1="10" x2="110" y2="110"><stop offset="0" stop-color="#2DF2D0"/><stop offset="1" stop-color="#3DD8FF"/></linearGradient></defs><path class="logo-fita" d="M78 38 V82 L42 38 V82 Q38 92 29.2 96.8 A48 48 0 1 1 96.8 29.2" fill="none" stroke="url(#fita-cadastro)" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/><text x="140" y="84" font-family="Figtree,system-ui,sans-serif" font-weight="800" font-size="76" letter-spacing="-1.5" fill="#F2F6F4">Nexus</text></svg></p>
           <h1 class="titulo" id="titulo-cadastro" tabindex="-1">Criar conta</h1>
-          <p class="apoio">Leva um minuto. Depois, escreva o seu combinado.</p>
         </header>
 
         <form class="formulario" id="form-cadastro" method="post" action="#criar-conta" novalidate>
@@ -265,7 +264,7 @@
           <div class="campo">
             <label for="cadastro-nome">Como você quer ser chamado</label>
             <input id="cadastro-nome" name="username" type="text" autocomplete="nickname" maxlength="50" autocapitalize="words" aria-required="true" aria-describedby="cadastro-nome-dica cadastro-nome-erro">
-            <p id="cadastro-nome-dica" class="dica">É o nome que aparece no app. Não pode ser igual ao de outra pessoa.</p>
+            <p id="cadastro-nome-dica" class="dica">É o nome que outras pessoas veem. Não pode repetir.</p>
             <p id="cadastro-nome-erro" class="erro-campo" hidden></p>
           </div>
 
@@ -281,13 +280,6 @@
             <button type="button" class="btn btn-texto" id="cadastro-olho" aria-pressed="false" aria-controls="cadastro-senha">Mostrar senha</button>
             <p id="cadastro-senha-dica" class="dica">Pelo menos 6 letras ou números.</p>
             <p id="cadastro-senha-erro" class="erro-campo" hidden></p>
-          </div>
-
-          <div class="campo campo-senha">
-            <label for="cadastro-confirma">Confirmar senha</label>
-            <input id="cadastro-confirma" name="confirm" type="password" autocomplete="new-password" autocapitalize="none" spellcheck="false" aria-required="true" aria-describedby="cadastro-confirma-erro" data-senha="sim">
-            <button type="button" class="btn btn-texto" id="cadastro-confirma-olho" aria-pressed="false" aria-controls="cadastro-confirma">Mostrar senha</button>
-            <p id="cadastro-confirma-erro" class="erro-campo" hidden></p>
           </div>
 
           <!-- Três campos de texto (não type=date, que muda de aparelho para aparelho).
@@ -318,14 +310,13 @@
           <fieldset class="campo-aceite" id="cadastro-aceite">
             <legend data-texto-legal="aceiteLegenda"></legend>
             <div class="caixa-aceite">
-              <input id="cadastro-aceite-caixa" name="aceite" type="checkbox" aria-required="true" aria-describedby="cadastro-aceite-apoio cadastro-aceite-erro">
+              <input id="cadastro-aceite-caixa" name="aceite" type="checkbox" aria-required="true" aria-describedby="cadastro-aceite-erro">
               <label for="cadastro-aceite-caixa" data-texto-legal="aceiteCaixa"></label>
             </div>
             <p class="links-legais">
               <a href="termos.html" data-legal-link="cadastro" data-texto-legal="lerTermos"></a>
               <a href="privacidade.html" data-legal-link="cadastro" data-texto-legal="lerPrivacidade"></a>
             </p>
-            <p id="cadastro-aceite-apoio" class="dica" data-texto-legal="aceiteApoio"></p>
             <p id="cadastro-aceite-erro" class="erro-campo" role="alert" hidden></p>
           </fieldset>
 
