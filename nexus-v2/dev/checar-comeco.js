@@ -126,6 +126,7 @@ async function preencher(t, ate, o) {
   await seguir(t);
   await t.p.fill("#porque", "Quero tocar com a família");
   await t.p.fill("#minimo", "Tocar cinco minutos");
+  await t.p.click("#detalhes summary");
   await t.p.fill("#janela", "À noite, na sala");
   await t.p.fill("#assunto", "violão");
   await t.p.click('.area[data-area="mente"]');
@@ -149,16 +150,20 @@ CASOS.passos = async function () {
       cartas: Array.prototype.map.call(s.querySelectorAll(".carta-nome"), function (c) { return c.textContent; }).join(),
       descricao: !!document.querySelector('[name="context"], #contexto') || /Anthropic|Conte em duas linhas|conta para mérito/.test(document.body.textContent),
       ordem: Array.prototype.map.call(document.querySelectorAll("#form-3 input, #form-3 textarea, #form-3 .areas"), function (i) { return i.id; }).join(),
+      checkin: /check-?in/i.test(document.querySelector("main").innerText + document.querySelector("main").textContent),
       frase: document.querySelector('label[for="objetivo"]').textContent,
       assunto: document.querySelector('label[for="assunto"]').textContent,
       direcao: document.querySelector(".direcoes-legenda").textContent,
       descritos: Array.prototype.every.call(document.querySelectorAll("[aria-describedby], [aria-labelledby]"), function (i) { return ((i.getAttribute("aria-describedby") || "") + " " + (i.getAttribute("aria-labelledby") || "")).trim().split(/\s+/).every(function (id) { return !!document.getElementById(id); }); }),
+      respiro: [[".direcoes-legenda", ".direcoes-grade"], [".duracoes-legenda", ".duracoes-grade"]].map(function (par) { return parseFloat(getComputedStyle(document.querySelector(par[0])).paddingBottom); }),
       ids: (function () { var v = {}; return Array.prototype.filter.call(document.querySelectorAll("[id]"), function (x) { var rep = v[x.id]; v[x.id] = 1; return rep; }).length; })()
     };
   });
   if (r.campos !== "radio:aprendizagem,radio:fitness,radio:outro" || r.cartas !== "Estudo,Academia,Outro objetivo") e.push("o passo 1 tem só os três cartões " + JSON.stringify([r.campos, r.cartas]));
   if (r.descricao) e.push("a descrição (ou a dica do mérito) ainda está no começo");
-  if (r.ordem !== "porque,minimo,saude-caixa,vontade,janela,grupo-area,assunto") e.push("contrato fora de ordem: " + r.ordem);
+  if (r.ordem !== "porque,minimo,saude-caixa,vontade,grupo-area,janela,assunto") e.push("contrato fora de ordem: " + r.ordem);
+  if (r.checkin) e.push("no começo a pessoa lê «registro», nunca «check-in»");
+  if (r.respiro.some(function (x) { return !(x >= 12); })) e.push("falta respiro entre a legenda e os botões " + r.respiro);
   if (r.frase !== "Seu objetivo") e.push("passo 2: o rótulo do campo é «Seu objetivo»");
   if (r.assunto !== "Assunto (opcional)" || r.direcao !== "A missão é para") e.push("rótulos " + JSON.stringify([r.assunto, r.direcao]));
   if (!r.descritos || r.ids) e.push("aria aponta para algo que não existe, ou id repetido");
@@ -192,13 +197,94 @@ CASOS.cria = async function () {
   await preencher(t, 5);
   await t.p.click("#btn-comecar");
   await t.p.waitForURL(/hoje\.html/).catch(function () {});
-  /* «Quando e onde» ainda não sai de api.js ao criar (defeito anterior a esta
-     tela, relatado no PR): fica fora da comparação, para a correção não reprovar aqui. */
-  t.pedidos.forEach(function (c) { delete c.commitment_window; });
   var veio = t.pedidos.map(function (c) { return JSON.stringify(Object.keys(c).sort().reduce(function (o, k) { o[k] = c[k]; return o; }, {})); });
-  var certo = JSON.stringify({ area: "mente", category: "aprendizagem", daily_minimum: "Tocar cinco minutos", direction: "mais", duration_days: 14, mission_weekdays: [1, 2, 3, 5], mode: "solo", proof_mode: "study_note", subject: "violão", title: FRASE, why_it_matters: "Quero tocar com a família" });
+  var certo = JSON.stringify({ area: "mente", category: "aprendizagem", commitment_window: "À noite, na sala", daily_minimum: "Tocar cinco minutos", direction: "mais", duration_days: 14, mission_weekdays: [1, 2, 3, 5], mode: "solo", proof_mode: "study_note", subject: "violão", title: FRASE, why_it_matters: "Quero tocar com a família" });
   if (veio.length !== 1 || veio[0] !== certo) e.push("a missão nasce com o que foi escrito e sem context " + veio.join());
   if (!/hoje\.html/.test(t.p.url()) || (await t.p.evaluate(function (c) { return sessionStorage.getItem(c); }, CHAVE)) !== null) e.push("depois de criar: vai ao Hoje e o rascunho sai do aparelho");
+  await t.contexto.close();
+  return e;
+};
+
+/* «Quando e onde» (24/12): vai junto na criação, num pedido só. Vazio não vai. */
+CASOS.quandoOnde = async function () {
+  var e = [];
+  var lista = { "  Terças às 20h,\n na biblioteca  ": "Terças às 20h, na biblioteca", "   ": undefined, "": undefined };
+  await Promise.all(Object.keys(lista).map(async function (texto) {
+    var t = await abrir({ rascunho: novo({ commitment_window: "", subject: "" }) });
+    for (var n = 0; n < 2; n++) await voltar(t);
+    await t.p.click("#detalhes summary");
+    await t.p.fill("#janela", texto);
+    await seguir(t); await seguir(t);
+    await t.p.click("#btn-comecar");
+    await t.p.waitForURL(/hoje\.html/).catch(function () {});
+    if (t.pedidos.length !== 1 || t.pedidos[0].commitment_window !== lista[texto] || (lista[texto] === undefined && "commitment_window" in t.pedidos[0])) e.push("quando e onde «" + texto.trim() + "»: " + JSON.stringify(t.pedidos));
+    await t.contexto.close();
+  }));
+  /* Negado: o servidor recusa. Nada é criado, um pedido só, e o texto continua na tela. */
+  var t = await abrir({ rascunho: novo(), resposta: { status: 400, corpo: { error: "x", code: "commitment_window_too_long" } } });
+  await t.p.click("#btn-comecar");
+  await t.p.waitForSelector("#alerta-5:not([hidden])").catch(function () {});
+  var s = await estado(t);
+  if (t.pedidos.length !== 1 || s.passo !== "5" || !s.erros || s.tudo !== TUDO) e.push("servidor recusou: não repete nem perde o texto " + JSON.stringify([t.pedidos.length, s]));
+  await t.contexto.close();
+  return e;
+};
+
+/* Os opcionais recolhidos (Clara, 24/12). */
+CASOS.detalhes = async function () {
+  var e = [];
+  function bloco() {
+    var d = document.getElementById("detalhes");
+    return { aberto: d.open, nome: d.querySelector("summary").textContent, dentro: d.querySelectorAll("textarea, input").length, visto: document.getElementById("janela").checkVisibility(), janela: document.getElementById("janela").value, assunto: document.getElementById("assunto").value };
+  }
+  var t = await abrir();
+  await preencher(t, 2);
+  await seguir(t);
+  var r = await t.p.evaluate(bloco);
+  if (r.aberto || r.visto || r.dentro !== 2 || r.nome !== "Acrescentar detalhes (opcional)") e.push("sem nada escrito, os dois opcionais ficam recolhidos " + JSON.stringify(r));
+  /* Teclado: Enter abre e fecha. */
+  await t.p.focus("#detalhes summary");
+  await t.p.keyboard.press("Enter");
+  await t.p.fill("#janela", "À noite, na sala");
+  await t.p.fill("#assunto", "violão");
+  await t.p.focus("#detalhes summary");
+  await t.p.keyboard.press("Enter");
+  r = await t.p.evaluate(bloco);
+  if (r.aberto || r.janela !== "À noite, na sala" || r.assunto !== "violão") e.push("fechar não apaga " + JSON.stringify(r));
+  /* Fechado, segue, volta: abre sozinho, com tudo. */
+  await t.p.fill("#porque", "x"); await t.p.fill("#minimo", "y");
+  await seguir(t);
+  await voltar(t);
+  r = await t.p.evaluate(bloco);
+  if (!r.visto || r.janela !== "À noite, na sala" || r.assunto !== "violão") e.push("ao voltar, o bloco com algo escrito abre sozinho " + JSON.stringify(r));
+  /* Fechado de novo: vai para o servidor do mesmo jeito. */
+  await t.p.click("#detalhes summary");
+  await seguir(t); await seguir(t);
+  await t.p.click("#btn-comecar");
+  await t.p.waitForURL(/hoje\.html/).catch(function () {});
+  if (t.pedidos.length !== 1 || t.pedidos[0].commitment_window !== "À noite, na sala" || t.pedidos[0].subject !== "violão") e.push("bloco fechado: o que foi escrito vai junto " + JSON.stringify(t.pedidos));
+  await t.contexto.close();
+  await Promise.all([[{ commitment_window: "" }, true], [{ subject: "" }, true], [{ commitment_window: " ", subject: "" }, false]].map(async function (par) {
+    var u = await abrir({ rascunho: novo(Object.assign({ passo: 3 }, par[0])) });
+    if ((await u.p.evaluate(bloco)).aberto !== par[1]) e.push("rascunho " + JSON.stringify(par[0]) + ": o bloco devia estar " + (par[1] ? "aberto" : "fechado"));
+    await u.contexto.close();
+  }));
+  return e;
+};
+
+/* O contrato em cima do passo 3: a linha só existe com texto. */
+CASOS.previa = async function () {
+  var e = [];
+  function linhas() { return Array.prototype.filter.call(document.querySelectorAll(".previa-linha"), function (p) { return p.getClientRects().length; }).map(function (p) { return Array.prototype.map.call(p.children, function (x) { return x.textContent; }).join(" "); }).join("|"); }
+  var t = await abrir();
+  await preencher(t, 2);
+  await seguir(t);
+  var certos = ["Em 30 dias, vou " + FRASE];
+  var veio = [await t.p.evaluate(linhas)];
+  await t.p.fill("#porque", "x"); veio.push(await t.p.evaluate(linhas)); certos.push(certos[0] + "|Porque x");
+  await t.p.fill("#minimo", "y"); veio.push(await t.p.evaluate(linhas)); certos.push(certos[0] + "|O mínimo de cada dia y|Porque x");
+  await t.p.fill("#porque", "  "); veio.push(await t.p.evaluate(linhas)); certos.push(certos[0] + "|O mínimo de cada dia y");
+  if (JSON.stringify(veio) !== JSON.stringify(certos) || /…/.test(veio.join())) e.push("o contrato só mostra a linha com texto " + JSON.stringify(veio));
   await t.contexto.close();
   return e;
 };
@@ -269,6 +355,7 @@ CASOS.volta = async function () {
 function antigo(passo, troca) {
   return Object.assign({ passo: passo, category: "aprendizagem", title: FRASE, area: "mente", areaTocada: true, direcao: "mais", direcaoTocada: false, subject: "violão", context: "Tenho um violão  parado em casa.", why_it_matters: "Quero tocar com a família", daily_minimum: "Tocar cinco minutos", commitment_window: "À noite, na sala", duration_days: 14, mission_weekdays: [1, 2, 3, 5], diasVistos: true }, troca);
 }
+function novo(troca) { return antigo(5, Object.assign({ formato: 5, context: undefined }, troca)); }
 CASOS.antigo = async function () {
   var e = [];
   await Promise.all([1, 2, 3, 4].map(async function (passo) {
@@ -374,14 +461,14 @@ CASOS.estreito = async function () {
     for (var n = 1; n <= 5; n++) {
       if (n > 1) await seguir(t);
       if (n === 2) await t.p.fill("#objetivo", "Parar de fumar");
-      if (n === 3) { await t.p.waitForSelector("#bloco-parar:not([hidden])").catch(function () {}); await t.p.fill("#porque", "x"); await t.p.fill("#minimo", "0"); }
+      if (n === 3) { await t.p.waitForSelector("#bloco-parar:not([hidden])").catch(function () {}); await t.p.click("#detalhes summary"); await t.p.fill("#porque", "x"); await t.p.fill("#minimo", "0"); }
       var r = await t.p.evaluate(function () {
         var s = document.querySelector("section[id^=passo-]:not([hidden])");
         return {
           lado: document.documentElement.scrollWidth > window.innerWidth,
           cobertos: Array.prototype.filter.call(s.querySelectorAll(".dia + .dia"), function (d) { var a = d.previousElementSibling.getBoundingClientRect(), b = d.getBoundingClientRect(); return b.top < a.bottom && b.left < a.right; }).length,
           partidos: Array.prototype.filter.call(s.querySelectorAll(".carta-nome, .passo"), function (x) { return x.getBoundingClientRect().height > parseFloat(getComputedStyle(x).lineHeight) * 1.5 && x.textContent.indexOf("Outro") === -1; }).map(function (x) { return x.textContent; }),
-          baixos: Array.prototype.filter.call(s.querySelectorAll("button, .carta, .dia, .campo input, .campo textarea, .caixa-aceite input"), function (x) { var c = x.getBoundingClientRect(); return x.getClientRects().length && (c.height < 44 || c.width < 44); }).map(function (x) { return x.id || x.className + ":" + x.textContent.trim().slice(0, 20); }),
+          baixos: Array.prototype.filter.call(s.querySelectorAll("button, .carta, .dia, .campo input, .campo textarea, summary, .caixa-aceite input"), function (x) { var c = x.getBoundingClientRect(); return x.getClientRects().length && (c.height < 44 || c.width < 44); }).map(function (x) { return x.id || x.className + ":" + x.textContent.trim().slice(0, 20); }),
           fora: Array.prototype.filter.call(s.querySelectorAll("*"), function (x) { return !x.closest(".sr-only, .so-leitor, svg") && x.getClientRects().length && x.getBoundingClientRect().right > window.innerWidth + 1; }).map(function (x) { return x.id || x.className; })
         };
       });
@@ -409,6 +496,11 @@ var MUTANTES = [
   { nome: "Voltar do contrato pula a frase", caso: "volta", arquivo: "onboarding.html", de: 'data-voltar="2"', para: 'data-voltar="1"' },
   { nome: "Voltar perde o assunto", caso: "volta", arquivo: "onboarding.js", de: '  estado.subject = document.getElementById("assunto").value;\n', para: "" },
   { nome: "a missão nasce com context vazio", caso: "cria", arquivo: "api.js", de: 'if (typeof dados.context === "string" && dados.context.trim()) corpo.context = dados.context.trim();', para: 'corpo.context = "";' },
+  { nome: "«Quando e onde» não chega ao servidor", caso: "quandoOnde", arquivo: "api.js", de: 'corpo.commitment_window = dados.commitment_window.trim();', para: ";" },
+  { nome: "«Quando e onde» vazio vai junto", caso: "quandoOnde", arquivo: "api.js", de: 'typeof dados.commitment_window === "string" && dados.commitment_window.trim()', para: "true" },
+  { nome: "os detalhes não abrem sozinhos", caso: "detalhes", arquivo: "onboarding.js", de: "  if (numero === 3) abrirDetalhesSeEscritos();\n", para: "" },
+  { nome: "fechar os detalhes apaga", caso: "detalhes", arquivo: "onboarding.js", de: "function iniciar() {\n", para: "function iniciar() {\n  document.getElementById(\"detalhes\").addEventListener(\"toggle\", function () { if (!this.open) document.getElementById(\"janela\").value = \"\"; });\n" },
+  { nome: "linha vazia do contrato aparece", caso: "previa", arquivo: "onboarding.js", de: "  el.parentElement.hidden = !texto;\n", para: "  el.parentElement.hidden = false;\n" },
   { nome: "a frase volta ao passo 1", caso: "passos", arquivo: "onboarding.html", de: '          <p id="erro-categoria" class="erro-campo" hidden></p>\n', para: '          <p id="erro-categoria" class="erro-campo" hidden></p>\n          <input type="text">\n' },
   { nome: "a ajuda some do topo", caso: "passos", arquivo: "onboarding.html", de: 'id="link-ajuda" href="crise.html"', para: 'id="link-ajuda" hidden href="crise.html"' },
   { nome: "a caixa do consentimento já marcada", caso: "parar", arquivo: "onboarding.html", de: 'name="health_consent" type="checkbox"', para: 'name="health_consent" checked type="checkbox"' },
@@ -450,7 +542,9 @@ async function prints(pasta) {
     await voltar(t);
     await t.p.fill("#objetivo", FRASE); await seguir(t);
     await t.p.fill("#porque", "Quero tocar com a família"); await t.p.fill("#minimo", "Tocar cinco minutos");
-    await foto("3-contrato"); await seguir(t);
+    await foto("3-contrato");
+    await t.p.click("#detalhes summary");
+    await foto("3-contrato-detalhes"); await seguir(t);
     await foto("4-dias"); await seguir(t);
     await foto("5-avisos");
     if (q[1] === "390") {

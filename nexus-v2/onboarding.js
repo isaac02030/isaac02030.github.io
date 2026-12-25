@@ -409,15 +409,11 @@ function atualizarNotaIphone() {
   nota.hidden = !(ehIOS() && !instaladoNaTelaInicial());
 }
 
+/* A linha só aparece quando há texto (Clara, 24/12): nada de «…». */
 function preencherTrecho(el, valor) {
   var texto = valor.trim();
-  if (!texto) {
-    el.textContent = "…";
-    el.classList.add("vazio");
-    return;
-  }
   el.textContent = texto;
-  el.classList.remove("vazio");
+  el.parentElement.hidden = !texto;
 }
 
 function atualizarPrevia() {
@@ -428,9 +424,6 @@ function atualizarPrevia() {
   preencherTrecho(document.getElementById("previa-porque"), document.getElementById("porque").value);
   /* A linha «Dias» é preenchida depois que a pessoa passa pelo passo 4. */
   preencherTrecho(document.getElementById("previa-dias"), estado.diasVistos ? NexusDias.resumo(diasMarcados()) : "");
-  /* Sem dias escolhidos ainda, a linha some em vez de ficar com «…». */
-  var linhaDias = document.getElementById("previa-dias");
-  if (linhaDias && linhaDias.parentElement) linhaDias.parentElement.hidden = !estado.diasVistos;
 }
 
 /* ---------- Passo 4: os dias ---------- */
@@ -550,6 +543,7 @@ function mostrarPasso(numero, moverFoco) {
     document.getElementById("passo-" + n).hidden = n !== numero;
   });
   document.title = tituloDoPasso(numero);
+  if (numero === 3) abrirDetalhesSeEscritos();
   if (numero === 5) {
     fecharIndisponivel();
   }
@@ -561,6 +555,11 @@ function mostrarPasso(numero, moverFoco) {
   } catch (erroFoco) {
     titulo.focus();
   }
+}
+
+/* Só abre: quem fechou o bloco com algo escrito não perde nada. */
+function abrirDetalhesSeEscritos() {
+  if (estado.commitment_window.trim() || estado.subject.trim()) document.getElementById("detalhes").open = true;
 }
 
 function comTempo(promessa, ms) {

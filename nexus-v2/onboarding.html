@@ -149,28 +149,28 @@
             <p class="passo" id="passo-indicador-3"><span class="sr-only">Passo </span>3 de 5</p>
           </div>
           <h1 class="titulo" id="titulo-3" tabindex="-1" aria-describedby="passo-indicador-3">O seu contrato</h1>
-          <p class="apoio">Isso fica escrito. O check-in e o Grande Irmão usam estas palavras.</p>
+          <p class="apoio">Isso fica escrito. O registro e o Grande Irmão usam estas palavras.</p>
         </header>
 
         <form class="formulario" id="form-3" method="post" action="#passo-3" novalidate>
           <div id="alerta-3" class="alerta" role="alert" hidden></div>
 
           <div class="previa" aria-live="polite">
-            <p class="previa-linha">
+            <p class="previa-linha" hidden>
               <span class="previa-rotulo" id="previa-duracao">Em 30 dias, vou</span>
-              <span id="previa-objetivo" class="previa-texto vazio">…</span>
+              <span id="previa-objetivo" class="previa-texto"></span>
             </p>
-            <p class="previa-linha">
+            <p class="previa-linha" hidden>
               <span class="previa-rotulo" id="previa-minimo-rotulo">O mínimo de cada dia</span>
-              <span id="previa-minimo" class="previa-texto vazio">…</span>
+              <span id="previa-minimo" class="previa-texto"></span>
             </p>
-            <p class="previa-linha">
+            <p class="previa-linha" hidden>
               <span class="previa-rotulo">Porque</span>
-              <span id="previa-porque" class="previa-texto vazio">…</span>
+              <span id="previa-porque" class="previa-texto"></span>
             </p>
-            <p class="previa-linha">
+            <p class="previa-linha" hidden>
               <span class="previa-rotulo" data-texto-dias="rotuloPrevia"></span>
-              <span id="previa-dias" class="previa-texto vazio">…</span>
+              <span id="previa-dias" class="previa-texto"></span>
             </p>
           </div>
 
@@ -230,14 +230,6 @@
             <p class="dica" id="aviso-duo-tipo" data-texto-parar="avisoDuoTipo"></p>
           </div>
 
-          <!-- «Quando e onde» (Parte 5): opcional, texto livre, nunca GPS. Só a pessoa vê. -->
-          <div class="campo">
-            <label for="janela">Quando e onde, se quiser</label>
-            <textarea id="janela" name="commitment_window" rows="2" maxlength="120" autocomplete="off" aria-describedby="janela-dica janela-contador"></textarea>
-            <p id="janela-dica" class="dica">Ex.: Terças às 20h, na biblioteca. Só você vê.</p>
-            <p id="janela-contador" class="contador">0 de 120</p>
-          </div>
-
           <!-- Área (Parte 4): fica no contrato. Vem sugerida pela frase do
                objetivo (direcao.js, no aparelho, sem IA); sem pista, Rotina.
                Sempre uma marcada: é ela que liga a missão às comunidades. -->
@@ -257,12 +249,27 @@
             </div>
           </fieldset>
 
-          <div class="campo">
-            <label for="assunto">Assunto <span class="opcional">(opcional)</span></label>
-            <p id="assunto-dica" class="dica">Ex.: filosofia</p>
-            <input id="assunto" name="subject" type="text" maxlength="60" autocomplete="off" aria-describedby="assunto-dica assunto-contador">
-            <p id="assunto-contador" class="contador">0 de 60</p>
-          </div>
+          <!-- Os dois opcionais num bloco só (Clara, 24/12). Abre sozinho se já houver
+               algo escrito; fechar só esconde, nunca apaga. -->
+          <details class="detalhes" id="detalhes">
+            <summary>Acrescentar detalhes (opcional)<svg class="seta" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M9 6l6 6-6 6"/></svg></summary>
+            <div class="detalhes-campos">
+              <!-- «Quando e onde» (Parte 5): opcional, texto livre, nunca GPS. O par não vê; no Solo, vai ao Grande Irmão. -->
+              <div class="campo">
+                <label for="janela">Quando e onde, se quiser</label>
+                <textarea id="janela" name="commitment_window" rows="2" maxlength="120" autocomplete="off" aria-describedby="janela-dica janela-contador"></textarea>
+                <p id="janela-dica" class="dica">Ex.: Terças às 20h, na biblioteca. Seu par não vê. Na missão Solo, o Grande Irmão pode ler.</p>
+                <p id="janela-contador" class="contador">0 de 120</p>
+              </div>
+
+              <div class="campo">
+                <label for="assunto">Assunto <span class="opcional">(opcional)</span></label>
+                <p id="assunto-dica" class="dica">Ex.: filosofia</p>
+                <input id="assunto" name="subject" type="text" maxlength="60" autocomplete="off" aria-describedby="assunto-dica assunto-contador">
+                <p id="assunto-contador" class="contador">0 de 60</p>
+              </div>
+            </div>
+          </details>
 
           <button type="submit" class="btn btn-primario btn-luz">Continuar</button>
         </form>

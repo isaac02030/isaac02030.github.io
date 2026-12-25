@@ -202,6 +202,54 @@ body:has(.tela-comeco) {
   color: var(--text);
 }
 
+/* «Acrescentar detalhes (opcional)»: o mesmo chevron de «Ver dia a dia». */
+.detalhes summary {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  width: fit-content;
+  max-width: 100%;
+  min-height: 48px;
+  cursor: pointer;
+  color: var(--text);
+  font: var(--text-label);
+  list-style: none;
+}
+
+.detalhes summary::-webkit-details-marker {
+  display: none;
+}
+
+.detalhes summary .seta {
+  width: 24px;
+  height: 24px;
+  flex: 0 0 auto;
+  color: var(--accent);
+  transition: transform var(--dur-fast) var(--ease);
+}
+
+.detalhes[open] summary .seta {
+  transform: rotate(90deg);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .detalhes summary .seta {
+    transition: none;
+  }
+}
+
+.detalhes summary:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.detalhes-campos {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  padding-top: var(--space-2);
+}
+
 /* Direção da missão (Parte 4): começar/fazer mais × parar/fazer menos.
    O mesmo recorte das áreas e da duração, sempre com uma marcada. */
 .direcoes {
@@ -215,7 +263,8 @@ body:has(.tela-comeco) {
 }
 
 .direcoes-legenda {
-  padding: 0;
+  /* A legenda não conta para o vão do grupo: o respiro é dela. */
+  padding: 0 0 var(--space-3);
   font: var(--text-label);
   color: var(--text);
 }
@@ -284,7 +333,8 @@ body:has(.tela-comeco) {
 }
 
 .duracoes-legenda {
-  padding: 0;
+  /* A legenda não conta para o vão do grupo: o respiro é dela. */
+  padding: 0 0 var(--space-3);
   font: var(--text-label);
   color: var(--text);
 }
@@ -336,10 +386,6 @@ body:has(.tela-comeco) {
 
 .previa-rotulo {
   font: var(--text-small);
-  color: var(--text-muted);
-}
-
-.previa-texto.vazio {
   color: var(--text-muted);
 }
 

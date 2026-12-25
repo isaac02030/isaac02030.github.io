@@ -83,7 +83,7 @@ if (!D.erroDoServidor("Escolha pelo menos 3 dias da missão por semana.") || D.e
 
 var aprovados = {
   titulo: "Em quais dias da semana?",
-  apoio: "Escolha de 3 a 7 dias. Nos outros dias você não faz check-in e não recebe lembrete. Esses dias não contam como dia sem registro.",
+  apoio: "Escolha de 3 a 7 dias. Nos outros dias você não faz registro e não recebe lembrete. Esses dias não contam como dia sem registro.",
   contadorVarios: "{n} dias por semana.",
   erroMinimo: "Escolha pelo menos 3 dias por semana.",
   atalhoTodos: "Todos os dias",
@@ -178,7 +178,7 @@ if (!/max\(44px, 2\.5rem\)/.test(css)) falhas.push("cada dia precisa de pelo men
 if (!/\.dia input:checked \+ \.dia-caixa\s*\{[^}]*background:\s*var\(--sel-fundo\);[^}]*color:\s*var\(--sel-texto\)/.test(css)) falhas.push("o dia marcado usa --sel-fundo e --sel-texto");
 if (!/--sel-fundo: var\(--accent\);\n  --sel-texto: var\(--accent-text\);/.test(ler("tokens.css"))) falhas.push("no claro, o dia marcado é preenchido no acento com o texto em --accent-text");
 if (!/\.dia input:focus-visible \+ \.dia-caixa\s*\{[^}]*outline:\s*2px solid[^}]*outline-offset:\s*2px/.test(css)) falhas.push("o foco do dia é um anel de 2px afastado 2");
-if (!/var\(--dur-fast\)/.test(css) || /transform|scale\(/.test(css)) falhas.push("o toque muda a cor em 150ms, sem escala");
+if (!/var\(--dur-fast\)/.test(css) || /transform|scale\(/.test(css.replace(/\.detalhes[^{]*\.seta \{[^}]*\}/g, ""))) falhas.push("o toque muda a cor em 150ms, sem escala");
 if (/\.dias-erro\s*\{[^}]*--danger/.test(css)) falhas.push("o aviso dos dias não usa vermelho");
 
 /* ---------- 4. Hoje, Missão, check-in e dia difícil ---------- */
@@ -211,7 +211,7 @@ if (!/if \(modelo\.diaLivre === true\) mostrarLinha\("minimo", NexusDias\.TEXTOS
 });
 
 var sw = ler("sw.js");
-if (sw.indexOf('CACHE = "nexus-v2-v120"') === -1) falhas.push("o cache não está em nexus-v2-v120");
+if (sw.indexOf('CACHE = "nexus-v2-v121"') === -1) falhas.push("o cache não está em nexus-v2-v121");
 if (sw.indexOf('"./dias-da-missao.js"') === -1) falhas.push("o cache não guarda dias-da-missao.js");
 if (sw.indexOf('"./registro-dias.js"') === -1) falhas.push("o cache não guarda registro-dias.js");
 ["hoje.html", "missao.html"].forEach(function (nome) {
